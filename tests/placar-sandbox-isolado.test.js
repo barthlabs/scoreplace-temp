@@ -85,6 +85,20 @@ vm.runInNewContext(source.slice(start, end), context);
   assert.ok(!writes.some((path) => path.includes('/matchHistory/')),
     'placar de torneio não duplica resultado no histórico pessoal');
   reads.length = writes.length = calls.length = 0;
+  activeTournament = { id: 'tour_test', matches: [{ id: 'j1' }], testModeEnabled: false };
+  for (const source of ['Resultado simulado na quadra: jogo 1', 'Resultado simulado no modo de teste']) {
+    const rejected = await context._aplicaPlacarNaTransacao(db, 'tour_test', 'j1', { action: 'set-score' },
+      { uid: 'owner' }, source, false);
+    assert.equal(rejected.ok, false);
+    assert.equal(rejected.reason, 'test-mode-disabled');
+  }
+  assert.equal(writes.length, 0, 'simulação com teste desligado não grava nada');
+  assert.ok(!calls.includes('motor'));
+  activeTournament.testModeEnabled = true;
+  const simulated = await context._aplicaPlacarNaTransacao(db, 'tour_test', 'j1', { action: 'set-score' },
+    { uid: 'owner' }, 'Resultado simulado na quadra: jogo 1', false);
+  assert.equal(simulated.ok, true, 'simulação continua disponível com o teste ativo');
+  reads.length = writes.length = calls.length = 0;
   activeTournament = { id: 'tour_test', matches: [{ id: 'j1' }],
     history: [{ seedChoiceAccepted: true, ignoredPendingMatchIds: ['j1'] }] };
   const frozen = await context._aplicaPlacarNaTransacao(db, 'tour_test', 'j1', { action: 'set-score' },

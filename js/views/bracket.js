@@ -1582,7 +1582,7 @@ window._bracketOperationsSelect = function (t) {
 // incluída no mesmo lote por acidente.
 window._bracketOperationsSimulate = async function (tId, categoryFilter) {
   var t = typeof window._findTournamentById === 'function' && window._findTournamentById(String(tId));
-  if (!t || !window.AppStore || !window.AppStore.currentUser ||
+  if (!t || t.testModeEnabled !== true || !window.AppStore || !window.AppStore.currentUser ||
       typeof window._isUserOrgOrCoHost !== 'function' ||
       !window._isUserOrgOrCoHost(t, window.AppStore.currentUser) ||
       typeof window.AppStore.commitResultTx !== 'function') return false;
@@ -1601,7 +1601,7 @@ window._bracketOperationsSimulate = async function (tId, categoryFilter) {
     var m = games[i];
     var fresh = window._findTournamentById(String(tId));
     var current = fresh && typeof window._findMatch === 'function' && window._findMatch(fresh, String(m.id));
-    if (!current || current.winner || !current.courtCalledAt ||
+    if (!fresh || fresh.testModeEnabled !== true || !current || current.winner || !current.courtCalledAt ||
         String(current.court) !== String(m.court)) continue;
     var sc = typeof window._effectiveScoring === 'function' ? window._effectiveScoring(fresh, current) : fresh.scoring || {};
     var multi = typeof window._simularPartida === 'function' ? window._simularPartida(sc, { sport: fresh.sport }) : null;
@@ -3062,7 +3062,7 @@ window._bracketOperationsRefresh = function (t, root) {
   existing.innerHTML = '<div class="sp-operations-track"><div class="sp-operations-next' + (fast8Queue ? ' sp-operations-next--fast8' : '') + '">' + nextContentHtml + '</div>' + (state.pending.some(categoryMatches) ? '<div class="sp-operations-pending" aria-label="Placares pendentes"><span class="sp-operations-section-title">PLACARES PENDENTES</span><div class="sp-operations-pending-track">' +
     state.pending.filter(categoryMatches).map(function (m) { return _bracketOperationsReplica(m, t, { canCall: canCall, active: false, pending: true, categoryFilter:categoryFilter }, String(m.court || 'Placar pendente'), '', root, state.matches, 'pending:' + String(m.id)); }).join('') +
     '</div></div>' : '') + '<div class="sp-operations-courts" aria-label="Jogos em quadra"><div class="sp-operations-courts-heading"><span class="sp-operations-section-title">EM QUADRA</span>' +
-    (typeof window._isUserOrgOrCoHost === 'function' && window._isUserOrgOrCoHost(t, user) ?
+    (t.testModeEnabled === true && typeof window._isUserOrgOrCoHost === 'function' && window._isUserOrgOrCoHost(t, user) ?
       '<button type="button" class="sp-operations-simulate" data-operations-simulate="1" title="Registra placares simulados apenas nos jogos que estão em quadra agora"' +
       (state.active.some(function (m) { return m && categoryMatches(m) && !m.isTieBreak && !m.winner && !m.pendingResult; }) ? '' : ' disabled') + '>Simular</button>' : '') +
     '<div class="sp-operations-scrollbar" role="scrollbar" tabindex="0" aria-label="Rolar jogos em quadra" aria-orientation="horizontal" aria-valuemin="0"><div class="sp-operations-scrollbar-thumb"></div></div></div><div class="sp-operations-court-track" data-hscroll="ops:track">' +

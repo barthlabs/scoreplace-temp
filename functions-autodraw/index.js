@@ -3223,6 +3223,12 @@ async function _aplicaPlacarNaTransacao(db, tId, matchId, payload, ator, logMess
         return _operationReceipt.replay(existing.data());
       }
     }
+    // Clientes antigos ainda podem mostrar Simular após o teste ser desligado.
+    // As duas rotas de placar (chamada e fila) passam por esta transação.
+    if (/^Resultado simulado (?:na quadra: jogo |no modo de teste)/.test(String(logMessage || '')) &&
+        t.testModeEnabled !== true) {
+      return { ok: false, reason: 'test-mode-disabled' };
+    }
     // Read before any transaction write. A result closes the temporary release
     // marker atomically, preventing a stale restore from reoccupying the court.
     const _courtStateRef = ref.collection('courtState').doc('main');

@@ -116,7 +116,7 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
         '<div class="sp-match-operational" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><label class="sp-match-court"><select onclick="event.stopPropagation()" data-persisted-court="' + m.court + '"><option>' + m.court + '</option></select></label>' +
         '<button class="sp-match-confirm">OK</button>' + (m.courtCalledAt ? '<span class="sp-match-court-clock" style="margin-left:auto"><button class="sp-match-clock-action sp-match-clock-next">FF</button><span class="sp-match-clock-label">Chamado</span><span class="sp-match-clock-next-slot"></span><span class="sp-match-call-timer">00:01</span></span>' : '') +
         '</div></article>', opts.idScope);
-      const t = { id: 'sb_test', creatorUid: 'org', _nJogos: 2, courtNames: ['Quadra 4', 'Quadra 5'], matches: [
+      const t = { id: 'sb_test', creatorUid: 'org', testModeEnabled: true, _nJogos: 2, courtNames: ['Quadra 4', 'Quadra 5'], matches: [
         { id: 'm1', _gameNum: 1, p1: 'A / B', p2: 'C / D', scheduledAt: '2026-10-22T18:00:00Z', court: 'Quadra 5' },
         { id: 'm2', _gameNum: 2, p1: 'E / F', p2: 'G / H', scheduledAt: '2026-10-22T18:35:00Z', court: 'Quadra 4' }
       ] };
@@ -332,6 +332,11 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
       window._bracketOperationsRefresh(t, root);
       const outsiderHidden = !document.querySelector('[data-bracket-operations-strip]');
       window.AppStore.currentUser = { uid:'org' };
+      t.testModeEnabled = false;
+      window._bracketOperationsRefresh(t, root);
+      const simulateHiddenWhenTestOff = !root._bracketOperationsStrip.querySelector('[data-operations-simulate]');
+      t.testModeEnabled = true;
+      window._bracketOperationsRefresh(t, root);
       window._courtOperationId = () => 'series-operation';
       const originalMatches = t.matches;
       t.scheduleWindow = { days:[{ day:'2026-10-22' }] };
@@ -355,7 +360,7 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
       t.matches = originalMatches;
       delete t.scheduleWindow;
       window._bracketOperationsRefresh(t, root);
-      return { initial, afterCall, refereeView, selectFocusRestored, selectorDoesNotOpenBracket,
+      return { initial, afterCall, refereeView, simulateHiddenWhenTestOff, selectFocusRestored, selectorDoesNotOpenBracket,
         selectorStayedInStrip, outsiderHidden, seriesButtonLabels, endActions:window.endActions,
         groupMatchCount:groupFound && groupFound.matches.length,
         selectedActiveCount:selectedSeriesState && selectedSeriesState.active.length,
@@ -381,6 +386,7 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
     assert.equal(state.afterCall.nextLabel, 'PRÓXIMO JOGO A CHAMAR · 2/90');
     assert(state.afterCall.simulateEnabled && state.refereeView.simulateHidden,
       'Simular habilita com jogo em quadra para a organização e não aparece para árbitro');
+    assert(state.simulateHiddenWhenTestOff, 'Simular não aparece quando o teste está desligado');
     assert.deepEqual(state.afterCall.live, ['sb_test', 'm1']);
     assert.deepEqual(state.afterCall.wo, ['sb_test', 'm|m1']);
     assert.deepEqual(state.afterCall.opened, ['sb_test', 'm1']);

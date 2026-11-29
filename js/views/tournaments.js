@@ -5674,6 +5674,8 @@ function renderTournaments(container, tournamentId = null) {
     }
 
     const html = `
+    ${tournamentId && visible[0] && visible[0].testModeEnabled === true
+      ? '<div class="sp-test-mode-frame" aria-label="Modo de teste ativo"></div>' : ''}
     ${headerHtml}
     ${/* v1.7.43 — A BUSCA DA CHAVE VAI PRO TOPO DO FLUXO, logo abaixo do cabeçalho.
           MEDIDO no navegador do dono (05/ago): emitida acima do #inline-bracket-container,

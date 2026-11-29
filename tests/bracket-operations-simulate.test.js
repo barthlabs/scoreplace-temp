@@ -11,7 +11,7 @@ const games = ['a1', 'a2', 'a3', 'b1', 'b2', 'b3'].map((id, i) => ({
   _gameNum: i + 1, courtCalledAt: i === 0 || i === 3 ? 1 : null,
   winner: null
 }));
-const tournament = { id:'t1', sport:'beach_tennis', scoring:{ gamesPerSet:6 }, matches:games };
+const tournament = { id:'t1', testModeEnabled:true, sport:'beach_tennis', scoring:{ gamesPerSet:6 }, matches:games };
 const calls = [];
 const simMath = Object.create(Math);
 const values = [0.1,0.2,0.8,0.8,0.4,0.6,0.9,0.1,0.3,0.7,0.6,0.4,0.2,0.9];
@@ -63,6 +63,11 @@ vm.runInContext(source.slice(start, end), context);
   const fixedScore = calls.slice(beforeFixed).find(c => c[1] === 'fixed7')[2];
   assert.equal(fixedScore.s1 + fixedScore.s2, 7, 'sete games no total, nunca 7 a 3');
   assert.notEqual(fixedScore.s1, fixedScore.s2, 'a simulação define vencedor');
+  tournament.testModeEnabled = false;
+  const beforeDisabled = calls.length;
+  assert.equal(await context.window._bracketOperationsSimulate('t1'), false);
+  assert.equal(calls.length, beforeDisabled, 'teste desligado não grava placares simulados');
+  tournament.testModeEnabled = true;
   context.window.AppStore.currentUser = { uid:'other' };
   assert.equal(await context.window._bracketOperationsSimulate('t1'), false);
   console.log('Simular registra só a leva atual, avança 3 jogos por quadra e exige organizador.');

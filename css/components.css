@@ -3876,3 +3876,35 @@ dialog.sp-native-update::backdrop { background: var(--bg-overlay, rgba(0,0,0,0.6
 .sp-athlete-account-options p { color:var(--text-secondary); font-size:.85rem; }
 
 .sp-athlete-account-option span { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+.sp-test-mode-frame {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  border: 4px solid #ef4444;
+  box-shadow: inset 0 0 0 1px rgba(127, 29, 29, .75);
+  pointer-events: none;
+  z-index: 2147483000;
+}
+
+.sp-test-mode-frame::before,
+.sp-test-mode-frame::after {
+  position: absolute;
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: #b91c1c;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  content: "TESTE";
+}
+
+.sp-test-mode-frame::before {
+  top: max(6px, env(safe-area-inset-top));
+  left: max(6px, env(safe-area-inset-left));
+}
+
+.sp-test-mode-frame::after {
+  right: max(6px, env(safe-area-inset-right));
+  bottom: max(6px, env(safe-area-inset-bottom));
+}
