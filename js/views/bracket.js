@@ -2053,6 +2053,44 @@ function _bracketOperationsFutureEstimates(state, t) {
   return estimates;
 }
 
+function _bracketOperationsPlannedPreview(t, matches) {
+  var phaseIndex = Number(t && t.currentPhaseIndex || 0) + 1;
+  if (!t || !Array.isArray(t.phases) || !t.phases[phaseIndex] ||
+      t.phases[phaseIndex].kind !== 'elimination' ||
+      typeof window._sumulaUpcomingBracket !== 'function') return [];
+  var plan = window._sumulaUpcomingBracket(t, phaseIndex);
+  if (!plan || plan.pending || !['official-plan', 'geometry'].includes(plan.source) ||
+      !Array.isArray(plan.categories)) return [];
+  var materialized = new Set((matches || []).filter(function (m) {
+    return m && Number(m.phaseIndex || 0) === phaseIndex;
+  }).map(function (m) { return String(m.category || ''); }));
+  return plan.categories.flatMap(function (bucket) {
+    var category = String(bucket && bucket.category || '');
+    if (!bucket || materialized.has(category) || !Array.isArray(bucket.matches)) return [];
+    return bucket.matches.filter(function (m) { return m && !m.isBye && !m.isSitOut; })
+      .map(function (m) { return Object.assign({}, m, { category:category, phaseIndex:phaseIndex }); });
+  });
+}
+
+function _bracketOperationsPlannedHtml(t, matches) {
+  var safe = window._safeHtml || function (value) { return String(value); };
+  var planned = _bracketOperationsPlannedPreview(t, matches);
+  return planned.map(function (m) {
+    var stage = _bracketOperationsStageLabel(m, t, planned);
+    return '<div class="sp-operations-replica sp-operations-planned" data-operations-planned-match="' +
+      safe(String(m.id || '')) + '"><span class="sp-operations-label">PRÓXIMO JOGO · PREVISTO' +
+      '<small class="sp-operations-stage">' + safe(stage) + '</small></span>' +
+      '<div class="sp-operations-availability"><span>AGUARDANDO CLASSIFICAÇÃO</span></div>' +
+      '<article class="sp-match-card"><div class="sp-mc-head"><strong>' + safe(stage) + '</strong></div>' +
+      '<div class="sp-operations-planned-category">' + safe(m.category || '') + '</div>' +
+      '<div class="sp-operations-planned-side">Dupla a definir</div>' +
+      '<div class="sp-operations-planned-versus">×</div>' +
+      '<div class="sp-operations-planned-side">Dupla a definir</div>' +
+      '<div class="sp-operations-planned-note">A chamada será liberada quando as duplas forem definidas.</div>' +
+      '</article></div>';
+  }).join('');
+}
+
 function _matchAllCourtsOccupiedLabel() {
   return typeof window._t === 'function' ? window._t('bracket.allCourtsOccupied') : 'Todas as quadras ocupadas';
 }
@@ -3051,7 +3089,7 @@ window._bracketOperationsRefresh = function (t, root) {
     availability, root, state.matches, 'next:' + String(m.id));
   });
   var fast8Queue = !!state.fast8 && nextCardFragments.length > 0;
-  var nextCardsHtml = nextCardFragments.join('');
+  var nextCardsHtml = nextCardFragments.join('') + _bracketOperationsPlannedHtml(t, state.matches);
   var nextContentHtml = '<div class="sp-operations-next-scroll" aria-label="Próximos jogos">' + advancePhaseHtml +
       (nextCardsHtml || '<span class="sp-operations-label">' + nextLabel + '</span>' + nextAvailability + '<div class="sp-operations-empty">' +
       (categoryFilter ? 'Nenhum próximo jogo nesta categoria.' : state.waitingForTie ? 'Aguardando a definição do desempate para continuar a fila' :

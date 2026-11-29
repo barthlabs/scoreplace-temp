@@ -65,6 +65,33 @@ const futureMatches = [
 ];
 const estimated = futureEstimates({ future:futureMatches, courts:['Quadra 1'], active:[] }, {});
 assert(estimated.get('semi-94') > estimated.get('semi-93'), 'estimativas acompanham a ordem da fila');
+const plannedStart = source.indexOf('function _bracketOperationsPlannedPreview(');
+const plannedEnd = source.indexOf('function _matchAllCourtsOccupiedLabel(', plannedStart);
+assert(plannedStart > 0 && plannedEnd > plannedStart);
+const plannedWindow = {
+  _safeHtml: value => String(value),
+  _sumulaUpcomingBracket: () => ({ source:'geometry', categories:['Categoria B','Categoria C'].map(category => ({
+    category, matches:[1,2,3].map((number) => ({ id:category + number, round:number === 3 ? 2 : 1, bracket:'main' }))
+  })) })
+};
+const plannedHelpers = new Function('window', source.slice(stageStart, futureStart) + source.slice(plannedStart, plannedEnd) +
+  '\nreturn {preview:_bracketOperationsPlannedPreview, html:_bracketOperationsPlannedHtml};')(plannedWindow);
+const plannedTournament = { currentPhaseIndex:0, phases:[{kind:'classification'},{kind:'elimination'}] };
+assert.equal(plannedHelpers.preview(plannedTournament, []).length, 6,
+  'duas semifinais e uma final por categoria entram na linha de controle antes da materialização');
+const plannedHtml = plannedHelpers.html(plannedTournament, []);
+assert.equal((plannedHtml.match(/sp-operations-stage">Semifinal/g) || []).length, 4);
+assert.equal((plannedHtml.match(/sp-operations-stage">Final/g) || []).length, 2);
+assert.doesNotMatch(plannedHtml, /<button|data-operations-match=/,
+  'jogo planejado não oferece chamada nem ação sobre um ID ainda não materializado');
+assert.equal(plannedHelpers.preview(plannedTournament, [{phaseIndex:1,category:'Categoria B'}]).length, 3,
+  'categoria materializada usa seus jogos reais, sem duplicar a projeção');
+assert.equal(plannedHelpers.preview(plannedTournament, [
+  {phaseIndex:1,category:'Categoria B'}, {phaseIndex:1,category:'Categoria C'}
+]).length, 0);
+plannedWindow._sumulaUpcomingBracket = () => ({ pending:'sem plano', categories:[] });
+assert.equal(plannedHelpers.preview(plannedTournament, []).length, 0,
+  'plano indisponível não inventa confrontos');
 
 const start = source.indexOf('function _bracketTabCategoryMatches(');
 const end = source.indexOf('function _bracketAgendaExpected(', start);
@@ -360,8 +387,19 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
       t.matches = originalMatches;
       delete t.scheduleWindow;
       window._bracketOperationsRefresh(t, root);
+      t.phases = [{kind:'classification'}, {kind:'elimination'}];
+      window._sumulaUpcomingBracket = () => ({source:'geometry',categories:[
+        {category:'Categoria B',matches:[{id:'semi-b1',round:1},{id:'semi-b2',round:1},{id:'final-b',round:2}]},
+        {category:'Categoria C',matches:[{id:'semi-c1',round:1},{id:'semi-c2',round:1},{id:'final-c',round:2}]}
+      ]});
+      window._bracketOperationsRefresh(t, root);
+      const plannedCards = [...root._bracketOperationsStrip.querySelectorAll('.sp-operations-next-scroll .sp-operations-planned')];
+      const plannedInControl = plannedCards.length === 6 && plannedCards.every(card =>
+        !card.querySelector('button, select, input') && card.textContent.includes('AGUARDANDO CLASSIFICAÇÃO'));
+      delete t.phases;
+      delete window._sumulaUpcomingBracket;
       return { initial, afterCall, refereeView, simulateHiddenWhenTestOff, selectFocusRestored, selectorDoesNotOpenBracket,
-        selectorStayedInStrip, outsiderHidden, seriesButtonLabels, endActions:window.endActions,
+        selectorStayedInStrip, outsiderHidden, plannedInControl, seriesButtonLabels, endActions:window.endActions,
         groupMatchCount:groupFound && groupFound.matches.length,
         selectedActiveCount:selectedSeriesState && selectedSeriesState.active.length,
         activeCardCount:seriesStrip.querySelectorAll('.sp-operations-court-slot--active .sp-operations-replica').length,
@@ -387,6 +425,7 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
     assert(state.afterCall.simulateEnabled && state.refereeView.simulateHidden,
       'Simular habilita com jogo em quadra para a organização e não aparece para árbitro');
     assert(state.simulateHiddenWhenTestOff, 'Simular não aparece quando o teste está desligado');
+    assert(state.plannedInControl, 'a linha de controle mostra seis confrontos futuros sem permitir chamadas prematuras');
     assert.deepEqual(state.afterCall.live, ['sb_test', 'm1']);
     assert.deepEqual(state.afterCall.wo, ['sb_test', 'm|m1']);
     assert.deepEqual(state.afterCall.opened, ['sb_test', 'm1']);
