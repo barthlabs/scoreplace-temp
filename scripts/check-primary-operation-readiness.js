@@ -39,14 +39,15 @@ function requiredRows(config, manifest, region) {
 async function verifyRegion(config, manifest, region, options = {}) {
   const read = options.describe || describe;
   const transport = options.checkPort || (url => checkPort(url, fetch, 12000));
-  const verified = await Promise.all(requiredRows(config, manifest, region).map(async row => {
+  const verified = [];
+  for (const row of requiredRows(config, manifest, region)) {
     const service = await read('services', row.name, region);
     const revision = await read('revisions', servedRevisionName(service), region);
     checkServed(service, revision, row);
     await transport(row.url);
-    return { name:row.name, region, revision:row.revision, image:row.image,
-      sourceDigest:row.sourceDigest, url:row.url };
-  }));
+    verified.push({ name:row.name, region, revision:row.revision, image:row.image,
+      sourceDigest:row.sourceDigest, url:row.url });
+  }
   return { region, verified };
 }
 
