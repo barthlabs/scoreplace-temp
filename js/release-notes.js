@@ -1,3 +1,4 @@
+// 2.7.103 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.102 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.101 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.100 — A linha de chamada mostra também as semifinais e finais previstas da próxima fase, identificadas como aguardando classificação. Quando os jogos reais são materializados, a previsão desaparece e a chamada segue a disponibilidade das duplas.
