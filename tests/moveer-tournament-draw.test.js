@@ -61,4 +61,53 @@ assert.equal(awarded.ok,true,awarded.reason);
 assert.equal(awarded.titles.length,14,'sete categorias recebem dois títulos individuais cada');
 assert.equal(awarded.titles.filter(title=>title.titleName==='Príncipe da Categoria').length,4);
 assert.equal(awarded.titles.filter(title=>title.titleName==='Princesa da Categoria').length,3);
+const grid=require('../js/domain/phase-grid-plan.js');
+const starts={'Feminina C':'09:00','Feminina B':'09:00','Masculina C':'09:00',
+  Professores:'12:30','Feminina A':'14:00','Masculina B':'14:30','Masculina A':'15:30'};
+const days=[{day:'2026-12-06',startTime:'09:00',endTime:'23:59'}];
+const scheduleTournament=Object.assign({},tournament,{courtCount:6,gameDuration:25,callTime:5,warmupTime:5,
+  maxParticipantsByCategory:Object.fromEntries(categories.map(([category,size])=>[category,size])),
+  scheduleWindow:{days}});
+const proposal=grid.suggestProjected(scheduleTournament,days,draw._window);
+assert.equal(proposal.error,undefined,'a grade MOVEER deve caber nas seis quadras');
+assert.equal(proposal.tiles.length,119,'a grade inclui 116 classificatórias e três finais');
+assert.equal(proposal.plan.groupAssignments,undefined,'as quadras devem ser compartilhadas entre categorias intercaladas');
+for(const [category,start] of Object.entries(starts)) {
+ const reservations=proposal.tiles.filter(tile=>tile.category===category);
+ assert.equal(reservations.map(tile=>tile.startTime).sort()[0],start,category+' começa no horário divulgado');
+ assert(reservations.every(tile=>tile.day>days[0].day || tile.startTime>=start),category+' não começa cedo');
+}
+assert.equal(grid.validate(proposal.tiles,proposal.plan,days),null,'a grade não tem conflitos de quadra ou precedência');
+grid.assertPlan(scheduleTournament,proposal.plan,days,draw._window);
+const fiveCourts=grid.suggestProjected(Object.assign({},scheduleTournament,{courtCount:5}),days,draw._window);
+assert.match(fiveCourts.error,/exige seis quadras/);
+const noFemC=structuredClone(scheduleTournament);
+noFemC.combinedCategories=noFemC.combinedCategories.filter(category=>category!=='Feminina C');
+noFemC.participants=noFemC.participants.filter(person=>person.category!=='Feminina C');
+noFemC.fmt2.rotationCategoryRules=noFemC.fmt2.rotationCategoryRules.filter(rule=>rule.category!=='Feminina C');
+assert.match(grid.suggestProjected(noFemC,days,draw._window).error,/Feminina C/);
+const unknown=JSON.parse(JSON.stringify(scheduleTournament).replaceAll('Masculina A','Categoria X'));
+assert.match(grid.suggestProjected(unknown,days,draw._window).error,/Categoria X/);
+const generic=grid.suggestProjected(Object.assign({},scheduleTournament,{id:'outro-torneio'}),days,draw._window);
+assert.equal(generic.error,undefined);
+assert(generic.plan.groupAssignments?.length,'a grade geral preserva a distribuição por grupos');
+const genericFive=grid.suggestProjected(Object.assign({},scheduleTournament,{id:'outro-torneio',courtCount:5}),days,draw._window);
+assert.equal(genericFive.error,undefined,'outros torneios continuam aceitando cinco quadras');
+const assigned=grid.suggestProjected(Object.assign({},scheduleTournament,{scheduleWindow:{days,interleavedPlan:{groupAssignments:generic.plan.groupAssignments}}}),days,draw._window);
+assert.equal(assigned.error,undefined,'a distribuição manual continua aceita');
+assert.deepEqual(assigned.tiles.map(tile=>[tile.category,tile.day,tile.startTime,tile.court]),
+  generic.tiles.map(tile=>[tile.category,tile.day,tile.startTime,tile.court]),
+  'a distribuição manual não herda as janelas da sugestão inicial');
+let earlyPlan;
+for(const block of proposal.plan.blocks.filter(block=>block.category==='Feminina A'&&block.kind==='groups'&&block.wave===1)) {
+ for(let minute=9*60;minute<14*60 && !earlyPlan;minute+=5) for(let court=1;court<=6 && !earlyPlan;court++) {
+  const candidate=structuredClone(proposal.plan);
+  const target=candidate.blocks.find(row=>row.category===block.category&&row.groupNumber===block.groupNumber&&row.sequence===block.sequence&&row.wave===block.wave);
+  target.startTime=grid.clock(minute);target.courts=[court];
+  if(grid.validate(grid.expand(candidate,scheduleTournament),candidate,days)===null) earlyPlan=candidate;
+ }
+ if(earlyPlan) break;
+}
+assert(earlyPlan,'deve existir horário antecipado válido para edição manual');
+grid.assertPlan(scheduleTournament,earlyPlan,days,draw._window);
 console.log('PASS MOVEER sorteio integral: 80 atletas, dez grupos, 116 classificatórias, três finais e Anexo I.');
