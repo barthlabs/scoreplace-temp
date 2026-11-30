@@ -30,12 +30,14 @@ async function run() {
       interleavedPlan:plan }
   };
   const calls = [], draws = [];
+  let feeStatus = { legacy:true };
   const window = { document, ScoreplacePhaseGridPlan:grid,
     _findTournamentById:id => id === 'camis' ? tournament : null,
     _isMulticategoria:() => false,
     FirestoreDB:{ _ehSandbox:() => false, async _callFn(name, payload) {
-      calls.push({ name, payload }); return { ok:true };
+      calls.push({ name, payload }); return name === 'getTournamentFeeStatus' ? feeStatus : { ok:true };
     } },
+    setTimeout, clearTimeout,
     _sorteioDaFaseEhReiRainha:t => t.phases[0].drawMode === 'rei_rainha',
     matchMedia:() => ({ matches:true }) };
   window.window = window;
@@ -90,16 +92,18 @@ async function run() {
   const drawButton = element();
   drawButton.id = 'phase-grid-draw-button';
   const drawing = window._phaseGridSaveAndDraw();
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(elements.has('phase-grid-draw-progress'), true, 'o primeiro clique já mostra progresso');
   assert.equal(drawButton.disabled, true, 'o botão impede novo clique enquanto sorteia');
-  assert.match(drawButton.innerHTML, /btn-spinner.*(?:Preparando sorteio|Salvando grade)/,
-    'o próprio botão mostra o spinner desde o primeiro clique');
+  assert.match(drawButton.innerHTML, /btn-spinner.*Sorteando/,
+    'o próprio botão mostra apenas Sorteando');
   assert.match(drawButton.style.filter, /grayscale/, 'o botão fica cinza enquanto sorteia');
   await drawing;
-  assert.equal(calls.length, 1, 'a alteração precisa ser salva no servidor antes do sorteio');
-  assert.equal(calls[0].name, 'updateTournamentConfiguration');
-  assert.equal(calls[0].payload.patch.scheduleWindow.interleavedPlan.editorVersion, 2);
-  assert.equal(calls[0].payload.patch.scheduleWindow.interleavedPlan.blocks.some(block =>
+  assert.equal(calls.length, 2, 'a consulta financeira precede a gravação da grade');
+  assert.equal(calls[0].name, 'getTournamentFeeStatus');
+  assert.equal(calls[1].name, 'updateTournamentConfiguration');
+  assert.equal(calls[1].payload.patch.scheduleWindow.interleavedPlan.editorVersion, 2);
+  assert.equal(calls[1].payload.patch.scheduleWindow.interleavedPlan.blocks.some(block =>
     block.kind === 'elimination' && block.category === 'Fem Prata' && block.round === 4 &&
     block.day === '2026-11-14' && block.startTime === '20:20' && block.courts.includes(3)), true);
   assert.deepEqual(draws, ['camis']);
@@ -112,6 +116,18 @@ async function run() {
   assert.equal(drawButton.disabled, false, 'a resposta libera o botão');
   assert.equal(drawButton.style.filter, '', 'a resposta restaura a cor do botão');
   assert.equal(elements.has('phase-grid-overlay'), false, 'a grade só fecha depois do resultado');
+
+  feeStatus = { contract:{schema:1}, feeExempt:false, quote:null, settlement:null };
+  assert.equal(window._openMonarchPreDrawReview('camis'), true);
+  const callsBeforeBlock = calls.length, drawsBeforeBlock = draws.length;
+  await window._phaseGridSaveAndDraw();
+  assert.equal(calls.length, callsBeforeBlock + 1);
+  assert.equal(calls.at(-1).name, 'getTournamentFeeStatus');
+  assert.equal(draws.length, drawsBeforeBlock, 'taxa sem cotação nem quitação impede a chamada ao sorteio');
+  assert.equal(window._phaseCallOrderState.saving, undefined, 'botão não fica preso após bloqueio');
+  assert.equal(elements.has('phase-grid-draw-progress'), false, 'não aparece espera quando a taxa impede o sorteio');
+  window._closePhaseGridEditor();
+  feeStatus = { legacy:true };
 
   window.generateDrawFunction = realGenerateDrawFunction;
   window.ScoreplaceTeamCompetition = { configurationForTournament:() => ({ enabled:true }) };

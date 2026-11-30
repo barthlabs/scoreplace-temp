@@ -563,8 +563,38 @@
   };
   window._phaseGridSaveAndDraw = async function () {
     var state = window._phaseCallOrderState;
-    if (!state || !state.preDrawId || state.saving || state.presetBusy) return;
+    if (!state || !state.preDrawId || state.saving || state.preflightBusy || state.presetBusy) return;
     if (state.assignmentDraft) {showError(tr('pending','Aplique ou cancele a distribuição antes de sortear.'));return;}
+    // Caso inequívoco: primeiro sorteio estrutural de torneio cobrado, ainda sem
+    // cotação nem quitação. A regra final continua na Function; qualquer resposta
+    // ambígua ou indisponível segue para ela, sem falso bloqueio no cliente.
+    state.preflightBusy = true;
+    try {
+      var feeDb = window.FirestoreDB, feeResult = null, feeTimer;
+      if (feeDb && typeof feeDb._callFn === 'function' &&
+          !(typeof window._tournamentHasDraw === 'function' && window._tournamentHasDraw(state.tournament))) {
+        try {
+          feeResult = await Promise.race([
+            feeDb._callFn('getTournamentFeeStatus', { tournamentId:state.preDrawId }),
+            new Promise(function (_, reject) { feeTimer = window.setTimeout(function () { reject(new Error('timeout')); }, 3500); })
+          ]);
+        } catch (_) { /* sem prévia financeira: o servidor decide */ }
+        finally { if (feeTimer) window.clearTimeout(feeTimer); }
+      }
+      if (feeResult && !feeResult.sandbox && !feeResult.legacy && feeResult.contract?.schema === 1 &&
+          feeResult.feeExempt === false && !feeResult.quote && !feeResult.settlement) {
+        showError('Sorteio não iniciado: a taxa do torneio ainda não foi calculada nem quitada. Abra “Taxa do torneio” para regularizar.');
+        var message = document.getElementById('phase-grid-message');
+        if (message && typeof window._openTournamentFeeModal === 'function') {
+          var feeButton = document.createElement('button');
+          feeButton.type = 'button'; feeButton.className = 'btn btn-secondary';
+          feeButton.textContent = 'Abrir Taxa do torneio';
+          feeButton.onclick = function () { window._openTournamentFeeModal(state.preDrawId); };
+          message.appendChild(document.createTextNode(' ')); message.appendChild(feeButton);
+        }
+        return;
+      }
+    } finally { state.preflightBusy = false; }
     var button = document.getElementById('phase-grid-draw-button');
     state.saving = true;
     if (button) {
@@ -574,25 +604,18 @@
       button.style.filter = 'grayscale(0.9) brightness(0.82)';
       button.style.cursor = 'wait';
       button.style.opacity = '0.85';
-      button.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Preparando sorteio…';
+      button.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Sorteando…';
     }
     var progress = document.createElement('div');
     progress.id = 'phase-grid-draw-progress';
     progress.setAttribute('role', 'status'); progress.setAttribute('aria-live', 'polite');
-    progress.innerHTML = '<span class="phase-grid-progress-spinner" aria-hidden="true"></span><strong data-phase-grid-progress-label>Preparando o sorteio…</strong><small>Aguarde a chave aparecer antes de continuar.</small>';
+    progress.innerHTML = '<span class="phase-grid-progress-spinner" aria-hidden="true"></span><strong data-phase-grid-progress-label>Sorteando…</strong>';
     document.body.appendChild(progress);
     var updateProgress = function (message) {
       var label = progress.querySelector('[data-phase-grid-progress-label]');
       if (label) label.textContent = message;
       if (button) button.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>' + message;
     };
-    if (typeof window.setTimeout === 'function') state.progressDelayTimer = window.setTimeout(function () {
-      if (state.saving) {
-        updateProgress('Ainda aguardando o sorteio…');
-        var detail = progress.querySelector('small');
-        if (detail) detail.textContent = 'Aguarde a confirmação; não repita a ação.';
-      }
-    }, 20000);
     try {
       // Cede dois quadros para pintar o progresso, com saída em abas suspensas.
       if (typeof window.requestAnimationFrame === 'function') await new Promise(function (resolve) {
@@ -609,7 +632,6 @@
       var error = model.validate(state.tiles, state.plan, daysOf(state));
       if (error) throw new Error(error);
       if (state.touched) {
-        updateProgress('Salvando grade…');
         var plan = model.toPlan(state.plan, state.tiles);
         plan.editorVersion = 2;
         var db = window.FirestoreDB;
