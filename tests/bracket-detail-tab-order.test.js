@@ -7,12 +7,12 @@ const { chromium } = require('@playwright/test');
   try {
     const page = await browser.newPage({ viewport:{ width:965, height:800 } });
     const shell = `<!doctype html><style>
-      :root{--topbar-h:0px;--backheader-h:44px}body{margin:0}header.sticky-back-header{position:sticky;top:0;height:44px;background:#111;z-index:101}
-      #fbwrap-chaves{position:sticky;top:43px;padding:6px;background:#161616}#fbwrap-chaves input{height:44px;box-sizing:border-box}
+      :root{--topbar-h:0px;--backheader-h:44px;--bg-card:#18283d}body{margin:0}header.sticky-back-header{position:sticky;top:0;height:44px;background:#111;z-index:101}
+      #fbwrap-chaves{position:sticky;top:43px;padding:6px;background:#161616;display:flex;gap:6px;box-sizing:border-box}#fbwrap-chaves input{height:44px;box-sizing:border-box}
       #tourn-grid-container{height:150px}#inline-bracket-container{min-height:1800px}.bracket-scroll-container{overflow-x:auto}
       .fixture-round{width:1700px;height:700px}
     </style><main id="view-container"><header class="sticky-back-header">Voltar</header>
-    <div id="fbwrap-chaves"><button>No ar</button><button>A–Z</button><input id="bracket-search" value="Raquel"></div>
+    <div id="fbwrap-chaves"><button>No ar</button><button>A–Z</button><span style="display:inline-flex;position:relative;min-width:0;flex:1"><input id="bracket-search" value="Raquel" style="width:100%;min-width:0"><button id="bracket-search-clear" style="position:absolute;right:0;top:0;height:44px">X</button></span></div>
     <section id="tourn-grid-container">Torneio</section><section id="inline-bracket-container"></section></main>`;
     await page.route('http://sp.test/**', r => r.fulfill({contentType:'text/html',body:shell}));
     await page.goto('http://sp.test/ficha');
@@ -40,23 +40,27 @@ const { chromium } = require('@playwright/test');
         window._limparCamadasTransitóriasDaChave(scope);
         scope.innerHTML = '<div class="bracket-scroll-container"><div class="fixture-round">' + t.matches.map((m,i) =>
           '<div><article class="sp-match-card" id="card-'+m.id+'" data-bracket-tab-category="'+m.category+
-          '" data-bracket-tab-gender="fem" data-bracket-tab-round="1" data-match-num="'+m._gameNum+'" data-bracket-scheduled-at="'+
+          '" data-bracket-tab-gender="'+(m.category.startsWith('Fem')?'fem':m.category.startsWith('Masc')?'masc':'linhas')+'" data-bracket-tab-round="1" data-match-num="'+m._gameNum+'" data-bracket-scheduled-at="'+
           Date.parse(m.scheduledAt)+'" data-bracket-court="'+m.court+'">'+m.p1+'</article></div>').join('')+'</div></div>';
         window._bracketCategoryTabsMount();
       };
       window.__input = document.querySelector('#bracket-search');
       window.__input.focus();
+      sessionStorage.setItem('scoreplace_bracket_tab_state_fixture-detail',
+        JSON.stringify({gender:'fem',category:'__all_categories'}));
       window.__paint();
     });
     const categoryTabs = page.locator('[data-bracket-subtab]');
     const labels = () => categoryTabs.evaluateAll(nodes => nodes.map(node => node.dataset.bracketSubtab)
       .filter(label => /^(Fem |__all_categories)/.test(label)));
-    assert.deepEqual(await labels(), ['__all_categories','Fem Prata','Fem Ouro'], 'número 1 antes de 13 no mesmo horário');
+    assert.deepEqual(await labels(), ['Fem Prata','Fem Ouro'], 'Geral global não duplica a agenda; número 1 antes de 13');
+    assert.equal(await page.evaluate(() => window._bracketTabState?.['fixture-detail']?.category), '__general',
+      'estado salvo da antiga Geral global migra para a agenda operacional');
     await page.evaluate(() => {
       window._currentBracketTournament.matches[0].scheduledAt = '2026-11-14T14:00:00Z';
       window.__paint();
     });
-    assert.deepEqual(await labels(), ['__all_categories','Fem Ouro','Fem Prata'], 'a categoria que passa a abrir a programação sobe');
+    assert.deepEqual(await labels(), ['Fem Ouro','Fem Prata'], 'a categoria que passa a abrir a programação sobe');
     async function order(expectedOperations) {
       const result = await page.evaluate(() => {
         const detail = document.querySelector('#view-container');
@@ -84,7 +88,7 @@ const { chromium } = require('@playwright/test');
       assert.deepEqual(await operationCategories(), allOperationCategories,
         'aba ' + category + ' não filtra a linha de controle');
     }
-    await page.locator('[data-bracket-subtab="__all_categories"]').click();
+    await page.locator('[data-bracket-subtab="__general"]').click();
     await page.locator('#bracket-search').focus();
     assert(await page.locator('#bracket-search').evaluate(el=>el===document.activeElement));
     await page.evaluate(() => {
@@ -158,6 +162,49 @@ const { chromium } = require('@playwright/test');
       window._bracketOperationsRefresh(window._currentBracketTournament);
     });
     await order(false);
+    const barBounds = await page.evaluate(() => {
+      const view=document.querySelector('#view-container').getBoundingClientRect();
+      const bar=document.querySelector('#fbwrap-chaves').getBoundingClientRect();
+      const input=document.querySelector('#bracket-search').getBoundingClientRect();
+      const clear=document.querySelector('#bracket-search-clear').getBoundingClientRect();
+      return {right:view.right,bar:bar.right,input:input.right,clear:clear.right};
+    });
+    assert(barBounds.bar <= barBounds.right+2 && barBounds.input <= barBounds.right+2 &&
+      barBounds.clear <= barBounds.right+2, JSON.stringify(barBounds));
+    await page.evaluate(() => {
+      const t=window._currentBracketTournament;
+      const categories=['Fem C','Fem B','Masc C','Professores','Fem A','Masc B','Masc A'];
+      t.matches=categories.map((category,i)=>({id:'category-'+i,category,p1:'Atleta '+i,p2:'Atleta B',
+        court:'Quadra 1',_gameNum:i+1,scheduledAt:'2026-11-14T16:00:00Z'}));
+      window.__paint();
+    });
+    const allCategories = await page.locator('[data-bracket-subtab]').evaluateAll(nodes => nodes
+      .filter(node => !['__general','__upcoming'].includes(node.dataset.bracketSubtab))
+      .sort((a,b) => Number(getComputedStyle(a).order)-Number(getComputedStyle(b).order))
+      .map(node => node.textContent.trim()));
+    assert.deepEqual(allCategories,['Feminina C','Feminina B','Masculina C','Professores','Feminina A','Masculina B','Masculina A']);
+    await page.locator('[data-bracket-subtab="Masc B"]').click();
+    assert.equal(await page.locator('[data-bracket-primary-tab="masc"]').getAttribute('aria-selected'),'true');
+    const visibleCategories=await page.locator('[data-bracket-subtab]').evaluateAll(nodes => nodes
+      .filter(node => !['__general','__upcoming'].includes(node.dataset.bracketSubtab) && getComputedStyle(node).display!=='none').length);
+    assert.equal(visibleCategories,7,'sete categorias permanecem clicáveis após trocar gênero');
+    await page.evaluate(() => {
+      const strip=document.createElement('div');
+      strip.className='sp-operations-next';
+      strip.innerHTML='<div class="sp-operations-replica" data-presence-incomplete="1"><div class="sp-match-card">Texto direto <button id="stripe-action">Ação</button></div></div>';
+      document.body.appendChild(strip);
+      strip.scrollIntoView();
+    });
+    const stripePaint=await page.evaluate(() => {
+      const card=document.querySelector('.sp-operations-next .sp-match-card');
+      const button=document.querySelector('#stripe-action');
+      const rect=button.getBoundingClientRect();
+      return {cardBackground:getComputedStyle(card).backgroundImage,
+        ring:getComputedStyle(card,'::after').backgroundImage,
+        hit:document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)===button};
+    });
+    assert.equal(stripePaint.cardBackground,'none','conteúdo do jogo tem fundo sólido');
+    assert(stripePaint.ring.includes('repeating-linear-gradient') && stripePaint.hit,JSON.stringify(stripePaint));
     console.log('✓ toolbar, operação e abas em ordem; busca, sticky e foco preservados após dez remontagens');
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

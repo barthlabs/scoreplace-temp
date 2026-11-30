@@ -984,7 +984,7 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
         window._bracketOperationsRefresh(t,root);
         const find = () => root._bracketOperationsStrip.querySelector('.sp-operations-next [data-match-player-id="candidate"]');
         const read = () => {const card=find();return {border:getComputedStyle(card).borderTopColor,
-          striped:getComputedStyle(card).backgroundImage.includes('repeating-linear-gradient'),
+          striped:getComputedStyle(card,'::after').backgroundImage.includes('repeating-linear-gradient'),
           backgroundImage:getComputedStyle(card).backgroundImage,
           parentClass:card.parentElement.className, ancestorClass:card.closest('.sp-operations-replica').className,
           disabled:card.querySelector('.sp-match-confirm').disabled,selectDisabled:card.querySelector('select').disabled,
@@ -1544,9 +1544,11 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
       const category = strip.querySelector('.sp-operations-next [data-match-time-status]');
       camisUi.categoryText = category.textContent.trim();
       const groupCode = category.querySelector('.sp-operations-group-label');
-      const categoryName = category.querySelector('.sp-operations-category-label');
-      camisUi.groupTypographyMatches = !!groupCode && groupCode.textContent.startsWith('Grupo ');
-      camisUi.categoryOnNextLine = !!categoryName && categoryName.getBoundingClientRect().top >= groupCode.getBoundingClientRect().bottom;
+      camisUi.groupTypographyMatches = !!groupCode && groupCode.textContent.includes('Grupo ') &&
+        parseInt(getComputedStyle(groupCode).fontWeight, 10) >= 700;
+      camisUi.categoryOnlyOnce = category.querySelectorAll('.sp-operations-group-label').length === 1 &&
+        !category.querySelector('.sp-operations-category-label') &&
+        category.textContent.trim() === groupCode.textContent.trim();
       camisUi.groupOnOneLine = groupCode.getClientRects().length === 1 &&
         groupCode.getBoundingClientRect().height <= parseFloat(getComputedStyle(groupCode).fontSize) * 1.6;
       const actionButtons = [...strip.querySelectorAll('.sp-operations-next .sp-operations-replica:first-child .sp-mc-acts button')];
@@ -1555,16 +1557,15 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
         left: gameTitle.getBoundingClientRect().left - previousGlyph.getBoundingClientRect().right,
         right: nextGlyph.getBoundingClientRect().left - gameTitle.getBoundingClientRect().right
       };
+      camisUi.categoryAtLeft = category.getBoundingClientRect().right <= actionButtons[0].getBoundingClientRect().left + 2;
       camisUi.categoryBelowTitle = category.getBoundingClientRect().top >= gameTitle.getBoundingClientRect().bottom;
-      camisUi.titleCategoryGap = category.getBoundingClientRect().top - gameTitle.getBoundingClientRect().bottom;
-      camisUi.categoryAlignedLeft = Math.abs(category.getBoundingClientRect().left - previousGlyph.getBoundingClientRect().left) <= 6;
       camisUi.titleTopOffset = gameTitle.getBoundingClientRect().top - actionButtons[0].getBoundingClientRect().top;
       camisUi.categoryBottomOffset = category.getBoundingClientRect().bottom - actionButtons[0].getBoundingClientRect().bottom;
       camisUi.arrowTargetInsideCard = previousArrow.getBoundingClientRect().left >=
         strip.querySelector('.sp-operations-next .sp-match-card').getBoundingClientRect().left + 2;
-      camisUi.actionsAtGameTop = actionButtons.every(button =>
+      camisUi.actionsInHeader = actionButtons.every(button =>
         button.parentElement?.parentElement === category.parentElement &&
-        button.getBoundingClientRect().top <= gameTitle.getBoundingClientRect().top + 5);
+        button.getBoundingClientRect().top >= gameTitle.getBoundingClientRect().top);
       camisUi.buttonsOnOneLine = actionButtons.length === 2 &&
         Math.abs(actionButtons[0].getBoundingClientRect().top - actionButtons[1].getBoundingClientRect().top) < 4;
       const operationCard = strip.querySelector('.sp-operations-next .sp-match-card');
@@ -1648,21 +1649,23 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
     assert.deepEqual(carousel.camis.labels, ['R1 Grupo A1', 'R1 Grupo A2', 'R1 Grupo A3', 'R2 Grupo A4']);
     assert.equal(carousel.camis.sixGamesHaveNav, false);
     assert.equal(carousel.camis.idLabel, 'R1 Grupo A2');
-    assert.equal(carousel.camis.ui.categoryText, 'Grupo A1Fem Diamante');
-    assert(carousel.camis.ui.groupTypographyMatches, 'o grupo vem destacado antes da categoria');
+    assert.equal(carousel.camis.ui.categoryText, 'Fem Diamante · Grupo A1');
+    assert(carousel.camis.ui.groupTypographyMatches && carousel.camis.ui.categoryOnlyOnce,
+      'categoria e grupo aparecem uma vez, com destaque');
     assert.deepEqual({ title:carousel.camis.ui.title, arrows:carousel.camis.ui.arrows, nextTitle:carousel.camis.ui.nextTitle },
       { title: 'JOGO 1 (1/3)', arrows: 2, nextTitle: 'JOGO 2 (2/3)' });
     assert(Math.max(...carousel.camis.ui.measuredHeights.map(item => item.card)) -
       Math.min(...carousel.camis.ui.measuredHeights.map(item => item.card)) <= 2 &&
       Math.max(...carousel.camis.ui.measuredHeights.map(item => item.button)) <= 44,
       'atualizações repetidas não esticam card ou botões: ' + JSON.stringify(carousel.camis.ui.measuredHeights));
-    assert(carousel.camis.ui.fontSize <= 15 && carousel.camis.ui.categoryBelowTitle && carousel.camis.ui.groupOnOneLine &&
-      carousel.camis.ui.categoryAlignedLeft && carousel.camis.ui.arrowTargetInsideCard && carousel.camis.ui.actionsAtGameTop &&
-      carousel.camis.ui.buttonsOnOneLine && carousel.camis.ui.metaFitsCard && carousel.camis.ui.categoryOnNextLine &&
+    assert(carousel.camis.ui.fontSize <= 15 && carousel.camis.ui.groupOnOneLine &&
+      carousel.camis.ui.categoryAtLeft && carousel.camis.ui.categoryBelowTitle &&
+      carousel.camis.ui.arrowTargetInsideCard && carousel.camis.ui.actionsInHeader &&
+      carousel.camis.ui.buttonsOnOneLine && carousel.camis.ui.metaFitsCard &&
       carousel.camis.ui.arrowGap.left >= 0 && carousel.camis.ui.arrowGap.left <= 14 &&
       carousel.camis.ui.arrowGap.right >= 6 && carousel.camis.ui.arrowGap.right <= 14 &&
-      Math.abs(carousel.camis.ui.titleTopOffset) <= 10 && carousel.camis.ui.categoryBottomOffset >= 0,
-      'navegação e ações no topo, grupo inteiro na linha de baixo: ' + JSON.stringify(carousel.camis.ui));
+      carousel.camis.ui.titleTopOffset <= 0 && Math.abs(carousel.camis.ui.categoryBottomOffset) <= 2,
+      'navegação no topo e categoria/grupo alinhados à base das ações: ' + JSON.stringify(carousel.camis.ui));
     assert(carousel.standingsInset.left >= 4 && carousel.standingsInset.right >= 4 && carousel.standingsInset.contentLeft >= 12,
       'classificação, categoria, tabela e quadra têm respiro nas bordas');
     assert.deepEqual(carousel.fullUniqueness, { games: 108, min: 1, max: 108,

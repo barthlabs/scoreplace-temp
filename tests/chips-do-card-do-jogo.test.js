@@ -206,6 +206,44 @@ ok(!/Agendado:/.test(slotLinhaDoTempo.innerHTML),
   'ao definir, a linha sob o número não duplica o horário que o chip reagendável já mostra');
 m.scheduledAt = ''; m.scheduledKind = '';
 
+// O card de chamada mantém categoria e grupo após o refresh local da agenda.
+const savedTimeline = W._matchCardTimelineTextHtml;
+const savedConcentrated = W._isConcentratedTournament;
+const savedChip = W._schCardChip;
+const groupMatch = { id: 'group-call', category: 'Masc C' };
+const groupTournament = { id: 'group-event' };
+const operationSlot = {
+  innerHTML: '',
+  getAttribute: key => ({ 'data-match-time-match-id': groupMatch.id,
+    'data-match-time-tournament-id': groupTournament.id,
+    'data-operations-group': 'Grupo 1' })[key] || null
+};
+const plainSlot = {
+  innerHTML: '',
+  getAttribute: key => ({ 'data-match-time-match-id': groupMatch.id,
+    'data-match-time-tournament-id': groupTournament.id })[key] || null
+};
+W.document.querySelectorAll = q => q === '[data-match-time-status]' ? [operationSlot, plainSlot] : [];
+W._schCardChip = () => '';
+W._isConcentratedTournament = () => true;
+W._matchCardTimelineTextHtml = () => '<span>Masc C</span>';
+W._schRefreshCardChip(groupTournament, groupMatch);
+ok(operationSlot.innerHTML.includes('Masc C · Grupo 1') &&
+  !operationSlot.innerHTML.includes('sp-operations-category-label') &&
+  operationSlot.innerHTML.match(/Masc C/g)?.length === 1,
+  'refresh do evento concentrado mantém categoria e grupo uma vez');
+ok(plainSlot.innerHTML === '<span>Masc C</span>',
+  'slot sem grupo conserva o HTML atualizado');
+W._isConcentratedTournament = () => false;
+W._matchCardTimelineTextHtml = () => '<span>🕒 18/09 às 11:00</span>';
+W._schRefreshCardChip(groupTournament, groupMatch);
+ok(operationSlot.innerHTML.includes('Grupo 1') && operationSlot.innerHTML.includes('18/09 às 11:00'),
+  'refresh de torneio distribuído conserva grupo e horário');
+W.document.querySelectorAll = queryOriginal;
+W._matchCardTimelineTextHtml = savedTimeline;
+W._isConcentratedTournament = savedConcentrated;
+W._schCardChip = savedChip;
+
 // ─── a linha abaixo de JOGO N tem uma única precedência ───────────────────────
 const tLinhaDoTempo = mkLiga();
 tLinhaDoTempo.phases = [{

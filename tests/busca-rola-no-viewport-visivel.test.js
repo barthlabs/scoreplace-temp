@@ -14,9 +14,9 @@ const block = src.slice(start, end);
 ok(start >= 0, 'bloco que revela o jogo escolhido existe');
 ok(/window\.visualViewport/.test(block), 'usa Visual Viewport quando disponível');
 ok(/_vv\.height/.test(block) && /_vv\.offsetTop/.test(block), 'considera teclado e offset do viewport visível');
-ok(/_topoSeguro = _vpTopo \+ _ancora \+ 8/.test(block) &&
+ok(/_topoSeguro = _operationalTabs[\s\S]*?_bracketOperationalSafeTop\(_operationalTabs, _alvoBusca\)[\s\S]*?: _vpTopo \+ _ancora \+ 8/.test(block) &&
    /Math\.abs\(_rc\.top - _topoSeguro\) > 2/.test(block) &&
    /_destinoY = Math\.max\(0, \(window\.scrollY \|\| 0\) \+ _rc\.top - _topoSeguro\)/.test(block),
-   'alinha a primeira ocorrência logo abaixo da barra fixa');
+   'alinha a primeira ocorrência abaixo da barra ou da agenda operacional');
 console.log((fail ? '❌' : '✅') + ' busca-rola-no-viewport-visivel: ' + (fail ? fail + ' falharam' : '4 ok'));
 process.exit(fail ? 1 : 0);

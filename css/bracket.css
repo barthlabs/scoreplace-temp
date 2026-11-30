@@ -148,8 +148,8 @@ mark[data-bracket-search-highlight] { background:rgba(34,197,94,.25);color:#86ef
 .sp-operations-two-line-header .sp-mc-head { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:6px;row-gap:2px; }
 .sp-operations-two-line-header .sp-mc-head > div:first-child { width:auto;min-width:0;gap:0!important; }
 .sp-operations-two-line-header .sp-mc-head > div:first-child > div:first-child { min-height:23px; }
-.sp-operations-two-line-header .sp-mc-acts { margin-left:auto;flex-wrap:nowrap;align-self:flex-start;max-height:42px; }
-.sp-operations-two-line-header .sp-mc-head > [data-match-time-status] { grid-column:1 / -1;display:flex;flex-direction:column;gap:1px;min-width:0;min-height:0;margin:0;white-space:normal;overflow-wrap:normal; }
+.sp-operations-two-line-header .sp-mc-head > .sp-mc-acts { grid-column:2;grid-row:1 / 3;margin-left:auto;flex-wrap:nowrap;align-self:end;max-height:42px; }
+.sp-operations-two-line-header .sp-mc-head > [data-match-time-status] { grid-column:1;grid-row:2;display:block;min-width:0;min-height:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:end; }
 /* .btn-row estica seus .btn com !important e o W.O. traz height:auto inline.
    Na faixa operacional isso realimentava a medição da altura comum dos cards.
    A altura das ações aqui é fixa, inclusive durante a medição natural. */
@@ -291,7 +291,13 @@ mark[data-bracket-search-highlight] { background:rgba(34,197,94,.25);color:#86ef
   margin-left:calc(-1 * var(--sp-view-gutter, 0px))!important;
   margin-right:calc(-1 * var(--sp-view-gutter, 0px))!important;
   padding-left:calc(var(--sp-view-gutter, 0px) + 12px)!important;
+  padding-right:calc(var(--sp-view-gutter, 0px) + 12px)!important;
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%;
 }
+[data-bracket-tabs-root] > [data-bracket-tabs-primary],
+[data-bracket-tabs-root] > [data-bracket-category-tabs] { box-sizing:border-box; }
 /* Controles primeiro; abas da chave em faixa própria, inclusive em TV. */
 [data-bracket-tabs-root][data-bracket-search-layout="inline"] > [data-bracket-tabs-primary] {
   display:grid!important;
@@ -942,13 +948,42 @@ summary::-webkit-details-marker { display: none; }
 
 .sp-operations-next .sp-match-card[data-match-courts-full="1"] { border:3px solid var(--sp-c-ef4444,#ef4444)!important; }
 .sp-operations-next .sp-operations-replica[data-presence-incomplete="1"] > .sp-match-card:not([data-match-player-busy="1"]):not([data-match-courts-full="1"]) {
-  background:repeating-linear-gradient(45deg,rgba(234,179,8,.52) 0 10px,rgba(148,163,184,.42) 10px 20px),rgba(15,23,42,.86)!important;
+  background:var(--bg-card)!important;
 }
 .sp-operations-next .sp-operations-replica[data-presence-incomplete="1"] .sp-operations-availability:not(.sp-operations-availability--busy):not(.sp-operations-availability--player-busy) { color:#fbbf24; }
 .sp-operations-presence-warning { color:#fbbf24;font-size:.67rem;font-weight:800;white-space:nowrap; }
 .sp-operations-next .sp-operations-replica > .sp-match-card[data-match-player-busy="1"],
 .sp-operations-next .sp-operations-replica > .sp-match-card[data-match-courts-full="1"] {
-  background:repeating-linear-gradient(45deg,rgba(239,68,68,.55) 0 10px,rgba(148,163,184,.42) 10px 20px),rgba(15,23,42,.86)!important;
+  background:var(--bg-card)!important;
+}
+.sp-operations-next .sp-operations-replica[data-presence-incomplete="1"] > .sp-match-card,
+.sp-operations-next .sp-operations-replica > .sp-match-card[data-match-player-busy="1"],
+.sp-operations-next .sp-operations-replica > .sp-match-card[data-match-courts-full="1"] {
+  position:relative;
+  isolation:isolate;
+}
+.sp-operations-next .sp-operations-replica[data-presence-incomplete="1"] > .sp-match-card::after,
+.sp-operations-next .sp-operations-replica > .sp-match-card[data-match-player-busy="1"]::after,
+.sp-operations-next .sp-operations-replica > .sp-match-card[data-match-courts-full="1"]::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  border-radius:inherit;
+  padding:10px;
+  box-sizing:border-box;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+}
+.sp-operations-next .sp-operations-replica[data-presence-incomplete="1"] > .sp-match-card:not([data-match-player-busy="1"]):not([data-match-courts-full="1"])::after {
+  background:repeating-linear-gradient(45deg,rgba(234,179,8,.25) 0 24px,rgba(148,163,184,.12) 24px 48px);
+}
+.sp-operations-next .sp-operations-replica > .sp-match-card[data-match-player-busy="1"]::after,
+.sp-operations-next .sp-operations-replica > .sp-match-card[data-match-courts-full="1"]::after {
+  background:repeating-linear-gradient(45deg,rgba(239,68,68,.28) 0 24px,rgba(148,163,184,.12) 24px 48px);
 }
 .sp-operations-active-court-picker { display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--text-main);font-size:.85rem;font-weight:700; }
 .sp-operations-active-court-picker select { min-height:38px;max-width:100%;padding:5px 8px;border:1px solid var(--sp-c-38bdf8,#38bdf8);border-radius:8px;background:var(--bg-card);color:var(--text-main);font:inherit; }

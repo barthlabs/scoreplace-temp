@@ -2018,7 +2018,14 @@ window._spMatchActionButtonHtml = function (kind, labelHtml, onclick, opts) {
       for (var j = 0; j < timelineSlots.length; j++) {
         var sameMatch = String(timelineSlots[j].getAttribute('data-match-time-match-id')) === String(m.id);
         var sameTournament = !t || t.id == null || String(timelineSlots[j].getAttribute('data-match-time-tournament-id')) === String(t.id);
-        if (sameMatch && sameTournament) timelineSlots[j].innerHTML = timelineHtml;
+        if (sameMatch && sameTournament) {
+          var groupLabel = timelineSlots[j].getAttribute('data-operations-group');
+          timelineSlots[j].innerHTML = groupLabel && typeof window._bracketOperationalCategoryHtml === 'function'
+            ? window._bracketOperationalCategoryHtml(timelineHtml, groupLabel,
+                window._isConcentratedTournament && window._isConcentratedTournament(t)
+                  ? (m.category || m.tierLabel || '') : '')
+            : timelineHtml;
+        }
       }
     } catch (e) {}
   };

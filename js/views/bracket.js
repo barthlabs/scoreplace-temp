@@ -1994,6 +1994,15 @@ function _bracketTieGroupCards(t, sg, phaseIndex) {
   }).join('');
 }
 
+window._bracketOperationalCategoryHtml = function (html, groupLabel, categoryText) {
+  var group = String(groupLabel || '').trim();
+  if (!group) return html;
+  var category = String(categoryText || '').trim();
+  var label = category ? category + ' · ' + group : group;
+  return '<strong class="sp-operations-group-label">' + window._safeHtml(label) + '</strong>' +
+    (category ? '' : html);
+};
+
 function _bracketOperationsStage(m, t, allMatches) {
   if (!m) return '';
   if (m.isTieBreak) return 'Desempate';
@@ -2380,13 +2389,15 @@ function _bracketOperationsReplica(m, t, role, label, availability, root, allMat
       categoryHost.innerHTML = html;
       var categoryLine = categoryHost.content.querySelector('[data-match-time-status]');
       if (categoryLine) {
-        categoryLine.innerHTML = '<strong class="sp-operations-group-label">' + safe(displayGroup) + '</strong>' +
-          '<span class="sp-operations-category-label">' + categoryLine.innerHTML + '</span>';
+        categoryLine.setAttribute('data-operations-group', displayGroup);
+        categoryLine.innerHTML = window._bracketOperationalCategoryHtml(categoryLine.innerHTML, displayGroup,
+          window._isConcentratedTournament && window._isConcentratedTournament(t)
+            ? (selected.category || selected.tierLabel || '') : '');
         html = categoryHost.innerHTML;
       }
     }
-    // Próximo jogo e jogos em quadra usam a mesma cabeça: ações na linha do
-    // número do jogo, identificação do grupo e categoria na linha seguinte.
+    // Próximo jogo e jogos em quadra usam a mesma cabeça: número acima e
+    // identificação compacta do grupo à esquerda, alinhada à base das ações.
     var headerHost = document.createElement('template');
     headerHost.innerHTML = html;
     var headerCard = headerHost.content.firstElementChild;
@@ -2399,8 +2410,8 @@ function _bracketOperationsReplica(m, t, role, label, availability, root, allMat
       headerCard.classList.add('sp-operations-two-line-header');
       titleRow.style.flexWrap = 'nowrap';
       titleRow.style.gap = '0';
-      // A categoria precisa ocupar toda a largura do card. Dentro da coluna
-      // do título ela ficava comprimida pelos botões e quebrava "Grupo A".
+      // A identificação mantém sua própria célula para não disputar o espaço
+      // com o número do jogo; em tela estreita, a célula pode truncar.
       header.appendChild(category);
       html = headerHost.innerHTML;
     }
@@ -4082,11 +4093,13 @@ function _bracketTabsApply(tid, gender, category, requestedRound, forceCanonical
     gb.style.position = 'relative'; gb.style.zIndex = onG ? '2' : '1';
   }
   var catButtons = root.querySelectorAll('[data-bracket-subtab]');
+  var allScheduledCategoryTabs = root.getAttribute('data-bracket-all-category-tabs') === '1';
   for (var c = 0; c < catButtons.length; c++) {
     var cb = catButtons[c], ownG = cb.getAttribute('data-bracket-tab-gender'), onC = (isAllCategories
       ? cb.getAttribute('data-bracket-subtab') === '__all_categories'
       : ownG === gender && cb.getAttribute('data-bracket-subtab') === category);
-    cb.style.display = ownG === gender ? '' : 'none';
+    var subtab = cb.getAttribute('data-bracket-subtab');
+    cb.style.display = ownG === gender || (allScheduledCategoryTabs && subtab !== '__general' && subtab !== '__upcoming') ? '' : 'none';
     if (ownG === '__all__' || isAllCategories) cb.style.display = '';
     cb.setAttribute('aria-selected', onC ? 'true' : 'false');
     cb.style.background = onC ? 'rgba(245,158,11,.22)' : 'rgba(255,255,255,.025)';
@@ -4708,6 +4721,9 @@ window._bracketCategoryTabsMount = function () {
       generalAgendaByGender[cardGender] = true;
     }
   });
+  var allScheduledCategoryTabs = isTeamSchedule && !isOnlyLines && !dateMode &&
+    Object.keys(generalAgendaByGender).some(function (gender) { return generalAgendaByGender[gender]; });
+  root.setAttribute('data-bracket-all-category-tabs', allScheduledCategoryTabs ? '1' : '0');
   var genderHtml = (isOnlyLines
     ? (allCats > 1 ? '<button type="button" data-bracket-primary-tab="__all_categories" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'__all__\',\'__all_categories\')" style="border:1px solid;border-radius:12px 12px 0 0;padding:10px 24px;min-width:106px;font-size:.94rem;font-weight:850;cursor:pointer;box-shadow:none;">Geral</button>' : '')
       + (showCategoryLabels ? byGender.linhas : []).map(function (cat) {
@@ -4719,19 +4735,30 @@ window._bracketCategoryTabsMount = function () {
       var title = dateMode ? gender.slice(8, 10) + '/' + gender.slice(5, 7) : (titles[gender] || gender);
       return '<button type="button" data-bracket-primary-tab="' + gender + '" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'' + String(firstCategory).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')" style="border:1px solid;border-radius:12px 12px 0 0;padding:10px 24px;min-width:132px;font-size:.94rem;font-weight:850;cursor:pointer;box-shadow:none;">' + title + '</button>';
     }).join(''));
-  var categoryHtml = (allCats > 1
+  var scheduledCategoryRank = {};
+  var fullCategoryLabel = function (category) {
+    return String(category || '').trim()
+      .replace(/^fem(?:inina|inino)?\s+/i, 'Feminina ')
+      .replace(/^masc(?:ulina|ulino)?\s+/i, 'Masculina ') || 'Sem categoria';
+  };
+  if (allScheduledCategoryTabs) categoryCards.forEach(function (card) {
+    var category = card.getAttribute('data-bracket-tab-category');
+    if (category && scheduledCategoryRank[category] === undefined)
+      scheduledCategoryRank[category] = Object.keys(scheduledCategoryRank).length;
+  });
+  var categoryHtml = (allCats > 1 && !allScheduledCategoryTabs
     ? '<button type="button" data-bracket-tab-gender="__all__" data-bracket-subtab="__all_categories" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'__all__\',\'__all_categories\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;">Geral</button>'
     : '') + order.map(function (gender) {
     var generalSubtab = isTeamSchedule && gender !== 'linhas' && generalAgendaByGender[gender]
-      ? '<button type="button" data-bracket-tab-gender="' + gender + '" data-bracket-subtab="__general" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'__general\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;">Geral</button>'
+      ? '<button type="button" data-bracket-tab-gender="' + gender + '" data-bracket-subtab="__general" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'__general\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;' + (allScheduledCategoryTabs ? 'order:-2;' : '') + '">Geral</button>'
       : '';
     var upcomingSubtab = isTeamSchedule && gender !== 'linhas' && generalAgendaByGender[gender]
-      ? '<button type="button" data-bracket-tab-gender="' + gender + '" data-bracket-subtab="__upcoming" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'__upcoming\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;">Próximos jogos</button>'
+      ? '<button type="button" data-bracket-tab-gender="' + gender + '" data-bracket-subtab="__upcoming" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'__upcoming\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;' + (allScheduledCategoryTabs ? 'order:-1;' : '') + '">Próximos jogos</button>'
       : '';
     return generalSubtab + upcomingSubtab + ((!showCategoryLabels && !dateMode) ? [] : byGender[gender]).map(function (cat) {
       var safe = String(cat).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-      var label = dateMode ? cat : _bracketTabLabel(cat, gender);
-      return '<button type="button" data-bracket-tab-gender="' + gender + '" data-bracket-subtab="' + String(cat).replace(/"/g, '&quot;') + '" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'' + safe + '\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;">' + (window._safeHtml ? window._safeHtml(label) : label) + '</button>';
+      var label = dateMode ? cat : (allScheduledCategoryTabs ? fullCategoryLabel(cat) : _bracketTabLabel(cat, gender));
+      return '<button type="button" data-bracket-tab-gender="' + gender + '" data-bracket-subtab="' + String(cat).replace(/"/g, '&quot;') + '" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'' + safe + '\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;' + (allScheduledCategoryTabs ? 'order:' + (scheduledCategoryRank[cat] === undefined ? Object.keys(scheduledCategoryRank).length : scheduledCategoryRank[cat]) + ';' : '') + '">' + (window._safeHtml ? window._safeHtml(label) : label) + '</button>';
     }).join('');
   }).join('');
   var roundHtml = '';
@@ -4797,6 +4824,15 @@ window._bracketCategoryTabsMount = function () {
     if (state && state.category) {
       window._bracketTabState = window._bracketTabState || {};
       window._bracketTabState[id] = state;
+    }
+  }
+  if (allScheduledCategoryTabs && state.category === '__all_categories') {
+    var savedAgendaGender = order.find(function (candidate) {
+      return candidate !== 'linhas' && generalAgendaByGender[candidate];
+    });
+    if (savedAgendaGender) {
+      state.gender = savedAgendaGender;
+      state.category = '__general';
     }
   }
   if (isTeamSchedule && (state.category === '__general' || state.category === '__upcoming') && byGender[state.gender] && generalAgendaByGender[state.gender]) {
@@ -15072,6 +15108,14 @@ window._bracketSearchTarget = function (cards, visibleOnly, root) {
   }
   return null;
 };
+window._bracketVisualSearchOrder = function (cards) {
+  return cards.map(function (card, index) {
+    var rect = card.getBoundingClientRect();
+    return { card:card, index:index, top:rect.top, left:rect.left };
+  }).sort(function (a, b) {
+    return (a.top - b.top) || (a.left - b.left) || (a.index - b.index);
+  }).map(function (entry) { return entry.card; });
+};
 window._bracketApplyFilter = function (origin) {
   /* ⭐ ANTES de mexer em qualquer `display`: é esta posição que tem que sobreviver ao filtro.
    * ⛔ E LENDO COM REDE. Esta linha nasceu como `(document.scrollingElement ||
@@ -15692,7 +15736,8 @@ window._bracketApplyFilter = function (origin) {
    * Sem consulta, nada muda — `keepY` continua mandando. */
   if (q && _hitsDiag.length && (origin === 'input' || origin === 'after-tab') && typeof window.getComputedStyle === 'function') {
     try {
-      var _alvoBusca = window._bracketSearchTarget(_hitsDiag, true, root);
+      var _orderedHits = window._bracketVisualSearchOrder(_hitsDiag);
+      var _alvoBusca = window._bracketSearchTarget(_orderedHits, true, root);
       if (_groupCodeQuery && _alvoBusca && _alvoBusca.closest) {
         _alvoBusca = _alvoBusca.closest('[data-group-code]') || _alvoBusca;
       }
@@ -15710,7 +15755,13 @@ window._bracketApplyFilter = function (origin) {
           _vpTopo = Number(_vv.offsetTop) || 0;
           _alturaVp = _vpTopo + Number(_vv.height);
         }
-        var _topoSeguro = _vpTopo + _ancora + 8;
+        var _operationalTabs = _alvoBusca.closest && _alvoBusca.closest('[data-bracket-general-view]')
+          ? Array.prototype.find.call(document.querySelectorAll('[data-bracket-tabs-root][data-bracket-operational-view="1"]'), function (tabs) {
+              return tabs._bracketGeneralView && tabs._bracketGeneralView.contains(_alvoBusca);
+            }) : null;
+        var _topoSeguro = _operationalTabs
+          ? _bracketOperationalSafeTop(_operationalTabs, _alvoBusca)
+          : _vpTopo + _ancora + 8;
         if (Math.abs(_rc.top - _topoSeguro) > 2) {
           var _destinoY = Math.max(0, (window.scrollY || 0) + _rc.top - _topoSeguro);
           window.scrollTo({ top: _destinoY, behavior: 'auto' });

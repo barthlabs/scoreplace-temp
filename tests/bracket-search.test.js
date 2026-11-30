@@ -242,8 +242,11 @@ const originalAttributes=cards.map(c=>c.getAttribute);
 cards.forEach((c,i)=>{
   c.getAttribute=(key)=>searchAttrs[i][key];
   c.offsetParent={}; c.offsetHeight=120;
-  c.getBoundingClientRect=()=>({top:i===2?700:300,bottom:i===2?840:420});
+  c.getBoundingClientRect=()=>({top:[700,300,0][i],left:[100,20,0][i],bottom:[820,420,120][i]});
 });
+cards[2].hidden=true;
+ok(sandbox.window._bracketSearchTarget(sandbox.window._bracketVisualSearchOrder(cards),true,null)===cards[1],
+  'ordem visual escolhe o primeiro resultado exibido, ignorando o card oculto em top=0');
 sandbox.document.documentElement={clientHeight:800};
 sandbox.window.getComputedStyle=()=>({getPropertyValue:()=> '120px'});
 sandbox.window.innerHeight=800;
@@ -252,12 +255,17 @@ const searchScrolls=[];
 sandbox.window.scrollTo=(opts)=>searchScrolls.push(opts);
 input.value='ana'; F('input');
 ok(searchScrolls.length===1 && searchScrolls[0].top===172,
-  'busca alinha a primeira ocorrência abaixo da barra fixa');
+  'busca alinha a primeira ocorrência visual abaixo da barra fixa, mesmo fora da ordem DOM');
 searchScrolls.length=0; F();
 ok(searchScrolls.length===0,'refiltro automático não desloca a tela após lançar placar');
 searchAttrs[2]['data-bracket-complete']='1'; searchAttrs[2]['data-bracket-pending-match']='0';
 ok(sandbox.window._bracketSearchTarget(cards,false,null)===cards[0],
   'a primeira ocorrência continua sendo o alvo mesmo após resultados');
+cards[0].getBoundingClientRect=()=>({top:300,left:200});
+cards[1].getBoundingClientRect=()=>({top:300,left:20});
+ok(sandbox.window._bracketVisualSearchOrder(cards)[1]===cards[1],
+  'no mesmo topo, a coluna mais à esquerda vem antes da direita');
+cards[2].hidden=false;
 cards.forEach((c,i)=>{c.getAttribute=originalAttributes[i];});
 delete sandbox.window.getComputedStyle;
 input.value=''; F();
