@@ -10,7 +10,7 @@ source_commit="$(node -e "process.stdout.write(require('./scripts/autodraw-publi
 [[ "$source_commit" =~ ^[a-f0-9]{40}$ ]] || exit 1
 git cat-file -e "$source_commit^{commit}"
 git merge-base --is-ancestor "$source_commit" HEAD
-required_manifest='.backend-requerido-autodraw.json'
+required_manifest='.backend-requerido-end-court.json'
 node - "$source_commit" "$required_manifest" <<'NODE'
 const fs=require('fs');
 const {checkTargetedPublication,autodrawExports}=require('./scripts/backend-publication-core');
