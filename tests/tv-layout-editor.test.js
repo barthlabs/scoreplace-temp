@@ -16,7 +16,7 @@ const { chromium } = require('@playwright/test');
     await page.evaluate(() => {
       window._collectAllMatches = t => t.matches;
       window._assignGlobalGameNumbers = t => t.matches.forEach(m => { m._gameNum = 49; });
-      window.ScoreplaceNextMatch = { knownSide: () => true, firstAvailable: () => null };
+      window.ScoreplaceNextMatch = { knownSide: () => true, firstAvailable: () => null, firstPresentAvailable: () => null };
       window._dashboardNextMatchCompare = () => 0;
       window._qrCodeUrl = () => 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>';
       window._tourLogoSrc = t => t.logoUrl || '';

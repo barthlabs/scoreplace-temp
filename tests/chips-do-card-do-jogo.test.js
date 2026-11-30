@@ -131,11 +131,13 @@ ok(!/Criar grupo/.test(cardConcentrado),
   'evento concentrado não oferece grupo de jogo: atletas não negociam a partida');
 W._isUserAuthority = function () { return true; };
 mConcentrado.court = 'Quadra 4';
-mConcentrado.courtCalledAt = '2026-10-22T18:00:00Z';
+mConcentrado.courtCalledAt = new Date(Date.now() - 2 * 60 * 1000).toISOString();
 ok(/data-cancel-court-action/.test(W.renderMatchCard(mConcentrado, true, tConcentrado.id, 1)),
   'Cancelar aparece para a chamada sem placar');
-ok(/data-cancel-court-action/.test(W.renderMatchCard({ ...mConcentrado, startedAt: '2026-10-22T18:05:00Z' }, true, tConcentrado.id, 1)),
+ok(/data-cancel-court-action/.test(W.renderMatchCard({ ...mConcentrado, startedAt: new Date(Date.now() - 60 * 1000).toISOString() }, true, tConcentrado.id, 1)),
   'Cancelar permanece disponível se este jogo começou mas segue sem placar');
+ok(!/data-cancel-court-action/.test(W.renderMatchCard({ ...mConcentrado, courtCalledAt: new Date(Date.now() - 15 * 60 * 1000).toISOString() }, true, tConcentrado.id, 1)),
+  'Cancelar desaparece após o prazo da chamada e aquecimento mais cinco minutos');
 ok(!/data-cancel-court-action/.test(W.renderMatchCard({ ...mConcentrado, pendingResult: { scoreP1: 6, scoreP2: 3 } }, true, tConcentrado.id, 1)),
   'Cancelar desaparece quando há proposta de placar');
 ok(!/data-cancel-court-action/.test(W.renderMatchCard({ ...mConcentrado, winner: 'p1', resultAt: '2026-10-22T18:40:00Z' }, true, tConcentrado.id, 1)),
