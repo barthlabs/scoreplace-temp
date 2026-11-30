@@ -572,6 +572,7 @@
     try {
       var feeDb = window.FirestoreDB, feeResult = null, feeTimer;
       if (feeDb && typeof feeDb._callFn === 'function' &&
+          !(typeof feeDb._ehSandbox === 'function' && feeDb._ehSandbox(state.preDrawId)) &&
           !(typeof window._tournamentHasDraw === 'function' && window._tournamentHasDraw(state.tournament))) {
         try {
           feeResult = await Promise.race([
