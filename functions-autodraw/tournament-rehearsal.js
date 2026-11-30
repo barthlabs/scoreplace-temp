@@ -1,6 +1,7 @@
 'use strict';
 
 const { createHash, randomUUID } = require('crypto');
+const { rosterFromRegistrations } = require('./vendor/registration-roster.js');
 
 const OWNER_UID = 'B17n7JCXYOfqahlcLZ0fKxGGyUu1';
 const MAX_BASELINE_BYTES = 512 * 1024;
@@ -84,15 +85,24 @@ function makeService({ db, HttpsError }) {
     if (!receipt.fingerprint || !Number.isSafeInteger(expected) || expected < 1 || expected !== registrations.length) {
       fail('failed-precondition', 'O recibo canônico de inscrições não confere com o banco.');
     }
-    const ids = new Set();
+    const paths = new Set(), identities = new Set();
     for (const entry of registrations) {
       const reg = entry.data || {};
-      if (ids.has(entry.path) || reg.participantKind !== 'manual' || reg.participantUid || !reg.categoryId ||
-          !Number.isSafeInteger(Number(reg.enrollSeq)) || Number(reg.enrollSeq) < 1) {
-        fail('failed-precondition', 'Há inscrição duplicada, vinculada a conta ou sem número/categoria.');
+      const identity = String(reg.manualParticipantId || '').trim();
+      const hasSequence = reg.enrollSeq !== undefined && reg.enrollSeq !== null && reg.enrollSeq !== '';
+      if (paths.has(entry.path) || !identity || identities.has(identity) || reg.participantKind !== 'manual' ||
+          reg.participantUid || !reg.categoryId ||
+          (hasSequence && (!Number.isSafeInteger(Number(reg.enrollSeq)) || Number(reg.enrollSeq) < 1))) {
+        fail('failed-precondition', 'Há inscrição duplicada, vinculada a conta ou sem identidade/categoria válida.');
       }
-      ids.add(entry.path);
+      paths.add(entry.path);
+      identities.add(identity);
     }
+    // O sorteio já projeta uma sequência estável quando enrollSeq falta. O
+    // ensaio deve aceitar exatamente os mesmos registros canônicos, sem migrar
+    // ou regravar as inscrições antes de fotografá-las.
+    try { rosterFromRegistrations(registrations.map(entry => entry.data)); }
+    catch (_) { fail('failed-precondition', 'Há inscrição canônica inválida para o sorteio.'); }
   }
 
   async function readTree(ref) {

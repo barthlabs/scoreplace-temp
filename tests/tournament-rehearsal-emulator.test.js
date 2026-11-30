@@ -35,7 +35,10 @@ const service = makeService({ db, HttpsError });
       const number = i + offset + 1;
       batch.set(ref.collection('registrations').doc(`r${number}`), {
         registrationId: `r${number}`, participantKind: 'manual', participantUid: null,
-        categoryId, enrollSeq: number, name: `Jogador ${number}`
+        manualParticipantId: `manual-${number}`, manualDisplayName: `Jogador ${number}`,
+        categoryId, status: 'confirmed',
+        ...(number <= 6 ? { createdAt: `2026-11-30T09:${String(number).padStart(2, '0')}:00.000Z` }
+          : number <= 12 ? {} : { enrollSeq: number })
       });
     });
     await batch.commit();
@@ -43,10 +46,24 @@ const service = makeService({ db, HttpsError });
   await ref.collection('history').doc('preexisting').set({ action: 'configured' });
   const request = (uid = OWNER_UID) => ({ auth: { uid }, data: { tournamentId: id } });
   await assert.rejects(service.activate(request('stranger')), error => error.code === 'permission-denied');
+  await ref.collection('registrations').doc('r2').update({ manualParticipantId: 'manual-1' });
+  await assert.rejects(service.activate(request()), error => error.code === 'failed-precondition',
+    'identidade manual duplicada é recusada antes da fotografia');
+  await ref.collection('registrations').doc('r2').update({ manualParticipantId: 'manual-2' });
+  await ref.collection('registrations').doc('r2').update({ manualDisplayName: '' });
+  await assert.rejects(service.activate(request()), error => error.code === 'failed-precondition',
+    'o ensaio usa a mesma validação de identidade do sorteio');
+  await ref.collection('registrations').doc('r2').update({ manualDisplayName: 'Jogador 2' });
   const activated = await service.activate(request());
   assert.equal(activated.ok, true);
   assert.equal(activated.count, 144);
   const baseline = (await db.collection('tournamentRehearsalBaselines').doc(id).get()).data();
+  for (const number of [1, 7]) {
+    const original = (await ref.collection('registrations').doc(`r${number}`).get()).data();
+    const saved = baseline.tree.find(entry => entry.path === `registrations/r${number}`).data;
+    assert.equal(original.enrollSeq, undefined, 'inscrição sem sequência segue intacta');
+    assert.deepEqual(saved, original, 'fotografia preserva inscrições com e sem createdAt');
+  }
   assert.equal(baseline.hash, fingerprint({ root, tree: baseline.tree, summary: { tournamentId: id, label: 'pré ensaio' } }));
   await ref.update({ matches: [{ id: 'm1', score: '6x4', wo: true }], status: 'running',
     registrationSettings: { mode: 'closed' }, placeholderReservations: { diamante: 4 },
