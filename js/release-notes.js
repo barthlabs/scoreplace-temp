@@ -1,3 +1,4 @@
+// 2.7.104 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.103 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.102 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.101 — Atualização consolidada de produção com as correções validadas desde a última publicação.
