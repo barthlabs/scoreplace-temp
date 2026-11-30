@@ -4,7 +4,8 @@
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   window._regulationControls = function(t, regulation) {
     const uid = window.AppStore && window.AppStore.currentUser && window.AppStore.currentUser.uid;
-    const referee = !!(uid && Array.isArray(t.arbitros) && t.arbitros.some(a => a && a.uid === uid && a.status === 'confirmed'));
+    const referee = !!(String(t.id) === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12' &&
+      uid && Array.isArray(t.arbitros) && t.arbitros.some(a => a && a.uid === uid && a.status === 'confirmed'));
     if (!window._souOrganizador(t) && !referee) return '';
     return '<div class="card mb-3" data-regulation-controls>' +
       '<input data-regulation-input type="file" accept="application/pdf,image/jpeg,.pdf,.jpg,.jpeg" hidden>' +

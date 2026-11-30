@@ -142,4 +142,23 @@ groupFlow = resolveTie(grouped, { type: 'draw', decisionId: groupFlow.tie.decisi
 assert.equal(groupFlow.status, 'ready');
 assert.deepEqual(titles.resolve(grouped, { engine: { ...engine, phaseComplete: () => true } })
   .titles.map(title => title.winnerName), ['A', 'C']);
+// O desempate adicional pelo vice é exclusivo do MOVEER: um torneio antigo
+// com rodízio e empate na segunda posição preserva o encerramento anterior.
+const rotation = tournament();
+rotation.id = 'tour_1790000000000_0123456789abcdef0123456789abcdef';
+rotation.phases[0].classification.rotationCategoryRules = [{category:'Masc C',destination:'ranking',rounds:7}];
+rotation.standings = [
+  {uid:'A',name:'A',wins:2},
+  {uid:'B',name:'B',wins:1},
+  {uid:'C',name:'C',wins:1}
+];
+rotation.matches = [
+  {id:'r93',p1:'A',p2:'B',p1Uid:'A',p2Uid:'B',_gameNum:93},
+  {id:'r94',p1:'A',p2:'C',p1Uid:'A',p2Uid:'C',_gameNum:94}
+];
+engine.rotationRankingPools = t => [{id:'Masc C',rows:t.standings}];
+assert.equal(resolveTie(rotation,null,now).status,'ready','torneio legado não passa a exigir desempate pelo vice');
+rotation.id = 'tour_1795032904592_b767e74d477070775d1086045c6bfe12';
+assert.equal(resolveTie(rotation,null,now).status,'choice','MOVEER exige desempate pelo vice');
+delete engine.rotationRankingPools;
 console.log('✓ encerramento: empate, simples, placar e título sem confirmação extra');

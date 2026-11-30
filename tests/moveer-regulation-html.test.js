@@ -46,6 +46,8 @@ const sha=crypto.createHash('sha256').update(pdf).digest('hex');
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.evaluate(()=>{AppStore.currentUser={uid:'ref'};const {t,r}=_moveerTest;document.querySelector('#view').innerHTML=_regulationControls(t,r)});
   assert.equal(await page.locator('[data-regulation-upload]').count(),1,'árbitro confirmado pode substituir');
+  await page.evaluate(()=>{const {t,r}=_moveerTest;document.querySelector('#view').innerHTML=_regulationControls({...t,id:'tour_1790000000000_0123456789abcdef0123456789abcdef'},r)});
+  assert.equal(await page.locator('[data-regulation-upload]').count(),0,'árbitro de outro torneio não ganha o controle MOVEER');
   await page.evaluate(()=>{AppStore.currentUser={uid:'inv'};const {t,r}=_moveerTest;document.querySelector('#view').innerHTML=_regulationControls(t,r)});
   assert.equal(await page.locator('[data-regulation-upload]').count(),0,'árbitro convidado não pode substituir');
   console.log('PASS MOVEER HTML: texto e tabelas, largura responsiva, Carlito, baixar/imprimir e papéis.');

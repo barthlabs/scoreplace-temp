@@ -38,7 +38,13 @@ const limit=Buffer.alloc(LIMIT);pdf.copy(limit);assert.equal(readFile(payload(li
  assert.deepEqual(Buffer.from((await service.getFile({data:readInput})).base64,'base64'),pdf);docs.set(parentPath,original);
  await assert.rejects(service.getFile({data:{...readInput,revision:first.requestId},auth:{uid:'owner'}}),e=>e.code==='failed-precondition');
  onDownloaded=()=>docs.delete(parentPath);await assert.rejects(service.getFile(readRequest),e=>e.code==='not-found','exclusão entre autorização e resposta é revalidada');docs.set(parentPath,original);
- const refereeUpload={...payload(),expectedRevision:administrative.regulation.revision};result=await call(refereeUpload,'referee');assert.equal(result.regulation.revision,refereeUpload.requestId);
+ const refereeUpload={...payload(),expectedRevision:administrative.regulation.revision};
+ await assert.rejects(call(refereeUpload,'referee'),e=>e.code==='permission-denied',
+  'árbitro de outro torneio não recebe a nova permissão de upload');
+ const moveerTid='tour_1795032904592_b767e74d477070775d1086045c6bfe12';
+ docs.set('tournaments/'+moveerTid,{...original,name:'MOVEER FINALS'});
+ const moveerUpload={...payload(),tournamentId:moveerTid};
+ result=await call(moveerUpload,'referee');assert.equal(result.regulation.revision,moveerUpload.requestId);
 
  console.log('PASS regulamento core: PDF/JPEG, limite, assinatura, autorização, CAS, idempotência, retry suplantado, falha e ator administrativo explícito.');
 })().catch(e=>{console.error(e);process.exitCode=1});

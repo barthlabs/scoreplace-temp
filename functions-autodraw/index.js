@@ -8847,7 +8847,7 @@ function _resolveFinalClassificationTie(t, action, nowIso, releasedMatches) {
   };
   // Em categorias de ranking individual, campeão e vice são títulos. Um empate
   // pelo segundo lugar também exige a simples antes do encerramento.
-  const next = rankingPools.length
+  const next = rankingPools.length && String(t.id) === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12'
     ? { source: { lineAssignment: 'rank_ranges', mapping: [
       { dest: 'champion', rankFrom: 1, rankTo: 1 },
       { dest: 'runner-up', rankFrom: 2, rankTo: 2 }
