@@ -1,3 +1,8 @@
+## 2.7.105 — 30/nov/2026 (sorteio e isenção pontual)
+
+- Na revisão da grade, o indicador “Sorteando…” aparece ao clicar, inclusive durante a consulta financeira, e cede lugar ao indicador global quando o sorteio começa. O botão conserva o texto original e volta ao estado normal se houver bloqueio ou erro.
+- Decisão comercial do proprietário: a taxa de serviço é zero apenas no MOVEER Finals e no futuro Ranking Social Paineiras Finals. O contrato do MOVEER foi ajustado pela porta financeira auditada antes do sorteio. Ao criar o Paineiras, definir a taxa zero pela mesma porta antes do sorteio. Os demais torneios preservam a cobrança normal e o valor padrão não muda.
+
 ## 2.7.91 — 27/nov/2026 (tela cheia e altura útil)
 
 - A tela do torneio oferece um botão de tela cheia ao lado de Voltar. O controle acompanha o estado do navegador e permite sair pelo próprio botão ou por Esc.

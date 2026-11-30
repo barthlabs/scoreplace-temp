@@ -30,7 +30,8 @@ async function run() {
       interleavedPlan:plan }
   };
   const calls = [], draws = [];
-  let feeStatus = { legacy:true };
+  let feeStatus = { contract:{schema:1, feeCentsPerPerson:0}, feeExempt:true,
+    quote:null, settlement:null };
   const window = { document, ScoreplacePhaseGridPlan:grid,
     _findTournamentById:id => id === 'camis' ? tournament : null,
     _isMulticategoria:() => false,
@@ -91,13 +92,14 @@ async function run() {
   window.generateDrawFunction = id => draws.push(id);
   const drawButton = element();
   drawButton.id = 'phase-grid-draw-button';
+  drawButton.innerHTML = 'Salvar grade e sortear';
   const drawing = window._phaseGridSaveAndDraw();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(elements.has('phase-grid-draw-progress'), true, 'o primeiro clique já mostra progresso');
+  assert.equal(elements.has('phase-grid-draw-progress'), true, 'o clique mostra progresso antes da consulta');
+  assert.equal([...elements.keys()].filter(id => id === 'phase-grid-draw-progress').length, 1);
   assert.equal(drawButton.disabled, true, 'o botão impede novo clique enquanto sorteia');
-  assert.match(drawButton.innerHTML, /btn-spinner.*Sorteando/,
-    'o próprio botão mostra apenas Sorteando');
+  assert.equal(drawButton.innerHTML, 'Salvar grade e sortear', 'o botão mantém seu texto');
   assert.match(drawButton.style.filter, /grayscale/, 'o botão fica cinza enquanto sorteia');
+  await new Promise(resolve => setImmediate(resolve));
   await drawing;
   assert.equal(calls.length, 2, 'a consulta financeira precede a gravação da grade');
   assert.equal(calls[0].name, 'getTournamentFeeStatus');
@@ -108,9 +110,9 @@ async function run() {
     block.day === '2026-11-14' && block.startTime === '20:20' && block.courts.includes(3)), true);
   assert.deepEqual(draws, ['camis']);
   assert.equal(elements.has('phase-grid-overlay'), true, 'a grade não some enquanto o servidor sorteia');
-  assert.equal(elements.has('phase-grid-draw-progress'), true, 'o clique mostra progresso imediatamente');
-  assert.match(drawButton.innerHTML, /btn-spinner.*Sorteando/,
-    'o spinner persiste durante o sorteio no servidor');
+  assert.equal(elements.has('phase-grid-draw-progress'), true,
+    'o overlay permanece até que o indicador global esteja disponível');
+  assert.equal(drawButton.innerHTML, 'Salvar grade e sortear');
   window._phaseGridDrawFinished('camis');
   assert.equal(elements.has('phase-grid-draw-progress'), false);
   assert.equal(drawButton.disabled, false, 'a resposta libera o botão');
@@ -126,6 +128,7 @@ async function run() {
   assert.equal(draws.length, drawsBeforeBlock, 'taxa sem cotação nem quitação impede a chamada ao sorteio');
   assert.equal(window._phaseCallOrderState.saving, undefined, 'botão não fica preso após bloqueio');
   assert.equal(elements.has('phase-grid-draw-progress'), false, 'não aparece espera quando a taxa impede o sorteio');
+  assert.equal(drawButton.disabled, false, 'bloqueio financeiro libera o botão');
   window._closePhaseGridEditor();
   feeStatus = { legacy:true };
 

@@ -568,6 +568,24 @@
     // Caso inequívoco: primeiro sorteio estrutural de torneio cobrado, ainda sem
     // cotação nem quitação. A regra final continua na Function; qualquer resposta
     // ambígua ou indisponível segue para ela, sem falso bloqueio no cliente.
+    var button = document.getElementById('phase-grid-draw-button');
+    state.drawButtonStyle = button ? { filter:button.style.filter, cursor:button.style.cursor,
+      opacity:button.style.opacity, disabled:button.disabled } : null;
+    if (button) {
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      button.style.filter = 'grayscale(0.9) brightness(0.82)';
+      button.style.cursor = 'wait';
+      button.style.opacity = '0.85';
+    }
+    var progress = document.getElementById('phase-grid-draw-progress');
+    if (!progress) {
+      progress = document.createElement('div');
+      progress.id = 'phase-grid-draw-progress';
+      progress.setAttribute('role', 'status'); progress.setAttribute('aria-live', 'polite');
+      progress.innerHTML = '<span class="phase-grid-progress-spinner" aria-hidden="true"></span><strong data-phase-grid-progress-label>Sorteando…</strong>';
+      document.body.appendChild(progress);
+    }
     state.preflightBusy = true;
     try {
       var feeDb = window.FirestoreDB, feeResult = null, feeTimer;
@@ -584,6 +602,7 @@
       }
       if (feeResult && !feeResult.sandbox && !feeResult.legacy && feeResult.contract?.schema === 1 &&
           feeResult.feeExempt === false && !feeResult.quote && !feeResult.settlement) {
+        _phaseGridClearDrawIndicator(state);
         showError('Sorteio não iniciado: a taxa do torneio ainda não foi calculada nem quitada. Abra “Taxa do torneio” para regularizar.');
         var message = document.getElementById('phase-grid-message');
         if (message && typeof window._openTournamentFeeModal === 'function') {
@@ -595,28 +614,12 @@
         }
         return;
       }
+    } catch (cause) {
+      _phaseGridClearDrawIndicator(state);
+      showError('Sorteio não iniciado: ' + (cause && cause.message || String(cause)));
+      return;
     } finally { state.preflightBusy = false; }
-    var button = document.getElementById('phase-grid-draw-button');
     state.saving = true;
-    if (button) {
-      state.drawButtonStyle = { filter:button.style.filter, cursor:button.style.cursor, opacity:button.style.opacity };
-      button.disabled = true;
-      button.setAttribute('aria-busy', 'true');
-      button.style.filter = 'grayscale(0.9) brightness(0.82)';
-      button.style.cursor = 'wait';
-      button.style.opacity = '0.85';
-      button.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Sorteando…';
-    }
-    var progress = document.createElement('div');
-    progress.id = 'phase-grid-draw-progress';
-    progress.setAttribute('role', 'status'); progress.setAttribute('aria-live', 'polite');
-    progress.innerHTML = '<span class="phase-grid-progress-spinner" aria-hidden="true"></span><strong data-phase-grid-progress-label>Sorteando…</strong>';
-    document.body.appendChild(progress);
-    var updateProgress = function (message) {
-      var label = progress.querySelector('[data-phase-grid-progress-label]');
-      if (label) label.textContent = message;
-      if (button) button.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>' + message;
-    };
     try {
       // Cede dois quadros para pintar o progresso, com saída em abas suspensas.
       if (typeof window.requestAnimationFrame === 'function') await new Promise(function (resolve) {
@@ -648,31 +651,37 @@
       var id = state.preDrawId;
       window._monarchDrawReviewApproved = window._monarchDrawReviewApproved || {};
       window._monarchDrawReviewApproved[id] = true;
-      updateProgress('Sorteando…');
       window.generateDrawFunction(id);
+      // A função de sorteio cria o indicador global após as guardas. Preserve o
+      // indicador da grade até a substituição para não deixar um intervalo vazio.
+      if (document.getElementById('sp-global-loading')) {
+        var drawProgress = document.getElementById('phase-grid-draw-progress');
+        if (drawProgress) drawProgress.remove();
+      }
     } catch (cause) {
       window._phaseGridDrawFinished(state.preDrawId, cause && cause.message || String(cause));
     }
   };
-  window._phaseGridDrawFinished = function (tId, error) {
-    var state = window._phaseCallOrderState;
-    if (!state || String(state.preDrawId || '') !== String(tId) || !state.saving) return;
-    if (state.progressDelayTimer && typeof window.clearTimeout === 'function') window.clearTimeout(state.progressDelayTimer);
-    state.progressDelayTimer = null;
+  function _phaseGridClearDrawIndicator(state) {
     var progress = document.getElementById('phase-grid-draw-progress');
     if (progress) progress.remove();
-    state.saving = false;
     var button = document.getElementById('phase-grid-draw-button');
     if (button) {
-      button.disabled = false;
       button.removeAttribute('aria-busy');
-      button.innerHTML = 'Salvar grade e sortear';
       var style = state.drawButtonStyle || {};
+      button.disabled = !!style.disabled;
       button.style.filter = style.filter || '';
       button.style.cursor = style.cursor || '';
       button.style.opacity = style.opacity || '';
     }
     state.drawButtonStyle = null;
+  }
+  window._phaseGridDrawFinished = function (tId, error) {
+    var state = window._phaseCallOrderState;
+    if (!state || String(state.preDrawId || '') !== String(tId)) return;
+    _phaseGridClearDrawIndicator(state);
+    if (!state.saving) return;
+    state.saving = false;
     if (error) {
       showError('Sorteio não concluído: ' + error);
       return;
