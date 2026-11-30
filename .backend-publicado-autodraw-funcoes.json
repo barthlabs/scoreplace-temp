@@ -2,8 +2,8 @@
   "schema": 1,
   "entries": {
     "drawRound": {
-      "backendCommit": "6410b40509a3dfa235f67d26a349c1429da8c998",
-      "deployedAt": "2026-11-26T20:33:55.871Z",
+      "backendCommit": "2e1eb9095c38ecc47e2ac2c27442b564342425da",
+      "deployedAt": "2026-11-30T07:10:22.114Z",
       "result": "success",
       "mode": "only"
     },
@@ -44,8 +44,8 @@
       "mode": "only"
     },
     "autoDraw": {
-      "backendCommit": "6410b40509a3dfa235f67d26a349c1429da8c998",
-      "deployedAt": "2026-11-26T20:33:55.871Z",
+      "backendCommit": "2e1eb9095c38ecc47e2ac2c27442b564342425da",
+      "deployedAt": "2026-11-30T07:10:22.114Z",
       "result": "success",
       "mode": "only"
     },
@@ -134,8 +134,8 @@
       "mode": "only"
     },
     "assignMatchCourt": {
-      "backendCommit": "6410b40509a3dfa235f67d26a349c1429da8c998",
-      "deployedAt": "2026-11-26T20:45:25.010Z",
+      "backendCommit": "2e1eb9095c38ecc47e2ac2c27442b564342425da",
+      "deployedAt": "2026-11-30T07:10:22.114Z",
       "result": "success",
       "mode": "only"
     },
@@ -164,8 +164,8 @@
       "mode": "only"
     },
     "endMatchOnCourt": {
-      "backendCommit": "6410b40509a3dfa235f67d26a349c1429da8c998",
-      "deployedAt": "2026-11-26T20:45:25.010Z",
+      "backendCommit": "2e1eb9095c38ecc47e2ac2c27442b564342425da",
+      "deployedAt": "2026-11-30T07:10:22.114Z",
       "result": "success",
       "mode": "only"
     },
