@@ -3840,6 +3840,40 @@ dialog.sp-native-update::backdrop { background: var(--bg-overlay, rgba(0,0,0,0.6
   box-shadow:0 0 24px rgba(185,28,241,.28);
 }
 .sp-moveer-finals-mark img { display:block; width:100%; height:auto; max-width:none; }
+.sp-moveer-finals-card .sp-tournament-identity-row .sp-moveer-finals-mark {
+  position:relative; flex:0 0 clamp(145px,35vw,260px); width:clamp(145px,35vw,260px);
+  aspect-ratio:7/4; margin:0; align-self:flex-start; border-radius:10px;
+}
+.sp-moveer-finals-card .sp-tournament-identity-row .sp-moveer-finals-mark img {
+  position:absolute; top:0; left:50%; width:auto; height:460%;
+  transform:translateX(-50%);
+}
+.sp-moveer-finals-card .sp-tournament-date-actions #sp-tournament-detail-date {
+  margin-left:auto; justify-content:flex-end;
+}
+.sp-moveer-finals-card .sp-tournament-date-actions #sp-tournament-detail-date :is(.sp-date-card--one-day,.sp-date-card--start-only) {
+  width:170px; min-width:170px; min-height:155px; padding:10px 8px;
+}
+.sp-moveer-finals-card .sp-tournament-date-actions #sp-tournament-detail-date :is(.sp-date-card--one-day,.sp-date-card--start-only) .sp-date-days {
+  font-size:calc(58px * var(--sp-date-day-scale, 1));
+}
+.sp-moveer-finals-card .sp-tournament-date-actions #sp-tournament-detail-date :is(.sp-date-card--one-day,.sp-date-card--start-only) .sp-date-month {
+  font-size:calc(39px * var(--sp-date-month-scale, 1));
+}
+@media (max-width:767px) {
+  .sp-moveer-finals-card .sp-tournament-identity-row .sp-moveer-finals-mark {
+    flex-basis:clamp(112px,36vw,170px); width:clamp(112px,36vw,170px);
+  }
+  .sp-moveer-finals-card .sp-tournament-date-actions #sp-tournament-detail-date :is(.sp-date-card--one-day,.sp-date-card--start-only) {
+    width:112px; min-width:112px; min-height:110px; padding:7px 5px;
+  }
+  .sp-moveer-finals-card .sp-tournament-date-actions #sp-tournament-detail-date :is(.sp-date-card--one-day,.sp-date-card--start-only) .sp-date-days {
+    font-size:calc(40px * var(--sp-date-day-scale, 1));
+  }
+  .sp-moveer-finals-card .sp-tournament-date-actions #sp-tournament-detail-date :is(.sp-date-card--one-day,.sp-date-card--start-only) .sp-date-month {
+    font-size:calc(29px * var(--sp-date-month-scale, 1));
+  }
+}
 .sp-phase-timing { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,1fr); gap:10px; align-items:center; }
 .sp-phase-setup { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) auto; gap:12px; align-items:center; padding:8px 10px; border:1px solid var(--sp-b-255-255-255-02); border-radius:8px; background:var(--sp-g-255-255-255-005); }
 @media (max-width:700px) {

@@ -4484,11 +4484,13 @@ function renderTournaments(container, tournamentId = null) {
         `;
 
         var _isMoveerFinalsCard = String(t.id) === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12';
+        var _isMoveerFinalsDetail = _isMoveerFinalsCard && !!tournamentId;
+        var _detailLogoSrc = _isMoveerFinalsDetail ? '' : window._tourLogoSrc(t);
+        var _dateInActions = !!(tournamentId && dateCardHtml && (_detailLogoSrc || _isMoveerFinalsDetail));
         return `
         <div class="card mb-3${venuePhotoBg ? ' card-has-photo' : ''}${_isMoveerFinalsCard ? ' sp-moveer-finals-card' : ''}"${vphotoAttrs} style="position:relative;${venuePhotoBg ? venuePhotoBg : 'background: ' + window._spCor(bgGradient, 'background') + ';'} color: ${window._spCor(_cardTextColor, 'color')}; border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); transition: transform 0.2s; ${!tournamentId ? 'cursor: pointer;' : ''}" ${!tournamentId ? `onclick="window._openTournamentCard(event, '${t.id}')" ` : ''}>
           <div class="card-body p-4" style="${_photoPanel}${isOrg ? 'padding-bottom: 38px;' : ''}">
-            ${_isMoveerFinalsCard ? '<div class="sp-moveer-finals-mark" role="img" aria-label="MOVEER SÉRIES 2026 FINALS · REI E RAINHA"><img src="/assets/moveer-2026/tv/event-art.jpeg" alt=""></div>' : ''}
-
+            ${_isMoveerFinalsCard && !tournamentId ? '<div class="sp-moveer-finals-mark" role="img" aria-label="MOVEER SÉRIES 2026 FINALS · REI E RAINHA"><img src="/assets/moveer-2026/tv/event-art.jpeg" alt=""></div>' : ''}
             <!-- Top Row: Icon/Modality | Status (same line on mobile) -->
             <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; flex-wrap: wrap; gap: 4px;">
                <div style="display: flex; align-items: center; gap: 6px; opacity: 0.65; min-width: 0;">
@@ -4521,11 +4523,12 @@ function renderTournaments(container, tournamentId = null) {
 
             <!-- Middle Left: Nome + Logo + Favorito -->
             <!-- Logo: na tela de detalhe ocupa 1/3 da largura do card (max 160px), cap responsivo via CSS min() -->
-            <div class="sp-tournament-identity-row" style="display: flex; align-items: ${window._tourLogoSrc(t) && tournamentId ? 'flex-start' : 'center'}; gap: ${window._tourLogoSrc(t) && tournamentId ? '18px' : '14px'}; margin: 1.8rem 0 0.5rem 0;">
-              ${tournamentId && dateCardHtml && !window._tourLogoSrc(t) ? `<div class="sp-tournament-date-stack sp-tournament-identity-date">${calendarDateHtml(dateCardHtml)}</div>` : ''}
-              ${window._tourLogoSrc(t) ? `
+            <div class="sp-tournament-identity-row" style="display: flex; align-items: ${(_detailLogoSrc || _isMoveerFinalsDetail) && tournamentId ? 'flex-start' : 'center'}; gap: ${(_detailLogoSrc || _isMoveerFinalsDetail) && tournamentId ? '18px' : '14px'}; margin: 1.8rem 0 0.5rem 0;">
+              ${tournamentId && dateCardHtml && !_dateInActions ? `<div class="sp-tournament-date-stack sp-tournament-identity-date">${calendarDateHtml(dateCardHtml)}</div>` : ''}
+              ${_isMoveerFinalsDetail ? '<div class="sp-moveer-finals-mark" role="img" aria-label="MOVEER SÉRIES 2026 FINALS · REI E RAINHA"><img src="/assets/moveer-2026/tv/event-art.jpeg" alt=""></div>' : ''}
+              ${_detailLogoSrc ? `
                 <div class="sp-tournament-logo" style="position:relative;width:33%;min-width:100px;flex-shrink:0;aspect-ratio:${window._tournamentLogoAspect ? window._tournamentLogoAspect(t) : 1};">
-                  <img src="${window._tourLogoSrc(t)}" alt="Logo do torneio"
+                  <img src="${_detailLogoSrc}" alt="Logo do torneio"
                     style="width:100%;height:100%;border-radius:${window._tournamentLogoRadius(t)};object-fit:contain;display:block;${tournamentId && isOrg ? 'cursor:pointer;' : ''}"
                     ${tournamentId && isOrg ? `onclick="event.stopPropagation(); window._editTournamentLogoFromDetail('${window._safeHtml(t.id)}')" title="Clique para editar o logo"` : ''}
                   >
@@ -4535,11 +4538,11 @@ function renderTournaments(container, tournamentId = null) {
                 <h4 class="tournament-card-title${String(t.name || '').trim().length <= 12 ? ' tournament-card-title--short' : ''}" style="margin:0;font-weight:800;color:${/^#[0-9a-f]{6}$/i.test(t.titleColor || '') ? t.titleColor : 'white'};text-shadow:0 1px 3px rgba(0,0,0,0.9);text-align:left;">
                   ${window._safeHtml(t.name)}
                 </h4>
-                ${tournamentId && t.venuePlaceId && !(dateCardHtml && !window._tourLogoSrc(t)) ? '<span data-vlogo-pid="' + window._safeHtml(t.venuePlaceId) + '" title="Logo do local" aria-label="Logo do local" style="width:clamp(42px,6vw,64px);aspect-ratio:1/1;display:none;margin-top:10px;"></span>' : ''}
+                ${tournamentId && t.venuePlaceId && (_dateInActions || !dateCardHtml) ? '<span data-vlogo-pid="' + window._safeHtml(t.venuePlaceId) + '" title="Logo do local" aria-label="Logo do local" style="width:clamp(42px,6vw,64px);aspect-ratio:1/1;display:none;margin-top:10px;"></span>' : ''}
               </div>
               ${/* v2.7.36: coração de favorito SEMPRE à direita, alinhado à 1ª linha do nome
                     (align-self:flex-start + margin-top centra na primeira linha do h4). */ ''}
-              ${tournamentId ? `<div class="sp-tournament-right-rail"><span data-fav-id="${t.id}" onclick="event.stopPropagation(); window._toggleFavorite('${t.id}', event)" title="${(typeof window._isFavorite === 'function' && window._isFavorite(t.id)) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}" style="font-size:1.5rem;cursor:pointer;flex-shrink:0;align-self:flex-start;margin-top:6px;color:${window._spCor((typeof window._isFavorite === 'function' && window._isFavorite(t.id)) ? '#f43f5e' : 'rgba(255,255,255,0.4)', 'color')};transition:all 0.2s;line-height:1;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">${(typeof window._isFavorite === 'function' && window._isFavorite(t.id)) ? '❤️' : '♡'}</span>${dateCardHtml && !window._tourLogoSrc(t) && t.venuePlaceId ? '<span data-vlogo-pid="' + window._safeHtml(t.venuePlaceId) + '" title="Logo do local" aria-label="Logo do local" style="width:clamp(42px,6vw,64px);aspect-ratio:1/1;display:none;"></span>' : ''}</div>` : ''}
+              ${tournamentId ? `<div class="sp-tournament-right-rail"><span data-fav-id="${t.id}" onclick="event.stopPropagation(); window._toggleFavorite('${t.id}', event)" title="${(typeof window._isFavorite === 'function' && window._isFavorite(t.id)) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}" style="font-size:1.5rem;cursor:pointer;flex-shrink:0;align-self:flex-start;margin-top:6px;color:${window._spCor((typeof window._isFavorite === 'function' && window._isFavorite(t.id)) ? '#f43f5e' : 'rgba(255,255,255,0.4)', 'color')};transition:all 0.2s;line-height:1;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">${(typeof window._isFavorite === 'function' && window._isFavorite(t.id)) ? '❤️' : '♡'}</span>${dateCardHtml && !_dateInActions && t.venuePlaceId ? '<span data-vlogo-pid="' + window._safeHtml(t.venuePlaceId) + '" title="Logo do local" aria-label="Logo do local" style="width:clamp(42px,6vw,64px);aspect-ratio:1/1;display:none;"></span>' : ''}</div>` : ''}
               ${!tournamentId ? `<span data-fav-id="${t.id}" onclick="event.stopPropagation(); window._toggleFavorite('${t.id}', event)" style="font-size:1.8rem;cursor:pointer;flex-shrink:0;align-self:flex-start;color:${window._spCor((typeof window._isFavorite === 'function' && window._isFavorite(t.id)) ? '#f43f5e' : 'rgba(255,255,255,0.4)', 'color')};transition:all 0.2s;line-height:1;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">${(typeof window._isFavorite === 'function' && window._isFavorite(t.id)) ? '❤️' : '♡'}</span>` : ''}
             </div>
             ${/* v2.8.67: enquete ativa → botão brilhante logo abaixo do nome */ ''}
@@ -4547,7 +4550,7 @@ function renderTournaments(container, tournamentId = null) {
             ${/* v2.3.96: rede de segurança — sorteio em revisão (só organizador) */ ''}
             ${(typeof window._renderPendingDrawBanner === 'function') ? window._renderPendingDrawBanner(t) : ''}
             ${/* Na ficha, pódio e classificação vêm depois da visão geral do evento. */ ''}
-            ${tournamentId ? `<div class="sp-tournament-date-actions${dateCardHtml && window._tourLogoSrc(t) ? ' sp-tournament-date-actions--logo' : ''}"><div class="sp-tournament-actions">
+            ${tournamentId ? `<div class="sp-tournament-date-actions${_dateInActions ? ' sp-tournament-date-actions--logo' : ''}"><div class="sp-tournament-actions">
               ${(tournamentId && isOrg && typeof window._devWhatsAppBtnHtml === 'function') ? window._devWhatsAppBtnHtml({ twoLine: true, extra: 'min-height:44px;padding:4px 10px;font-size:0.75rem;' }) : ''}
               ${!isFinished ? `<button class="btn btn-warning btn-sm hover-lift" onclick="event.stopPropagation(); openInviteModal('${t.id}')">📤 Convidar</button>` : ''}
               ${/* Grupo do torneio no WhatsApp — BOTÃO ÚNICO (1.8.31). Ele mora à esquerda de
@@ -4559,7 +4562,7 @@ function renderTournaments(container, tournamentId = null) {
                     saiu na 1.8.30, ele ficava sem NENHUM acesso ao grupo (era o estado do
                     Confra). Criar/trocar/abrir agora vivem no painel que este botão abre. */ ''}
               ${(!_waChipJuntoDoEnroll && typeof window._waGrpTournamentJoinChip === 'function') ? window._waGrpTournamentJoinChip(t) : ''}
-            </div>${dateCardHtml && window._tourLogoSrc(t) ? `<div id="sp-tournament-detail-date" class="sp-tournament-date-stack">${calendarDateHtml(dateCardHtml)}</div>` : ''}</div>` : ''}
+            </div>${_dateInActions ? `<div id="sp-tournament-detail-date" class="sp-tournament-date-stack">${calendarDateHtml(dateCardHtml)}</div>` : ''}</div>` : ''}
 
             <!-- Sem card visual de data, a data textual permanece sob a identidade. -->
             <div style="display:${dateCardHtml ? 'none' : 'flex'};align-items:center;gap:12px;min-width:0;">
