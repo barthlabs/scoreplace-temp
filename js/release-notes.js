@@ -1,3 +1,4 @@
+// 2.7.106 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.105 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.104 — Antes do sorteio inicial, a grade avisa quando a taxa do torneio ainda não foi acertada e abre o painel de cobrança sem sair da edição. Durante o sorteio, aparece apenas “Sorteando…”, sem instruções adicionais. A consulta prévia da taxa não interfere no ensaio em sandbox da grade.
 // 2.7.103 — Atualização consolidada de produção com as correções validadas desde a última publicação.
