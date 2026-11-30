@@ -1,3 +1,4 @@
+// 2.7.102 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.101 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.100 — A linha de chamada mostra também as semifinais e finais previstas da próxima fase, identificadas como aguardando classificação. Quando os jogos reais são materializados, a previsão desaparece e a chamada segue a disponibilidade das duplas.
 // 2.7.99 — Em quadra só oferece Simular quando o modo de teste está ativo; o servidor recusa placares simulados quando ele é desligado, inclusive de versões antigas. A ficha de um torneio em teste exibe uma borda vermelha com indicação TESTE nos cantos da tela.
