@@ -19,6 +19,24 @@
       });
     }), roundsCount: totalRounds, opponentRepeatScore: selected.score, maxOpponents: selected.max };
   }
+  // Tabela do Anexo I do regulamento MOVEER Fim de Ano: a letra sorteada
+  // determina também a ordem exata dos confrontos, além da parceria.
+  function buildMoveer(ids, roundsCount) {
+    if (!Array.isArray(ids) || ids.length !== 8 || new Set(ids.map(identity)).size !== 8 || ids.some(id => !identity(id)))
+      throw new Error('A tabela MOVEER exige oito atletas distintos.');
+    if (![5, 7].includes(roundsCount)) throw new Error('A tabela MOVEER admite cinco ou sete rodadas.');
+    var rows = [
+      [['AH','BD'],['CG','EF']],
+      [['BH','CE'],['AD','FG']],
+      [['CH','DF'],['BE','AG']],
+      [['DH','EG'],['CF','AB']],
+      [['EH','AF'],['DG','BC']],
+      [['FH','BG'],['AE','CD']],
+      [['GH','AC'],['BF','DE']]
+    ];
+    return { rounds:rows.slice(0,roundsCount).map(round=>round.map(game=>game.map(pair=>
+      pair.split('').map(letter=>ids[letter.charCodeAt(0)-65])))), roundsCount:roundsCount };
+  }
   function parity(value) {
     var odd = 0;
     while (value) { odd ^= value & 1; value >>>= 1; }
@@ -193,7 +211,7 @@
     if(!Number.isFinite(lost) || lost<0) lost=0;
     return won+lost>0?won/(won+lost):0;
   }
-  var api = { gamesRate:gamesRate, rotationRoster:rotationRoster, categoryPopulation:categoryPopulation, build:build, buildWithRepeats:buildWithRepeats, groupError:groupError, formationError:formationError, buildGroups:buildGroups };
+  var api = { gamesRate:gamesRate, rotationRoster:rotationRoster, categoryPopulation:categoryPopulation, build:build, buildMoveer:buildMoveer, buildWithRepeats:buildWithRepeats, groupError:groupError, formationError:formationError, buildGroups:buildGroups };
   root.ScoreplaceSuperEight = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

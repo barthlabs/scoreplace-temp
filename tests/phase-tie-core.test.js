@@ -87,6 +87,33 @@ assert.deepStrictEqual(ordered.map(r => r.name), ['A', 'B', 'C', 'D'], 'mérito 
 const found = tie.findBoundaryTie(rows, [2], cmp);
 assert.deepStrictEqual(found.players.map(p => p.name), ['B', 'C', 'D']);
 assert.deepStrictEqual([found.from, found.to, found.cut], [1, 3, 2]);
+const monarchRows = ['A','B','C','D'].map((name,index)=>({uid:name,name,wins:index<3?3:1}));
+const monarchCmp = (a,b)=>b.wins-a.wins;
+monarchCmp.originalOrder = {A:0,B:1,C:2,D:3};
+const monarchCuts = {source:{lineAssignment:'rank_ranges',mapping:[
+  {dest:'champion',rankFrom:1,rankTo:1},{dest:'runner-up',rankFrom:2,rankTo:2}
+]}};
+assert.deepStrictEqual(tie.boundariesFor(monarchCuts,4),[1,2]);
+assert.deepStrictEqual(tie.allBoundaryTies(monarchRows,[1,2],monarchCmp).map(item=>[item.from,item.to,item.cut]),
+  [[0,2,2]],'empate triplo por Rei e Príncipe exige duas posições decididas');
+const monarch = {fmt2:{tieResolution:'singles_draw_two',tieSinglesPoints:7,tieSinglesMargin:1}};
+let monarchFlow = tie.resolvePhaseTies(monarch,0,[{id:'ranking-0',rows:monarchRows}],monarchCuts,
+  ()=>monarchCmp,null,1,false,()=>14,'2026-12-06T12:00:00Z',{randomInt:()=>0});
+assert.equal(monarchFlow.status,'pending');
+const monarchDecisionId = monarchFlow.tie.decisionId;
+const firstMonarchGame = monarchFlow.decision.matches[0];
+monarchFlow = tie.resolvePhaseTies(monarch,0,[{id:'ranking-0',rows:monarchRows}],monarchCuts,
+  ()=>monarchCmp,{type:'score',decisionId:monarchDecisionId,matchId:firstMonarchGame.id,sets:[{p1:7,p2:6}]},
+  1,false,()=>14,'2026-12-06T12:15:00Z',{randomInt:()=>0});
+assert.equal(monarchFlow.status,'pending','segunda posição ainda exige uma simples');
+assert.equal(monarchFlow.decision.matches.length,2);
+const secondMonarchGame = monarchFlow.decision.matches[1];
+monarchFlow = tie.resolvePhaseTies(monarch,0,[{id:'ranking-0',rows:monarchRows}],monarchCuts,
+  ()=>monarchCmp,{type:'score',decisionId:monarchDecisionId,matchId:secondMonarchGame.id,sets:[{p1:7,p2:6}]},
+  1,false,()=>14,'2026-12-06T12:30:00Z',{randomInt:()=>0});
+assert.equal(monarchFlow.status,'ready');
+assert.deepStrictEqual(monarchFlow.orderedPools[0].rows.slice(0,2).map(row=>'uid:'+row.uid),
+  [firstMonarchGame.p1.key,secondMonarchGame.p1.key]);
 assert.deepStrictEqual(tie.boundariesFor({ fixedPairs: true, pairingStrategy: 'top', source: {
   mapping: [{ dest: 'a', rankFrom: 1, rankTo: 4 }, { dest: 'b', rankFrom: 1, rankTo: 4 }]
 } }, 4), [2], 'duas linhas após Rei/Rainha separam 2º e 3º');

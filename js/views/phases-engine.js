@@ -1646,7 +1646,11 @@
     if (!explicitFormation && nGroups > _maxGroups) nGroups = _maxGroups;
 
     var groups = [];
-    for (var gi = 0; gi < nGroups; gi++) groups.push({ name: 'Grupo ' + String.fromCharCode(65 + gi), groupIdx: gi, players: [], matches: [] });
+    for (var gi = 0; gi < nGroups; gi++) groups.push({
+      name: rotationCfg && rotationCfg.rotationTemplate === 'moveer-2026'
+        ? 'Grupo ' + (gi + 1) : 'Grupo ' + String.fromCharCode(65 + gi),
+      groupIdx: gi, players: [], matches: []
+    });
     // "Apenas grupos de mesmo tamanho" (cfg.gruposEqualOnly): todos os grupos com o MESMO
     // tamanho (floor de pool/grupos); o excedente vira SUPLENTE (waitlist → storePhase manda
     // pra t.standbyParticipants). Eixo da fase, igual ao legado da Fase 0 — não se perde a função.
@@ -1731,7 +1735,9 @@
       var entryUid = function (entry) { return entry && typeof entry === 'object' ? (entry.uid || null) : null; };
       groups.forEach(function (g) {
         if (!flexible && g.players.length !== 8) throw new Error('Cada grupo de rodízio precisa ter exatamente oito atletas.');
-        var plan = flexible ? rotationCore.buildGroups(g.players, rule.rounds, rule.allowRepeatPartners, phaseCfg._rotationRandom)
+        var plan = rotationCfg.rotationTemplate === 'moveer-2026' && g.players.length === 8
+          ? rotationCore.buildMoveer(g.players, rotationRounds)
+          : flexible ? rotationCore.buildGroups(g.players, rule.rounds, rule.allowRepeatPartners, phaseCfg._rotationRandom)
           : rotationCfg.rotationAllowRepeatPartners === true
           ? rotationCore.buildWithRepeats(g.players, rotationRounds) : rotationCore.build(g.players, rotationRounds);
         if (g.players.length === 8) g.superEightLetters = g.players.map(function (entry, index) {

@@ -56,6 +56,33 @@
     });
     return first.length === 1 ? { row: first[0] } : { error: 'tie-order-invalid' };
   }
+  function orderedRowsAfterTies(rows, poolId, phaseTies) {
+    if (!Array.isArray(rows) || !rows.length) return { rows: [] };
+    var ordered = rows.slice();
+    var prefix = poolId + ':';
+    var decisions = Object.keys(phaseTies || {}).filter(function (id) {
+      return id.indexOf(prefix) === 0 && /^\d+:\d+$/.test(id.slice(prefix.length));
+    }).sort(function (left, right) {
+      return Number(left.slice(prefix.length).split(':')[0]) - Number(right.slice(prefix.length).split(':')[0]);
+    });
+    function keyOf(row) { return row.uid ? 'uid:' + String(row.uid) : 'name:' + String(row.name || row.displayName || ''); }
+    for (var id of decisions) {
+      var bounds = id.slice(prefix.length).split(':').map(Number);
+      var from = bounds[0], to = bounds[1], decision = phaseTies[id];
+      if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to >= ordered.length || from > to ||
+          !decision || decision.status !== 'complete' || !Array.isArray(decision.order) ||
+          !Array.isArray(decision.contenders) || decision.order.length !== to - from + 1 ||
+          decision.contenders.length !== decision.order.length || new Set(decision.order).size !== decision.order.length)
+        return { error: 'tie-order-invalid' };
+      var block = ordered.slice(from, to + 1);
+      var byKey = new Map(block.map(function (row) { return [keyOf(row), row]; }));
+      if (byKey.size !== block.length || decision.order.some(function (key) { return !byKey.has(key); }) ||
+          decision.contenders.some(function (key) { return !byKey.has(key); }))
+        return { error: 'tie-order-invalid' };
+      ordered.splice.apply(ordered, [from, block.length].concat(decision.order.map(function (key) { return byKey.get(key); })));
+    }
+    return { rows: ordered };
+  }
   function phaseMatches(t, index) {
     var out = [], seen = {};
     function add(m) {
@@ -108,9 +135,18 @@
         if (pool.titleTie && t.fmt2 && t.fmt2.tieResolution && !deps.rotationTiesChecked &&
             !Object.keys(phaseTies || {}).some(function (id) { return id.indexOf(pool.id + ':0:') === 0; }))
           return { ok:false, reason:'tie-pending', titles:[] };
-        var chosen = titleRowAfterTie(pool.rows, pool.id, phaseTies);
-        if (!chosen.row) return { ok:false, reason:chosen.error || 'standings-unavailable', titles:[] };
-        titles.push(awardFromRow(chosen.row, pool.group.category ? 'category' : 'overall', pool.group.category));
+        var orderedRanking = orderedRowsAfterTies(pool.rows, pool.id, phaseTies);
+        if (orderedRanking.error || !orderedRanking.rows.length)
+          return { ok:false, reason:orderedRanking.error || 'standings-unavailable', titles:[] };
+        var first = awardFromRow(orderedRanking.rows[0], pool.group.category ? 'category' : 'overall', pool.group.category);
+        if (first) {
+          if (t.id === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12') first.titleName = 'Rei da Categoria';
+          titles.push(first);
+        }
+        if (t.id === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12' && orderedRanking.rows[1]) {
+          var second = awardFromRow(orderedRanking.rows[1], 'category', pool.group.category);
+          if (second) { second.rank = 2; second.titleName = 'Príncipe da Categoria'; titles.push(second); }
+        }
       }
       if (phase.kind === 'classification' && rankings.length) return { ok:true, titles:titles };
     }
@@ -244,9 +280,45 @@
         if (leader) titles.push(leader);
       }
     }
+    if (t.id === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12' &&
+        deps.engine && typeof deps.engine.prevPhaseGroups === 'function' &&
+        typeof deps.engine.standingsDaFaseAnterior === 'function') {
+      var sourceGroups = deps.engine.prevPhaseGroups(t);
+      var femaleAwards = [];
+      for (var award of titles) {
+        if (!/^Feminina\b/i.test(String(award.label || '')) || !award.sourceMatchId || award.winnerUids.length !== 2) {
+          femaleAwards.push(award); continue;
+        }
+        var foundGroup = -1;
+        for (var groupIndex = 0; groupIndex < sourceGroups.length; groupIndex++) {
+          var sourceGroup = sourceGroups[groupIndex];
+          if (String(sourceGroup.category || '') !== String(award.label)) continue;
+          var groupUids = new Set((sourceGroup.matches || []).flatMap(function (match) {
+            return (match.team1Uids || []).concat(match.team2Uids || []);
+          }));
+          if (award.winnerUids.every(function (uid) { return groupUids.has(uid); })) { foundGroup = groupIndex; break; }
+        }
+        if (foundGroup < 0) return { ok:false, reason:'standings-unavailable', titles:[] };
+        var femaleRows = deps.engine.standingsDaFaseAnterior(sourceGroups[foundGroup], t, {}, true);
+        var femaleOrder = orderedRowsAfterTies(femaleRows, 'group-' + foundGroup,
+          (t.phaseTieDecisions || {})['0'] || {});
+        if (femaleOrder.error || femaleOrder.rows.length < 2 ||
+            !award.winnerUids.includes(femaleOrder.rows[0].uid) ||
+            !award.winnerUids.includes(femaleOrder.rows[1].uid))
+          return { ok:false, reason:femaleOrder.error || 'standings-unavailable', titles:[] };
+        ['Rainha da Categoria','Princesa da Categoria'].forEach(function (name, rank) {
+          var individual = awardFromRow(femaleOrder.rows[rank], 'category', award.label);
+          individual.titleName = name;
+          individual.rank = rank + 1;
+          individual.sourceMatchId = award.sourceMatchId;
+          femaleAwards.push(individual);
+        });
+      }
+      titles = femaleAwards;
+    }
     return titles.length ? { ok: true, titles: titles } : { ok: false, reason: 'no-title', titles: [] };
   }
-  var api = { resolve: resolve, phaseMatches: phaseMatches };
+  var api = { resolve: resolve, phaseMatches: phaseMatches, orderedRowsAfterTies: orderedRowsAfterTies };
   root.ScoreplaceTournamentTitles = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

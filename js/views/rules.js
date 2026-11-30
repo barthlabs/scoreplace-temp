@@ -3,11 +3,12 @@
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   window._regulationControls = function(t, regulation) {
-    if (!window._souOrganizador(t)) return '';
-    return '<div class="card mb-3" data-regulation-controls><h3>Regulamento do torneio</h3>' +
-      '<p>Envie um PDF ou JPEG de até 5 MB. O arquivo original será exibido com sua arte e fontes. Para corrigir, envie uma nova versão.</p>' +
+    const uid = window.AppStore && window.AppStore.currentUser && window.AppStore.currentUser.uid;
+    const referee = !!(uid && Array.isArray(t.arbitros) && t.arbitros.some(a => a && a.uid === uid && a.status === 'confirmed'));
+    if (!window._souOrganizador(t) && !referee) return '';
+    return '<div class="card mb-3" data-regulation-controls>' +
       '<input data-regulation-input type="file" accept="application/pdf,image/jpeg,.pdf,.jpg,.jpeg" hidden>' +
-      '<button type="button" class="btn btn-primary" data-regulation-upload>' + (regulation ? 'Substituir ou corrigir regulamento' : 'Enviar regulamento') + '</button>' +
+      '<button type="button" class="btn btn-secondary" data-regulation-upload>' + (regulation ? 'Substituir conteúdo' : 'Enviar regulamento') + '</button>' +
       '<p data-regulation-status role="status" aria-live="polite"></p></div>';
   };
   let activeBlob = null;
@@ -59,6 +60,57 @@
       if (container.querySelector('[data-regulation-reader]') !== reader) return;
       reader.setAttribute('role','alert'); reader.innerHTML = '<p>Não foi possível abrir o regulamento. Recarregue para conferir a versão atual.</p><button class="btn btn-secondary" type="button" data-regulation-retry>Tentar novamente</button>';
       reader.querySelector('[data-regulation-retry]').onclick = () => renderRules(container, t.id);
+    });
+  };
+  window._renderMoveerRegulationHtml = function(container, t, regulation, controls) {
+    window._releaseRegulationBlob();
+    const header = window._renderBackHeader({ href:'#tournaments/' + t.id, label:'Voltar' });
+    if (!window._validRegulationAttachment(t, regulation)) {
+      container.innerHTML = header + '<p role="alert">O regulamento não pôde ser validado.</p>' + controls;
+      window._bindRegulationUpload(container, t, regulation); return;
+    }
+    container.innerHTML = header + '<div class="moveer-regulation-actions" style="display:flex;gap:10px;flex-wrap:wrap;margin:18px 0;">' +
+      '<a class="btn btn-primary" data-regulation-download aria-disabled="true">Baixar</a>' +
+      '<button class="btn btn-secondary" type="button" data-regulation-print>Imprimir</button>' +
+      '</div>' + controls + '<div data-regulation-reader role="status">Preparando regulamento…</div>';
+    window._bindRegulationUpload(container, t, regulation);
+    const reader = container.querySelector('[data-regulation-reader]');
+    const asset = '/assets/regulamentos/moveer-2026/regulamento-moveer-2026.html';
+    Promise.all([
+      fetch(asset, {cache:'no-store'}).then(response => { if (!response.ok) throw new Error('HTML indisponível.'); return response.text(); }),
+      window.FirestoreDB.loadTournamentRegulationFile(t.id, regulation.revision)
+    ]).then(async ([markup,result]) => {
+      if (container.querySelector('[data-regulation-reader]') !== reader) return;
+      const r = result && result.regulation;
+      if (!window._validRegulationAttachment(t,r) || r.revision !== regulation.revision || r.sha256 !== regulation.sha256 || typeof result.base64 !== 'string') throw new Error('Arquivo inválido.');
+      const bytes = Uint8Array.from(atob(result.base64), c => c.charCodeAt(0));
+      if (bytes.length !== r.sizeBytes) throw new Error('Arquivo incompleto.');
+      const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)), b => b.toString(16).padStart(2,'0')).join('');
+      if (hash !== r.sha256) throw new Error('O arquivo não passou na conferência.');
+      if (container.querySelector('[data-regulation-reader]') !== reader) return;
+      const doc = new DOMParser().parseFromString(markup,'text/html');
+      const article = doc.querySelector('article.regulation-document');
+      const sheet = doc.querySelector('style');
+      if (!article || !sheet) throw new Error('HTML incompleto.');
+      const blobUrl = URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+      activeBlob = {container,url:blobUrl,hash:window.location.hash};
+      const download = container.querySelector('[data-regulation-download]');
+      download.href = blobUrl; download.download = r.fileName || 'Regulamento_MOVEER_Fim_de_Ano_Final_v2.pdf'; download.removeAttribute('aria-disabled');
+      reader.textContent = '';
+      const shadow = reader.attachShadow({mode:'open'});
+      const style = document.createElement('style');
+      style.textContent = sheet.textContent.replace(/url\((Carlito-[^)]+\.ttf)\)/g, 'url(/assets/regulamentos/moveer-2026/$1)');
+      shadow.append(style, document.importNode(article,true));
+      reader.removeAttribute('role');
+      container.querySelector('[data-regulation-print]').onclick = () => {
+        const frame = document.createElement('iframe');
+        frame.title = 'Impressão do regulamento'; frame.style.cssText = 'position:fixed;width:0;height:0;border:0;opacity:0;pointer-events:none';
+        frame.onload = () => { frame.contentWindow.focus(); frame.contentWindow.print(); setTimeout(() => frame.remove(),60000); };
+        frame.src = asset; document.body.append(frame);
+      };
+    }).catch(() => {
+      if (container.querySelector('[data-regulation-reader]') !== reader) return;
+      reader.setAttribute('role','alert'); reader.textContent = 'Não foi possível abrir o regulamento. Recarregue a página.';
     });
   };
   window._renderCultRegulationHtml = function(container, t, regulation, controls) {
@@ -218,6 +270,11 @@ function renderRules(container, tournamentId, regulationState) {
   const regulation = regulationState && regulationState.regulation || null;
   const regulationControls = window._regulationControls(t, regulation);
   if (regulation) {
+    if (String(t.id) === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12' &&
+        regulation.sha256 === '098ee30934c2300dcde697caa548bf1b658a59f31790e2dbf1176e0f7f41c7a2') {
+      window._renderMoveerRegulationHtml(container, t, regulation, regulationControls);
+      return;
+    }
     if (String(t.id) === 'tour_1793227218863_f9a70f41fdf7250b0199ba263caa424a' &&
         regulation.sha256 === 'f5d7b672abe16416fc31b1d5a12b40b2c4f371a0231625c247fbd2a2baee1b0c') {
       window._renderCultRegulationHtml(container, t, regulation, regulationControls);

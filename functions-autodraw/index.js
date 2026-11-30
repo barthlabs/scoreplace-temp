@@ -8845,7 +8845,14 @@ function _resolveFinalClassificationTie(t, action, nowIso, releasedMatches) {
     const own = ids ? numberedGames.filter(entry => ids.has(String(entry.match && entry.match.id || ''))) : numberedGames;
     return _phaseTieCore.baseGameNumber(own.map(entry => entry.match), own);
   };
-  const next = { source: { mapping: [{ dest: 'title', rankFrom: 1, rankTo: 1 }] } };
+  // Em categorias de ranking individual, campeão e vice são títulos. Um empate
+  // pelo segundo lugar também exige a simples antes do encerramento.
+  const next = rankingPools.length
+    ? { source: { lineAssignment: 'rank_ranges', mapping: [
+      { dest: 'champion', rankFrom: 1, rankTo: 1 },
+      { dest: 'runner-up', rankFrom: 2, rankTo: 2 }
+    ] } }
+    : { source: { mapping: [{ dest: 'title', rankFrom: 1, rankTo: 1 }] } };
   if (action && ['court', 'call', 'restore', 'clock'].includes(action.type)) {
     const book = (t.phaseTieDecisions || {})[String(current)] || {};
     const decision = book[String(action.decisionId || '')];

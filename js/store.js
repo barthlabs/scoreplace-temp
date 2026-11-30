@@ -16411,14 +16411,10 @@ window._categoryFinalPlacements = function (t) {
         return uids.length ? uids : (m[side === 'p1' ? 'team1' : 'team2'] || []).filter(Boolean);
       });
     }
-    var decidedOrder = null;
+    var rankingPoolId = null, rankingDecisions = null;
     if (terminal.indexOf(category) >= 0) {
-      var poolId = 'ranking-' + t.combinedCategories.indexOf(category);
-      var decisions = (t.phaseTieDecisions || {})[String(t.currentPhaseIndex || 0)] || {};
-      Object.keys(decisions).forEach(function (id) {
-        var decision = decisions[id];
-        if (id.indexOf(poolId + ':0:') === 0 && decision.status === 'complete') decidedOrder = decision.order;
-      });
+      rankingPoolId = 'ranking-' + t.combinedCategories.indexOf(category);
+      rankingDecisions = (t.phaseTieDecisions || {})[String(t.currentPhaseIndex || 0)] || {};
       compareOpts.birth = typeof window._tbBirthByName === 'function' ? window._tbBirthByName(t) : {};
       compareOpts.ordem = typeof window._standingsOrdemChave === 'function' ? window._standingsOrdemChave(groupMatches, function (m, side) {
         var uids = positionalUids(m, side);
@@ -16428,14 +16424,22 @@ window._categoryFinalPlacements = function (t) {
     var baseCompare = typeof window._standingsCompareConfig === 'function'
       ? function (a, b) { return window._standingsCompareConfig(a, b, compareOpts); }
       : function (a, b) { return window._standingsCompare(a, b, false); };
-    var compare = function (a, b) {
-      if (decidedOrder) {
-        var left = decidedOrder.indexOf(idOf(a)), right = decidedOrder.indexOf(idOf(b));
-        if (left >= 0 && right >= 0) return left - right;
+    standings.sort(baseCompare);
+    var rankingPositions = null;
+    if (rankingPoolId && window.ScoreplaceTournamentTitles &&
+        typeof window.ScoreplaceTournamentTitles.orderedRowsAfterTies === 'function') {
+      var decidedRanking = window.ScoreplaceTournamentTitles.orderedRowsAfterTies(standings, rankingPoolId, rankingDecisions);
+      if (!decidedRanking.error) {
+        standings = decidedRanking.rows;
+        rankingPositions = {};
+        standings.forEach(function (row, index) { rankingPositions[idOf(row)] = index; });
       }
+    }
+    var compare = function (a, b) {
+      if (rankingPositions && rankingPositions[idOf(a)] != null && rankingPositions[idOf(b)] != null)
+        return rankingPositions[idOf(a)] - rankingPositions[idOf(b)];
       return baseCompare(a, b);
     };
-    standings.sort(compare);
     var byId = {}, statsById = {}, people = [];
     standings.forEach(function (row) {
       var id = idOf(row);
@@ -16582,7 +16586,13 @@ window._renderPodiumsAndClassif = function (t) {
       label: '📊 Classificação · ' + window._safeHtml(heading), color: color,
       open: false, mode: 'individual', definedCount: section.entries.length
     });
-    return '<div style="margin-bottom:1.25rem;">' + pod + cls + '</div>';
+    var moveerAwards = t.id === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12'
+      ? (t.titleAwards || []).filter(function (award) { return award.label === section.category && award.titleName; }) : [];
+    var titles = moveerAwards.map(function (award) {
+      var name = award.titleName || (award.rank === 2 ? 'Príncipe da Categoria' : 'Rei da Categoria');
+      return '<div><strong>' + window._safeHtml(name) + ':</strong> ' + window._safeHtml(award.winnerName || '') + '</div>';
+    }).join('');
+    return '<div style="margin-bottom:1.25rem;">' + (titles ? '<div class="tournament-title-awards" style="margin:10px 0;">' + titles + '</div>' : '') + pod + cls + '</div>';
   }).join('');
   // O título só é fallback quando não há jogos classificáveis. A presença do
   // campeão não pode interromper o pódio e a classificação dos demais.
@@ -16592,8 +16602,8 @@ window._renderPodiumsAndClassif = function (t) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     }); };
     titleAwardsHtml = '<div class="tournament-title-awards" style="display:grid;gap:10px;margin:12px 0;">' + t.titleAwards.map(function (award) {
-      var scope = award.scope === 'group' ? 'Campeão do grupo' : award.scope === 'category' ? 'Campeão da categoria' :
-        award.scope === 'line' ? 'Campeão da chave' : 'Campeão geral';
+      var scope = award.titleName || (award.scope === 'group' ? 'Campeão do grupo' : award.scope === 'category' ? 'Campeão da categoria' :
+        award.scope === 'line' ? 'Campeão da chave' : 'Campeão geral');
       var label = award.label ? ' · ' + escapeTitle(award.label) : '';
       return '<div style="padding:14px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-dark);">' +
         '<div style="font-size:0.78rem;color:var(--text-muted);">🏆 ' + scope + label + '</div>' +

@@ -127,7 +127,10 @@ function allBoundaryTies(rows, boundaries, compare) {
   const found = [];
   (boundaries || []).forEach(cut => {
     const tie = findBoundaryTie(rows, [cut], compare);
-    if (tie && !found.some(previous => previous.from === tie.from && previous.to === tie.to)) found.push(tie);
+    if (!tie) return;
+    const previous = found.find(item => item.from === tie.from && item.to === tie.to);
+    if (previous) previous.cut = Math.max(previous.cut, tie.cut);
+    else found.push(tie);
   });
   return found;
 }

@@ -194,6 +194,10 @@ assert.equal(window._tvLiveBuildSnapshot(emptyQueue).nextGame, null, 'sem jogo e
       'as finais ficam fora da faixa enquanto ainda há classificatórios à frente');
     assert.equal(preview.nextGames[6].blocked,true);
     assert.match(window._tvLiveBodyHtml(preview),/JOGO 85[\s\S]*Vencedor do Grupo B1/);
+    const moveerPreview=window._tvLiveBuildSnapshot({...projected,
+      id:'tour_1795032904592_b767e74d477070775d1086045c6bfe12'});
+    assert.deepEqual(Array.from(moveerPreview.nextGames,game=>game.number),Array.from({length:12},(_,i)=>i+79),
+      'MOVEER conserva a sequência operacional de doze e não antecipa finais fora da janela');
     const twelveLeft={...projected,matches:projected.matches.map((m,i)=>i>=72&&i<78
       ? (({winner,scoreP1,scoreP2,resultAt,...pending})=>pending)(m) : m)};
     const twelveSnapshot=window._tvLiveBuildSnapshot(twelveLeft);
@@ -1388,4 +1392,51 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   if(process.env.SP_TV_CAPTURE_SUPER8) fs.writeFileSync(process.env.SP_TV_CAPTURE_SUPER8,
     popupHtml.replace('<div id="tv-root"></div>','<div id="tv-root">'+calledHtml+'</div>'));
 }
-console.log('✓ TV: 6 quadras chamadas, relógio, placar ao vivo, 3 resultados e saldo geral por time');
+// MOVEER: seis quadras à esquerda; até cinco grupos já iniciados no centro;
+// a sexta célula alterna patrocinadores e a arte oficial. A classificação de
+// categoria encerrada permanece no fluxo de resultados.
+{
+  const categories=['Fem C','Fem C','Fem B','Fem B','Masc C'];
+  const rows=categories.map((category,i)=>({phaseIndex:0,category,groupNumber:category==='Masc C'?1:(i%2)+1,
+    label:category==='Masc C'?'Grupo 1':'Grupo '+((i%2)+1),entry:i+1,courts:[1,2]}));
+  const games=rows.map((row,i)=>({id:'moveer-'+i,_gameNum:i+1,category:row.category,groupIdx:row.groupNumber-1,
+    phaseIndex:0,isMonarch:true,round:1,court:'Quadra '+(i+1),
+    courtCalledAt:'2026-10-22T21:00:00Z',scheduledAt:'2026-10-22T21:00:00Z',
+    p1:'Atleta A / Atleta B',p2:'Atleta C / Atleta D'}));
+  const moveer={id:'tour_1795032904592_b767e74d477070775d1086045c6bfe12',name:'Moveer FINALS',
+    courtNames:Array.from({length:6},(_,i)=>'Quadra '+(i+1)),matches:games,
+    combinedCategories:['Fem C','Fem B','Masc C'],scheduleWindow:{interleavedPlan:{schema:2,groupAssignments:rows}},
+    phases:[{kind:'classification',classification:{partnerRotation:'groups',rotationCategoryRules:[
+      {category:'Fem C',rounds:5,groupFormation:{mode:'size',value:8}},
+      {category:'Fem B',rounds:5,groupFormation:{mode:'size',value:8}},
+      {category:'Masc C',rounds:7,groupFormation:{mode:'size',value:8}}]}}]};
+  const priorGroups=window._super8StandingsGroups,priorStanding=window._computeMonarchStandings;
+  const priorCutoff=window._phaseClassifiedCount,priorPlacements=window._categoryFinalPlacements;
+  window._super8StandingsGroups=(t,source)=>source.map(game=>({phaseIndex:0,category:game.category,groupIdx:game.groupIdx}));
+  window._computeMonarchStandings=()=>Array.from({length:8},(_,i)=>({key:'athlete-'+i,name:'Atleta '+(i+1),wins:0,losses:0,played:0,gamesWon:0,gamesLost:0}));
+  window._phaseClassifiedCount=()=>2;
+  window._categoryFinalPlacements=()=>[];
+  const board=window._tvLiveBuildSnapshot(moveer,Date.parse('2026-10-22T21:02:10Z'));
+  const html=window._tvLiveBodyHtml(board);
+  assert.equal(board.courts.length,6,'MOVEER conserva seis quadras físicas');
+  assert.equal(board.courts[0].moveerGroups.length,5,'início simultâneo mostra cinco grupos de três categorias');
+  assert.equal((html.match(/class="tv-fast8-standing"/g)||[]).length,5,'painel central mostra cinco classificações');
+  assert.equal((html.match(/class="tv-moveer-sponsor"/g)||[]).length,1,'sexta célula alterna patrocinadores');
+  assert.match(html,/MOVEER SÉRIES 2026 FINALS · REI E RAINHA/,'cabeçalho usa a marca oficial do evento');
+  assert(board.nextGames.length<=12,'chamada da TV nunca ultrapassa os doze próximos jogos');
+  const eventFrame=window._tvLiveBuildSnapshot(moveer,Math.floor(Date.parse('2026-10-22T21:02:10Z')/56000)*56000+48000);
+  assert.match(window._tvLiveBodyHtml(eventFrame),/tv-moveer-sponsor-event[\s\S]*event-art\.jpeg/,
+    'carrossel reserva uma das sete passagens para a arte oficial');
+  window._categoryFinalPlacements=()=>[{category:'Fem C',entries:[{pos:1,name:'Vencedora C'},{pos:2,name:'Vice C'}]}];
+  const done={...moveer,matches:games.concat({id:'final-c',category:'Fem C',phaseIndex:1,
+    p1:'Vencedora C',p2:'Vice C',winner:'p1',resultAt:'2026-10-22T21:10:00Z',scheduledAt:'2026-10-22T21:00:00Z'})};
+  const after=window._tvLiveBuildSnapshot(done,Date.parse('2026-10-22T21:11:00Z'));
+  assert.equal(after.courts[0].moveerGroups.length,3,'categoria finalizada deixa o painel central');
+  assert.match(window._tvLiveBodyHtml(after),/CLASSIFICAÇÃO FINAL · POSIÇÕES DEFINIDAS[\s\S]*Vencedora C/,
+    'categoria finalizada permanece acessível nos últimos resultados');
+  if(process.env.SP_TV_CAPTURE_MOVEER)fs.writeFileSync(process.env.SP_TV_CAPTURE_MOVEER,
+    window._tvLivePreviewDocument(board));
+  window._super8StandingsGroups=priorGroups;window._computeMonarchStandings=priorStanding;
+  window._phaseClassifiedCount=priorCutoff;window._categoryFinalPlacements=priorPlacements;
+}
+console.log('✓ TV: 6 quadras chamadas, relógio, placar ao vivo, 3 resultados e saldo geral por time; MOVEER com grupos e patrocinadores');

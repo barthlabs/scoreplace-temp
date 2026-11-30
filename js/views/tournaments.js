@@ -4483,9 +4483,11 @@ function renderTournaments(container, tournamentId = null) {
                 </div>
         `;
 
+        var _isMoveerFinalsCard = String(t.id) === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12';
         return `
-        <div class="card mb-3${venuePhotoBg ? ' card-has-photo' : ''}"${vphotoAttrs} style="position:relative;${venuePhotoBg ? venuePhotoBg : 'background: ' + window._spCor(bgGradient, 'background') + ';'} color: ${window._spCor(_cardTextColor, 'color')}; border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); transition: transform 0.2s; ${!tournamentId ? 'cursor: pointer;' : ''}" ${!tournamentId ? `onclick="window._openTournamentCard(event, '${t.id}')" ` : ''}>
+        <div class="card mb-3${venuePhotoBg ? ' card-has-photo' : ''}${_isMoveerFinalsCard ? ' sp-moveer-finals-card' : ''}"${vphotoAttrs} style="position:relative;${venuePhotoBg ? venuePhotoBg : 'background: ' + window._spCor(bgGradient, 'background') + ';'} color: ${window._spCor(_cardTextColor, 'color')}; border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); transition: transform 0.2s; ${!tournamentId ? 'cursor: pointer;' : ''}" ${!tournamentId ? `onclick="window._openTournamentCard(event, '${t.id}')" ` : ''}>
           <div class="card-body p-4" style="${_photoPanel}${isOrg ? 'padding-bottom: 38px;' : ''}">
+            ${_isMoveerFinalsCard ? '<div class="sp-moveer-finals-mark" role="img" aria-label="MOVEER SÉRIES 2026 FINALS · REI E RAINHA"><img src="/assets/moveer-2026/tv/event-art.jpeg" alt=""></div>' : ''}
 
             <!-- Top Row: Icon/Modality | Status (same line on mobile) -->
             <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; flex-wrap: wrap; gap: 4px;">

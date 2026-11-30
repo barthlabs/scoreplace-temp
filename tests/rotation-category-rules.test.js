@@ -140,6 +140,16 @@ function scenario(sizes, reverse, localFormation) {
 const mixed = scenario([16, 8], false);
 const cfg = mixed.fmt2;
 const rankingsOnly = scenario([8, 8], false);
+W.ScoreplaceTournamentTitles = draw._window.ScoreplaceTournamentTitles;
+const rankingPool = engine.rotationRankingPools(rankingsOnly)[0];
+const runnerUpA = rankingPool.rows[1], runnerUpB = rankingPool.rows[2];
+rankingsOnly.phaseTieDecisions = { 0: { [rankingPool.id + ':1:2']: {
+  status:'complete', contenders:['uid:' + runnerUpA.uid,'uid:' + runnerUpB.uid],
+  order:['uid:' + runnerUpB.uid,'uid:' + runnerUpA.uid]
+} } };
+const decidedSection = W._categoryFinalPlacements(rankingsOnly).find(section => section.category === rankingPool.group.category);
+assert.equal(decidedSection.entries.find(entry => entry.uids[0] === runnerUpB.uid).pos,2,
+  'a classificação pública reflete a simples confirmada pelo segundo lugar');
 scenario([16, 16, 16, 8, 8, 8, 8], true);
 scenario([16, 8], false, true);
 scenario([16, 16, 16, 8, 8, 8, 8], true, true);

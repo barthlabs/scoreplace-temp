@@ -3811,8 +3811,35 @@ dialog.sp-native-update::backdrop { background: var(--bg-overlay, rgba(0,0,0,0.6
 .sp-category-controls [data-slider-kind="games"] > input, .sp-category-controls [data-slider-kind="qualifiers"] > input { height:1.307rem; min-height:20px; display:block; }
 .sp-capacity-integrated { display:none !important; }
 .sp-capacity-cell { padding:0 !important; border:0 !important; margin:0; }
+.sp-category-controls [data-slider-capacity] { align-self:stretch; min-width:0; }
+.sp-category-controls [data-slider-capacity] > .sp-capacity-cell {
+  display:flex !important; align-items:flex-start; justify-content:space-between;
+  gap:12px; width:100%; min-height:74px; font-size:.82rem !important;
+}
+.sp-category-controls [data-slider-capacity] > .sp-capacity-cell > input[data-category] {
+  display:block; flex:none; width:4.5ch !important; max-width:45% !important;
+  height:74px; min-height:74px; margin:0 !important; padding:8px 10px !important;
+  box-sizing:border-box !important; font-size:1.2rem; font-weight:700;
+  text-align:center; font-variant-numeric:tabular-nums;
+}
 .sp-capacity-excluded { display:flex; flex-wrap:wrap; gap:12px; }
 .sp-capacity-excluded:empty { display:none; }
+.sp-moveer-finals-card {
+  background:radial-gradient(ellipse at 0 0,rgba(185,28,241,.42),transparent 54%),
+    radial-gradient(ellipse at 100% 100%,rgba(0,224,245,.26),transparent 48%),
+    linear-gradient(145deg,#0b001b 10%,#1d0744 64%,#09001b) !important;
+  color:#fff !important; border:1px solid #9d37ef !important;
+  box-shadow:0 8px 30px rgba(49,4,81,.32),inset 0 0 0 1px rgba(51,238,250,.18) !important;
+  overflow:hidden; isolation:isolate;
+}
+.sp-moveer-finals-card .card-body { background:transparent !important; }
+.sp-moveer-finals-card .tournament-card-title { color:#fff !important; }
+.sp-moveer-finals-mark {
+  width:min(100%,360px); aspect-ratio:1122/305; overflow:hidden;
+  margin:0 auto 12px; border-radius:8px; background:#090018;
+  box-shadow:0 0 24px rgba(185,28,241,.28);
+}
+.sp-moveer-finals-mark img { display:block; width:100%; height:auto; max-width:none; }
 .sp-phase-timing { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,1fr); gap:10px; align-items:center; }
 .sp-phase-setup { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) auto; gap:12px; align-items:center; padding:8px 10px; border:1px solid var(--sp-b-255-255-255-02); border-radius:8px; background:var(--sp-g-255-255-255-005); }
 @media (max-width:700px) {

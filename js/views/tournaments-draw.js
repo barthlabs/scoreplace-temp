@@ -2576,6 +2576,10 @@ window._buildPhase0Cfg = function (t) {
         categories: (Array.isArray(t.combinedCategories) && t.combinedCategories.length) ? t.combinedCategories.slice() : null,
         source: { type: 'enrollment' }
     };
+    if (t.id === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12' && cfg.classification &&
+        ['unique_8','groups'].includes(cfg.classification.partnerRotation)) {
+        cfg.classification.rotationTemplate = 'moveer-2026';
+    }
     if (code === 'liga') cfg.ligaCadence = ((phase0 && phase0.ligaDrawMode) || t.ligaDrawMode) === 'round_robin' ? 'round_robin' : 'incremental';
     // v4.4.x: ida-e-volta em Fase de Grupos (tabela única de duplas fixas) — propaga o
     // turnos pro genGroupsFromPool. Ausente/ida = single-RR (legado). Ver format2.
@@ -3536,29 +3540,47 @@ window.generateDrawFunction = function (tId) {
      * ocorrências de `_elencoCarregado`, `_parteFalta` ou `_faltamPesados` neste arquivo e no
      * `tournaments-draw-prep.js`. Rede que cobre a LEITURA e não cobre a AÇÃO.
      *
-     * ⚠️ E ELA NÃO SÓ RECUSA: manda buscar o que falta e diz para tentar de novo. Recusar sem
-     * caminho de volta transforma um atraso de rede em "o botão não funciona".
+     * A leitura fresca deve concluir a mesma intenção de sorteio. Encerrar a ação
+     * aqui obrigava o organizador a clicar de novo depois de cada atraso de rede.
      * [[project_dividir_exige_todo_escritor_ciente]] · [[feedback_a_defesa_vaza_pela_borda]] */
     if (typeof window._elencoCarregado === 'function' && !window._elencoCarregado(t)) {
-        try {
-            if (window.AppStore && typeof window.AppStore._montaPesadosQueFaltam === 'function') {
-                window.AppStore._montaPesadosQueFaltam([String(tId)]);
-            }
-        } catch (_e) {}
+        window._drawRosterLoading = window._drawRosterLoading || {};
+        if (window._drawRosterLoading[String(tId)]) return;
+        window._drawRosterLoading[String(tId)] = true;
+        var _drawRoute = window.location && window.location.hash;
+        var _finishRosterWait = function (message) {
+            delete window._drawRosterLoading[String(tId)];
+            if (typeof window._hideLoading === 'function') window._hideLoading();
+            if (typeof window._drawBtnDone === 'function') window._drawBtnDone();
+            if (typeof window._phaseGridDrawFinished === 'function') window._phaseGridDrawFinished(tId, message);
+            if (message && typeof window.showNotification === 'function')
+                window.showNotification('Sorteio não realizado', message, 'error');
+        };
+        if (typeof window._ensureTournamentLoaded !== 'function') {
+            _finishRosterWait('Não foi possível carregar todos os inscritos. Atualize o torneio e tente novamente.');
+            return;
+        }
         if (typeof window.showNotification === 'function') {
             window.showNotification('Elenco ainda carregando',
-                'A lista de inscritos deste torneio ainda não chegou por inteiro. Buscando agora — tente o sorteio de novo em instantes.',
-                'warning');
+                'Conferindo a lista completa de inscritos antes de montar as chaves.', 'info');
         }
         if (window._dtrace) window._dtrace('generateDraw:ELENCO-INCOMPLETO', { tId: String(tId), tenho: (t.participants || []).length, falta: (t._faltaOQue || []) });
-        /* ⛔ SOLTAR O BOTÃO. O `onclick` já chamou `_drawBtnBusy` ANTES desta função, então
-         * o botão está girando "Sorteando…". Sair daqui sem `_drawBtnDone` deixaria o
-         * organizador olhando um spinner eterno — recusa que parece travamento é pior que
-         * recusa. (Escrevi `_drawBtnBusy(null,false)` na primeira versão: é o método que
-         * LIGA o giro, não o que desliga.) */
-        if (typeof window._drawBtnDone === 'function') { try { window._drawBtnDone(); } catch (_e2) {} }
-        if (typeof window._phaseGridDrawFinished === 'function')
-            window._phaseGridDrawFinished(tId, 'O elenco ainda está carregando. Aguarde a lista completa antes de sortear.');
+        try {
+            window._ensureTournamentLoaded(tId, function (fresh) {
+                if (window.location && window.location.hash !== _drawRoute) {
+                    _finishRosterWait();
+                    return;
+                }
+                if (!fresh || !window._elencoCarregado(fresh)) {
+                    _finishRosterWait('A leitura completa dos inscritos falhou. Confira a conexão e tente novamente.');
+                    return;
+                }
+                delete window._drawRosterLoading[String(tId)];
+                window.generateDrawFunction(tId);
+            }, true);
+        } catch (_rosterError) {
+            _finishRosterWait('A leitura completa dos inscritos falhou. Confira a conexão e tente novamente.');
+        }
         return;
     }
     if (window._dtrace) window._dtrace('generateDraw', { fmt: t.format, parts: (t.participants || []).length });

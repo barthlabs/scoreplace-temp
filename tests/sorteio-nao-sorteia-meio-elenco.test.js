@@ -51,20 +51,22 @@ W.window = W;
 // a porta, recortada do arquivo real (do início da função até o fim do bloco de recusa)
 const iP = DRAW.indexOf('window.generateDrawFunction = function (tId) {');
 must(iP > 0, '① a função do sorteio existe');
-const fimP = DRAW.indexOf('\n    }', DRAW.indexOf("_dtrace('generateDraw:ELENCO-INCOMPLETO'", iP)) + 6;
+const fimP = DRAW.indexOf('\n    }', DRAW.indexOf("_ensureTournamentLoaded(tId, function (fresh)", iP)) + 6;
 const porta = DRAW.slice(iP, fimP) + '\n};';
 
 const cenario = (t) => {
-  const eventos = { montou: null, avisou: null, soltou: false, seguiu: false };
+  const eventos = { buscou: null, buscas: 0, avisou: null, soltou: false, seguiu: false, finalizou: null, retomadas: 0 };
   const ctx = {
     window: {
       _findTournamentById: () => t,
       _elencoCarregado: W._elencoCarregado,
       _parteFalta: W._parteFalta,
       _marcaPartesQueFaltam: W._marcaPartesQueFaltam,
-      AppStore: { _montaPesadosQueFaltam: (ids) => { eventos.montou = ids; } },
+      location: { hash: '#tournaments/tour_x' },
+      _ensureTournamentLoaded: (id, cb, fresh) => { eventos.buscas++; eventos.buscou = { id, cb, fresh }; },
       showNotification: (a, b, c) => { eventos.avisou = { a, b, c }; },
       _drawBtnDone: () => { eventos.soltou = true; },
+      _phaseGridDrawFinished: (id, message) => { eventos.finalizou = { id, message }; },
       _dtrace: null,
     },
     Array, Object, String, JSON,
@@ -72,6 +74,9 @@ const cenario = (t) => {
   ctx.window.window = ctx.window;
   vm.runInNewContext(porta, ctx);
   ctx.window.generateDrawFunction('tour_x');
+  eventos.clicarDeNovo = () => ctx.window.generateDrawFunction('tour_x');
+  eventos.alterarRota = (hash) => { ctx.window.location.hash = hash; };
+  eventos.prepararRetomada = () => { ctx.window.generateDrawFunction = () => { eventos.retomadas++; }; };
   // se a porta NÃO recusou, a execução cairia no resto da função (que não está no recorte):
   // então "não avisou" == "seguiu para o sorteio".
   eventos.seguiu = !eventos.avisou;
@@ -89,14 +94,31 @@ const rP = cenario(parcial);
 must(!rP.seguiu, '① ⭐⭐ com 3 de 152 inscritos, o sorteio NÃO acontece');
 must(rP.avisou && /carregando/i.test(rP.avisou.a + ' ' + rP.avisou.b),
   '① ⭐ e o organizador é avisado de que o elenco ainda está chegando');
-must(Array.isArray(rP.montou) && rP.montou[0] === 'tour_x',
-  '① ⭐ a porta MANDA BUSCAR o que falta — recusa sem caminho de volta vira "o botão não funciona"');
-must(rP.soltou === true,
-  '① ⭐ e SOLTA o botão — recusa com spinner girando vira "travou"');
+must(rP.buscou && rP.buscou.id === 'tour_x' && rP.buscou.fresh === true,
+  '① ⭐ a porta busca do servidor o elenco completo na mesma ação');
+must(rP.soltou === false && rP.finalizou === null,
+  '① ⭐ não solta o botão nem encerra a grade enquanto aguarda o elenco');
+rP.clicarDeNovo();
+must(rP.buscas === 1 && rP.retomadas === 0,
+  '① ⭐ clique duplicado reutiliza a leitura em voo sem iniciar outro sorteio');
+rP.prepararRetomada();
+rP.buscou.cb(completo);
+must(rP.retomadas === 1 && rP.finalizou === null,
+  '① ⭐ elenco completo retoma o sorteio automaticamente, uma vez');
+const rErro = cenario(parcial);
+rErro.buscou.cb(null);
+must(rErro.soltou === true && /falhou/i.test(rErro.finalizou.message) && rErro.retomadas === 0,
+  '① falha de leitura encerra o progresso com erro, sem sortear elenco parcial');
+const rSaiu = cenario(parcial);
+rSaiu.prepararRetomada();
+rSaiu.alterarRota('#dashboard');
+rSaiu.buscou.cb(completo);
+must(rSaiu.retomadas === 0 && rSaiu.soltou === true,
+  '① trocar de rota cancela a intenção pendente sem sortear em outra tela');
 
 const rC = cenario(completo);
 must(rC.seguiu, '① ⛔ CONTROLE: com o elenco COMPLETO, o sorteio segue normalmente');
-must(!rC.avisou && !rC.montou, '① e não avisa nem busca nada à toa');
+must(!rC.avisou && !rC.buscou, '① e não avisa nem busca nada à toa');
 
 const rN = cenario(naoDividido);
 must(rN.seguiu, '① ⛔ CONTROLE: torneio NÃO dividido passa reto — a porta não custa nada a quem não usa partes');

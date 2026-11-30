@@ -2,6 +2,7 @@
 // Arquivo imutável + referência pequena por torneio. Nunca regrava o documento-pai.
 const crypto=require('crypto');
 const {computeAdminUids}=require('./cohost-core');
+const refereeRoster=require('./vendor/referee-roster');
 const testMode=require('./test-mode-core');
 const {canReadTournamentData}=require('./result-history-visibility-core');
 const LIMIT=5*1024*1024;
@@ -37,7 +38,8 @@ function makeService({db,storage,HttpsError,authorizeAdministrative,now=()=>new 
   function authorize(t){
    if(admin){if(authorizeAdministrative(t,tid,principal)!==true)fail('permission-denied','Operação administrativa fora do escopo.');return;}
    if(!testMode.canAccess(t,uid))fail('not-found','Torneio não encontrado.');
-   if(sandbox?(t.isSandbox!==true||t.sandboxOwnerUid!==uid):!computeAdminUids(t).includes(uid))fail('permission-denied','Só a organização pode enviar o regulamento.');
+   const confirmedReferee=refereeRoster.sanitizeAll(t.arbitros).some(entry=>entry.uid===uid&&entry.status==='confirmed');
+   if(sandbox?(t.isSandbox!==true||t.sandboxOwnerUid!==uid):!computeAdminUids(t).includes(uid)&&!confirmedReferee)fail('permission-denied','Só a organização ou um árbitro confirmado pode enviar o regulamento.');
   }
   async function inspect(tx){
    const [parentSnap,activeSnap,oldSnap]=await Promise.all([tx.get(parent),tx.get(current),tx.get(receipt)]);

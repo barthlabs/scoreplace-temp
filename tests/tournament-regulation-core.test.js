@@ -7,13 +7,13 @@ const pdf=Buffer.from('%PDF-1.4\nsynthetic regulation\n%%EOF'),jpeg=Buffer.from(
 const payload=(buffer=pdf,type='application/pdf')=>({tournamentId:tid,sandbox:false,requestId:crypto.randomUUID(),expectedRevision:'',fileName:'Regulamento.'+(type==='application/pdf'?'pdf':'jpg'),dataUrl:'data:'+type+';base64,'+buffer.toString('base64')});
 for(const dataUrl of ['data:image/svg+xml;base64,PHN2Zz4=','data:application/pdf;base64,aW52YWxpZA==','data:image/jpeg;base64,cGRm','data:application/pdf;base64,%%%%'])assert.throws(()=>readFile({dataUrl},E));
 const limit=Buffer.alloc(LIMIT);pdf.copy(limit);assert.equal(readFile(payload(limit),E).bytes.length,LIMIT);assert.throws(()=>readFile(payload(Buffer.concat([limit,Buffer.from('x')])),E));
-(async()=>{const docs=new Map([[`tournaments/${tid}`,{creatorUid:'owner',coHosts:[{uid:'cohost',status:'active'}],name:'Synthetic',matches:[{id:'existing'}]}]]),objects=new Map();let queue=Promise.resolve(),badDownload=false,onSaved=null,onDownloaded=null;
+(async()=>{const docs=new Map([[`tournaments/${tid}`,{creatorUid:'owner',coHosts:[{uid:'cohost',status:'active'}],arbitros:[{uid:'referee',status:'confirmed'},{uid:'invited',status:'invited'}],name:'Synthetic',matches:[{id:'existing'}]}]]),objects=new Map();let queue=Promise.resolve(),badDownload=false,onSaved=null,onDownloaded=null;
  const ref=p=>({path:p,collection:name=>({doc:id=>ref(p+'/'+name+'/'+id)}),get:async()=>({exists:docs.has(p),data:()=>structuredClone(docs.get(p))})});
  const db={collection:n=>({doc:id=>ref(n+'/'+id)}),runTransaction:fn=>{const job=queue.then(async()=>{const updates=[];const result=await fn({get:r=>r.get(),set:(r,v)=>updates.push([r.path,v]),create:(r,v)=>{assert(!docs.has(r.path));updates.push([r.path,v]);}});updates.forEach(([p,v])=>docs.set(p,structuredClone(v)));return result;});queue=job.catch(()=>{});return job;}};
  const storage={bucket:()=>({name:'scoreplace-app.firebasestorage.app',file:p=>({save:async(bytes,opts)=>{if(objects.has(p))throw Object.assign(new Error('exists'),{code:412});objects.set(p,{bytes,metadata:opts.metadata});if(onSaved){const hook=onSaved;onSaved=null;hook();}},getMetadata:async()=>[objects.get(p).metadata],download:async()=>{if(onDownloaded){const hook=onDownloaded;onDownloaded=null;hook();}return[badDownload?Buffer.from('corrupt'):objects.get(p).bytes];},delete:async()=>objects.delete(p)})})};
  const service=makeService({db,storage,HttpsError:E});
  const call=(data,uid='owner')=>service.upload({data,auth:uid?{uid}:null});
- const first=payload();await assert.rejects(call(first,null),e=>e.code==='unauthenticated');await assert.rejects(call(first,'outsider'),e=>e.code==='permission-denied');
+ const first=payload();await assert.rejects(call(first,null),e=>e.code==='unauthenticated');await assert.rejects(call(first,'outsider'),e=>e.code==='permission-denied');await assert.rejects(call(first,'invited'),e=>e.code==='permission-denied');
  let result=await call(first);assert.equal(result.regulation.revision,first.requestId);assert.equal(docs.get('tournaments/'+tid).name,'Synthetic');assert.equal(objects.size,1);
  assert.deepEqual(await call(first),result,'retry é idempotente');await assert.rejects(call({...first,fileName:'outro.pdf'}),e=>e.code==='already-exists');await assert.rejects(call(first,'cohost'),e=>e.code==='already-exists');
  const second={...payload(jpeg,'image/jpeg'),expectedRevision:first.requestId};result=await call(second,'cohost');assert.equal(result.regulation.contentType,'image/jpeg');
@@ -38,6 +38,7 @@ const limit=Buffer.alloc(LIMIT);pdf.copy(limit);assert.equal(readFile(payload(li
  assert.deepEqual(Buffer.from((await service.getFile({data:readInput})).base64,'base64'),pdf);docs.set(parentPath,original);
  await assert.rejects(service.getFile({data:{...readInput,revision:first.requestId},auth:{uid:'owner'}}),e=>e.code==='failed-precondition');
  onDownloaded=()=>docs.delete(parentPath);await assert.rejects(service.getFile(readRequest),e=>e.code==='not-found','exclusão entre autorização e resposta é revalidada');docs.set(parentPath,original);
+ const refereeUpload={...payload(),expectedRevision:administrative.regulation.revision};result=await call(refereeUpload,'referee');assert.equal(result.regulation.revision,refereeUpload.requestId);
 
  console.log('PASS regulamento core: PDF/JPEG, limite, assinatura, autorização, CAS, idempotência, retry suplantado, falha e ator administrativo explícito.');
 })().catch(e=>{console.error(e);process.exitCode=1});
