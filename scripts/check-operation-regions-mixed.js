@@ -81,7 +81,7 @@ function validateRows(rows, version, options) {
   }
   if (requireCourtControlRefresh) {
     // Apenas o encerramento acompanha o corte declarado no manifesto de backend.
-    const manifest = JSON.parse(fs.readFileSync(path.join(root, '.backend-requerido-autodraw.json'), 'utf8'));
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, '.backend-requerido-end-court.json'), 'utf8'));
     const endCourtCommit = endCourtCommitFromManifest(manifest);
     const endCourtName = `sp-op-end-court-${version}`;
     if (rows.some(row => row.name === endCourtName && row.commit !== endCourtCommit)) {

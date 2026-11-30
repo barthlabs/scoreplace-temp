@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, '.claude/tmp/operation-regions-manifest-v2.json')));
-const required = JSON.parse(fs.readFileSync(path.join(root, '.backend-requerido-autodraw.json')));
+const required = JSON.parse(fs.readFileSync(path.join(root, '.backend-requerido-end-court.json')));
 const regions = ['us-east1', 'us-east4', 'us-south1'];
 const names = ['sp-op-court-v2', 'sp-op-score-v2', 'sp-op-presence-v2',
   'sp-op-presence-wo-v2', 'sp-op-end-court-v2', 'sp-op-control-v2'];
