@@ -62,8 +62,7 @@ const cardOutro = mkEl({ 'data-players': 'Bruno | Carla' }, gridF);
 const boxG = mkEl({ 'data-group-box': '1' }, root);           // outro grupo, sem a Lucia
 const gridG = mkEl({}, boxG);
 const cardG = mkEl({ 'data-players': 'Dinho | Elza' }, gridG);
-// Rei/Rainha: o resultado da busca é o grupo inteiro, inclusive o confronto
-// em que o nome consultado não aparece literalmente no card.
+// Rei/Rainha: a classificação acompanha o grupo, mas cada jogo é filtrado.
 const boxMonarch = mkEl({ 'data-group-box': '1', 'data-monarch-group': '1' }, root);
 const gridMonarch = mkEl({}, boxMonarch);
 const mon1 = mkEl({ 'data-players': 'Rodrigo | Ana', 'data-match-num': '1' }, gridMonarch);
@@ -92,7 +91,7 @@ ok(!vis(boxMonarch), '  → grupo Rei/Rainha sem ela também some');
 
 input.value = 'rodrigo'; F();
 ok(vis(boxMonarch), 'busca por atleta real acha o grupo Rei/Rainha');
-ok(vis(mon1) && vis(mon2) && vis(mon3), '  → seus três confrontos e placares permanecem visíveis');
+ok(vis(mon1) && vis(mon2) && !vis(mon3), '  → só os confrontos com o nome ficam visíveis');
 ok(!vis(boxF) && !vis(boxG), '  → grupos sem o atleta ficam ocultos');
 
 input.value = 'nina'; F();

@@ -1487,15 +1487,28 @@ window._sumulaUpcomingBracket = function (t, phaseIdx) {
       return (uid ? ['u:' + uid] : []).concat(name ? ['n:' + name] : []);
     }
     function sourceGroup(team, sourceGroups) {
-      if (!team || !Array.isArray(team.participants) || !team.participants.length) return '';
+      if (!team || !Array.isArray(team.participants) || !team.participants.length) return null;
       var athletes = team.participants.map(athleteKeys).filter(function (keys) { return keys.length; });
-      if (!athletes.length) return '';
+      if (!athletes.length) return null;
       var matches = (Array.isArray(sourceGroups) ? sourceGroups : []).filter(function (g) {
         var roster = g && (g.players || g.participants || g.standings) || [];
         var keys = roster.reduce(function (all, p) { return all.concat(athleteKeys(p)); }, []);
         return athletes.every(function (person) { return person.some(function (key) { return keys.indexOf(key) >= 0; }); });
       });
-      return matches.length === 1 ? String(matches[0].name || matches[0].label || '').trim() : '';
+      if (matches.length !== 1) return null;
+      var group = matches[0], roster = group.players || group.participants || group.standings || [];
+      var ranks = athletes.map(function (person) {
+        var index = roster.findIndex(function (player) {
+          return athleteKeys(player).some(function (key) { return person.indexOf(key) >= 0; });
+        });
+        return index < 0 ? 0 : index + 1;
+      });
+      var assignment = (t.scheduleWindow?.interleavedPlan?.groupAssignments || []).find(function (row) {
+        return String(row.category || '') === String(group.category || '') &&
+          Number(row.groupNumber) === Number(group.groupIdx) + 1;
+      });
+      return { label:String(assignment?.label || group.name || group.label || '').trim(),
+        ranks:ranks.every(Boolean) ? ranks : [] };
     }
     return { phaseIndex: phaseIdx, source:'geometry', name: cfg.name || t.phases[phaseIdx].name || 'Eliminatória',
       categories: (projected.categoryBuilds || []).map(function (part) {
@@ -1508,8 +1521,10 @@ window._sumulaUpcomingBracket = function (t, phaseIdx) {
           matches: (built.matches || []).filter(function (m) {
             return m && !m.isBye && m.p1 !== 'BYE' && m.p2 !== 'BYE';
           }).map(function (m) {
+            var first = sourceGroup(m.team1Obj, categoryGroups), second = sourceGroup(m.team2Obj, categoryGroups);
             return { id:m.id, round:m.round, bracket:m.bracket, isThirdPlace:!!m.isThirdPlace,
-              source1:sourceGroup(m.team1Obj, categoryGroups), source2:sourceGroup(m.team2Obj, categoryGroups),
+              source1:first?.label || '', source2:second?.label || '',
+              source1Ranks:first?.ranks || [], source2Ranks:second?.ranks || [],
               nextMatchId:m.nextMatchId, nextSlot:m.nextSlot,
               loserNextMatchId:m.loserNextMatchId, loserNextSlot:m.loserNextSlot,
               repFill:Array.isArray(m.repFill) ? m.repFill.map(function (r) {

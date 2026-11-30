@@ -180,6 +180,9 @@ function assertProjectionMatchesAdvance(compilation, suffix) {
   projectionTournament.phaseCategoryMaterialized = {};
   const projected = W._sumulaUpcomingBracket(projectionTournament, 1);
   assert.equal(projected.source, 'geometry', suffix + ': projeção identifica explicitamente sua origem geométrica');
+  if (suffix === 'multiplos-classificados') assert(projected.categories.some(bucket =>
+    bucket.matches.some(m => m.source1 && m.source1Ranks.length === 2)),
+  'a operação identifica os dois colocados que formam cada dupla antes da eliminatória');
   const advancedTournament = structuredClone(projectionTournament);
   const advanced = E.materializeNextPhase(advancedTournament, group => group.rows,
     'projection-' + suffix, { ts:1, rnd:() => 0.5, agoraIso:'2026-11-18T12:00:00Z' });

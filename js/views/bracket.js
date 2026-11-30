@@ -1534,13 +1534,19 @@ window._bracketOperationsSelect = function (t) {
     ordered = fast8.waiting.concat(ordered.filter(function (m) { return !fastIds.has(String(m.id)); }))
       .filter(function (m, i, all) { return m && all.findIndex(function (other) { return other && String(other.id) === String(m.id); }) === i; });
   }
-  var next = fast8 && fast8.waiting.length ? fast8Next : window.ScoreplaceNextMatch && typeof window.ScoreplaceNextMatch.firstAvailable === 'function'
-    ? window.ScoreplaceNextMatch.firstAvailable(ordered, matches, released, t) : null;
   var freeCourts = occupancy.freeCourts(courts, courtOccupants);
+  var nextCore = window.ScoreplaceNextMatch;
+  var readyFast = fast8 && fast8.eligible && !fast8.incomplete && nextCore && nextCore.fullyPresent
+    ? (fast8.available.length ? fast8.available : !freeCourts.length ? fast8.batch : [])
+      .find(function (m) { return fast8.check(m).ok && nextCore.fullyPresent(t, m); }) : null;
+  var next = fast8 && fast8.waiting.length ? readyFast || fast8Next : nextCore && typeof nextCore.firstPresentAvailable === 'function'
+    ? nextCore.firstPresentAvailable(ordered, matches, released, t) :
+      nextCore && typeof nextCore.firstAvailable === 'function' ? nextCore.firstAvailable(ordered, matches, released, t) : null;
   var explicitQueue = ordered.some(function (item) {
     return postponed.includes(String(item.id)) || ready.includes(String(item.id));
   });
-  var queueHead = (!freeCourts.length || explicitQueue) ? ordered[0] : next || ordered[0];
+  var presentNext = next && nextCore && nextCore.fullyPresent && nextCore.fullyPresent(t, next);
+  var queueHead = presentNext ? next : (!freeCourts.length || explicitQueue) ? ordered[0] : next || ordered[0];
   var nextTie = tieMatches.find(function (m) { return !m.winnerKey && !m.courtCalledAt && !m.postponedAt; }) ||
     tieMatches.find(function (m) { return !m.winnerKey && !m.courtCalledAt; }) ||
     tieMatches.find(function (m) { return m.tieStatus === 'review'; });
@@ -2075,6 +2081,43 @@ function _bracketOperationsPlannedPreview(t, matches) {
 function _bracketOperationsPlannedHtml(t, matches) {
   var safe = window._safeHtml || function (value) { return String(value); };
   var planned = _bracketOperationsPlannedPreview(t, matches);
+  function side(m, slot) {
+    var number = slot === 'p2' ? 2 : 1;
+    if (m[slot]) return String(m[slot]);
+    var group = String(m['source' + number] || '').replace(/^Grupo\s+/i, '').trim();
+    var ranks = m['source' + number + 'Ranks'];
+    if (group) {
+      if (Array.isArray(ranks) && ranks.length > 1)
+        return ranks.map(function (rank) { return rank + 'º'; }).join(' e ') + ' do Grupo ' + group;
+      return 'Vencedor do Grupo ' + group;
+    }
+    var previous = planned.find(function (candidate) {
+      return String(candidate.category || '') === String(m.category || '') &&
+        String(candidate.nextMatchId || '') === String(m.id || '') &&
+        String(candidate.nextSlot || 'p1') === slot;
+    });
+    var loser = false;
+    if (!previous) {
+      previous = planned.find(function (candidate) {
+        return String(candidate.category || '') === String(m.category || '') &&
+          String(candidate.loserNextMatchId || '') === String(m.id || '') &&
+          String(candidate.loserNextSlot || 'p1') === slot;
+      });
+      loser = !!previous;
+    }
+    if (!previous) return 'Dupla a definir';
+    var peers = planned.filter(function (candidate) {
+      return String(candidate.category || '') === String(previous.category || '') &&
+        String(candidate.bracket || '') === String(previous.bracket || '') &&
+        Number(candidate.round || 1) === Number(previous.round || 1) && !candidate.isThirdPlace;
+    });
+    var ordinal = peers.indexOf(previous) + 1;
+    var stage = _bracketOperationsStageLabel(previous, t, planned);
+    var stageName = stage === 'Semifinal' ? 'da semifinal' :
+      stage === 'Final' ? 'da final' : stage === 'Quartas de final' ? 'das quartas de final' :
+      stage === 'Oitavas de final' ? 'das oitavas de final' : 'do jogo';
+    return (loser ? 'Perdedor' : 'Vencedor') + ' ' + stageName + ' ' + ordinal;
+  }
   return planned.map(function (m) {
     var stage = _bracketOperationsStageLabel(m, t, planned);
     return '<div class="sp-operations-replica sp-operations-planned" data-operations-planned-match="' +
@@ -2083,9 +2126,9 @@ function _bracketOperationsPlannedHtml(t, matches) {
       '<div class="sp-operations-availability"><span>AGUARDANDO CLASSIFICAÇÃO</span></div>' +
       '<article class="sp-match-card"><div class="sp-mc-head"><strong>' + safe(stage) + '</strong></div>' +
       '<div class="sp-operations-planned-category">' + safe(m.category || '') + '</div>' +
-      '<div class="sp-operations-planned-side">Dupla a definir</div>' +
+      '<div class="sp-operations-planned-side">' + safe(side(m, 'p1')) + '</div>' +
       '<div class="sp-operations-planned-versus">×</div>' +
-      '<div class="sp-operations-planned-side">Dupla a definir</div>' +
+      '<div class="sp-operations-planned-side">' + safe(side(m, 'p2')) + '</div>' +
       '<div class="sp-operations-planned-note">A chamada será liberada quando as duplas forem definidas.</div>' +
       '</article></div>';
   }).join('');
@@ -2282,7 +2325,8 @@ function _bracketOperationsReplica(m, t, role, label, availability, root, allMat
     var callCard = document.createElement('template');
     callCard.innerHTML = window.renderMatchCard(selected, canEnter, t.id,
       Number.isInteger(selectedNumber) && selectedNumber > 0 ? selectedNumber : null,
-      false, null, { readOnly:!!role.readOnly, preferFirstFreeCourt: !!role.preferFirstFreeCourt, preferredCourt: role.preferredCourt || '' });
+      false, null, { readOnly:!!role.readOnly, forcePresence:true,
+        preferFirstFreeCourt: !!role.preferFirstFreeCourt, preferredCourt: role.preferredCourt || '' });
     var callRow = callCard.content.querySelector('.sp-match-operational');
     var callCategory = callCard.content.querySelector('[data-match-time-status]');
     standingsCategoryLabel = (callCategory && callCategory.textContent.trim()) || String(selected.category || group.roster.category || '');
@@ -2296,6 +2340,7 @@ function _bracketOperationsReplica(m, t, role, label, availability, root, allMat
     : typeof window.renderMatchCard === 'function'
     ? window.renderMatchCard(selected, canEnter, t.id, Number.isInteger(selectedNumber) && selectedNumber > 0 ? selectedNumber : null,
       false, null, { idScope: 'operations-' + slot + '-' + String(selected.id || ''), readOnly:!!role.readOnly,
+        forcePresence:true,
         preferFirstFreeCourt: !!role.preferFirstFreeCourt, preferredCourt: role.preferredCourt || '' }) : '';
   if (!selected.isTieBreak && html && typeof window._super8StandingsGroups === 'function') {
     var seriesGroup = window._super8StandingsGroups(t, allMatches).find(function (entry) {
@@ -2383,6 +2428,33 @@ function _bracketOperationsReplica(m, t, role, label, availability, root, allMat
       var monarchGroup = role.active && !m.isTieBreak ? group : null;
       var modeEntry = window._bracketCourtReleaseCache[String(t.id)] || {};
       var currentUser = window.AppStore && window.AppStore.currentUser;
+      if (role.active && !selected.isTieBreak && selected.court &&
+          window.ScoreplaceCourtOccupancy && window.ScoreplaceCourtOccupancy.occupiesCourt(selected) &&
+          typeof window._isUserAuthority === 'function' && window._isUserAuthority(t, currentUser)) {
+        var courtNames = Array.isArray(t.courtNames) ? t.courtNames.map(String) : [];
+        var courtCount = Number(t.courtCount || 0);
+        if (!courtNames.length && courtCount > 0) courtNames = Array.from({ length:courtCount }, function (_, i) { return 'Quadra ' + (i + 1); });
+        if (courtNames.indexOf(String(selected.court)) < 0) courtNames.unshift(String(selected.court));
+        var courtOccupancy = window.ScoreplaceCourtOccupancy;
+        var courtActive = courtOccupancy && courtOccupancy.activeMatches(allMatches,
+          window._bracketCourtReleased(t.id), t);
+        var courtPicker = document.createElement('label');
+        courtPicker.className = 'sp-operations-active-court-picker';
+        courtPicker.textContent = 'Trocar quadra ';
+        var courtSelect = document.createElement('select');
+        courtSelect.setAttribute('data-active-court-change', String(selected.id));
+        courtSelect.setAttribute('aria-label', 'Trocar quadra do jogo em andamento');
+        courtNames.forEach(function (name) {
+          var option = document.createElement('option');
+          var occupied = courtOccupancy && courtOccupancy.occupant(courtActive, name, selected.id);
+          option.value = name;
+          option.textContent = name + (occupied ? ' · inverter jogos' : '');
+          option.selected = name === String(selected.court);
+          courtSelect.appendChild(option);
+        });
+        courtPicker.appendChild(courtSelect);
+        activeCourtRow.appendChild(courtPicker);
+      }
       if (monarchGroup && monarchGroup.matches && monarchGroup.matches.length === 3 &&
           typeof window._isUserOrgOrCoHost === 'function' && window._isUserOrgOrCoHost(t, currentUser)) {
         var seriesIds = monarchGroup.matches.map(function (item) { return String(item.id); });
@@ -2418,7 +2490,8 @@ function _bracketOperationsReplica(m, t, role, label, availability, root, allMat
     });
     if (tieBase && tieBase.category) tabCategory = String(tieBase.category);
   }
-  return '<div class="sp-operations-replica' + (role.active ? ' sp-operations-court-card' : '') + '" data-operations-match="' +
+  return '<div class="sp-operations-replica' + (role.active ? ' sp-operations-court-card' : '') + '"' +
+    (role.presenceIncomplete ? ' data-presence-incomplete="1"' : '') + ' data-operations-match="' +
     safe(String(selected.id || '')) + '" data-operations-base-match="' + safe(String(m.id || '')) + '" data-bracket-tab-category="' + safe(tabCategory) + '"><span class="sp-operations-label">' + safe(label) + stage + '</span>' + (availability || '') + html + '</div>';
 }
 
@@ -2954,6 +3027,18 @@ window._bracketOperationsRefresh = function (t, root) {
       }
     });
     existing.addEventListener('change', function (event) {
+      var activeSelect = event.target && event.target.closest('select[data-active-court-change]');
+      if (activeSelect) {
+        var activeMatchId = activeSelect.getAttribute('data-active-court-change');
+        existing._spCourtBusy = (existing._spCourtBusy || 0) + 1;
+        Promise.resolve(window._changeActiveMatchCourt(String(t.id), activeMatchId, activeSelect.value, activeSelect))
+          .catch(function () {}).finally(function () {
+            existing._spCourtBusy--;
+            var currentTournament = window._findTournamentById && window._findTournamentById(String(t.id));
+            window._bracketOperationsRefresh(currentTournament || t, root);
+          });
+        return;
+      }
       var select = event.target && event.target.closest('.sp-operations-replica .sp-match-court select');
       if (select && select.hasAttribute('data-tie-court-select')) return;
       if (select && typeof window._assignMatchCourtFromSelect === 'function') {
@@ -3060,6 +3145,11 @@ window._bracketOperationsRefresh = function (t, root) {
   var nextAvailability = '<div class="sp-operations-availability' + (freeCount ? '' : ' sp-operations-availability--busy') + '"><span>' +
     freeCount + ' ' + (freeCount === 1 ? 'QUADRA LIVRE' : 'QUADRAS LIVRES') + '</span></div>';
   var nextCardFragments = nextCards.map(function (m, index) {
+    var firstSide = m.p1 || (Array.isArray(m.team1) ? m.team1.join(' / ') : '');
+    var secondSide = m.p2 || (Array.isArray(m.team2) ? m.team2.join(' / ') : '');
+    var presenceIncomplete = !!(window.ScoreplaceNextMatch &&
+      window.ScoreplaceNextMatch.knownSide(firstSide) && window.ScoreplaceNextMatch.knownSide(secondSide) &&
+      !window.ScoreplaceNextMatch.fullyPresent(t, m));
     var available = readyIds.has(String(m.id)) && window.ScoreplaceNextMatch &&
       window.ScoreplaceNextMatch.firstAvailable([m], state.matches, releasedMatches, t) === m &&
       (!state.fast8 || !state.fast8.groupFor(m) || state.fast8.check(m).ok);
@@ -3076,6 +3166,7 @@ window._bracketOperationsRefresh = function (t, root) {
       (estimate ? '🕒 ≈ ' + estimate : (available ? 'PRONTO PARA CHAMAR' : 'AGUARDANDO DEFINIÇÃO'));
     var availability = '<div class="sp-operations-availability' + (freeCount ? '' : ' sp-operations-availability--busy') + (playerBusy ? ' sp-operations-availability--player-busy' : '') + '"><span data-operations-availability-label data-availability-normal="' + safe(normalLabel) + '">' +
       safe(courtsFull ? _matchAllCourtsOccupiedLabel() : playerBusy ? _matchPlayerBusyLabel() : normalLabel) + '</span>' +
+      (presenceIncomplete ? '<small class="sp-operations-presence-warning">Aguardando presença</small>' : '') +
       '<strong class="sp-operations-stage">' + safe(_bracketOperationsStageLabel(m, t, state.matches)) + '</strong></div>';
     var gameNumber = Number(m.scheduledGameNumber || m._gameNum || m.matchNumber) || 0;
     return _bracketOperationsReplica(m, t, {
@@ -3083,6 +3174,7 @@ window._bracketOperationsRefresh = function (t, root) {
       finalTie:m.isTieBreak && canCall && index === 0 && readyIds.has(String(m.id)) && !state.tieCanPostpone,
       preferFirstFreeCourt:true,
       preferredCourt:(root._bracketOperationsManualCourt || {})[String(m.id)] || '',
+      presenceIncomplete:presenceIncomplete,
       categoryFilter:categoryFilter
     }, (index === 0 ? nextLabel : 'PRÓXIMO JOGO') + (gameNumber && totalPlanned
       ? ' · ' + gameNumber + '/' + totalPlanned : ''),
@@ -6488,6 +6580,57 @@ window._assignMatchCourt = function(tId, matchId, court) {
       throw err;
     });
 };
+window._changeActiveMatchCourt = function (tId, matchId, destination, select) {
+  tId = String(tId); matchId = String(matchId); destination = String(destination || '');
+  var tournament = window._findTournamentById && window._findTournamentById(tId);
+  var matches = tournament && window._collectAllMatches && window._collectAllMatches(tournament);
+  var match = matches && matches.find(function (item) { return String(item.id) === matchId; });
+  var occupancy = window.ScoreplaceCourtOccupancy;
+  var original = match && String(match.court || '');
+  if (!match || !original || !occupancy || !occupancy.occupiesCourt(match) ||
+      (window._bracketCourtReleased && window._bracketCourtReleased(tId)[matchId]))
+    return Promise.reject(new Error('Este jogo já não está em quadra.'));
+  if (destination === original) return Promise.resolve({ ok:true, changed:false });
+  var names = Array.isArray(tournament.courtNames) ? tournament.courtNames.map(String) : [];
+  if (!names.length && Number(tournament.courtCount) > 0)
+    names = Array.from({ length:Number(tournament.courtCount) }, function (_, i) { return 'Quadra ' + (i + 1); });
+  if (names.indexOf(destination) < 0) return Promise.reject(new Error('Quadra inválida.'));
+  var active = occupancy.activeMatches(matches, window._bracketCourtReleased(tId), tournament);
+  var other = occupancy.occupant(active, destination, matchId);
+  var run = function () {
+    if (select) { select.disabled = true; select.setAttribute('aria-busy', 'true'); }
+    return window._callCF('assignMatchCourt', {
+      tournamentId:tId, sandbox:tId.startsWith('sb_'), matchId:matchId, court:destination,
+      expectedCourt:original, swapWithMatchId:other ? String(other.id) : '',
+      operationId:_courtOperationId()
+    }, 'Entre na sua conta para trocar a quadra.').then(function (response) {
+      var result = response && response.data || {};
+      if (!result.ok) throw new Error(result.reason || 'Troca de quadra recusada.');
+      if (result.changed) {
+        match.court = destination;
+        if (other && result.swapped && String(result.swapped.matchId) === String(other.id)) other.court = original;
+        if (typeof showNotification === 'function') showNotification(
+          other ? 'Jogos invertidos' : 'Quadra alterada',
+          other ? original + ' ↔ ' + destination : destination, 'success');
+      }
+      return result;
+    }).catch(function (error) {
+      if (select) select.value = original;
+      if (typeof showNotification === 'function') showNotification('Troca de quadra recusada',
+        error && error.message || 'Atualize a tela e tente novamente.', 'error');
+      throw error;
+    }).finally(function () {
+      if (select && select.isConnected) { select.disabled = false; select.removeAttribute('aria-busy'); }
+    });
+  };
+  if (!other) return run();
+  return _confirmCourtOperation(tId, matchId, 'swap-court', 'Inverter jogos entre quadras',
+    destination + ' está ocupada pelo Jogo ' + String(other._gameNum || other.scheduledGameNumber || other.id) +
+    '. Inverter os jogos de ' + original + ' e ' + destination + '?', run).then(function (result) {
+      if (!result && select) select.value = original;
+      return result || { ok:true, changed:false, cancelled:true };
+    });
+};
 function _courtOperationId() {
   var crypto = window.crypto;
   if (crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
@@ -6973,6 +7116,8 @@ window._spRefreshCourtClocks = function() {
       game: Number(el.getAttribute('data-game-min')) || 0 };
     var state = clock.phaseAt(start, timing, shownAt);
     el.textContent = clock.elapsed(state.phaseStart, shownAt);
+    var cancelButton = el.closest('.sp-match-card') && el.closest('.sp-match-card').querySelector('[data-cancel-court-action="cancel-call"]');
+    if (cancelButton && now >= start + (timing.call + timing.warmup + 5) * 60000) cancelButton.remove();
     var parent = el.closest('.sp-match-estimated-time');
     if (parent) {
       parent.classList.remove('sp-match-phase-call', 'sp-match-phase-warmup', 'sp-match-phase-game', 'sp-match-phase-overdue');
@@ -10822,7 +10967,7 @@ function renderMatchCard(m, canEnterResult, tId, matchNum, compactDone, pendingS
 
   // A chamada só aparece neste card se há presença registrada no confronto. A
   // bolinha em si é desenhada por atleta dentro de `_teamAvatarHtml`, não por dupla.
-  const showIndividualCheckIn = _presencaImporta && (hasAnyCheckIn || matchReady);
+  const showIndividualCheckIn = _presencaImporta && ((opts && opts.forcePresence) || hasAnyCheckIn || matchReady);
 
   const _esc = function(s) { return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"); };
 
@@ -11605,7 +11750,9 @@ function renderMatchCard(m, canEnterResult, tId, matchNum, compactDone, pendingS
     (Array.isArray(m.sets) && m.sets.length > 0) || Number(m.scoreP1) > 0 || Number(m.scoreP2) > 0;
   var _canCancelCourt = !_readOnly && !_setsEdit && !_courtFinished &&
     typeof window._isUserAuthority === 'function' && window._isUserAuthority(t, window.AppStore && window.AppStore.currentUser);
-  var _cancelCourtAction = _courtReleased[String(m.id)] ? 'restore' : (m.courtCalledAt ? 'cancel-call' : '');
+  var _cancelDeadline = window.ScoreplaceMatchTiming && window.ScoreplaceMatchTiming.cancelCallDeadline(m, t);
+  var _cancelCourtAction = _courtReleased[String(m.id)] ? 'restore' :
+    (m.courtCalledAt && Number.isFinite(_cancelDeadline) && Date.now() < _cancelDeadline ? 'cancel-call' : '');
   var _cancelCourtChip = _canCancelCourt && _cancelCourtAction
     ? '<button type="button" data-cancel-court-action="' + _cancelCourtAction +
       '" onclick="event.stopPropagation();window._cancelCourtAction(\'' + _esc(tId) + '\',\'' + _esc(m.id) + '\',\'' +
@@ -14819,6 +14966,61 @@ window._buscaCasa = function (palheiro, q) {
   return true;
 };
 
+window._bracketHighlightQuery = function (root, query) {
+  if (!root || !root.querySelectorAll || typeof document.createTreeWalker !== 'function') return;
+  Array.prototype.forEach.call(root.querySelectorAll('mark[data-bracket-search-highlight]'), function (mark) {
+    if (mark.parentNode) mark.replaceWith(document.createTextNode(mark.textContent));
+  });
+  var terms = window._bracketNorm(query || '').trim().split(/\s+/).filter(Boolean);
+  if (!terms.length) return;
+  var walker = document.createTreeWalker(root, 4), nodes = [], node;
+  while ((node = walker.nextNode())) {
+    var parent = node.parentElement;
+    if (!parent || !node.nodeValue || !parent.closest ||
+        !parent.closest('.sp-match-card, [data-fb-marker], [data-group-box]') ||
+        parent.closest('button, input, textarea, option, script, style, mark, [data-bracket-search-slot]')) continue;
+    var hidden = false;
+    for (var ancestor = parent; ancestor && ancestor !== root; ancestor = ancestor.parentElement) {
+      if (ancestor.hidden || ancestor.style && ancestor.style.display === 'none') { hidden = true; break; }
+    }
+    if (!hidden) nodes.push(node);
+  }
+  nodes.forEach(function (textNode) {
+    var original = textNode.nodeValue, folded = '', starts = [], ends = [];
+    for (var i = 0; i < original.length;) {
+      var char = String.fromCodePoint(original.codePointAt(i));
+      var normalized = window._bracketNorm(char);
+      for (var j = 0; j < normalized.length; j++) {
+        folded += normalized[j]; starts.push(i); ends.push(i + char.length);
+      }
+      i += char.length;
+    }
+    var ranges = [];
+    terms.forEach(function (term) {
+      for (var at = folded.indexOf(term); at !== -1; at = folded.indexOf(term, at + 1))
+        ranges.push([starts[at], ends[at + term.length - 1]]);
+    });
+    if (!ranges.length) return;
+    ranges.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    var merged = [];
+    ranges.forEach(function (range) {
+      var last = merged[merged.length - 1];
+      if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1]);
+      else merged.push(range.slice());
+    });
+    var fragment = document.createDocumentFragment(), cursor = 0;
+    merged.forEach(function (range) {
+      if (range[0] > cursor) fragment.appendChild(document.createTextNode(original.slice(cursor, range[0])));
+      var mark = document.createElement('mark');
+      mark.setAttribute('data-bracket-search-highlight', '1');
+      mark.textContent = original.slice(range[0], range[1]);
+      fragment.appendChild(mark); cursor = range[1];
+    });
+    if (cursor < original.length) fragment.appendChild(document.createTextNode(original.slice(cursor)));
+    textNode.replaceWith(fragment);
+  });
+};
+
 /* ── ABRIR/FECHAR O <details> CONFORME A BUSCA ────────────────────────────────────
  * Extraída como função PURA (recebe o elemento, não vai buscá-lo) porque é aqui que mora
  * a parte que erra: a CONTABILIDADE de quem foi aberto pela busca. Fechar tudo ao limpar
@@ -14852,11 +15054,9 @@ function _uidsDoCard(c) {
   }
   return (c._spUids = out.length ? out : _SEM_UIDS);
 }
-// A busca deve levar ao jogo atual, não ao primeiro resultado histórico.
-// A ordem do DOM acompanha a ordem da chave; entre jogos ainda sem resultado,
-// o último card é o alvo. Marcadores de classificação não são jogos.
+// A busca começa pela primeira ocorrência na ordem da chave; as seguintes
+// ficam abaixo dela para leitura natural. Marcadores de classificação não são jogos.
 window._bracketSearchTarget = function (cards, visibleOnly, root) {
-  var lastMatch = null, lastPending = null;
   for (var i = 0; i < cards.length; i++) {
     var card = cards[i];
     if (!card || !card.getAttribute || card.getAttribute('data-fb-marker') === '1' ||
@@ -14868,11 +15068,9 @@ window._bracketSearchTarget = function (cards, visibleOnly, root) {
       }
       if (!visible || card.offsetParent === null || card.offsetHeight <= 0) continue;
     }
-    lastMatch = card;
-    if (card.getAttribute('data-bracket-pending-match') === '1' &&
-        card.getAttribute('data-bracket-complete') !== '1') lastPending = card;
+    return card;
   }
-  return lastPending || lastMatch;
+  return null;
 };
 window._bracketApplyFilter = function (origin) {
   /* ⭐ ANTES de mexer em qualquer `display`: é esta posição que tem que sobreviver ao filtro.
@@ -14937,7 +15135,19 @@ window._bracketApplyFilter = function (origin) {
     try { window._hydrateUidNames(document.getElementById('view-container') || document); } catch (_eh) {}
   }
   var cards = document.querySelectorAll('[data-players]');
+  // Se a chave inteira ficou em lotes adiados e ainda não há um único card,
+  // montar esses lotes também sem busca. Caso contrário a tela inicial parece
+  // vazia até alguém abrir um <details> ou digitar no filtro.
+  if (!cards.length && !_filterActive && typeof window._chaveMontaTudo === 'function') {
+    var _scopeVazio = document.getElementById('view-container') || document;
+    if (_scopeVazio.querySelector && _scopeVazio.querySelector('[data-chave-lote]')) {
+      window._chaveMontaTudo(_scopeVazio);
+      cards = document.querySelectorAll('[data-players]');
+    }
+  }
   if (!cards.length) {
+    if (typeof window._bracketHighlightQuery === 'function')
+      window._bracketHighlightQuery(document.getElementById('view-container') || document.body, '');
     /* ⛔ SAÍDA ANTECIPADA MEDIDA: se aqui não há card, a busca "apaga a tela" sem passar pelo
      * diagnóstico do fim. Grava o que havia ANTES do flush/montaTudo e o que sobrou. */
     try {
@@ -15047,6 +15257,13 @@ window._bracketApplyFilter = function (origin) {
     return false;
   };
   var setDisp = function (el, visible) {
+    if (!_filterActive) {
+      if (el.dataset.fbDisp !== undefined) {
+        el.style.display = el.dataset.fbDisp;
+        delete el.dataset.fbDisp;
+      }
+      return;
+    }
     if (el.dataset.fbDisp === undefined) el.dataset.fbDisp = el.style.display || '';
     el.style.display = visible ? el.dataset.fbDisp : 'none';
   };
@@ -15055,12 +15272,7 @@ window._bracketApplyFilter = function (origin) {
   var _searchTabCandidates = [];
   var conts = [];            // ancestrais candidatos, na ordem em que aparecem
   var contHasHit = [];       // paralelo a conts: algum card casando lá dentro?
-  // "Jogador X" é uma vaga, não uma pessoa: encontrá-lo exige o retrato do grupo
-  // inteiro. Para atletas reais, preserva o filtro cirúrgico (só os jogos daquela
-  // pessoa), com a classificação estrutural já mantida pelos marcadores.
-  var showWholeMonarchGroupContext = !onlyMine && !onlyPending && !!q;
-  var showGhostGroupContext = showWholeMonarchGroupContext && /(^|\s)jogador(?:\s+x)?(?=\s|$)/.test(q);
-  var hitGroups = [];        // somente os grupos achados pela busca de Jogador X
+  var hitGroups = [];        // classificação do grupo correspondente, sem ampliar os jogos
   var markHit = function (el) {
     for (var p = el; p && p !== root && p !== document.body; p = p.parentElement) {
       if (holdsSearch(p)) break;
@@ -15191,15 +15403,12 @@ window._bracketApplyFilter = function (origin) {
       }
       if (!_tabHidden) hitsVisiveis++;
     }
-    // Busca na chave é por GRUPO. Encontrar Jogador X (inclusive numa pílula
-    // de W.O.) não pode deixar só um card solto: a classificação e os jogos
-    // rotativos daquele grupo explicam a vaga. Guarda o box mais próximo para
-    // restaurar os irmãos abaixo, depois que todos os hits forem conhecidos.
-    if (hit && showWholeMonarchGroupContext) {
+    // A classificação acompanha o grupo encontrado. Os demais jogos do grupo
+    // continuam sujeitos à busca individual do nome digitado.
+    if (hit && q) {
       for (var gp = c.parentElement; gp && gp !== root && gp !== document.body; gp = gp.parentElement) {
         if (gp.getAttribute && gp.getAttribute('data-group-box') === '1') {
-          if ((showGhostGroupContext || gp.getAttribute('data-monarch-group') === '1') &&
-              hitGroups.indexOf(gp) === -1) hitGroups.push(gp);
+          if (hitGroups.indexOf(gp) === -1) hitGroups.push(gp);
           break;
         }
       }
@@ -15211,11 +15420,6 @@ window._bracketApplyFilter = function (origin) {
       else if (hit) contHasHit[ix] = true;
     }
   }
-  // Rei/Rainha é uma unidade de classificação: se a busca acha alguém do grupo,
-  // mostra os jogos e placares do grupo inteiro, mesmo os confrontos sem o nome
-  // digitado. A mesma regra já valia para a vaga "Jogador X"; em grupos genéricos
-  // o filtro por atleta continua restrito ao jogo encontrado. `data-fb-marker`
-  // permanece declarativo; "Só meus jogos" e "Jogos pendentes" não expandem.
   /* UM pedido, em LOTE, para todos os indecisos desta passada — e a MESMA consulta se
    * reaplica quando os perfis chegam, RELENDO o input (o `q` daqui já pode estar velho).
    * ⛔ Marcar ANTES de pedir: reentrada durante o voo não repete o pedido. */
@@ -15233,14 +15437,6 @@ window._bracketApplyFilter = function (origin) {
     // Nunca reaplicar de dentro da própria passada: o `catch` também sai por microtask.
     try { Promise.resolve(_preload(_lote)).then(_encerra, _encerra); }
     catch (_ep) { Promise.resolve().then(_encerra); }
-  }
-  for (var hg = 0; hg < hitGroups.length; hg++) {
-    var siblings = hitGroups[hg].querySelectorAll('[data-players]');
-    for (var hs = 0; hs < siblings.length; hs++) {
-      if (siblings[hs].getAttribute && siblings[hs].getAttribute('data-fb-marker') === '1') continue;
-      setDisp(siblings[hs], true);
-      markHit(siblings[hs].parentElement);
-    }
   }
   // A busca pode ter revelado um grupo da chave grande. Com a busca limpa,
   // restaura exatamente a visibilidade da aba corrente (setDisp não remove hidden).
@@ -15384,6 +15580,8 @@ window._bracketApplyFilter = function (origin) {
             : (window._t ? window._t('bracket.filterNoMatches') : 'Nenhum jogo encontrado.'));
     }
   }
+  if (typeof window._bracketHighlightQuery === 'function')
+    window._bracketHighlightQuery(root, q);
   if (typeof window._bracketRefreshIndex === 'function') window._bracketRefreshIndex(cards);
   /* ── INSTRUMENTAÇÃO (2.1.114) — só quando a busca escondeu TUDO, uma vez por consulta ──
    * O dono vê "não acha" e eu não consigo ver a tela dele. Então a própria tela grava o que
@@ -15489,9 +15687,8 @@ window._bracketApplyFilter = function (origin) {
    * espalhados fora da viewport, e `keepY` (acima) devolve a rolagem exatamente onde estava:
    * numa área que acabou de ficar vazia. Quatro versões "consertaram" a busca e ele
    * continuava sem ver nada — porque o defeito era de ROLAGEM, não de casamento.
-   * Regra: com consulta e acertos, focar o ÚLTIMO jogo sem placar. Se todos já foram
-   * decididos, usar o último resultado. O topo deve ficar abaixo da barra fixa e,
-   * quando o card couber na viewport, a base também deve permanecer visível.
+   * Regra: com consulta e acertos, alinhar a PRIMEIRA ocorrência abaixo da barra
+   * fixa. As demais ficam abaixo e podem ser percorridas rolando para baixo.
    * Sem consulta, nada muda — `keepY` continua mandando. */
   if (q && _hitsDiag.length && (origin === 'input' || origin === 'after-tab') && typeof window.getComputedStyle === 'function') {
     try {
@@ -15514,7 +15711,7 @@ window._bracketApplyFilter = function (origin) {
           _alturaVp = _vpTopo + Number(_vv.height);
         }
         var _topoSeguro = _vpTopo + _ancora + 8;
-        if (_rc.top < _topoSeguro || _rc.bottom > _alturaVp - 8) {
+        if (Math.abs(_rc.top - _topoSeguro) > 2) {
           var _destinoY = Math.max(0, (window.scrollY || 0) + _rc.top - _topoSeguro);
           window.scrollTo({ top: _destinoY, behavior: 'auto' });
         }

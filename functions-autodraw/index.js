@@ -4917,6 +4917,8 @@ exports.assignMatchCourt = onCall({ invoker: 'public' }, async (request) => {
   const matchId = String((request.data && request.data.matchId) || '').trim();
   const court = String((request.data && request.data.court) || '').trim().slice(0, 120);
   const confirmCall = request.data && request.data.confirmCall === true;
+  const swapWithMatchId = String((request.data && request.data.swapWithMatchId) || '').trim();
+  const expectedCourt = String((request.data && request.data.expectedCourt) || '').trim();
   const clockAction = String((request.data && request.data.clockAction) || '');
   if (clockAction && clockAction !== 'next' && clockAction !== 'restart') throw new HttpsError('invalid-argument', 'Ação do relógio inválida.');
   if (!tId || !matchId) throw new HttpsError('invalid-argument', 'Torneio e jogo são obrigatórios.');
@@ -4931,8 +4933,9 @@ exports.assignMatchCourt = onCall({ invoker: 'public' }, async (request) => {
   try {
     if (request.data && request.data.operationId != null) receipt = _operationReceipt.prepare({
       operationId: request.data.operationId, actorUid: uid, parentPath: ref.path,
-      kind: 'court', target: matchId, action: clockAction || (confirmCall ? 'call' : 'assign'),
-      payload: { court, confirmCall, clockAction, sandbox }
+      kind: 'court', target: matchId, action: clockAction || (swapWithMatchId ? 'swap' : confirmCall ? 'call' : 'assign'),
+      payload: { court, confirmCall, clockAction, sandbox,
+        ...(swapWithMatchId ? { swapWithMatchId } : {}), ...(expectedCourt ? { expectedCourt } : {}) }
     });
   } catch (e) { throw new HttpsError('invalid-argument', e.message); }
   const receiptRef = receipt ? ref.collection('operationReceipts').doc(receipt.id) : null;
@@ -4984,20 +4987,30 @@ exports.assignMatchCourt = onCall({ invoker: 'public' }, async (request) => {
         m.liveScored === true || m.startedAt || m.resultAt || m.wo === true || m.winner != null ||
         (Array.isArray(m.sets) && m.sets.length > 0) ||
         (((typeof m.scoreP1 === 'number' && m.scoreP1 > 0) || (typeof m.scoreP2 === 'number' && m.scoreP2 > 0)) && !m.wo);
-      // Jogo iniciado/concluído é histórico operacional: não pode ser deslocado
-      // por nenhuma interface. Uma troca de quadra mexe só neste jogo futuro e
-      // preserva todos os demais por construção.
-      if (jaEmJogo) throw _drawFail('failed-precondition', 'Jogo iniciado ou concluído não pode mudar de quadra.', { tId, matchId });
-      const antes = _antesDoMotor(t);
       const atual = String(m.court || '');
-      // A troca só é permitida durante a chamada original. Manter o carimbo
-      // evita que cada nova quadra reinicie os cinco minutos.
+      const activeMove = !confirmCall && !!court && court !== atual &&
+        _courtOccupancy.occupiesCourt(m) && !_courtOccupancy.isFinished(m);
+      if (jaEmJogo && !activeMove) throw _drawFail('failed-precondition', 'Jogo iniciado ou concluído não pode mudar de quadra.', { tId, matchId });
+      if (activeMove) {
+        const courtNames = Array.isArray(t.courtNames) ? t.courtNames.map(String) :
+          Array.from({ length:Number(t.courtCount || 0) }, (_, i) => 'Quadra ' + (i + 1));
+        if (!courtNames.includes(court))
+          throw _drawFail('invalid-argument', 'A quadra escolhida não pertence a este torneio.', { tId, matchId, court });
+      }
+      // Clientes antigos ainda podem corrigir uma chamada sem jogo iniciado.
+      // Durante a partida, a origem precisa vir explícita para evitar ação stale.
+      if (activeMove && (expectedCourt ? expectedCourt !== atual : !!jaEmJogo))
+        throw _drawFail('failed-precondition', 'A quadra deste jogo mudou. Atualize a tela antes de trocar.', { tId, matchId });
+      if (swapWithMatchId && (!activeMove || swapWithMatchId === matchId))
+        throw _drawFail('failed-precondition', 'Inversão de quadras inválida. Atualize a tela.', { tId, matchId });
+      const antes = _antesDoMotor(t);
+      // A transferência de jogo ativo conserva os carimbos da chamada e do jogo.
       const callStarted = Date.parse(String(m.courtClockBaseAt || m.courtCalledAt || ''));
       const callState = Number.isFinite(callStarted) ? _matchTiming.phaseAt(callStarted, _matchTiming.config(t), Date.parse(agoraIso)) : null;
       if (!court && m.courtCalledAt) {
         throw _drawFail('failed-precondition', 'Escolha outra quadra para o jogo já chamado.', { tId, matchId });
       }
-      if (court !== atual && callState && callState.phase !== 'call') {
+      if (court !== atual && callState && callState.phase !== 'call' && !activeMove) {
         throw _drawFail('failed-precondition', 'A chamada terminou; não é mais possível mudar a quadra.', { tId, matchId });
       }
       if (confirmCall && !court) throw _drawFail('failed-precondition', 'Escolha uma quadra antes de chamar o jogo.', { tId, matchId });
@@ -5051,17 +5064,24 @@ exports.assignMatchCourt = onCall({ invoker: 'public' }, async (request) => {
           throw _drawFail('failed-precondition', 'Uma das duplas já está em quadra. Chame outro jogo e tente novamente depois.', { tId, matchId });
         }
       }
+      var swapped = null;
       if (court && (court !== atual || (confirmCall && !m.courtCalledAt))) {
         const occupant = _courtOccupancy.occupant(activeCandidates, court, matchId);
         if (occupant) {
-          const number = occupant._gameNum || occupant.scheduledGameNumber || occupant.matchNumber;
-          const label = number ? 'Jogo ' + String(number) : 'outro jogo';
-          throw _drawFail('failed-precondition', 'Quadra ocupada pelo ' + label + '. Lance o resultado ou aplique W.O. para liberar a quadra.', { tId, matchId, court });
+          if (!activeMove || !swapWithMatchId || String(occupant.id) !== swapWithMatchId)
+            throw _drawFail('failed-precondition', 'Quadra ocupada. Confirme a inversão dos jogos antes de trocar.', { tId, matchId, court });
+          const other = drawWindow._findMatch(t, swapWithMatchId);
+          if (!other || !_courtOccupancy.occupiesCourt(other) || String(other.court) !== court ||
+              _courtOccupancy.occupant(activeCandidates, atual, matchId))
+            throw _drawFail('failed-precondition', 'A ocupação das quadras mudou. Atualize a tela e confirme novamente.', { tId, matchId });
+          other.court = atual;
+          swapped = { matchId:swapWithMatchId, court:atual };
         }
+        else if (swapWithMatchId) throw _drawFail('failed-precondition', 'A quadra de destino ficou livre. Atualize a tela e escolha novamente.', { tId, matchId });
       }
       if (atual === court && (!confirmCall || m.courtCalledAt)) return commitReply({ ok: true, changed: false, courtCalledAt: m.courtCalledAt || null });
       const reassigned = [];
-      if (!drawWindow.ScoreplaceGroupAlternation?.enabled(t) && court && m.scheduledAt && (court !== atual || (confirmCall && !m.courtCalledAt))) {
+      if (!activeMove && !drawWindow.ScoreplaceGroupAlternation?.enabled(t) && court && m.scheduledAt && (court !== atual || (confirmCall && !m.courtCalledAt))) {
         // A troca vale só para o mesmo horário. Jogos de rodadas posteriores
         // podem usar a mesma quadra; jogos já chamados ou iniciados são intocáveis.
         const slot = Date.parse(String(m.scheduledAt));
@@ -5111,7 +5131,7 @@ exports.assignMatchCourt = onCall({ invoker: 'public' }, async (request) => {
         tx.set(courtStateRef, { revision: FieldValue.increment(1) }, { merge: true });
       }
       return commitReply({ ok: true, changed: true, court, courtCalledAt: m.courtCalledAt || null,
-        reassigned, tournament: b.clean, ...queueReply });
+        swapped, reassigned, tournament: b.clean, ...queueReply });
     });
   } catch (e) {
     if (e instanceof HttpsError) throw e;
@@ -5468,6 +5488,9 @@ exports.endMatchOnCourt = onCall({ invoker: 'public' }, async (request) => {
     }
     if (released[matchId]) throw new HttpsError('failed-precondition', 'Restaure primeiro o jogo encerrado.');
     if (!m.courtCalledAt) throw new HttpsError('failed-precondition', 'Este jogo ainda não foi chamado.');
+    const cancelDeadline = _matchTiming.cancelCallDeadline(m, t);
+    if (!Number.isFinite(cancelDeadline) || Date.parse(agoraIso) >= cancelDeadline)
+      throw new HttpsError('failed-precondition', 'O prazo para cancelar a chamada terminou: chamada, aquecimento e cinco minutos de jogo.');
     const before = _antesDoMotor(t);
     const auditRef = ref.collection('courtReleases').doc();
     tx.create(auditRef, {

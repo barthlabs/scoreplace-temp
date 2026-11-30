@@ -319,9 +319,11 @@ const game = (id, court, scheduledAt = '2026-10-22T21:00:00.000Z') => ({ id, cou
 
   tournament.matches = [game('a', 'Quadra 4'), game('b', 'Quadra 5')];
   tournament.matches[0].courtCalledAt = nowIso;
-  await callable(request('tour_test', 'a', 'Quadra 5'));
+  const moveCalled = request('tour_test', 'a', 'Quadra 5');
+  moveCalled.data.expectedCourt = 'Quadra 4';
+  await callable(moveCalled);
   assert.equal(tournament.matches[0].court, 'Quadra 5');
-  assert.equal(tournament.matches[1].court, 'Quadra 4', 'troca automática não vê o próprio jogo como ocupante');
+  assert.equal(tournament.matches[1].court, 'Quadra 5', 'jogo futuro não é invertido como se estivesse em quadra');
   const op = (action, id, operationId) => ({ auth: { uid: 'owner' }, data: {
     tournamentId: 'tour_test', sandbox: false, matchId: id, action, operationId
   } });
@@ -351,19 +353,30 @@ const game = (id, court, scheduledAt = '2026-10-22T21:00:00.000Z') => ({ id, cou
   assert.equal((await endOnCourt(op('restore', 'dot.part', '5f7e6d04-fbb9-4a54-8d93-a1fe4c19e01e'))).changed, true);
   assert.equal(tournament.matches[0].courtClockBaseAt, new Date(Date.parse(originalClock) + 120000).toISOString(),
     'dois minutos em placar pendente não entram no tempo de jogo ao restaurar');
-  nowIso = originalClock;
+  nowIso = new Date(Date.parse(originalClock) + 240000).toISOString();
   tournament.matches[0].courtClockBaseAt = originalClock;
-  tournament.matches[0].startedAt = nowIso;
+  tournament.matches[0].startedAt = originalClock;
   tournament.matches.push({ ...game('outro-resultado', 'Quadra 5'), winner: 'p1', resultAt: nowIso });
+  tournament.matches.push(game('substituto', 'Quadra 4'));
   assert.equal((await endOnCourt(op('cancel-call', 'dot.part', cancelId))).changed, true);
   assert.equal(tournament.matches[0].courtCalledAt, undefined, 'desfazer chamada não altera quadra agendada');
   assert.equal(tournament.matches[0].startedAt, undefined, 'jogo iniciado sem placar volta à fila');
   assert.equal(tournament.matches[0].courtClockBaseAt, undefined, 'relógio antigo é removido');
   assert.equal(tournament.matches[0].court, 'Quadra 4');
   assert.ok(Array.from(releases.values()).some(item => item.kind === 'cancel-call' &&
-    item.matchId === 'dot.part' && item.previousStartedAt === nowIso &&
-    item.previousCourtCalledAt === nowIso && item.previousCourtClockBaseAt === nowIso),
+    item.matchId === 'dot.part' && item.previousStartedAt === originalClock &&
+    item.previousCourtCalledAt === originalClock && item.previousCourtClockBaseAt === originalClock),
   'cancelamento preserva horários anteriores no registro de auditoria');
+  const replacementCalled = await callable(request('tour_test', 'substituto', 'Quadra 4', true));
+  assert.equal(replacementCalled.ok, true, 'quatro minutos depois, cancelar a chamada libera a quadra para outro jogo');
+  const timing = require('../js/domain/match-timing.js');
+  assert.equal(timing.cancelCallDeadline({courtCalledAt:originalClock}, {callTime:5,warmupTime:3}),
+    Date.parse(originalClock) + 13 * 60000, 'prazo inclui chamada, aquecimento e cinco minutos de jogo');
+  nowIso = new Date(Date.parse(originalClock) + 14 * 60000).toISOString();
+  await assert.rejects(endOnCourt(op('cancel-call', 'substituto', 'fa177e5e-6778-4353-81ab-37b403dc5966')),
+    e => e.code === 'failed-precondition' && /prazo para cancelar/.test(e.message),
+    'depois da janela, o servidor não desfaz uma partida chamada');
+  nowIso = new Date(Date.parse(originalClock) + 240000).toISOString();
   await assert.rejects(callable({ auth: { uid: 'owner' }, data: {
     tournamentId: 'tour_test', sandbox: false, matchId: 'dot.part', court: 'Quadra 4', clockAction: 'next'
   } }), e => e.code === 'failed-precondition' && /chamado/.test(e.message),

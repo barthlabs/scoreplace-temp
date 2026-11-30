@@ -8,6 +8,7 @@ const vm = require('vm');
 const { chromium } = require('playwright');
 const root = path.join(__dirname, '..');
 const css = fs.readFileSync(path.join(root, 'css/components.css'), 'utf8');
+const bracketCss = fs.readFileSync(path.join(root, 'css/bracket.css'), 'utf8');
 const model = fs.readFileSync(path.join(root, 'js/views/bracket-model.js'), 'utf8');
 const dashboard = fs.readFileSync(path.join(root, 'js/views/dashboard.js'), 'utf8');
 const bracket = fs.readFileSync(path.join(root, 'js/views/bracket.js'), 'utf8');
@@ -48,12 +49,33 @@ must(/\['team1Uids', 'p1', 'p1Uid'\][\s\S]{0,450}!uids\.length && m && m\[lado\[
     const sizes = (id) => Array.from(document.querySelector('#' + id).querySelectorAll('.bracket-round-column')).map((col) => ({ col: col.getBoundingClientRect().width, card: col.querySelector('.sp-match-card').getBoundingClientRect().width }));
     return { phone: sizes('phone'), medium: sizes('medium'), wide: sizes('wide') };
   });
-  await browser.close();
   must(r.phone[0].col >= 498 && r.phone[0].card >= r.phone[0].col - 1,
     'em painel estreito o card ocupa a largura inteira (' + r.phone[0].col.toFixed(0) + 'px)');
   must(r.medium.slice(0, 2).every((x) => x.col >= 371 && x.col <= 373 && x.card >= x.col - 1),
     'em painel médio duas rodadas dividem a largura útil (' + r.medium[0].col.toFixed(0) + 'px cada)');
   must(r.wide.slice(0, 3).every((x) => x.col >= 361 && x.col <= 364 && x.card >= x.col - 1),
     'em painel largo três rodadas dividem a largura útil (' + r.wide[0].col.toFixed(0) + 'px cada)');
+  const mobile = await browser.newPage({ viewport: { width:390, height:844 } });
+  await mobile.setContent('<style>' + css + bracketCss + '</style><div class="sp-operations-replica" style="width:340px"><div class="sp-match-card"><div class="sp-mc-side" style="width:155px"><div class="sp-mc-box" style="--sp-box-h:1.89rem"><span class="sp-name-fit sp-mc-nm" data-fitted="1" style="font-size:8px">Anna Christina Jimenez Pereira</span></div></div></div></div><div id="highlight"><div class="sp-match-card">José e Ana</div><div class="sp-match-card" style="display:none">José oculto</div></div>');
+  const nameMetrics = await mobile.evaluate(() => {
+    const box = document.querySelector('.sp-operations-replica .sp-mc-box');
+    const name = box.querySelector('.sp-name-fit');
+    return { font:parseFloat(getComputedStyle(name).fontSize), boxHeight:box.getBoundingClientRect().height,
+      nameHeight:name.getBoundingClientRect().height, boxWidth:box.getBoundingClientRect().width };
+  });
+  must(nameMetrics.font >= 15 && nameMetrics.boxHeight >= nameMetrics.nameHeight && nameMetrics.boxWidth <= 155,
+    'na faixa operacional móvel o nome longo usa 15px e cabe na caixa que cresce: ' + JSON.stringify(nameMetrics));
+  const highlightSource = bracket.slice(bracket.indexOf('window._bracketNorm = function'), bracket.indexOf('/* ── ABRIR/FECHAR O <details>'));
+  await mobile.addScriptTag({ content:highlightSource });
+  const highlights = await mobile.evaluate(() => {
+    const root = document.getElementById('highlight');
+    window._bracketHighlightQuery(root, 'jose');
+    const found = Array.from(root.querySelectorAll('mark[data-bracket-search-highlight]')).map(mark => mark.textContent);
+    window._bracketHighlightQuery(root, '');
+    return { found, restored:root.querySelectorAll('mark').length === 0 && root.textContent.includes('José e Ana') };
+  });
+  must(highlights.found.length === 1 && highlights.found[0] === 'José' && highlights.restored,
+    'busca destaca o nome com acento apenas nos jogos visíveis e limpa o destaque');
+  await browser.close();
   console.log('\n✓ ' + ok + '/' + ok + ' passaram');
 })().catch((e) => { console.error(e.stack || e); process.exit(1); });

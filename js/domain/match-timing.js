@@ -20,6 +20,12 @@
     if (timing.game && now >= gameEnd) return { phase: 'overdue', transitionAt: gameEnd, phaseStart: warmupEnd };
     return { phase: 'game', transitionAt: warmupEnd, phaseStart: warmupEnd };
   }
+  function cancelCallDeadline(match, tournament) {
+    var start = Date.parse(String(match && (match.courtClockBaseAt || match.courtCalledAt) || ''));
+    if (!Number.isFinite(start)) return NaN;
+    var timing = config(tournament);
+    return start + (timing.call + timing.warmup + 5) * 60000;
+  }
   function elapsed(start, now) {
     now = now == null ? Date.now() : now;
     var seconds = Math.max(0, Math.floor((now - start) / 1000));
@@ -49,7 +55,8 @@
       overdue: timing.call + timing.warmup + timing.game };
     return { phase: target, start: now - offsets[target] * 60000, changed: true };
   }
-  var api = { config: config, phaseAt: phaseAt, elapsed: elapsed, label: label, title: title, text: text, adjust: adjust };
+  var api = { config: config, phaseAt: phaseAt, cancelCallDeadline: cancelCallDeadline,
+    elapsed: elapsed, label: label, title: title, text: text, adjust: adjust };
   root.ScoreplaceMatchTiming = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

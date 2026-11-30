@@ -136,6 +136,15 @@
 .sp-operations-replica > .sp-match-card { width:100%;max-width:none;min-height:0;height:var(--sp-operations-card-height);box-sizing:border-box;padding-bottom:14px!important; }
 .sp-operations-replica .sp-mc-head { gap:4px;margin-bottom:6px; }
 .sp-operations-replica .sp-mc-head [data-match-time-status] { white-space:normal;overflow-wrap:anywhere; }
+/* Na faixa operacional do celular, os nomes precisam continuar legíveis mesmo
+   quando o ajuste automático tenta comprimir uma dupla na caixa de altura fixa. */
+@media (max-width: 640px) {
+  .sp-operations-replica .sp-mc-box { height:auto;min-height:34px;overflow:visible;line-height:1.25; }
+  .sp-operations-replica .sp-mc-box .sp-name-fit { font-size:15px!important;line-height:1.25;white-space:normal!important;text-wrap:wrap!important;overflow-wrap:anywhere; }
+  .sp-operations-replica .sp-mc-side { align-items:flex-start; }
+}
+mark[data-bracket-search-highlight] { background:rgba(34,197,94,.25);color:#86efac;border-radius:3px;font-weight:900; }
+[data-theme="light"] mark[data-bracket-search-highlight] { background:rgba(34,197,94,.22);color:#14532d; }
 .sp-operations-two-line-header .sp-mc-head { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:6px;row-gap:2px; }
 .sp-operations-two-line-header .sp-mc-head > div:first-child { width:auto;min-width:0;gap:0!important; }
 .sp-operations-two-line-header .sp-mc-head > div:first-child > div:first-child { min-height:23px; }
@@ -932,3 +941,14 @@ summary::-webkit-details-marker { display: none; }
 }
 
 .sp-operations-next .sp-match-card[data-match-courts-full="1"] { border:3px solid var(--sp-c-ef4444,#ef4444)!important; }
+.sp-operations-next .sp-operations-replica[data-presence-incomplete="1"] > .sp-match-card:not([data-match-player-busy="1"]):not([data-match-courts-full="1"]) {
+  background:repeating-linear-gradient(45deg,rgba(234,179,8,.52) 0 10px,rgba(148,163,184,.42) 10px 20px),rgba(15,23,42,.86)!important;
+}
+.sp-operations-next .sp-operations-replica[data-presence-incomplete="1"] .sp-operations-availability:not(.sp-operations-availability--busy):not(.sp-operations-availability--player-busy) { color:#fbbf24; }
+.sp-operations-presence-warning { color:#fbbf24;font-size:.67rem;font-weight:800;white-space:nowrap; }
+.sp-operations-next .sp-operations-replica > .sp-match-card[data-match-player-busy="1"],
+.sp-operations-next .sp-operations-replica > .sp-match-card[data-match-courts-full="1"] {
+  background:repeating-linear-gradient(45deg,rgba(239,68,68,.55) 0 10px,rgba(148,163,184,.42) 10px 20px),rgba(15,23,42,.86)!important;
+}
+.sp-operations-active-court-picker { display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--text-main);font-size:.85rem;font-weight:700; }
+.sp-operations-active-court-picker select { min-height:38px;max-width:100%;padding:5px 8px;border:1px solid var(--sp-c-38bdf8,#38bdf8);border-radius:8px;background:var(--bg-card);color:var(--text-main);font:inherit; }

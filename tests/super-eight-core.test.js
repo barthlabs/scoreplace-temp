@@ -19,8 +19,9 @@ for (const round of plan.rounds) {
   }
 }
 assert.equal(partners.size, 28);
-assert.equal(opponents.size, 27);
-assert.equal(plan.opponentRepeatScore, 28);
+assert.equal(opponents.size, 28);
+assert.deepEqual([...opponents.values()], Array(28).fill(2), 'cada par de adversários se enfrenta exatamente duas vezes');
+assert.equal(plan.opponentRepeatScore, 112);
 assert.equal(Math.max(...opponents.values()), plan.maxOpponents);
 assert.throws(() => core.build(people.slice(0, 7)));
 const fiveRounds = core.build(people, 5);

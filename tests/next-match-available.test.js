@@ -25,6 +25,19 @@ assert.equal(next.firstAvailable([busy, free], [called], { court: 'released' }).
   'jogo liberado sem placar deixa de bloquear a dupla');
 assert.equal(next.firstAvailable([busy], [called], {}), null,
   'não inventa próximo jogo se todas as duplas estão em quadra');
+window._idMapGet = (_t, map, who) => map[typeof who === 'object' ? who.uid || 'manual:' + who.manualParticipantId : who];
+const firstPresence = { id:'first-presence', p1:'Ana / Bia', p2:'Cris / Dora',
+  team1Uids:['ana-1','bia'], team2Uids:['cris','dora'] };
+const secondPresence = { id:'second-presence', p1:'Ana / Eva', p2:'Fabi / Gabi',
+  team1Uids:['ana-2','eva'], team2Uids:['fabi','gabi'] };
+const presenceTournament = { checkedIn:{'ana-2':Date.now(),eva:Date.now(),fabi:Date.now(),gabi:Date.now()} };
+assert.equal(next.fullyPresent(presenceTournament, firstPresence), false,
+  'homônimas com UIDs distintos não compartilham presença');
+assert.equal(next.firstPresentAvailable([firstPresence,secondPresence], [], {}, presenceTournament).id,
+  'second-presence', 'a próxima sugestão pula o jogo que ainda aguarda atletas');
+Object.assign(presenceTournament.checkedIn, {'ana-1':Date.now(),bia:Date.now(),cris:Date.now(),dora:Date.now()});
+assert.equal(next.firstPresentAvailable([firstPresence,secondPresence], [], {}, presenceTournament).id,
+  'first-presence', 'com todos presentes, a ordem original da fila prevalece');
 assert.equal(next.conflictsWithActive({ id:'x', p1:'Ana', p1Uid:'outra-ana', p2:'Zoe' }, [called]), false,
   'duas pessoas identificadas com o mesmo nome não se confundem');
 assert.equal(next.conflictsWithActive({ id:'x', p1:'Ana / Outra', p2:'Zoe' }, [called]), true,

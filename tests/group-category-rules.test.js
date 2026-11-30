@@ -172,5 +172,6 @@ const ids = Array.from({length:8}, (_, i) => 'Pessoa ' + i);
 const repeatedWeb = web.window.ScoreplaceSuperEight.buildWithRepeats(ids, 14, () => 0.23);
 const repeatedServer = draw._window.ScoreplaceSuperEight.buildWithRepeats(ids, 14, () => 0.23);
 assert.equal(JSON.stringify(repeatedWeb),JSON.stringify(repeatedServer));
-assert.deepEqual(repeatedServer.rounds[0],repeatedServer.rounds[1]);
+assert.notDeepEqual(repeatedServer.rounds[0],repeatedServer.rounds[1], 'rodadas consecutivas variam os confrontos');
+assert.deepEqual(repeatedServer.rounds[0],repeatedServer.rounds[7], 'após sete rodadas começa um novo ciclo equilibrado');
 assert.throws(() => draw._window.ScoreplaceSuperEight.buildWithRepeats(ids.slice(1), 14), /oito atletas distintos/);

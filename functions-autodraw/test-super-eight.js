@@ -27,6 +27,40 @@ assert.equal(rotationCompiled.phases.length, 2);
 assert.equal(rotationCompiled.phases[0].classification.partnerRotation, 'unique_8');
 assert.equal(rotationCompiled.phases[0].classification.rotationRounds, 5);
 draw._window.ScoreplaceSuperEight = require('./vendor/super-eight-core.js');
+const eightCore = draw._window.ScoreplaceSuperEight;
+const athleteIds = Array.from({ length:8 }, (_, i) => 'a' + i);
+for (let gamesPerAthlete = 1; gamesPerAthlete <= 28; gamesPerAthlete++) {
+  const plan = gamesPerAthlete <= 7
+    ? eightCore.build(athleteIds, gamesPerAthlete)
+    : eightCore.buildWithRepeats(athleteIds, gamesPerAthlete, () => 0.5);
+  const opponents = new Map(), partners = new Map();
+  assert.equal(plan.rounds.length, gamesPerAthlete);
+  plan.rounds.forEach(round => {
+    assert.equal(round.length, 2);
+    assert.deepEqual(round.flat(2).slice().sort(), athleteIds,
+      'cada rodada tem as oito pessoas uma única vez');
+    round.forEach(([left, right]) => {
+      for (const team of [left, right]) {
+        const key = team.slice().sort().join(':');
+        partners.set(key, (partners.get(key) || 0) + 1);
+      }
+      for (const a of left) for (const b of right) {
+        const key = [a,b].sort().join(':');
+        opponents.set(key, (opponents.get(key) || 0) + 1);
+      }
+    });
+  });
+  assert.equal(Math.max(...opponents.values()), Math.ceil(2 * gamesPerAthlete / 7),
+    'adversários atingem o limite matemático mínimo em ' + gamesPerAthlete + ' jogos');
+  assert.equal(Math.max(...partners.values()), Math.ceil(gamesPerAthlete / 7),
+    'parceiros atingem o limite matemático mínimo em ' + gamesPerAthlete + ' jogos');
+  if (gamesPerAthlete === 7) {
+    assert.equal(opponents.size, 28);
+    assert([...opponents.values()].every(count => count === 2),
+      'em sete jogos, cada par se enfrenta exatamente duas vezes');
+    assert.equal(partners.size, 28);
+  }
+}
 const rotationPool = Array.from({ length: 16 }, (_, i) => ({ uid: 'r' + i, displayName: 'Rotação ' + i }));
 const rotationGroups = draw._window._phasesEngine.genGroupsFromPool(rotationPool, {
   gruposCount: 1, groupFormation: { mode: 'count', value: 2 },

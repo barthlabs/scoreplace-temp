@@ -579,12 +579,16 @@
       }).map(function (m) { return { item: { m: m, tId: t.id } }; });
       nextCandidates.sort(window._dashboardNextMatchCompare);
       nextQueue = nextCandidates.map(function (entry) { return entry.item.m; });
-      nextMatch = window.ScoreplaceNextMatch.firstAvailable(nextQueue, matches, released, t);
+      nextMatch = window.ScoreplaceNextMatch.firstPresentAvailable(nextQueue, matches, released, t);
       if (nextMatch) nextQueue = [nextMatch].concat(nextQueue.filter(function (m) { return String(m.id) !== String(nextMatch.id); }));
     }
     if (fast8) {
       if (!(nextSelection && nextSelection.fast8)) {
-        nextMatch=fast8.eligible && !fast8.incomplete ? fast8.waiting[0] || null : fast8.next;
+        var fastPresent = fast8.eligible && !fast8.incomplete && window.ScoreplaceNextMatch.fullyPresent
+          ? (fast8.available.length ? fast8.available : fast8.batch).find(function (m) {
+            return fast8.check(m).ok && window.ScoreplaceNextMatch.fullyPresent(t, m);
+          }) : null;
+        nextMatch=fastPresent || (fast8.eligible && !fast8.incomplete ? fast8.waiting[0] || null : fast8.next);
         nextQueue=fast8.waiting.slice();
       }
       nextQueue=nextMatch ? [nextMatch].concat(nextQueue).filter((m,i,all)=>m && all.findIndex(other=>other && String(other.id)===String(m.id))===i) : [];
@@ -593,7 +597,7 @@
       number: nextMatch._gameNum || nextMatch.scheduledGameNumber || nextMatch.matchNumber || '',
       category: String(nextMatch.category || nextMatch.tierLabel || ''), stage:upcomingStage(nextMatch),
       a: sideName(t, nextMatch, 'p1'), b: sideName(t, nextMatch, 'p2'),
-      ta: teamFor(nextMatch, 1, teams), tb: teamFor(nextMatch, 2, teams)
+      ta: teamFor(nextMatch, 1, teams), tb: teamFor(nextMatch, 2, teams), source:nextMatch
     } : null;
     // Partidas extras decidem a rota, mas não pontuam na tabela da fase encerrada.
     // Elas ficam no livro de decisões; a TV anuncia a próxima mesmo sem quadra atribuída.
@@ -722,9 +726,27 @@
         .map(function (m) { return { number:m._gameNum || m.scheduledGameNumber || m.matchNumber || '',
           a:sideName(t, m, 'p1'), b:sideName(t, m, 'p2') }; });
     });
-    var eliminationPreview = !tieOverride && !(nextSelection && nextSelection.waitingForTie)
+    var hasFollowingElimination = Array.isArray(t.phases) && t.phases[0]?.kind === 'classification' &&
+      t.phases.slice(1).some(function (phase) { return phase && phase.kind === 'elimination'; });
+    var classificationToCall = hasFollowingElimination ? matches.filter(function (m) {
+      return m && Number(m.phaseIndex || 0) === 0 && !m.isBye && !m.isSitOut &&
+        !occupancy.isFinished(m) && !m.courtCalledAt && !m.startedAt &&
+        !released[String(m.id)];
+    }).length : 0;
+    var showElimination = !hasFollowingElimination || classificationToCall < 12;
+    var eliminationPreview = showElimination && !tieOverride && !(nextSelection && nextSelection.waitingForTie)
       ? scheduledEliminationPreview(t, matches, nextGames) : [];
-    // O primeiro fixado faz parte do limite. Séries agrupadas contam cada jogo.
+    // A chave só ocupa vagas livres depois das próximas chamadas classificatórias.
+    // O primeiro fixado e as séries agrupadas também consomem o mesmo limite.
+    var isEliminationGame = function (game) {
+      var source = game && game.source;
+      return !!(source && Number(source.phaseIndex || 0) > 0 &&
+        t.phases?.[Number(source.phaseIndex || 0)]?.kind === 'elimination');
+    };
+    var classificationGames = nextGames.filter(function (game) { return !isEliminationGame(game); });
+    var eliminationGames = showElimination ? nextGames.filter(isEliminationGame).concat(eliminationPreview) : [];
+    eliminationGames.sort(function (a, b) { return Number(a.number || 0) - Number(b.number || 0); });
+    nextGames = classificationGames.concat(eliminationGames);
     var upcomingSlots = 2 * Math.max(1, courtNames.length);
     nextGames = nextGames.reduce(function (visible, game) {
       if (upcomingSlots <= 0) return visible;
@@ -738,7 +760,6 @@
       }
       return visible;
     }, []);
-    nextGames = nextGames.concat(eliminationPreview);
     nextGames.forEach(function (game) { delete game.source; });
     var zone = eventZone(t);
     var today = localDay(now, zone);

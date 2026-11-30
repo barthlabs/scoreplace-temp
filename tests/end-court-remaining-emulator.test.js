@@ -111,7 +111,7 @@ async function run() {
     testModeEnabled:true, format:'Liga', sport:'beach_tennis', resultEntry:'organizer',
     phases:compiled.phases, currentPhaseIndex:0, fmt2:cfg, combinedCategories:['Rodízio'],
     _nJogos:rotationGames.length, _nPartes:{matches:rotationGames.length}, matches:[],
-    courtNames:['Quadra 1','Quadra 2'], participants:[] });
+    courtNames:['Quadra 1','Quadra 2','Quadra 3'], participants:[] });
   rotationParts.matches.forEach(record => write.set(rotationRef.collection('matches').doc(record._chave), record));
   await write.commit();
   const functions = backend('./index.js');
@@ -135,6 +135,33 @@ async function run() {
   const secondRef = rotationRef.collection('matches').doc(firstRound[1].id);
   const secondCalled = (await secondRef.get()).data().jogo;
   assert(secondCalled.courtCalledAt);
+  const firstRef = rotationRef.collection('matches').doc(firstRound[0].id);
+  await firstRef.update('jogo.startedAt', when);
+  const firstActive = (await firstRef.get()).data().jogo;
+  await assert.rejects(invoke(functions.assignMatchCourt, {
+    matchId:firstRound[0].id, court:'Quadra 3', expectedCourt:'Quadra 2'
+  }), /quadra deste jogo mudou/, 'comparação impede movimento a partir de estado antigo');
+  const freeMove = await invoke(functions.assignMatchCourt, {
+    matchId:firstRound[0].id, court:'Quadra 3', expectedCourt:'Quadra 1'
+  });
+  assert.equal(freeMove.ok, true);
+  assert.equal((await firstRef.get()).data().jogo.court, 'Quadra 3');
+  await assert.rejects(invoke(functions.assignMatchCourt, {
+    matchId:firstRound[0].id, court:'Quadra 2', expectedCourt:'Quadra 3'
+  }), /Quadra ocupada/, 'quadra ocupada exige confirmação de inversão');
+  const swapped = await invoke(functions.assignMatchCourt, {
+    matchId:firstRound[0].id, court:'Quadra 2', expectedCourt:'Quadra 3',
+    swapWithMatchId:firstRound[1].id
+  });
+  assert.equal(swapped.ok, true);
+  assert.equal(swapped.swapped.matchId, firstRound[1].id);
+  assert.equal((await firstRef.get()).data().jogo.court, 'Quadra 2');
+  assert.equal((await secondRef.get()).data().jogo.court, 'Quadra 3');
+  assert.equal((await firstRef.get()).data().jogo.startedAt, firstActive.startedAt);
+  assert.equal((await firstRef.get()).data().jogo.courtCalledAt, firstActive.courtCalledAt);
+  assert.equal((await secondRef.get()).data().jogo.courtCalledAt, secondCalled.courtCalledAt);
+  await invoke(functions.assignMatchCourt, {matchId:firstRound[0].id, court:'Quadra 1', expectedCourt:'Quadra 2'});
+  await invoke(functions.assignMatchCourt, {matchId:firstRound[1].id, court:'Quadra 2', expectedCourt:'Quadra 3'});
   await invoke(functions.endMatchOnCourt, {matchId:firstRound[0].id, action:'release'});
   const rotationState = rotationRef.collection('courtState').doc('main');
   const releasedOne = (await rotationState.get()).data().released;
@@ -178,7 +205,14 @@ async function run() {
   const fc=(matchId,court)=>functions.assignMatchCourt.run({auth:{uid:'owner',token:{uid:'owner'}},data:{tournamentId:fastRef.id,matchId,court,confirmCall:true,operationId:randomUUID()},rawRequest:{headers:{}}});
   const fe=matchId=>functions.endMatchOnCourt.run({auth:{uid:'owner',token:{uid:'owner'}},data:{tournamentId:fastRef.id,matchId,action:'release',operationId:randomUUID()},rawRequest:{headers:{}}});
   assert((await fc('B-1-0','Quadra 5')).ok,'organizador pode remanejar um jogo disponível fora da sugestão');
+  const calledFourMinutesAgo = new Date(Date.now() - 240000).toISOString();
+  await fastRef.collection('matches').doc('B-1-0').update({
+    'jogo.courtCalledAt':calledFourMinutesAgo, 'jogo.startedAt':calledFourMinutesAgo
+  });
   await functions.endMatchOnCourt.run({auth:{uid:'owner',token:{uid:'owner'}},data:{tournamentId:fastRef.id,matchId:'B-1-0',action:'cancel-call',operationId:randomUUID()},rawRequest:{headers:{}}});
+  const cancelled = (await fastRef.collection('matches').doc('B-1-0').get()).data().jogo;
+  assert(!cancelled.courtCalledAt && !cancelled.startedAt,
+    'cancelamento quatro minutos após a chamada remove os relógios e libera a quadra');
   for(const row of rows.filter(r=>r.entry===1))for(let lane=0;lane<2;lane++)assert((await fc(row.label+'-1-'+lane,'Quadra '+row.courts[lane])).ok);
   await fe('D-1-0');
   const freed=(await fastRef.collection('courtState').doc('main').get()).data().lastReleasedByCourt['Quadra 5'];

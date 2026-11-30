@@ -150,6 +150,17 @@ ok(tabCalls.length===1,'sem abas de rodada, round do card não remonta a categor
 const i=src.indexOf('window._bracketNorm = function');
 vm.runInContext(src.slice(i),sandbox,{filename:'bracket-filter'});
 const F=sandbox.window._bracketApplyFilter;
+const emptyRoot={querySelector:(sel)=>sel==='[data-chave-lote]'?{}:null};
+let mountedEmptyLots=0;
+const blankSandbox={window:null,document:{body:emptyRoot,
+  getElementById:(id)=>id==='bracket-search'?{value:''}:id==='view-container'?emptyRoot:null,
+  querySelectorAll:()=>[]},console};
+blankSandbox.window=blankSandbox;
+blankSandbox.window._chaveMontaTudo=()=>{mountedEmptyLots++;};
+vm.createContext(blankSandbox);
+vm.runInContext(src.slice(i),blankSandbox,{filename:'bracket-blank-recovery'});
+blankSandbox.window._bracketApplyFilter();
+ok(mountedEmptyLots===1,'chave vazia sem filtro monta os lotes adiados para recuperar os jogos');
 let automaticTabChanges=0;
 sandbox.window._bracketTabsRevealSearch=()=>{ automaticTabChanges++; };
 
@@ -220,8 +231,8 @@ ok(vis()[0]===false && vis()[1]===false,'…e os demais seguem filtrados pela bu
 input.value=''; F();
 ok(vis().every(Boolean),'limpar tudo devolve todos os cards');
 
-// O nome aparece em vários jogos: a busca salta para o último ainda sem placar,
-// enquadrando o card inteiro abaixo da barra fixa. Atualização automática não salta.
+// O nome aparece em vários jogos: a busca alinha o primeiro resultado abaixo
+// da barra fixa; os demais ficam abaixo para rolagem natural.
 const searchAttrs=[
   {'data-players':'Ana','data-match-num':'1','data-bracket-complete':'1','data-bracket-pending-match':'0'},
   {'data-players':'Ana','data-match-num':'2','data-bracket-complete':'0','data-bracket-pending-match':'1'},
@@ -240,13 +251,13 @@ sandbox.window.scrollY=0;
 const searchScrolls=[];
 sandbox.window.scrollTo=(opts)=>searchScrolls.push(opts);
 input.value='ana'; F('input');
-ok(searchScrolls.length===1 && searchScrolls[0].top===572,
-  'busca prioriza o último jogo sem placar e enquadra o card inteiro na viewport');
+ok(searchScrolls.length===1 && searchScrolls[0].top===172,
+  'busca alinha a primeira ocorrência abaixo da barra fixa');
 searchScrolls.length=0; F();
 ok(searchScrolls.length===0,'refiltro automático não desloca a tela após lançar placar');
 searchAttrs[2]['data-bracket-complete']='1'; searchAttrs[2]['data-bracket-pending-match']='0';
-ok(sandbox.window._bracketSearchTarget(cards,false,null)===cards[1],
-  'jogo anterior sem placar passa a ser o alvo quando o último recebe resultado');
+ok(sandbox.window._bracketSearchTarget(cards,false,null)===cards[0],
+  'a primeira ocorrência continua sendo o alvo mesmo após resultados');
 cards.forEach((c,i)=>{c.getAttribute=originalAttributes[i];});
 delete sandbox.window.getComputedStyle;
 input.value=''; F();
@@ -281,13 +292,12 @@ input.value='dinho'; F();
 ok(vis().every(v=>!v),'busca + pendentes + meus jogos preservam interseção');
 input.value=''; sandbox.window._showOnlyMyMatches=false; sandbox.window._showOnlyPendingMatches=false; F();
 
-// Jogador X é uma VAGA — encontrá-lo pede o contexto completo do grupo (os três
-// jogos e a classificação), enquanto a busca por pessoa real acima continua cirúrgica.
+// Também para uma vaga, apenas os jogos cujo texto corresponde ficam visíveis.
 const ghostCard=mkEl({'data-players':'Jogador X | Ana'},colA);
 cards.push(ghostCard);
 input.value='jogador'; F();
-ok(vis()[0]===true && vis()[1]===true && vis()[3]===true,
-  'buscar Jogador X mostra TODOS os jogos do grupo da vaga');
+ok(vis()[0]===false && vis()[1]===false && vis()[3]===true,
+  'buscar Jogador X mostra apenas o jogo que contém a vaga');
 ok(vis()[2]===false,'buscar Jogador X não mostra grupo sem Jogador X');
 input.value=''; F();
 ok(vis().every(Boolean),'limpar a busca do Jogador X restaura os jogos');

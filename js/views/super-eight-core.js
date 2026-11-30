@@ -1,5 +1,6 @@
-/* Oito pessoas, sete rodadas: cada parceria aparece uma vez. A combinação
- * dos pares em jogos minimiza reencontros como adversários no ciclo inteiro. */
+/* Oito pessoas: sete rodadas formam os sete pares de planos paralelos de F₂³.
+ * Cada par de atletas divide um plano três vezes: uma como parceiros e duas
+ * como adversários. A distribuição é exatamente uniforme no ciclo completo. */
 (function (root) {
   'use strict';
   function identity(value) {
@@ -10,38 +11,71 @@
     if (!Array.isArray(ids) || ids.length !== 8 || new Set(ids.map(identity)).size !== 8 || ids.some(function (id) { return !identity(id); })) {
       throw new Error('O ciclo individual exige oito atletas distintos.');
     }
-    var ring = [0, 1, 2, 3, 4, 5, 6, 7], rounds = [];
-    for (var r = 0; r < 7; r++) {
-      var pairs = [];
-      for (var i = 0; i < 4; i++) pairs.push([ring[i], ring[7 - i]]);
-      rounds.push(pairs);
-      ring.splice(1, 0, ring.pop());
+    var totalRounds = Math.max(1, Math.min(7, Math.floor(Number(roundsCount) || 7)));
+    var selected = selectRounds(totalRounds);
+    return { rounds: selected.indices.map(function (index) {
+      return canonicalRounds()[index].map(function (game) {
+        return game.map(function (team) { return team.map(function (i) { return ids[i]; }); });
+      });
+    }), roundsCount: totalRounds, opponentRepeatScore: selected.score, maxOpponents: selected.max };
+  }
+  function parity(value) {
+    var odd = 0;
+    while (value) { odd ^= value & 1; value >>>= 1; }
+    return odd;
+  }
+  function canonicalRounds() {
+    // Direção de parceria distinta em cada plano normal. O pareamento perfeito
+    // entre as sete direções e os sete planos garante 28 parcerias únicas.
+    var used = {}, directions = [];
+    function assign(normal) {
+      if (normal === 8) return true;
+      for (var direction = 1; direction < 8; direction++) {
+        if (used[direction] || parity(normal & direction)) continue;
+        used[direction] = true; directions[normal] = direction;
+        if (assign(normal + 1)) return true;
+        delete used[direction];
+      }
+      return false;
     }
-    var layouts = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
-    var best = null, bestScore = Infinity, bestMax = Infinity;
-    for (var code = 0; code < 2187; code++) {
-      var digits = [], x = code, opponents = Array(28).fill(0);
-      for (var ri = 0; ri < 7; ri++) {
-        var choice = x % 3; x = Math.floor(x / 3); digits.push(choice);
-        layouts[choice].forEach(function (duel) {
-          rounds[ri][duel[0]].forEach(function (a) { rounds[ri][duel[1]].forEach(function (b) {
+    if (!assign(1)) throw new Error('Não foi possível formar o ciclo de oito pessoas.');
+    return directions.slice(1).map(function (direction, index) {
+      var normal = index + 1;
+      return [0, 1].map(function (side) {
+        var visited = {}, teams = [];
+        for (var player = 0; player < 8; player++) {
+          if (parity(normal & player) !== side || visited[player]) continue;
+          var partner = player ^ direction;
+          visited[player] = visited[partner] = true;
+          teams.push([player, partner]);
+        }
+        return teams;
+      });
+    });
+  }
+  function selectRounds(count) {
+    var template = canonicalRounds(), best = null;
+    // Para uma grade parcial, examina todos os subconjuntos de rodadas. O menor
+    // máximo de reencontros vence; em empate, distribui os demais igualmente.
+    for (var mask = 1; mask < 128; mask++) {
+      var indices = [];
+      for (var i = 0; i < 7; i++) if (mask & (1 << i)) indices.push(i);
+      if (indices.length !== count) continue;
+      var opponents = Array(28).fill(0);
+      indices.forEach(function (round) {
+        template[round].forEach(function (game) {
+          game[0].forEach(function (a) { game[1].forEach(function (b) {
             var lo = Math.min(a, b), hi = Math.max(a, b);
             opponents[lo * (15 - lo) / 2 + hi - lo - 1]++;
           }); });
         });
-      }
-      var score = opponents.reduce(function (sum, count) { return sum + (count - 2) * (count - 2); }, 0);
-      var max = Math.max.apply(null, opponents);
-      if (score < bestScore || (score === bestScore && max < bestMax)) {
-        best = digits; bestScore = score; bestMax = max;
-      }
-    }
-    var totalRounds = Math.max(1, Math.min(7, Math.floor(Number(roundsCount) || 7)));
-    return { rounds: rounds.slice(0, totalRounds).map(function (pairs, ri) {
-      return layouts[best[ri]].map(function (duel) {
-        return duel.map(function (pi) { return pairs[pi].map(function (i) { return ids[i]; }); });
       });
-    }), roundsCount: totalRounds, opponentRepeatScore: bestScore, maxOpponents: bestMax };
+      var max = Math.max.apply(null, opponents);
+      var score = opponents.reduce(function (sum, n) { return sum + n * n; }, 0);
+      if (!best || max < best.max || max === best.max && score < best.score)
+        best = { indices:indices, max:max, score:score };
+    }
+    return best;
   }
   function buildWithRepeats(ids, roundsCount, random) {
     if (!Array.isArray(ids) || ids.length !== 8 || new Set(ids.map(identity)).size !== 8 || ids.some(function (id) { return !identity(id); })) {
@@ -49,15 +83,15 @@
     }
     if (!Number.isInteger(roundsCount) || roundsCount < 1 || roundsCount > 128) throw new Error('Quantidade de jogos por atleta inválida.');
     random = random || Math.random;
-    var rounds = [];
-    for (var round = 0; round < roundsCount; round++) {
-      var order = ids.slice();
-      for (var i = order.length - 1; i > 0; i--) {
-        var j = Math.floor(random() * (i + 1));
-        var player = order[i]; order[i] = order[j]; order[j] = player;
-      }
-      rounds.push([[order.slice(0, 2), order.slice(2, 4)], [order.slice(4, 6), order.slice(6, 8)]]);
+    var order = ids.slice();
+    for (var i = order.length - 1; i > 0; i--) {
+      var j = Math.floor(random() * (i + 1));
+      var player = order[i]; order[i] = order[j]; order[j] = player;
     }
+    var rounds = [];
+    while (rounds.length + 7 <= roundsCount) rounds.push.apply(rounds, build(order, 7).rounds);
+    var remaining = roundsCount - rounds.length;
+    if (remaining) rounds.push.apply(rounds, build(order, remaining).rounds);
     return { rounds:rounds, roundsCount:roundsCount };
   }
   function rotationRoster(t) {

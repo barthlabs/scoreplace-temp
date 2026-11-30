@@ -185,15 +185,31 @@ assert.equal(window._tvLiveBuildSnapshot(emptyQueue).nextGame, null, 'sem jogo e
   window.ScoreplacePhaseGridPlan={...G,describeProjectedTiles:(t,tiles)=>G.describeProjectedTiles(t,tiles,w)};
   try {
     const preview=window._tvLiveBuildSnapshot(projected);
-    assert.deepEqual(Array.from(preview.nextGames,g=>g.number),Array.from({length:14},(_,i)=>i+79),
-      'depois dos jogos 79 a 84, a TV mostra todas as eliminatórias projetadas');
+    assert.deepEqual(Array.from(preview.nextGames,g=>g.number),Array.from({length:12},(_,i)=>i+79),
+      'seis quadras mostram no máximo doze próximos jogos, incluindo as eliminatórias');
     assert.equal(preview.nextGames[6].stage,'Semifinal');
     assert.equal(preview.nextGames[6].a,'Vencedor do Grupo B1');
     assert.equal(preview.nextGames[6].b,'3º/4º do Grupo B2');
-    assert.equal(preview.nextGames.at(-1).stage,'Final');
-    assert.match(preview.nextGames.at(-1).a,/Vencedor do jogo \d+/);
+    assert.equal(preview.nextGames.at(-1).number,90,
+      'as finais ficam fora da faixa enquanto ainda há classificatórios à frente');
     assert.equal(preview.nextGames[6].blocked,true);
     assert.match(window._tvLiveBodyHtml(preview),/JOGO 85[\s\S]*Vencedor do Grupo B1/);
+    const twelveLeft={...projected,matches:projected.matches.map((m,i)=>i>=72&&i<78
+      ? (({winner,scoreP1,scoreP2,resultAt,...pending})=>pending)(m) : m)};
+    const twelveSnapshot=window._tvLiveBuildSnapshot(twelveLeft);
+    assert.equal(twelveSnapshot.nextGames.length,12);
+    assert(twelveSnapshot.nextGames.every(g=>Number(g.number)<=84),
+      'com doze chamadas classificatórias restantes, nenhuma eliminatória entra no No ar');
+    const elevenLeft={...twelveLeft,matches:twelveLeft.matches.map((m,i)=>i===72
+      ? {...m,winner:'p1',scoreP1:7,scoreP2:0,resultAt:'2026-12-01T09:00:00Z'} : m)};
+    const elevenSnapshot=window._tvLiveBuildSnapshot(elevenLeft);
+    assert.equal(elevenSnapshot.nextGames.length,12);
+    assert.equal(elevenSnapshot.nextGames.at(-1).number,85,
+      'com onze chamadas restantes, a primeira semifinal preenche só a décima segunda vaga');
+    const classesDone={...projected,matches:projected.matches.map(m=>m.winner?m:{...m,winner:'p1',scoreP1:7,scoreP2:0,resultAt:'2026-12-01T09:00:00Z'})};
+    const finalsSnapshot=window._tvLiveBuildSnapshot(classesDone);
+    assert.equal(finalsSnapshot.nextGames.at(-1).stage,'Final');
+    assert.match(finalsSnapshot.nextGames.at(-1).a,/Vencedor do jogo \d+/);
     window._phasesEngine={prevPhaseGroups:()=>[{category:'Categoria B',groupIdx:0,
       matches:[{winner:'p1'}],players:['Primeira','Segunda','Terceira','Quarta']} ]};
     window._computeMonarchStandings=group=>group.players.map(name=>({name}));

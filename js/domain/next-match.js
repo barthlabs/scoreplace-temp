@@ -17,8 +17,22 @@
     var names = Array.isArray(match['team' + index]) ? match['team' + index] :
       String(match['p' + index] || '').split(/\s*\/\s*/);
     return names.map(function (name, i) {
-      return { uid: String(uids[i] || ''), manual: String(manualIds[i] || ''), name: normalizeName(name) };
-    }).concat(uids.slice(names.length).map(function (uid) { return { uid: String(uid), manual: '', name: '' }; }));
+      return { uid: String(uids[i] || ''), manual: String(manualIds[i] || ''),
+        name: normalizeName(name), displayName: String(name || '').trim() };
+    }).concat(uids.slice(names.length).map(function (uid) { return { uid: String(uid), manual: '', name: '', displayName: '' }; }));
+  }
+  function fullyPresent(tournament, match) {
+    if (!tournament || !match || !tournament.checkedIn || typeof window._idMapGet !== 'function') return false;
+    var people = sidePeople(match, 1).concat(sidePeople(match, 2));
+    var first = match.p1 || (Array.isArray(match.team1) ? match.team1.join(' / ') : '');
+    var second = match.p2 || (Array.isArray(match.team2) ? match.team2.join(' / ') : '');
+    if (!people.length || !knownSide(first) || !knownSide(second)) return false;
+    return people.every(function (person) {
+      if (!person.uid && !person.manual && !person.displayName) return false;
+      var who = person.uid ? { uid:person.uid, name:person.displayName } :
+        person.manual ? { manualParticipantId:person.manual, name:person.displayName } : person.displayName;
+      return !!window._idMapGet(tournament, tournament.checkedIn, who);
+    });
   }
   function samePerson(a, b) {
     if (a.uid && b.uid) return a.uid === b.uid;
@@ -47,5 +61,11 @@
     });
     return candidates.find(function (match) { return !conflictsWithActive(match, active); }) || null;
   }
-  window.ScoreplaceNextMatch = { knownSide: knownSide, conflictsWithActive: conflictsWithActive, firstAvailable: firstAvailable };
+  function firstPresentAvailable(candidates, matches, released, tournament) {
+    return firstAvailable((candidates || []).filter(function (match) {
+      return fullyPresent(tournament, match);
+    }), matches, released, tournament) || firstAvailable(candidates, matches, released, tournament);
+  }
+  window.ScoreplaceNextMatch = { knownSide: knownSide, conflictsWithActive: conflictsWithActive,
+    fullyPresent: fullyPresent, firstAvailable: firstAvailable, firstPresentAvailable: firstPresentAvailable };
 })();

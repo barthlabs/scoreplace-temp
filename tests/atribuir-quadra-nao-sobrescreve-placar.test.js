@@ -13,8 +13,8 @@ ok(cf.includes('exports.assignMatchCourt = onCall') && cf.includes('_isTournamen
 ok(cf.includes("exports.assignMatchCourt = onCall({ invoker: 'public' }") && cf.includes("if (!uid) throw new HttpsError('unauthenticated'"),
   'preflight CORS alcança a callable, que continua exigindo login');
 ok(cf.includes("const m = drawWindow._findMatch(t, matchId)") && cf.includes('_gravaTorneio(tx, ref, t, antes'), 'Function encontra jogo e grava pelo plano canônico');
-ok(cf.includes('Jogo iniciado ou concluído não pode mudar de quadra.'), 'Function bloqueia alteração de quadra em jogo iniciado ou concluído');
-ok(src.includes('regression_played_match_court_is_immutable') && src.includes('sp-match-court'), 'card mostra a quadra e só libera o seletor em jogo futuro');
+ok(cf.includes('const activeMove =') && cf.includes('swapWithMatchId'), 'Function permite mover ou inverter jogo em quadra');
+ok(src.includes('data-active-court-change') && src.includes('sp-match-court'), 'operação oferece troca de quadra em jogo ativo');
 ok(src.includes("typeof m.scoreP1 === 'number' && m.scoreP1 > 0") && src.includes("typeof m.scoreP2 === 'number' && m.scoreP2 > 0"),
   'cliente também bloqueia seletor quando já existe placar numérico — mesma régua da Function');
 ok(body.includes("confirmCall: true") && body.includes('select.value'), 'OK envia a quadra escolhida e a intenção de chamada na mesma operação');
@@ -28,8 +28,8 @@ ok(courtBlockStart>=0 && courtBlockEnd>courtBlockStart, 'regra real da chamada l
 if(courtBlockStart>=0 && courtBlockEnd>courtBlockStart){
   const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
   const phaseResumeCalls=[];
-  const apply=new AsyncFunction('m','court','confirmCall','agoraIso','_drawFail','tId','matchId','t','drawWindow','_matchTiming','sandbox','_courtOccupancy','_agenda','released','commitReply','uid','_rehearsal','_phaseCallOrder','_activateOfficialPhasePlanOnCall','_reconcileOfficialPhasePlan',
-    'const antes = {};\n' + cf.slice(courtBlockStart,courtBlockEnd)+' return {ok:true,changed:true,courtCalledAt:m.courtCalledAt||null};');
+  const apply=new AsyncFunction('m','court','confirmCall','agoraIso','_drawFail','tId','matchId','t','drawWindow','_matchTiming','sandbox','_courtOccupancy','_agenda','released','commitReply','uid','_rehearsal','_phaseCallOrder','_activateOfficialPhasePlanOnCall','_reconcileOfficialPhasePlan','jaEmJogo','swapWithMatchId','expectedCourt',
+    'function _antesDoMotor(){return {}}\n' + cf.slice(courtBlockStart,courtBlockEnd)+' return {ok:true,changed:true,courtCalledAt:m.courtCalledAt||null};');
   const _matchTiming=require('../js/domain/match-timing.js');
   const occupancy=require('../js/domain/court-occupancy.js');
   const agenda=require('../functions-autodraw/agenda-core.js');
@@ -38,9 +38,9 @@ if(courtBlockStart>=0 && courtBlockEnd>courtBlockStart){
       drawWindow ? { ...drawWindow, ScoreplaceNextMatch: drawWindow.ScoreplaceNextMatch || { conflictsWithActive: () => false, knownSide: side => !!side && side !== 'TBD' } } :
         {_collectAllMatches:()=>[m], ScoreplaceNextMatch: { conflictsWithActive: () => false, knownSide: side => !!side && side !== 'TBD' }},
       _matchTiming,true,occupancy,agenda,{},reply=>reply,'owner',require('../functions-autodraw/tournament-rehearsal.js'),require('../js/domain/phase-call-order.js'),()=>[],
-      (_tournament,_before,ctx)=>phaseResumeCalls.push(ctx));
+      (_tournament,_before,ctx)=>phaseResumeCalls.push(ctx),!!(m.startedAt || m.resultAt || m.winner), '', String(m.court || ''));
   const m={court:'Quadra 4'};
-  const event={callTime:5};
+  const event={callTime:5,courtNames:['Quadra 4','Quadra 5']};
   const fail=()=>new Error('precondition');
   await testApply(m,'Quadra 4',true,'2026-10-19T18:00:00Z',fail,'t','j',event);
   ok(m.courtCalledAt==='2026-10-19T18:00:00Z','OK inicial carimba a chamada');
@@ -51,9 +51,8 @@ if(courtBlockStart>=0 && courtBlockEnd>courtBlockStart){
   ok(m.court==='Quadra 5' && m.courtCalledAt==='2026-10-19T18:00:00Z','mudar quadra durante chamada conserva o relógio');
   await testApply(m,'Quadra 5',true,'2026-10-19T18:03:00Z',fail,'t','j',event);
   ok(m.courtCalledAt==='2026-10-19T18:00:00Z','novo OK não reinicia a chamada');
-  let afterWarmup=false;
-  try { await testApply(m,'Quadra 4',false,'2026-10-19T18:05:00Z',fail,'t','j',event); } catch (_) { afterWarmup=true; }
-  ok(afterWarmup && m.court==='Quadra 5','ao começar aquecimento, troca de quadra é bloqueada');
+  await testApply(m,'Quadra 4',false,'2026-10-19T18:05:00Z',fail,'t','j',event);
+  ok(m.court==='Quadra 4' && m.courtCalledAt==='2026-10-19T18:00:00Z','após a chamada, troca de quadra preserva relógio');
   let removal=false;
   try { await testApply(m,'',false,'2026-10-19T18:04:00Z',fail,'t','j',event); } catch (_) { removal=true; }
   ok(removal && m.courtCalledAt==='2026-10-19T18:00:00Z','chamada não pode ser reiniciada ao remover a quadra');

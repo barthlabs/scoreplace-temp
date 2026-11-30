@@ -71,7 +71,10 @@ assert(plannedStart > 0 && plannedEnd > plannedStart);
 const plannedWindow = {
   _safeHtml: value => String(value),
   _sumulaUpcomingBracket: () => ({ source:'geometry', categories:['Categoria B','Categoria C'].map(category => ({
-    category, matches:[1,2,3].map((number) => ({ id:category + number, round:number === 3 ? 2 : 1, bracket:'main' }))
+    category, matches:[1,2,3].map((number) => ({ id:category + number, round:number === 3 ? 2 : 1, bracket:'main',
+      nextMatchId:number<3?category+'3':undefined, nextSlot:number===1?'p1':'p2',
+      source1:number===1?'C':number===2?'D':'',source2:number===1?'F':number===2?'E':'',
+      source1Ranks:number<3?[1,2]:[],source2Ranks:number<3?[1,2]:[] }))
   })) })
 };
 const plannedHelpers = new Function('window', source.slice(stageStart, futureStart) + source.slice(plannedStart, plannedEnd) +
@@ -82,6 +85,10 @@ assert.equal(plannedHelpers.preview(plannedTournament, []).length, 6,
 const plannedHtml = plannedHelpers.html(plannedTournament, []);
 assert.equal((plannedHtml.match(/sp-operations-stage">Semifinal/g) || []).length, 4);
 assert.equal((plannedHtml.match(/sp-operations-stage">Final/g) || []).length, 2);
+assert.match(plannedHtml,/1º e 2º do Grupo C[\s\S]*1º e 2º do Grupo F/,
+  'a operação mostra os grupos de origem de cada confronto antes da classificação');
+assert.match(plannedHtml,/Vencedor da semifinal 1[\s\S]*Vencedor da semifinal 2/,
+  'a final permanece na linha de controle com suas duas origens');
 assert.doesNotMatch(plannedHtml, /<button|data-operations-match=/,
   'jogo planejado não oferece chamada nem ação sobre um ID ainda não materializado');
 assert.equal(plannedHelpers.preview(plannedTournament, [{phaseIndex:1,category:'Categoria B'}]).length, 3,
@@ -962,12 +969,14 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
         window._bracketEnsureCourtReleaseListener = window._bracketEnsureCourtCapability = () => {};
         window._tournamentResultsComplete = () => false;
         window._resultEntryIncludes = () => false;
+        window._idMapGet = (_t, map, who) => map[typeof who === 'object' ? who.uid || 'manual:' + who.manualParticipantId : who];
         const target = {id:'candidate',p1:'Ana / Bia',p2:'Cris / Dani',team1Uids:['a','b'],team2Uids:['c','d'],
           court:'Quadra 2',category:'A',_gameNum:2,scheduledAt:new Date().toISOString()};
         const active = {id:'occupied',p1:'Ana / Eva',p2:'Fabi / Gabi',team1Uids:['a','e'],team2Uids:['f','g'],
           court:'Quadra 1',courtCalledAt:new Date().toISOString(),_gameNum:1};
         const t = {id:'sb_conflict',creatorUid:'org',format:'Liga',scoring:{type:'simple'},matches:[active,target],_nJogos:2,
-          courtNames:['Quadra 1','Quadra 2','Quadra 3']};
+          courtNames:['Quadra 1','Quadra 2','Quadra 3'],
+          checkedIn:{a:Date.now(),b:Date.now(),c:Date.now(),d:Date.now()}};
         window._findTournamentById = () => t;
         window._bracketCourtReleaseCache = {[t.id]:{ready:true,revision:0,released:{},postponed:[],postponedReady:[]}};
         const root = document.querySelector('[data-bracket-tabs-root]');
@@ -975,8 +984,13 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
         window._bracketOperationsRefresh(t,root);
         const find = () => root._bracketOperationsStrip.querySelector('.sp-operations-next [data-match-player-id="candidate"]');
         const read = () => {const card=find();return {border:getComputedStyle(card).borderTopColor,
+          striped:getComputedStyle(card).backgroundImage.includes('repeating-linear-gradient'),
+          backgroundImage:getComputedStyle(card).backgroundImage,
+          parentClass:card.parentElement.className, ancestorClass:card.closest('.sp-operations-replica').className,
           disabled:card.querySelector('.sp-match-confirm').disabled,selectDisabled:card.querySelector('select').disabled,
-          warning:card.closest('.sp-operations-replica').querySelector('[data-operations-availability-label]').textContent,court:card.querySelector('select').value};};
+          warning:card.closest('.sp-operations-replica').querySelector('[data-operations-availability-label]').textContent,
+          presenceWarning:!!card.closest('.sp-operations-replica').querySelector('.sp-operations-presence-warning'),
+          court:card.querySelector('select').value};};
         const initial = read();
         const button = find().querySelector('.sp-match-confirm');button.disabled=false;
         await window._confirmMatchCourtCall(button,t.id,target.id);
@@ -1014,15 +1028,19 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
         t.matches=t.matches.filter(m=>!holders.includes(m));
         window._bracketCourtReleaseCache[t.id].released.occupied=new Date().toISOString();
         focusFull.blur();window._bracketOperationsRefresh(t,root);
+        delete t.checkedIn.d;window._bracketOperationsRefresh(t,root);
+        const awaitingPresence=read();
         await window._confirmMatchCourtCall(find().querySelector('.sp-match-confirm'),t.id,target.id);
-        return {initial,released,focusedBlocked,focusedReleased,sameSelect,blockedCalls,calls,full,fullAgain,freedWithoutPlayer,fullWithPlayer,freedWithPlayer,zeroCourts,initialFullHtml,fullPlayerHtml};
+        return {initial,released,focusedBlocked,focusedReleased,sameSelect,blockedCalls,calls,full,fullAgain,freedWithoutPlayer,fullWithPlayer,freedWithPlayer,awaitingPresence,zeroCourts,initialFullHtml,fullPlayerHtml};
       });
       assert.equal(conflicts.initial.border,'rgb(239, 68, 68)','vermelho prevalece sobre dourado do próximo jogo');
+      assert(conflicts.initial.striped, 'atleta ocupado recebe o zebrado na linha de operações: ' + JSON.stringify(conflicts.initial));
       assert(conflicts.initial.disabled && conflicts.initial.selectDisabled);
       assert.equal(conflicts.initial.warning,'Atleta em quadra');
       assert.equal(conflicts.blockedCalls,0,'chamada forçada é recusada antes da CF');
       for (const state of [conflicts.released,conflicts.focusedReleased]) {
         assert.equal(state.border,'rgb(251, 191, 36)','liberado volta automaticamente ao dourado');
+        assert(!state.striped, 'jogo liberado perde o zebrado sem recarregar');
         assert(!state.disabled && !state.selectDisabled,JSON.stringify(state));
         assert.notEqual(state.warning,'Atleta em quadra');
       }
@@ -1032,10 +1050,15 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
       assert.equal(conflicts.calls,1,'após liberação a chamada pode chegar ao servidor');
       for(const state of [conflicts.full,conflicts.fullAgain,conflicts.fullWithPlayer]) {
         assert.equal(state.border,'rgb(239, 68, 68)');assert(state.disabled && state.selectDisabled,JSON.stringify(state));
+        assert(state.striped, 'todas as quadras ocupadas recebem o zebrado');
         assert.equal(state.warning,'Todas as quadras ocupadas');
       }
       assert(!conflicts.freedWithoutPlayer.disabled && conflicts.freedWithoutPlayer.border!=='rgb(239, 68, 68)');
-      assert(conflicts.freedWithPlayer.disabled && conflicts.freedWithPlayer.warning==='Atleta em quadra','quadra livre não libera atleta ocupado');
+      assert(!conflicts.freedWithoutPlayer.striped);
+      assert(conflicts.freedWithPlayer.disabled && conflicts.freedWithPlayer.warning==='Atleta em quadra' && conflicts.freedWithPlayer.striped,
+        'quadra livre mantém o zebrado quando um atleta está ocupado');
+      assert(conflicts.awaitingPresence.striped && conflicts.awaitingPresence.presenceWarning && !conflicts.awaitingPresence.disabled,
+        'presença incompleta usa zebrado amarelo sem impedir chamada manual');
       assert(!conflicts.zeroCourts,'sem quadras configuradas não inventa lotação');
       for(const html of [conflicts.initialFullHtml,conflicts.fullPlayerHtml])assert.doesNotMatch(html,/class="sp-match-player-busy"/,'render inicial não duplica o motivo');
 
