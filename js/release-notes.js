@@ -1,3 +1,4 @@
+// 2.7.107 — No MOVEER FINALS, a tela No ar reutiliza os cards de quadra do CULT e mostra no centro apenas as categorias iniciadas e ainda em disputa. Ao concluir uma categoria, sua classificação final permanece em Últimos resultados. A chave combina Feminina/Masculina com A, B, C e Professores; Geral e Próximos jogos abrangem as categorias. O listrado dos jogos a chamar cobre o fundo do card, com nomes e placares em caixas opacas.
 // 2.7.106 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.105 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.104 — Antes do sorteio inicial, a grade avisa quando a taxa do torneio ainda não foi acertada e abre o painel de cobrança sem sair da edição. Durante o sorteio, aparece apenas “Sorteando…”, sem instruções adicionais. A consulta prévia da taxa não interfere no ensaio em sandbox da grade.
