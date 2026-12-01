@@ -1106,6 +1106,8 @@
       '</div><div class="tv-fast8-rankings">'+fast8StandingsHtml(groups)+'</div></div>';
   }
   function groupSponsorUrl(snapshot,target,offset) {
+    // As sete posições MOVEER formam uma permutação única por rodada.
+    if (snapshot.moveerEvent) return MOVEER_TV_ASSETS+MOVEER_SPONSORS[moveerSponsorIndex(snapshot.moveerAt,offset)];
     var slides=snapshot.tvRotation && snapshot.tvRotation.enabled && snapshot.tvRotation.placement === 'group'
       ? snapshot.tvRotation.slides.filter(function(slide) { return slide.target === target && slide.assets.length; }) : [];
     if (slides.length) {
@@ -1116,7 +1118,6 @@
         second-=slides[i].durationSeconds;
       }
     }
-    if (snapshot.moveerEvent) return MOVEER_TV_ASSETS+MOVEER_SPONSORS[moveerSponsorIndex(snapshot.moveerAt,offset)];
     return snapshot.logo || '';
   }
   function moveerBrandHtml(url,slot) {
@@ -1347,7 +1348,7 @@
       '<button id="tv-fullscreen-action" type="button" aria-label="Ativar modo tela cheia">⛶ Tela cheia</button>';
   }
   function moveerSponsorIndex(at,offset) {
-    return (Math.floor((Number(at || Date.now()) + (offset || 0)*2500) / 20000) + (offset || 0)) % MOVEER_SPONSORS.length;
+    return (Math.floor(Number(at || Date.now()) / 20000) + (offset || 0)) % MOVEER_SPONSORS.length;
   }
   function moveerSponsorHtml(snapshot) {
     var url=groupSponsorUrl(snapshot,'standing',0);

@@ -1514,6 +1514,15 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
     'carrossel mostra somente a marca do evento, sem a programação prévia');
   assert.doesNotMatch(eventHtml,/<img[^>]+event-art\.jpeg/,
     'arte completa da programação não aparece como logo');
+  for (const at of [19999,20000,22499,22500,39999,40000,42499,42500].map(n=>120000+n)) {
+    const rotationHtml=window._tvLiveBodyHtml({...board,moveerAt:at,
+      courts:Array.from({length:6},(_,index)=>({name:'Quadra '+(index+1)}))});
+    const brands=[...rotationHtml.matchAll(/class="tv-moveer-brand(?: tv-moveer-brand-event)?" data-tv-brand="([^"]+)">(?:<span class="tv-moveer-event-mark"[^>]*>|<img src="([^"]+)"[^>]*>)/g)]
+      .map(match=>({slot:match[1],asset:match[2] || 'event-art.jpeg'}));
+    assert.equal(brands.length,7,'seis quadras livres e classificação mostram sete marcas');
+    assert.equal(new Set(brands.map(brand=>brand.slot)).size,7,'cada posição é distinta');
+    assert.equal(new Set(brands.map(brand=>brand.asset)).size,7,'nenhuma marca se repete durante a virada da rotação');
+  }
   window._categoryFinalPlacements=()=>[{category:'Fem C',entries:[{pos:1,name:'Classificação ainda parcial'}]}];
   const partial=window._tvLiveBuildSnapshot(moveer,Date.parse('2026-10-22T21:03:00Z'),{moveerOnAir:true});
   assert.equal(partial.finalPlacements.length,0,'classificação parcial não entra nos últimos resultados');
