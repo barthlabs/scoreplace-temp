@@ -126,7 +126,8 @@ const { chromium } = require('@playwright/test');
           upcomingRight:upcoming.right,qrLeft:qr.left,sponsorRight:sponsor.right,
           courtCount:document.querySelectorAll('.tv-moveer-courts>.tv-court').length,
           standingCount:document.querySelectorAll('.tv-custom-rankings .tv-fast8-standing').length,
-          idleLogoCount:document.querySelectorAll('.tv-moveer-idle-logo').length};
+          idleLogoCount:document.querySelectorAll('.tv-moveer-idle-court .tv-moveer-brand').length,
+          headerLogoCount:document.querySelectorAll('.tv-custom-header .tv-moveer-event-logo').length};
       });
       assert(Math.abs(moveerBoxes.courtsRight-moveerBoxes.rankingsLeft)<2 &&
         Math.abs(moveerBoxes.rankingsRight-moveerBoxes.resultsLeft)<2,
@@ -136,6 +137,7 @@ const { chromium } = require('@playwright/test');
         'resultados ficam acima de próximos jogos e QR fica ao lado');
       assert(moveerBoxes.courtCount===6 && moveerBoxes.standingCount===5 && moveerBoxes.idleLogoCount===1,
         'seis quadras, cinco grupos e logo na quadra livre');
+      assert.equal(moveerBoxes.headerLogoCount,0,'marca do evento não é espremida no cabeçalho');
       assert(moveerBoxes.sponsorRight<=moveerBoxes.rankingsRight+1,
         'patrocinador cabe na sexta célula da classificação');
       await moveerPage.close();

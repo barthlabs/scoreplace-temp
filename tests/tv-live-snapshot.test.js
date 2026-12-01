@@ -1435,9 +1435,10 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   const html=window._tvLiveBodyHtml(board);
   assert.equal(board.courts.length,6,'MOVEER conserva seis quadras físicas');
   assert.equal((html.match(/class="tv-court /g)||[]).length,6,'MOVEER reutiliza os cards de quadra da TV CULT');
-  assert.equal((html.match(/class="tv-moveer-idle-logo"/g)||[]).length,1,'só a quadra livre recebe marca');
-  const standingBrand=html.match(/class="tv-moveer-standing-brand[^>]*><img src="([^"]+)/);
-  const idleBrand=html.match(/class="tv-moveer-idle-logo" src="([^"]+)/);
+  assert.equal((html.match(/data-tv-brand="court-/g)||[]).length,1,'só a quadra livre recebe marca');
+  const staggeredBrands=window._tvLiveBodyHtml({...board,moveerAt:120000});
+  const standingBrand=staggeredBrands.match(/data-tv-brand="standing">(<[^>]+>)/);
+  const idleBrand=staggeredBrands.match(/data-tv-brand="court-[^"]+">(<[^>]+>)/);
   assert(standingBrand && idleBrand && standingBrand[1]!==idleBrand[1],
     'quadra livre e sexta classificação exibem patrocinadores diferentes');
   assert.equal(board.courts[0].moveerGroups.length,5,'início simultâneo mostra cinco grupos de três categorias');
@@ -1505,11 +1506,14 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   window.ScoreplaceTvLayout=layoutCore;
   assert.equal(fallbackBoard.tvLayout.sections.rankings.x,33.5,'No ar conserva geometria sem módulo de layout');
   assert.equal(fallbackBoard.tvLayout.sections.qr.visible,true);
-  assert.match(html,/MOVEER SÉRIES 2026 FINALS · REI E RAINHA/,'cabeçalho usa a marca oficial do evento');
+  assert.match(html,/<header class="tv-header"><h1>Moveer FINALS<\/h1>/,
+    'cabeçalho apresenta o nome do torneio sem marca espremida');
   assert(board.nextGames.length<=12,'chamada da TV nunca ultrapassa os doze próximos jogos');
-  const eventFrame=window._tvLiveBuildSnapshot(moveer,Math.floor(Date.parse('2026-10-22T21:02:10Z')/56000)*56000+48000,{moveerOnAir:true});
-  assert.match(window._tvLiveBodyHtml(eventFrame),/tv-moveer-standing-brand-event[\s\S]*event-art\.jpeg/,
-    'carrossel reserva uma das sete passagens para a arte oficial');
+  const eventHtml=window._tvLiveBodyHtml({...board,moveerAt:120000});
+  assert.match(eventHtml,/tv-moveer-brand-event[\s\S]*tv-moveer-event-mark/,
+    'carrossel mostra somente a marca do evento, sem a programação prévia');
+  assert.doesNotMatch(eventHtml,/<img[^>]+event-art\.jpeg/,
+    'arte completa da programação não aparece como logo');
   window._categoryFinalPlacements=()=>[{category:'Fem C',entries:[{pos:1,name:'Classificação ainda parcial'}]}];
   const partial=window._tvLiveBuildSnapshot(moveer,Date.parse('2026-10-22T21:03:00Z'),{moveerOnAir:true});
   assert.equal(partial.finalPlacements.length,0,'classificação parcial não entra nos últimos resultados');

@@ -1998,6 +1998,8 @@ window._bracketOperationalCategoryHtml = function (html, groupLabel, categoryTex
   var group = String(groupLabel || '').trim();
   if (!group) return html;
   var category = String(categoryText || '').trim();
+  if (category && group.toLocaleLowerCase('pt-BR').startsWith(category.toLocaleLowerCase('pt-BR') + ' · '))
+    group = group.slice(category.length + 3).trim();
   var label = category ? category + ' · ' + group : group;
   return '<strong class="sp-operations-group-label">' + window._safeHtml(label) + '</strong>' +
     (category ? '' : html);
@@ -2413,8 +2415,10 @@ function _bracketOperationsReplica(m, t, role, label, availability, root, allMat
       // A identificação mantém sua própria célula para não disputar o espaço
       // com o número do jogo; em tela estreita, a célula pode truncar.
       header.appendChild(category);
-      html = headerHost.innerHTML;
     }
+    if (role.presenceIncomplete && header)
+      header.insertAdjacentHTML('beforeend', '<small class="sp-operations-presence-warning">Aguardando presença</small>');
+    html = headerHost.innerHTML;
   }
   if ((role.active || role.pending) && html) {
     var activeHost = document.createElement('template');
@@ -3177,7 +3181,6 @@ window._bracketOperationsRefresh = function (t, root) {
       (estimate ? '🕒 ≈ ' + estimate : (available ? 'PRONTO PARA CHAMAR' : 'AGUARDANDO DEFINIÇÃO'));
     var availability = '<div class="sp-operations-availability' + (freeCount ? '' : ' sp-operations-availability--busy') + (playerBusy ? ' sp-operations-availability--player-busy' : '') + '"><span data-operations-availability-label data-availability-normal="' + safe(normalLabel) + '">' +
       safe(courtsFull ? _matchAllCourtsOccupiedLabel() : playerBusy ? _matchPlayerBusyLabel() : normalLabel) + '</span>' +
-      (presenceIncomplete ? '<small class="sp-operations-presence-warning">Aguardando presença</small>' : '') +
       '<strong class="sp-operations-stage">' + safe(_bracketOperationsStageLabel(m, t, state.matches)) + '</strong></div>';
     var gameNumber = Number(m.scheduledGameNumber || m._gameNum || m.matchNumber) || 0;
     return _bracketOperationsReplica(m, t, {

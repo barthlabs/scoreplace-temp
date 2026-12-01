@@ -50,6 +50,11 @@ assert.equal(operationStageLabel({ isMonarch:true, monarchGroup:5, category:'Fem
 const operationGroupLabel = new Function(source.slice(stageStart, futureStart) + '\nreturn _bracketOperationsDisplayGroup;')();
 assert.equal(operationGroupLabel({ isMonarch:true, groupName:'R1 Grupo F' }, {}, []), 'Grupo F');
 assert.equal(operationGroupLabel({ scheduledGroupLabel:'A' }, {}, []), 'Grupo A');
+const categoryHtml = new Function('window', source.slice(source.indexOf('window._bracketOperationalCategoryHtml = function'), stageStart) +
+  '\nreturn window._bracketOperationalCategoryHtml;')({ _safeHtml: value => String(value) });
+assert.equal(categoryHtml('', 'Fem C · Grupo A', 'Fem C'),
+  '<strong class="sp-operations-group-label">Fem C · Grupo A</strong>',
+  'categoria que já está no rótulo do grupo não aparece duas vezes');
 const futureEnd = source.indexOf('function _bracketOperationsReplica(', futureStart);
 assert(futureStart > 0 && futureEnd > futureStart);
 const futureEstimates = new Function('window', source.slice(futureStart, futureEnd) +
