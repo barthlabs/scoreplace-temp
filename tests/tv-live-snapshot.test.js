@@ -1416,17 +1416,38 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   window._computeMonarchStandings=()=>Array.from({length:8},(_,i)=>({key:'athlete-'+i,name:'Atleta '+(i+1),wins:0,losses:0,played:0,gamesWon:0,gamesLost:0}));
   window._phaseClassifiedCount=()=>2;
   window._categoryFinalPlacements=()=>[];
-  const board=window._tvLiveBuildSnapshot(moveer,Date.parse('2026-10-22T21:02:10Z'));
+  const board=window._tvLiveBuildSnapshot(moveer,Date.parse('2026-10-22T21:02:10Z'),{moveerOnAir:true});
   const html=window._tvLiveBodyHtml(board);
   assert.equal(board.courts.length,6,'MOVEER conserva seis quadras físicas');
   assert.equal((html.match(/class="tv-court /g)||[]).length,6,'MOVEER reutiliza os cards de quadra da TV CULT');
   assert.equal(board.courts[0].moveerGroups.length,5,'início simultâneo mostra cinco grupos de três categorias');
   assert.equal((html.match(/class="tv-fast8-standing"/g)||[]).length,5,'painel central mostra cinco classificações');
-  assert.equal((html.match(/class="tv-moveer-sponsor"/g)||[]).length,1,'sexta célula alterna patrocinadores');
+  assert.equal((html.match(/class="tv-moveer-header-sponsor/g)||[]).length,1,'patrocinador aparece no cabeçalho');
+  assert.equal((html.match(/class="tv-fast8-rankings"/g)||[]).length,0,'quadras não contêm segunda classificação');
+  assert.match(html,/data-tv-autoscroll="rankings"/,'classificação central mantém rolagem');
+  assert.equal(board.tvLayout.sections.courts.x,.5);
+  assert.equal(board.tvLayout.sections.rankings.x,47);
+  assert.equal(board.tvLayout.sections.results.x,74);
+  assert(board.tvLayout.sections.results.y<board.tvLayout.sections.upcoming.y,'resultados ficam acima de próximos jogos');
+  const editorDraft=window.ScoreplaceTvLayout.defaults();
+  editorDraft.sections.live1.visible=true;
+  editorDraft.sections.standing1.visible=true;
+  const editorBoard=window._tvLiveBuildSnapshot({...moveer,tvLayout:editorDraft},Date.parse('2026-10-22T21:02:10Z'));
+  assert.equal(editorBoard.tvLayout.sections.live1.visible,true,'prévia do editor conserva o rascunho sem opção No ar');
+  const savedBoard=window._tvLiveBuildSnapshot({...moveer,tvLayout:editorDraft},Date.parse('2026-10-22T21:02:10Z'),{moveerOnAir:true});
+  assert.equal(savedBoard.tvLayout.sections.live1.visible,false,'No ar usa seis quadras mesmo com layout salvo');
+  assert.equal(savedBoard.tvLayout.sections.rankings.x,47,'No ar coloca classificação no centro mesmo com layout salvo');
+  assert.equal(Object.hasOwn(moveer,'_tvMoveerOnAir'),false,'opção de apresentação não altera o torneio');
+  const layoutCore=window.ScoreplaceTvLayout;
+  window.ScoreplaceTvLayout=null;
+  const fallbackBoard=window._tvLiveBuildSnapshot(moveer,Date.parse('2026-10-22T21:02:10Z'),{moveerOnAir:true});
+  window.ScoreplaceTvLayout=layoutCore;
+  assert.equal(fallbackBoard.tvLayout.sections.rankings.x,47,'No ar conserva geometria sem módulo de layout');
+  assert.equal(fallbackBoard.tvLayout.sections.qr.visible,true);
   assert.match(html,/MOVEER SÉRIES 2026 FINALS · REI E RAINHA/,'cabeçalho usa a marca oficial do evento');
   assert(board.nextGames.length<=12,'chamada da TV nunca ultrapassa os doze próximos jogos');
-  const eventFrame=window._tvLiveBuildSnapshot(moveer,Math.floor(Date.parse('2026-10-22T21:02:10Z')/56000)*56000+48000);
-  assert.match(window._tvLiveBodyHtml(eventFrame),/tv-moveer-sponsor-event[\s\S]*event-art\.jpeg/,
+  const eventFrame=window._tvLiveBuildSnapshot(moveer,Math.floor(Date.parse('2026-10-22T21:02:10Z')/56000)*56000+48000,{moveerOnAir:true});
+  assert.match(window._tvLiveBodyHtml(eventFrame),/tv-moveer-header-sponsor-event[\s\S]*event-art\.jpeg/,
     'carrossel reserva uma das sete passagens para a arte oficial');
   window._categoryFinalPlacements=()=>[{category:'Fem C',entries:[{pos:1,name:'Classificação ainda parcial'}]}];
   const partial=window._tvLiveBuildSnapshot(moveer,Date.parse('2026-10-22T21:03:00Z'));
@@ -1451,6 +1472,10 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   const withoutGroupBoard=window._tvLiveBuildSnapshot(withoutGroupRows,Date.parse('2026-10-22T21:11:00Z'));
   assert.equal(withoutGroupBoard.finalPlacements.length,1,
     'classificação final continua nos resultados quando a grade não tem linhas de grupo');
+  const noGroupsOnAir=window._tvLiveBuildSnapshot({...moveer,scheduleWindow:{}},Date.parse('2026-10-22T21:02:10Z'),{moveerOnAir:true});
+  assert.equal(noGroupsOnAir.moveerRows.length,0);
+  assert.equal(noGroupsOnAir.tvLayout.sections.rankings.x,47,'MOVEER sem grupos mantém coluna central');
+  assert.match(window._tvLiveBodyHtml(noGroupsOnAir),/Classificação em andamento/,'grupo ainda não calculado não é apresentado como finalizado');
   const pendingTie={...done,currentPhaseIndex:1,phaseTieDecisions:{0:{tie:{status:'pending',category:'Fem C'}}}};
   const pendingBoard=window._tvLiveBuildSnapshot(pendingTie,Date.parse('2026-10-22T21:11:00Z'));
   assert.equal(pendingBoard.courts[0].moveerGroups.filter(group=>group.category==='Fem C').length,2,
