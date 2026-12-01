@@ -586,7 +586,8 @@
         var finals = categoryGames.filter(function (game) { return Number(game.phaseIndex || 0) > 0 && !game.isTieBreak; });
         var endsInRanking = typeof rankingEnds === 'function' ? rankingEnds(t, category) : /^(?:Masc(?:ulina)?\b|Professores\b)/i.test(category);
         var tiePending = Object.keys(t.phaseTieDecisions || {}).some(function (phase) {
-          var decisions = t.phaseTieDecisions[phase] || {};
+          var decisions = t.phaseTieDecisions[phase];
+          if (!decisions || typeof decisions !== 'object') return false;
           return Object.keys(decisions).some(function (id) {
             var decision = decisions[id];
             return decision && decision.status === 'pending' && String(decision.category || '') === category;
