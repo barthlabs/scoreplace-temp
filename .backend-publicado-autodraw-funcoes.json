@@ -8,8 +8,8 @@
       "mode": "only"
     },
     "updateTournamentConfiguration": {
-      "backendCommit": "256cf74a8fd40cf4767d15e159e7261a162dfcf0",
-      "deployedAt": "2026-11-30T14:39:28.743Z",
+      "backendCommit": "dfc946b926fc8b63e4df5f6a3bac0b42b78a823e",
+      "deployedAt": "2026-12-01T10:14:02.965Z",
       "result": "success",
       "mode": "only"
     },
@@ -38,8 +38,8 @@
       "mode": "only"
     },
     "createTournament": {
-      "backendCommit": "6410b40509a3dfa235f67d26a349c1429da8c998",
-      "deployedAt": "2026-11-26T20:33:55.871Z",
+      "backendCommit": "dfc946b926fc8b63e4df5f6a3bac0b42b78a823e",
+      "deployedAt": "2026-12-01T10:14:02.965Z",
       "result": "success",
       "mode": "only"
     },
