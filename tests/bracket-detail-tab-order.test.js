@@ -182,12 +182,20 @@ const { chromium } = require('@playwright/test');
       .filter(node => !['__general','__upcoming'].includes(node.dataset.bracketSubtab))
       .sort((a,b) => Number(getComputedStyle(a).order)-Number(getComputedStyle(b).order))
       .map(node => node.textContent.trim()));
-    assert.deepEqual(allCategories,['Feminina C','Feminina B','Masculina C','Professores','Feminina A','Masculina B','Masculina A']);
-    await page.locator('[data-bracket-subtab="Masc B"]').click();
+    assert.deepEqual(allCategories,['A','B','C','Professores']);
+    await page.locator('[data-bracket-primary-tab="masc"]').click();
+    await page.locator('[data-bracket-compact-code="B"]').click();
     assert.equal(await page.locator('[data-bracket-primary-tab="masc"]').getAttribute('aria-selected'),'true');
+    assert.equal(await page.locator('[data-bracket-compact-code="B"]').getAttribute('aria-selected'),'true');
+    assert.equal(await page.evaluate(()=>window._bracketTabState['fixture-detail'].category),'Masc B');
     const visibleCategories=await page.locator('[data-bracket-subtab]').evaluateAll(nodes => nodes
-      .filter(node => !['__general','__upcoming'].includes(node.dataset.bracketSubtab) && getComputedStyle(node).display!=='none').length);
-    assert.equal(visibleCategories,7,'sete categorias permanecem clicáveis após trocar gênero');
+      .filter(node => getComputedStyle(node).display!=='none').length);
+    assert.equal(visibleCategories,6,'seis botões compartilhados permanecem clicáveis após trocar gênero');
+    await page.locator('[data-bracket-subtab="__general"]').click();
+    assert.equal(await page.locator('[data-bracket-primary-tab="masc"]').getAttribute('aria-selected'),'false');
+    assert.equal(await page.locator('[data-bracket-primary-tab="fem"]').getAttribute('aria-selected'),'false');
+    await page.evaluate(()=>window._bracketSelectCategoryTab('fixture-detail','masc','__upcoming'));
+    assert.deepEqual(await page.evaluate(()=>window._bracketTabState['fixture-detail']),{gender:'__all__',category:'__upcoming',round:''});
     await page.evaluate(() => {
       const strip=document.createElement('div');
       strip.className='sp-operations-next';
@@ -200,11 +208,14 @@ const { chromium } = require('@playwright/test');
       const button=document.querySelector('#stripe-action');
       const rect=button.getBoundingClientRect();
       return {cardBackground:getComputedStyle(card).backgroundImage,
-        ring:getComputedStyle(card,'::after').backgroundImage,
+        stripe:getComputedStyle(card,'::after').backgroundImage,
+        stripeInset:getComputedStyle(card,'::after').inset,
+        mask:getComputedStyle(card,'::after').maskImage,
         hit:document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)===button};
     });
     assert.equal(stripePaint.cardBackground,'none','conteúdo do jogo tem fundo sólido');
-    assert(stripePaint.ring.includes('repeating-linear-gradient') && stripePaint.hit,JSON.stringify(stripePaint));
+    assert(stripePaint.stripe.includes('repeating-linear-gradient') && stripePaint.stripeInset==='0px' &&
+      stripePaint.mask==='none' && stripePaint.hit,JSON.stringify(stripePaint));
     console.log('✓ toolbar, operação e abas em ordem; busca, sticky e foco preservados após dez remontagens');
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

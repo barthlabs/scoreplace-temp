@@ -1419,6 +1419,7 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   const board=window._tvLiveBuildSnapshot(moveer,Date.parse('2026-10-22T21:02:10Z'));
   const html=window._tvLiveBodyHtml(board);
   assert.equal(board.courts.length,6,'MOVEER conserva seis quadras físicas');
+  assert.equal((html.match(/class="tv-court /g)||[]).length,6,'MOVEER reutiliza os cards de quadra da TV CULT');
   assert.equal(board.courts[0].moveerGroups.length,5,'início simultâneo mostra cinco grupos de três categorias');
   assert.equal((html.match(/class="tv-fast8-standing"/g)||[]).length,5,'painel central mostra cinco classificações');
   assert.equal((html.match(/class="tv-moveer-sponsor"/g)||[]).length,1,'sexta célula alterna patrocinadores');
@@ -1427,13 +1428,39 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   const eventFrame=window._tvLiveBuildSnapshot(moveer,Math.floor(Date.parse('2026-10-22T21:02:10Z')/56000)*56000+48000);
   assert.match(window._tvLiveBodyHtml(eventFrame),/tv-moveer-sponsor-event[\s\S]*event-art\.jpeg/,
     'carrossel reserva uma das sete passagens para a arte oficial');
+  window._categoryFinalPlacements=()=>[{category:'Fem C',entries:[{pos:1,name:'Classificação ainda parcial'}]}];
+  const partial=window._tvLiveBuildSnapshot(moveer,Date.parse('2026-10-22T21:03:00Z'));
+  assert.equal(partial.finalPlacements.length,0,'classificação parcial não entra nos últimos resultados');
+  window._categoryFinalPlacements=()=>[{category:'Masc C',entries:[{pos:1,name:'Marcador sem jogo'}]}];
+  const byeOnly={...moveer,matches:games.map(game=>game.category==='Masc C' ? {...game,isBye:true,winner:'p1',resultAt:'2026-10-22T21:03:00Z'} : game)};
+  const byeBoard=window._tvLiveBuildSnapshot(byeOnly,Date.parse('2026-10-22T21:03:30Z'));
+  assert.equal(byeBoard.finalPlacements.length,0,'categoria só de bye não ganha classificação final');
+  const oneGroupDone={...moveer,matches:games.map((game,index)=>index===0
+    ? {...game,winner:'p1',resultAt:'2026-10-22T21:04:00Z'} : game)};
+  const overlap=window._tvLiveBuildSnapshot(oneGroupDone,Date.parse('2026-10-22T21:05:00Z'));
+  assert.equal(overlap.courts[0].moveerGroups.filter(group=>group.category==='Fem C').length,2,
+    'dois grupos da categoria permanecem no centro enquanto ela não termina');
   window._categoryFinalPlacements=()=>[{category:'Fem C',entries:[{pos:1,name:'Vencedora C'},{pos:2,name:'Vice C'}]}];
-  const done={...moveer,matches:games.concat({id:'final-c',category:'Fem C',phaseIndex:1,
+  const done={...moveer,matches:games.concat({id:'final-c',_gameNum:6,category:'Fem C',phaseIndex:1,
     p1:'Vencedora C',p2:'Vice C',winner:'p1',resultAt:'2026-10-22T21:10:00Z',scheduledAt:'2026-10-22T21:00:00Z'})};
   const after=window._tvLiveBuildSnapshot(done,Date.parse('2026-10-22T21:11:00Z'));
   assert.equal(after.courts[0].moveerGroups.length,3,'categoria finalizada deixa o painel central');
   assert.match(window._tvLiveBodyHtml(after),/CLASSIFICAÇÃO FINAL · POSIÇÕES DEFINIDAS[\s\S]*Vencedora C/,
     'categoria finalizada permanece acessível nos últimos resultados');
+  const withoutGroupRows={...done,scheduleWindow:{}};
+  const withoutGroupBoard=window._tvLiveBuildSnapshot(withoutGroupRows,Date.parse('2026-10-22T21:11:00Z'));
+  assert.equal(withoutGroupBoard.finalPlacements.length,1,
+    'classificação final continua nos resultados quando a grade não tem linhas de grupo');
+  const pendingTie={...done,currentPhaseIndex:1,phaseTieDecisions:{0:{tie:{status:'pending',category:'Fem C'}}}};
+  const pendingBoard=window._tvLiveBuildSnapshot(pendingTie,Date.parse('2026-10-22T21:11:00Z'));
+  assert.equal(pendingBoard.courts[0].moveerGroups.filter(group=>group.category==='Fem C').length,2,
+    'desempate pendente em fase anterior mantém a categoria no centro');
+  assert.equal(pendingBoard.finalPlacements.length,0,'desempate pendente bloqueia classificação final');
+  const completed={...done,matches:done.matches.map(game=>({...game,winner:game.winner || 'p1',resultAt:game.resultAt || '2026-10-22T21:10:00Z'}))};
+  const completeBoard=window._tvLiveBuildSnapshot(completed,Date.parse('2026-10-22T21:12:00Z'));
+  assert.equal(completeBoard.tournamentComplete,true);
+  assert.doesNotMatch(window._tvLiveBodyHtml(completeBoard),/CLASSIFICAÇÃO FINAL DO TORNEIO/,
+    'MOVEER concluído não substitui as quadras pelo quadro final global');
   if(process.env.SP_TV_CAPTURE_MOVEER)fs.writeFileSync(process.env.SP_TV_CAPTURE_MOVEER,
     window._tvLivePreviewDocument(board));
   window._super8StandingsGroups=priorGroups;window._computeMonarchStandings=priorStanding;

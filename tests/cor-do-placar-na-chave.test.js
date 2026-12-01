@@ -47,8 +47,8 @@ ok(/if \(hasPending\) return base \+ '[^']*border-left:3px solid #fbbf24;'/.test
    'PENDENTE: tarja âmbar — e a MESMA pros dois lados (uma linha só, sem ramo por lado)');
 ok(!/_isPropWin/.test(row),
    '⛔ o pendente não distingue mais lado na TARJA: quem diz V/D ali é o número');
-ok(/return base \+ 'background:var\(--placar-linha-bg\);border-left:3px solid var\(--placar-tarja-neutra\);'/.test(row),
-   'SEM RESULTADO: fundo e tarja NEUTROS nos dois lados (por token, não por literal)');
+ok(/return base \+ 'background:linear-gradient\(var\(--placar-linha-bg\),var\(--placar-linha-bg\)\),var\(--bg-card\);border-left:3px solid var\(--placar-tarja-neutra\);'/.test(row),
+   'SEM RESULTADO: fundo opaco e tarja neutros nos dois lados (por token, não por literal)');
 // E os tokens existem nos DOIS temas — senão o box do placar continuaria invisível no claro.
 (function () {
   const fs3 = require('fs'), path3 = require('path');

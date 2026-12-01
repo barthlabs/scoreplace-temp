@@ -971,12 +971,6 @@ summary::-webkit-details-marker { display: none; }
   z-index:-1;
   pointer-events:none;
   border-radius:inherit;
-  padding:10px;
-  box-sizing:border-box;
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-  -webkit-mask-composite:xor;
-  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-  mask-composite:exclude;
 }
 .sp-operations-next .sp-operations-replica[data-presence-incomplete="1"] > .sp-match-card:not([data-match-player-busy="1"]):not([data-match-courts-full="1"])::after {
   background:repeating-linear-gradient(45deg,rgba(234,179,8,.25) 0 24px,rgba(148,163,184,.12) 24px 48px);

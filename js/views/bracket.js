@@ -4095,11 +4095,15 @@ function _bracketTabsApply(tid, gender, category, requestedRound, forceCanonical
   var catButtons = root.querySelectorAll('[data-bracket-subtab]');
   var allScheduledCategoryTabs = root.getAttribute('data-bracket-all-category-tabs') === '1';
   for (var c = 0; c < catButtons.length; c++) {
-    var cb = catButtons[c], ownG = cb.getAttribute('data-bracket-tab-gender'), onC = (isAllCategories
+    var cb = catButtons[c], ownG = cb.getAttribute('data-bracket-tab-gender');
+    var compactCode = cb.getAttribute('data-bracket-compact-code');
+    var selectedCode = category === 'Professores' ? 'Professores' : /^(?:Fem|Masc) ([ABC])$/.exec(category);
+    if (selectedCode && selectedCode !== 'Professores') selectedCode = selectedCode[1];
+    var onC = compactCode ? compactCode === selectedCode : (isAllCategories
       ? cb.getAttribute('data-bracket-subtab') === '__all_categories'
-      : ownG === gender && cb.getAttribute('data-bracket-subtab') === category);
+      : (ownG === gender || ownG === '__all__') && cb.getAttribute('data-bracket-subtab') === category);
     var subtab = cb.getAttribute('data-bracket-subtab');
-    cb.style.display = ownG === gender || (allScheduledCategoryTabs && subtab !== '__general' && subtab !== '__upcoming') ? '' : 'none';
+    cb.style.display = compactCode || ownG === gender || (allScheduledCategoryTabs && subtab !== '__general' && subtab !== '__upcoming') ? '' : 'none';
     if (ownG === '__all__' || isAllCategories) cb.style.display = '';
     cb.setAttribute('aria-selected', onC ? 'true' : 'false');
     cb.style.background = onC ? 'rgba(245,158,11,.22)' : 'rgba(255,255,255,.025)';
@@ -4132,8 +4136,11 @@ function _bracketTabsApply(tid, gender, category, requestedRound, forceCanonical
     if (!operationalShown && !isScheduledCategory) {
       var fallbackCategory = (root._bracketLastCategoryByGender || {})[gender] || '';
       if (!fallbackCategory) {
-        var fallbackButton = root.querySelector('[data-bracket-subtab]:not([data-bracket-subtab="__general"]):not([data-bracket-subtab="__upcoming"])[data-bracket-tab-gender="' + String(gender).replace(/"/g, '\\"') + '"]');
-        fallbackCategory = fallbackButton ? fallbackButton.getAttribute('data-bracket-subtab') : '';
+        if (root._bracketCompactByGender && root._bracketCompactByGender[gender]) fallbackCategory = root._bracketCompactByGender[gender][0] || '';
+        else {
+          var fallbackButton = root.querySelector('[data-bracket-subtab]:not([data-bracket-subtab="__general"]):not([data-bracket-subtab="__upcoming"])[data-bracket-tab-gender="' + String(gender).replace(/"/g, '\\"') + '"]');
+          fallbackCategory = fallbackButton ? fallbackButton.getAttribute('data-bracket-subtab') : '';
+        }
       }
       if (fallbackCategory) return _bracketTabsApply(tid, gender, fallbackCategory, '');
     }
@@ -4213,8 +4220,40 @@ function _bracketRevealMonarchTarget(target) {
   return target;
 }
 window._bracketSelectCategoryTab = function (tid, gender, category, round) {
+  var root = Array.prototype.find.call(document.querySelectorAll('[data-bracket-tabs-root]'), function (node) {
+    return node.getAttribute('data-tournament-id') === String(tid);
+  });
+  if (root && root._bracketCompactByGender) {
+    if (category === '__general' || category === '__upcoming' || category === '__all_categories') {
+      gender = '__all__';
+      if (category === '__all_categories') category = '__general';
+    } else if (category === 'Professores') gender = 'masc';
+    else if (/^Fem [ABC]$/.test(category)) gender = 'fem';
+    else if (/^Masc [ABC]$/.test(category)) gender = 'masc';
+  }
   _bracketTabsApply(String(tid), String(gender), String(category), round == null ? '' : String(round));
   if (typeof window._bracketApplyFilter === 'function') window._bracketApplyFilter();
+};
+window._bracketCompactSelectGender = function (tid, gender) {
+  var root = Array.prototype.find.call(document.querySelectorAll('[data-bracket-tabs-root]'), function (node) {
+    return node.getAttribute('data-tournament-id') === String(tid);
+  });
+  if (!root || !root._bracketCompactByGender) return;
+  var state = (window._bracketTabState || {})[String(tid)] || {};
+  var code = state.category === 'Professores' ? 'Professores' : ((/^(?:Fem|Masc) ([ABC])$/.exec(state.category || '') || [])[1] || '');
+  var wanted = code === 'Professores' ? 'Professores' : (gender === 'fem' ? 'Fem ' : 'Masc ') + code;
+  var categories = root._bracketCompactByGender[gender] || [];
+  window._bracketSelectCategoryTab(tid, gender, categories.indexOf(wanted) >= 0 ? wanted : categories[0]);
+};
+window._bracketCompactSelectCode = function (tid, code) {
+  var root = Array.prototype.find.call(document.querySelectorAll('[data-bracket-tabs-root]'), function (node) {
+    return node.getAttribute('data-tournament-id') === String(tid);
+  });
+  if (!root || !root._bracketCompactByGender) return;
+  var state = (window._bracketTabState || {})[String(tid)] || {};
+  var gender = code === 'Professores' ? 'masc' : (state.gender === 'masc' ? 'masc' : 'fem');
+  var category = code === 'Professores' ? code : (gender === 'fem' ? 'Fem ' : 'Masc ') + code;
+  if ((root._bracketCompactByGender[gender] || []).indexOf(category) >= 0) window._bracketSelectCategoryTab(tid, gender, category);
 };
 // A faixa de abas pode existir em mais de uma chave na mesma tela. O resize é
 // global e único: cada mount só registra o seu contêiner, evitando N listeners
@@ -4709,6 +4748,21 @@ window._bracketCategoryTabsMount = function () {
   var showCategoryLabels = !window._showTournamentCategoryLabels || window._showTournamentCategoryLabels(currentTournament);
   root.setAttribute('data-bracket-date-tabs', dateMode ? '1' : '0');
   if (dateMode) { dates.sort(); byGender = dateCategories; order = dates; }
+  var compactCategories = ['Fem A','Fem B','Fem C','Masc A','Masc B','Masc C','Professores'];
+  var compact = isTeamSchedule && !isOnlyLines && !dateMode && allCats === 7 &&
+    compactCategories.every(function (category) {
+      return categoryCards.some(function (card) { return card.getAttribute('data-bracket-tab-category') === category; });
+    });
+  if (compact) {
+    byGender.masc = byGender.masc || [];
+    if (byGender.masc.indexOf('Professores') < 0) byGender.masc.push('Professores');
+    if (byGender.linhas) byGender.linhas = byGender.linhas.filter(function (category) { return category !== 'Professores'; });
+    if (byGender.linhas && !byGender.linhas.length) { delete byGender.linhas; order = order.filter(function (gender) { return gender !== 'linhas'; }); }
+    categoryCards.forEach(function (card) {
+      if (card.getAttribute('data-bracket-tab-category') === 'Professores') card.setAttribute('data-bracket-tab-gender','masc');
+    });
+    root._bracketCompactByGender = { fem:byGender.fem || [], masc:byGender.masc || [] };
+  } else root._bracketCompactByGender = null;
   var titles = { fem: '♀ Feminina', masc: '♂ Masculina', misto: '⚥ Mista' };
   // Geral só existe quando a agenda publicada tem uma data/hora válida para o
   // dia que esta aba representa. Sem isso, mostrar um botão que abre uma tela
@@ -4733,7 +4787,9 @@ window._bracketCategoryTabsMount = function () {
     : (order.length === 1 && !dateMode ? [] : order.filter(function (gender) { return gender !== 'linhas'; })).map(function (gender) {
       var firstCategory = dateMode && generalAgendaByGender[gender] ? '__general' : byGender[gender][0];
       var title = dateMode ? gender.slice(8, 10) + '/' + gender.slice(5, 7) : (titles[gender] || gender);
-      return '<button type="button" data-bracket-primary-tab="' + gender + '" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'' + String(firstCategory).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')" style="border:1px solid;border-radius:12px 12px 0 0;padding:10px 24px;min-width:132px;font-size:.94rem;font-weight:850;cursor:pointer;box-shadow:none;">' + title + '</button>';
+      var action = compact ? 'window._bracketCompactSelectGender(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\')' :
+        'window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'' + String(firstCategory).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')';
+      return '<button type="button" data-bracket-primary-tab="' + gender + '" onclick="' + action + '" style="border:1px solid;border-radius:12px 12px 0 0;padding:10px 24px;min-width:132px;font-size:.94rem;font-weight:850;cursor:pointer;box-shadow:none;">' + title + '</button>';
     }).join(''));
   var scheduledCategoryRank = {};
   var fullCategoryLabel = function (category) {
@@ -4746,7 +4802,15 @@ window._bracketCategoryTabsMount = function () {
     if (category && scheduledCategoryRank[category] === undefined)
       scheduledCategoryRank[category] = Object.keys(scheduledCategoryRank).length;
   });
-  var categoryHtml = (allCats > 1 && !allScheduledCategoryTabs
+  var categoryHtml = compact ? ['__general','__upcoming','A','B','C','Professores'].map(function (code) {
+    var global = code === '__general' || code === '__upcoming';
+    var label = code === '__general' ? 'Geral' : code === '__upcoming' ? 'Próximos jogos' : code;
+    var action = global ? 'window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'__all__\',\'' + code + '\')' :
+      'window._bracketCompactSelectCode(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + code + '\')';
+    return '<button type="button" data-bracket-tab-gender="' + (global ? '__all__' : 'compact') + '" data-bracket-subtab="' + code + '"' +
+      (global ? '' : ' data-bracket-compact-code="' + code + '"') + ' onclick="' + action +
+      '" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;">' + label + '</button>';
+  }).join('') : (allCats > 1 && !allScheduledCategoryTabs
     ? '<button type="button" data-bracket-tab-gender="__all__" data-bracket-subtab="__all_categories" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'__all__\',\'__all_categories\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;">Geral</button>'
     : '') + order.map(function (gender) {
     var generalSubtab = isTeamSchedule && gender !== 'linhas' && generalAgendaByGender[gender]
@@ -4825,6 +4889,10 @@ window._bracketCategoryTabsMount = function () {
       window._bracketTabState = window._bracketTabState || {};
       window._bracketTabState[id] = state;
     }
+  }
+  if (compact && (!state.category || state.category === '__all_categories' || state.category === '__general' || state.category === '__upcoming')) {
+    _bracketTabsApply(id, '__all__', state.category === '__upcoming' ? '__upcoming' : '__general', '');
+    return;
   }
   if (allScheduledCategoryTabs && state.category === '__all_categories') {
     var savedAgendaGender = order.find(function (candidate) {
@@ -10932,12 +11000,12 @@ function renderMatchCard(m, canEnterResult, tId, matchNum, compactDone, pendingS
     // quem diz e o NUMERO. Antes as duas perguntas dividiam a mesma cor: num jogo
     // SEM placar a tarja saia verde em cima e vermelha embaixo, por POSICAO, e o
     // verde passava a significar duas coisas na mesma tela.
-    if (isWinner) return base + 'background:rgba(16,185,129,0.18);border-left:3px solid #10b981;';
+    if (isWinner) return base + 'background:linear-gradient(rgba(16,185,129,0.18),rgba(16,185,129,0.18)),var(--bg-card);border-left:3px solid #10b981;';
     // 2.0.5: fundo e tarja neutra saem de TOKEN, não de literal — no claro o branco sumia e
     // a regra global rebaixava o preto, deixando o box do placar invisível (relato do dono).
-    if (isDecided) return base + 'background:var(--placar-linha-bg);border-left:3px solid var(--placar-tarja-neutra);';
-    if (hasPending) return base + 'background:rgba(251,191,36,0.10);border-left:3px solid #fbbf24;';
-    return base + 'background:var(--placar-linha-bg);border-left:3px solid var(--placar-tarja-neutra);';
+    if (isDecided) return base + 'background:linear-gradient(var(--placar-linha-bg),var(--placar-linha-bg)),var(--bg-card);border-left:3px solid var(--placar-tarja-neutra);';
+    if (hasPending) return base + 'background:linear-gradient(rgba(251,191,36,0.10),rgba(251,191,36,0.10)),var(--bg-card);border-left:3px solid #fbbf24;';
+    return base + 'background:linear-gradient(var(--placar-linha-bg),var(--placar-linha-bg)),var(--bg-card);border-left:3px solid var(--placar-tarja-neutra);';
   };
 
   // v1.8.95: sempre mostrar placar — 0 quando ainda não lançado (não TBD, não decidido)
