@@ -14,6 +14,13 @@ const art = 'https://firebasestorage.googleapis.com/v0/b/scoreplace-app.firebase
 const maxURL = art.padEnd(2048,'a');
 rotation.slides[0].assets = [maxURL, 'https://storage.googleapis.com/scoreplace-app.firebasestorage.app/tournamentTvArt/torneio/a.gif'];
 for (const core of [browser,server,callable]) {
+  assert.equal(core.isGroupVariant(core.eventDayPreset()),false);
+  assert.equal(core.isGroupVariant(core.groupVariantPreset()),true);
+  const group = { ...rotation, placement:'group', slides:[{ ...rotation.slides[0], target:'standing' }] };
+  assert.deepEqual(core.normalizeRotation(group,'torneio'),group);
+  assert.throws(()=>core.normalizeRotation({ ...group, slides:[{ ...group.slides[0], target:undefined }] },'torneio'));
+  assert.throws(()=>core.normalizeRotation({ ...rotation, slides:[{ ...rotation.slides[0], target:null }] },'torneio'));
+  assert.throws(()=>core.normalizeRotation({ ...rotation, placement:'court', slides:[{ ...rotation.slides[0], target:'standing' }] },'torneio'));
   assert.equal(JSON.stringify(core.normalizeRotation(rotation,'torneio')),JSON.stringify(rotation));
   const court = {...rotation,placement:'court'};
   assert.equal(JSON.stringify(core.normalizeRotation({...rotation,placement:'screen'},'torneio')),JSON.stringify(rotation));
@@ -104,5 +111,5 @@ assert.match(form, /tvScreens: \(typeof window\._tvEditorReadScreens/);
 const tv = fs.readFileSync(path.join(root, 'js/views/tv-live.js'), 'utf8');
 assert.match(tv, /function customBodyHtml/);
 assert.match(tv, /snapshot\.tvLayout/);
-assert.match(tv, /courtsHtml\(snapshot\.courts,\s*layout\.card,\s*snapshot\.moveerEvent\)/);
+assert.match(tv, /courtsHtml\(snapshot\.courts,\s*layout\.card,\s*snapshot\.groupVariant/);
 console.log('✓ layout TV: esquema fechado, limites, ordem canônica e integração de leitura/gravação');

@@ -999,6 +999,13 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     var root=_capacityRoot();
     return root!==document && typeof root.querySelector==='function' ? root.querySelector('#'+id) : document.getElementById(id);
   }
+  function _zeroCapacityCategories() {
+    if (S?.mode !== 'form' || typeof window._getCreateFormCategoryData !== 'function') return [];
+    var data=window._getCreateFormCategoryData(_capacityRoot()) || {};
+    var normalize=function(value) { return String(value || '').trim().normalize('NFKC').toLocaleLowerCase('pt-BR'); };
+    var excluded=new Set((data.excludedCategories || []).map(normalize));
+    return (data.allCombinedCategories || []).filter(function(category) { return excluded.has(normalize(category)); });
+  }
   function _rotationCategories() {
     if (S && S.mode === 'form' && _capacityField('tourn-gender-categories') && typeof window._getCreateFormCategoryData === 'function') {
       var data = window._getCreateFormCategoryData(_capacityRoot());
@@ -1115,16 +1122,24 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       finally { S.preparingCapacity=false; }
     }
     var names=_sliderCategories(), common=_sliderMode(0,_sliderRules(0)).common;
+    var zeroNames=_zeroCapacityCategories();
+    var normalize=function(value) { return String(value || '').trim().normalize('NFKC').toLocaleLowerCase('pt-BR'); };
     var section=_capacityField('category-capacity-section');
     if(section) section.classList.toggle('sp-capacity-integrated',!!S.mountEl.querySelector('[data-rotation-phase="0"] [data-slider-capacity]'));
     grid.querySelectorAll('input[data-category]').forEach(function (input) {
-      var index=names.indexOf(decodeURIComponent(input.dataset.category));
-      var slot=S.mountEl.querySelector(common?'[data-rotation-phase="0"] [data-slider-capacity]':'[data-rotation-phase="0"] [data-slider-category="'+index+'"] [data-slider-capacity]');
+      var category=decodeURIComponent(input.dataset.category), index=names.indexOf(category);
+      var zeroCategory=zeroNames.find(function(name) { return normalize(name)===normalize(category); });
+      var zeroBox=zeroCategory && Array.from(S.mountEl.querySelectorAll('[data-zero-capacity-category]')).find(function(el) {
+        return normalize(decodeURIComponent(el.dataset.zeroCapacityCategory))===normalize(zeroCategory);
+      });
+      var slot=zeroBox?.querySelector('[data-slider-capacity]') ||
+        (index>=0 ? S.mountEl.querySelector(common?'[data-rotation-phase="0"] [data-slider-category] [data-slider-capacity]':
+          '[data-rotation-phase="0"] [data-slider-category="'+index+'"] [data-slider-capacity]') : null);
       if(!slot && section?.classList.contains('sp-capacity-integrated')) slot=S.mountEl.querySelector('[data-capacity-excluded]');
       if (slot) {
         var label=input.closest('label');if(!label) return;
         var caption=Array.from(label.childNodes).find(node=>node.nodeType===3);
-        if(caption) caption.nodeValue=common || index<0 ? decodeURIComponent(input.dataset.category) : 'Vagas';
+        if(caption) caption.nodeValue=zeroBox || !common && index>=0 ? 'Vagas' : category;
         label.classList.add('sp-capacity-cell');
         slot.appendChild(label);
       }
@@ -1292,7 +1307,14 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       html+=!phase && sport==='rotation' && rules.length>1 ?
         '<fieldset data-category-controls="'+_safe(rule.category)+'" style="margin:8px 0;padding:10px;border:1px solid var(--border-color);border-radius:10px"><legend>'+_safe(rule.category || 'Classificação geral')+'</legend>'+preview(rule,index,data)+partnerControls(rule,index,data)+'</fieldset>':preview(rule,index,data);
     });
-    if(!phase) html+='<div data-capacity-excluded data-slider-capacity class="sp-capacity-excluded"></div>';
+    if(!phase) {
+      _zeroCapacityCategories().forEach(function(category) {
+        html+='<fieldset data-zero-capacity-category="'+_safe(encodeURIComponent(category))+'" style="min-width:0;box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid var(--sp-b-255-255-255-02);border-radius:10px">'+
+          '<legend style="font-size:.85rem;color:var(--text-main)">'+_safe(category)+'</legend>'+
+          '<div class="sp-category-controls"><div data-slider-capacity></div></div></fieldset>';
+      });
+      html+='<div data-capacity-excluded data-slider-capacity class="sp-capacity-excluded"></div>';
+    }
     var quotas=phase?S.cfg.eliminatoria.formationQualificationCategoryRules:S.cfg.qualificationCategoryRules;
     if(!quotas && S.cfg.eliminatoria.ativa && (S.cfg.eliminatoria.qualifyAll || S.cfg.classifScope==='overall'))
       html+='<div style="font-size:.75rem;color:var(--text-muted)">Ao ajustar classificados, o avanço passa a ser definido por grupo. O corte salvo permanece até esse ajuste.</div>';

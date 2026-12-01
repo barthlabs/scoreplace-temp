@@ -154,7 +154,12 @@ function makeCreateTournament({ db, HttpsError, FieldValue, fields, cloneConfig,
         if (!source.exists || !isAdmin(source.data(), uid)) fail('permission-denied', 'Só a organização pode copiar telas de patrocinadores.');
         const stored = source.data().tvRotation;
         if (stored) {
-          try { t.tvRotation = require('./tv-layout-core').normalizeRotation(stored, sourceId, stored, artBucket && artBucket()); }
+          try {
+            const groupCopy = stored.placement === 'group'
+              ? { ...stored, slides:stored.slides.map(slide=>({ ...slide, assets:[] })) } : stored;
+            t.tvRotation = require('./tv-layout-core').normalizeRotation(groupCopy,
+              stored.placement === 'group' ? id : sourceId, stored.placement === 'group' ? null : stored, artBucket && artBucket());
+          }
           catch (error) { fail('failed-precondition', error.message); }
         }
       }

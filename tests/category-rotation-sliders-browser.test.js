@@ -116,6 +116,66 @@ const {chromium}=require('@playwright/test');
   await set('f2-rotation-groups-0',3);await set('f2-rotation-games-0',4);
   assert.equal(await page.evaluate(()=>window._f2RotationConfigError()),'');
   assert.match(await page.locator('#f2-rotation-preview-0').innerText(),/^Fase de grupos.*6–7 pessoas por grupo/);
+  await page.addStyleTag({path:require.resolve('../css/components.css')});
+  await page.evaluate(()=>{
+    window._f2RestoreSliderCapacities();
+    const section=document.querySelector('#category-capacity-section');
+    section.insertAdjacentHTML('afterbegin','<input id="tourn-gender-categories" value="">');
+    document.querySelector('#category-capacity-grid').innerHTML=
+      '<label>Alpha <input data-category="Alpha" value="16"></label>'+
+      '<label>Beta <input data-category="Beta" value="16"></label>'+
+      '<label>Gamma <input data-category="Gamma" value="0"></label>';
+    window.capacityFixture={allCombinedCategories:['Alpha','Beta','Gamma'],combinedCategories:['Alpha','Beta'],excludedCategories:['Gamma']};
+    window._getCreateFormCategoryData=()=>window.capacityFixture;
+    window._f2MountInForm(document.querySelector('main'),fixture.sport,fixture.fmt2,fixture);
+    window._f2RefreshRotationCategories();
+  });
+  const zero=page.locator('[data-rotation-phase="0"] [data-zero-capacity-category="Gamma"]');
+  assert.equal(await zero.count(),1,'categoria zerada tem fieldset próprio');
+  assert.equal(await zero.locator('legend').innerText(),'Gamma');
+  assert.equal(await zero.locator('[data-slider-kind]').count(),0,'categoria zerada não mostra sliders');
+  assert.equal(await zero.locator('input[data-category="Gamma"]').inputValue(),'0');
+  assert.match(await zero.locator('.sp-capacity-cell').innerText(),/Vagas/);
+  assert.equal(await zero.locator('input[data-category="Gamma"]').evaluate(el=>Math.round(el.getBoundingClientRect().height)),74,
+    'a caixa de vagas zerada tem a mesma altura das demais');
+  const capacityPositions=await page.evaluate(()=>{
+    const rect=category=>{
+      const label=document.querySelector('[data-rotation-phase="0"] input[data-category="'+category+'"]').closest('label');
+      const input=label.querySelector('input');return {labelX:label.getBoundingClientRect().x,inputW:input.getBoundingClientRect().width};
+    };return {active:rect('Alpha'),zero:rect('Gamma')};
+  });
+  assert(Math.abs(capacityPositions.active.labelX-capacityPositions.zero.labelX)<1 &&
+    Math.abs(capacityPositions.active.inputW-capacityPositions.zero.inputW)<1,
+    'Vagas e a caixa de quantidade alinham com as categorias ativas');
+  assert.equal(await page.locator('input[data-category="Gamma"]').count(),1,'o input zerado não é clonado');
+  assert(await zero.evaluate(el=>el.compareDocumentPosition(document.querySelector('[data-rotation-phase="0"] [data-slider-category="1"]')) & Node.DOCUMENT_POSITION_PRECEDING),
+    'categoria zerada fica após os fieldsets ativos');
+  await page.locator('#f2-slider-common-0').uncheck();
+  assert.equal(await zero.locator('input[data-category="Gamma"]').count(),1,'modo comum preserva o slot zerado');
+  await page.evaluate(()=>{
+    capacityFixture.combinedCategories=['Alpha','Beta','Gamma'];capacityFixture.excludedCategories=[];
+    document.querySelector('input[data-category="Gamma"]').value='8';
+    window._f2RefreshRotationCategories();
+  });
+  assert.equal(await page.locator('[data-zero-capacity-category="Gamma"]').count(),0,'capacidade positiva reativa a categoria');
+  assert.equal(await page.locator('[data-rotation-phase="0"] [data-slider-category="0"] input[data-category="Gamma"]').inputValue(),'8',
+    'categoria reativada volta ao slot comum de vagas');
+  await page.evaluate(()=>{
+    capacityFixture.combinedCategories=['Alpha','Gamma'];capacityFixture.excludedCategories=['Beta'];
+    document.querySelector('input[data-category="Beta"]').value='0';
+    window._f2RefreshRotationCategories();
+  });
+  assert.equal(await page.locator('[data-zero-capacity-category="Beta"] input[data-category="Beta"]').inputValue(),'0',
+    'outra categoria zerada desce para depois das ativas');
+  assert.equal(await page.locator('input[data-category="Beta"]').count(),1);
+  await page.evaluate(()=>window._f2SliderCommon(0,false));
+  assert.deepEqual(await page.evaluate(()=>window._f2GetConfig().rotationCategoryRules.map(rule=>rule.category)),['Alpha','Gamma'],
+    'categoria zerada fica fora das regras esportivas');
+  await page.evaluate(()=>{
+    capacityFixture.excludedCategories=['Órfã'];capacityFixture.combinedCategories=['Alpha','Beta','Gamma'];
+    window._f2RefreshRotationCategories();
+  });
+  assert.equal(await page.locator('[data-zero-capacity-category]').count(),0,'excluída órfã não cria fieldset');
   console.log('✓ Chromium: quatro sliders em duas linhas, modo comum padrão e personalização por categoria/fase, vínculo, erro sem truncamento, persistência, pontuação e simples');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

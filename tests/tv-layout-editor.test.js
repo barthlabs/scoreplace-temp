@@ -530,6 +530,21 @@ const { chromium } = require('@playwright/test');
     assert.ok(frameFit.leftGap <= 1 && frameFit.clockRight < 0,
       'grade começa na borda esquerda e o relógio cabe à direita: ' + JSON.stringify(frameFit));
     await page.evaluate(() => {
+      window.AppStore = { currentUser:{uid:'editor-teste'} };
+      window.FirestoreDB = { getTvTemplates:async()=>[] };
+      window._tvEditorSetLayout(null);
+    });
+    await page.locator('[data-tv-template-list] option[value="builtin-cult"]').waitFor({state:'attached'});
+    await page.locator('[data-tv-template-list]').selectOption('builtin-cult');
+    await page.locator('[data-tv-load-template]').click();
+    assert.equal(await page.evaluate(() => window._tvEditorReadLayout().sections.courts.w),67,
+      'modelo CULT conserva a área de quadras e o encerramento automático');
+    await page.locator('[data-tv-template-list]').selectOption('builtin-moveer');
+    await page.locator('[data-tv-load-template]').click();
+    assert.equal(await page.evaluate(() => window._tvEditorReadLayout().sections.rankings.w),33.5);
+    assert.equal(await page.locator('[data-rotation-placement]').inputValue(),'group');
+    await page.evaluate(() => window._tvEditorSetLayout(null));
+    await page.evaluate(() => {
       window._tvEditorSetRotation(null);
       window.artUploads = 0;
       window._subirImagemTorneio = async (id,type,data) => {
@@ -560,9 +575,16 @@ const { chromium } = require('@playwright/test');
       ['interleaved','Arena',8,2]);
     assert.equal(stored.placement,'court');
     assert.ok(stored.slides[0].assets.every(url=>url.startsWith('https://')));
+    await page.locator('[data-rotation-placement]').selectOption('group');
+    assert.equal(await page.locator('[data-rotation-target]').first().inputValue(),'standing');
+    await page.locator('[data-rotation-target]').first().selectOption('idleCourt');
+    await page.locator('[data-tv-save-live]').click();
+    await page.waitForFunction(()=>window.artPatch?.tvRotation?.placement==='group');
+    assert.equal(await page.evaluate(()=>window.artPatch.tvRotation.slides[0].target),'idleCourt');
     await page.evaluate(()=>window._tvEditorSetRotation(window.artPatch.tvRotation,window._editingTournament.id));
     assert.equal(await page.locator('[data-rotation-name]').first().inputValue(),'Arena');
-    assert.equal(await page.locator('[data-rotation-placement]').inputValue(),'court');
+    assert.equal(await page.locator('[data-rotation-placement]').inputValue(),'group');
+    assert.equal(await page.locator('[data-rotation-target]').first().inputValue(),'idleCourt');
     await page.locator('[data-rotation-placement]').selectOption('screen');
     assert.equal(await page.locator('[data-rotation-court-preview]').count(),0);
     assert.equal(await page.locator('[data-tv-rotation] img').count(),2);

@@ -70,6 +70,36 @@
     CARD_IDS.forEach(function (id) { card[id] = true; });
     return normalize({ version: 1, background: '#060d1a', backgroundMode: 'tournament', sections: sections, card: card, bracketBoxes:[] });
   }
+  function eventDayPreset() {
+    var layout = defaults();
+    var positions = { header:[0,0,98.5,6.5], courts:[0,7,67,89.5],
+      results:[67,7,31.5,44], upcoming:[67,52,23.5,44.5], qr:[90.5,64,8,32.5] };
+    IDS.forEach(function (id) {
+      var p = positions[id];
+      layout.sections[id].visible = !!p;
+      if (p) ['x','y','w','h'].forEach(function (key, index) { layout.sections[id][key] = p[index]; });
+    });
+    return normalize(layout);
+  }
+  function groupVariantPreset() {
+    var layout = eventDayPreset();
+    layout.sections.courts.w = 33.5;
+    layout.sections.rankings = { visible:true, x:33.5, y:7, w:33.5, h:89.5 };
+    return normalize(layout);
+  }
+  function isGroupVariant(input) {
+    var layout;
+    try { layout = normalize(input); } catch (error) { return false; }
+    if (!layout) return false;
+    var s = layout.sections, near = function (a,b) { return Math.abs(a-b) <= 2; };
+    return !!(s.header.visible && s.courts.visible && s.rankings.visible && s.results.visible &&
+      s.upcoming.visible && s.qr.visible && !s.logo.visible && s.courts.w >= 25 && s.courts.w <= 45 &&
+      s.rankings.w >= 25 && s.rankings.w <= 45 && s.courts.h >= 70 && s.rankings.h >= 70 &&
+      near(s.courts.x + s.courts.w, s.rankings.x) &&
+      near(s.rankings.x + s.rankings.w, s.results.x) &&
+      near(s.rankings.x + s.rankings.w, s.upcoming.x) &&
+      s.results.y < s.upcoming.y && s.qr.x >= s.upcoming.x + s.upcoming.w - 2 && s.qr.w <= 12);
+  }
   function snapBox(box, others, resize, threshold) {
     var limit = Number.isFinite(threshold) ? threshold : 1.4;
     var out = { x: box.x, y: box.y, w: box.w, h: box.h };
@@ -174,7 +204,7 @@
   function normalizeRotation(input, tournamentId, stored, bucket) {
     if (input == null) return null;
     exactKeys(input, ['enabled', 'mode', 'mainDurationSeconds', 'slides', 'placement']);
-    if (Object.prototype.hasOwnProperty.call(input, 'placement') && !['screen','court'].includes(input.placement)) fail();
+    if (Object.prototype.hasOwnProperty.call(input, 'placement') && !['screen','court','group'].includes(input.placement)) fail();
     if (typeof input.enabled !== 'boolean' || ['sequential','interleaved'].indexOf(input.mode) < 0 ||
         !Array.isArray(input.slides) || input.slides.length > 12) fail();
     var inherited = new Set();
@@ -184,18 +214,21 @@
     var ids = new Set();
     var rotation = { enabled:input.enabled, mode:input.mode, mainDurationSeconds:rotationSeconds(input.mainDurationSeconds),
       slides:input.slides.map(function (slide) {
-        exactKeys(slide, ['id','name','durationSeconds','assets']);
+        exactKeys(slide, ['id','name','durationSeconds','assets'].concat(input.placement === 'group' ? ['target'] : []));
+        if (input.placement === 'group' && !['standing','idleCourt'].includes(slide.target)) fail();
         if (typeof slide.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(slide.id) || ids.has(slide.id) ||
             typeof slide.name !== 'string' || slide.name.length > 80 || /[<>\x00-\x1f\x7f]/.test(slide.name) ||
             !Array.isArray(slide.assets) || slide.assets.length > 12) fail();
         ids.add(slide.id);
-        return { id:slide.id, name:slide.name, durationSeconds:rotationSeconds(slide.durationSeconds),
+        var out = { id:slide.id, name:slide.name, durationSeconds:rotationSeconds(slide.durationSeconds),
           assets:slide.assets.map(function (asset) {
             if (artOwner(asset, bucket || ART_BUCKET) !== tournamentId && !inherited.has(asset)) fail();
             return asset;
           }) };
+        if (input.placement === 'group') out.target = slide.target;
+        return out;
       }) };
-    if (input.placement === 'court') rotation.placement = 'court';
+    if (input.placement === 'court' || input.placement === 'group') rotation.placement = input.placement;
     if (new TextEncoder().encode(JSON.stringify(rotation)).length > MAX_ROTATION_BYTES) throw new Error('As telas de patrocinadores excedem 100 KB.');
     return rotation;
   }
@@ -206,5 +239,7 @@
   }
   return { IDS: IDS, CARD_IDS: CARD_IDS, normalize: normalize, normalizeScreens: normalizeScreens,
     normalizeRotation: normalizeRotation, rotationDefaults: rotationDefaults,
-    forPhase: forPhase, defaults: defaults, finalsPreset: finalsPreset, snapBox: snapBox };
+    forPhase: forPhase, defaults: defaults, eventDayPreset:eventDayPreset,
+    groupVariantPreset:groupVariantPreset, isGroupVariant:isGroupVariant,
+    finalsPreset: finalsPreset, snapBox: snapBox };
 });

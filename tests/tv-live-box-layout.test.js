@@ -14,10 +14,12 @@ const { chromium } = require('@playwright/test');
   const super8Single=path.join(os.tmpdir(),`scoreplace-tv-super8-single-${process.pid}.html`);
   const super8Advanced=path.join(os.tmpdir(),`scoreplace-tv-super8-advanced-${process.pid}.html`);
   const super8Capture = path.join(os.tmpdir(), `scoreplace-tv-super8-${process.pid}.html`);
+  const moveerCapture = path.join(os.tmpdir(), `scoreplace-tv-moveer-${process.pid}.html`);
   try {
     execFileSync(process.execPath, [path.join(__dirname, 'tv-live-snapshot.test.js')], {
       env: { ...process.env, SP_TV_CAPTURE: capture, SP_TV_CAPTURE_FAST8:fast8Capture, SP_TV_CAPTURE_CUSTOM: customCapture,
-        SP_TV_CAPTURE_CAMIS: camisCapture, SP_TV_CAPTURE_SUPER8: super8Capture, SP_TV_CAPTURE_SUPER8_IDLE:super8Idle, SP_TV_CAPTURE_SUPER8_SINGLE:super8Single, SP_TV_CAPTURE_SUPER8_ADVANCED:super8Advanced }, stdio: 'pipe'
+        SP_TV_CAPTURE_CAMIS: camisCapture, SP_TV_CAPTURE_SUPER8: super8Capture, SP_TV_CAPTURE_SUPER8_IDLE:super8Idle, SP_TV_CAPTURE_SUPER8_SINGLE:super8Single, SP_TV_CAPTURE_SUPER8_ADVANCED:super8Advanced,
+        SP_TV_CAPTURE_MOVEER:moveerCapture }, stdio: 'pipe'
     });
     const html = fs.readFileSync(capture, 'utf8').replace(/<script src="[^"]*match-timing[^>]*><\/script>/, '');
     const browser = await chromium.launch();
@@ -111,6 +113,32 @@ const { chromium } = require('@playwright/test');
       assert(fill.gap < 15, 'última fileira alcança a borda inferior do box salvo');
       assert(fill.font >= 14, 'título da quadra permanece legível');
       await customPage.close();
+      const moveerPage=await browser.newPage({viewport:{width:1920,height:1080}});
+      const moveerHtml=fs.readFileSync(moveerCapture,'utf8').replaceAll('/assets/moveer-2026/tv/',
+        'file://'+path.join(__dirname,'../assets/moveer-2026/tv/')+'/');
+      await moveerPage.setContent(moveerHtml,{waitUntil:'domcontentloaded'});
+      const moveerBoxes=await moveerPage.evaluate(()=>{
+        const box=name=>document.querySelector('.tv-custom-'+name).getBoundingClientRect();
+        const courts=box('courts'),rankings=box('rankings'),results=box('results'),upcoming=box('upcoming'),qr=box('qr');
+        const sponsor=document.querySelector('.tv-moveer-standing-brand').getBoundingClientRect();
+        return {courtsRight:courts.right,rankingsLeft:rankings.left,rankingsRight:rankings.right,
+          resultsLeft:results.left,resultsBottom:results.bottom,upcomingTop:upcoming.top,
+          upcomingRight:upcoming.right,qrLeft:qr.left,sponsorRight:sponsor.right,
+          courtCount:document.querySelectorAll('.tv-moveer-courts>.tv-court').length,
+          standingCount:document.querySelectorAll('.tv-custom-rankings .tv-fast8-standing').length,
+          idleLogoCount:document.querySelectorAll('.tv-moveer-idle-logo').length};
+      });
+      assert(Math.abs(moveerBoxes.courtsRight-moveerBoxes.rankingsLeft)<2 &&
+        Math.abs(moveerBoxes.rankingsRight-moveerBoxes.resultsLeft)<2,
+        'quadras, classificação e coluna direita MOVEER ficam lado a lado');
+      assert(moveerBoxes.resultsBottom<moveerBoxes.upcomingTop &&
+        Math.abs(moveerBoxes.upcomingRight-moveerBoxes.qrLeft)<2,
+        'resultados ficam acima de próximos jogos e QR fica ao lado');
+      assert(moveerBoxes.courtCount===6 && moveerBoxes.standingCount===5 && moveerBoxes.idleLogoCount===1,
+        'seis quadras, cinco grupos e logo na quadra livre');
+      assert(moveerBoxes.sponsorRight<=moveerBoxes.rankingsRight+1,
+        'patrocinador cabe na sexta célula da classificação');
+      await moveerPage.close();
       const camisPage = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
       const camisLogo = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><ellipse cx="200" cy="200" rx="127" ry="196" fill="white"/></svg>');
       await camisPage.setContent(fs.readFileSync(camisCapture, 'utf8').replace(/<script src="[^"]*match-timing[^>]*><\/script>/, '')
@@ -272,5 +300,5 @@ const { chromium } = require('@playwright/test');
       }
     } finally { await browser.close(); }
     console.log('✓ TV: etiquetas, placares e próximo jogo contidos nos boxes');
-  } finally { try { fs.unlinkSync(fast8Capture); } catch (_) {} try { fs.unlinkSync(capture); } catch (_) {} try { fs.unlinkSync(customCapture); } catch (_) {} try { fs.unlinkSync(camisCapture); } catch (_) {} try { fs.unlinkSync(super8Capture); } catch (_) {} try { fs.unlinkSync(super8Single); } catch (_) {} try { fs.unlinkSync(super8Idle); } catch (_) {} try { fs.unlinkSync(super8Advanced); } catch (_) {} }
+  } finally { try { fs.unlinkSync(fast8Capture); } catch (_) {} try { fs.unlinkSync(capture); } catch (_) {} try { fs.unlinkSync(customCapture); } catch (_) {} try { fs.unlinkSync(camisCapture); } catch (_) {} try { fs.unlinkSync(super8Capture); } catch (_) {} try { fs.unlinkSync(super8Single); } catch (_) {} try { fs.unlinkSync(super8Idle); } catch (_) {} try { fs.unlinkSync(super8Advanced); } catch (_) {} try { fs.unlinkSync(moveerCapture); } catch (_) {} }
 })().catch(error => { console.error(error); process.exitCode = 1; });

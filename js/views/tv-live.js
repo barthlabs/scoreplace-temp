@@ -268,6 +268,14 @@
       return { row:row, games:games, complete:complete };
     }).filter(Boolean);
   }
+  function hasEightGroupRule(t) {
+    return (t.phases || []).some(function (phase) {
+      return phase && phase.kind === 'classification' && phase.classification?.partnerRotation === 'groups' &&
+        (phase.classification.rotationCategoryRules || []).some(function (rule) {
+          return rule?.groupFormation?.mode === 'size' && Number(rule.groupFormation.value) === 8;
+        });
+    });
+  }
   function completedGroupRounds(games, totalRounds, occupancy) {
     var perRound = totalRounds > 0 ? games.length / totalRounds : 0;
     if (!Number.isInteger(perRound) || perRound < 1) return 0;
@@ -345,10 +353,10 @@
     return core.normalize(layout);
   }
   function moveerOnAirLayout(core) {
-    var layout = core ? core.defaults() : { version:1, background:'#0f172a', backgroundMode:'tournament',
+    var layout = core ? eventDayLayout(core) : { version:1, background:'#0f172a', backgroundMode:'tournament',
       card:{court:true,number:true,category:true,teams:true,players:true,score:true,timer:true}, bracketBoxes:[], sections:{} };
-    var positions = {header:[0,0,100,9],courts:[.5,10,46,89],rankings:[47,10,26,89],
-      results:[74,10,25.5,43],upcoming:[74,54,25.5,30],qr:[74,85,25.5,14]};
+    var positions = {header:[0,0,98.5,6.5],courts:[0,7,33.5,89.5],rankings:[33.5,7,33.5,89.5],
+      results:[67,7,31.5,44],upcoming:[67,52,23.5,44.5],qr:[90.5,64,8,32.5]};
     ['header','courts','upcoming','rankings','results','qr','logo','live1','live2','live3','live4',
       'standing1','standing2','standing3','standing4'].forEach(function(id) {
       var p=positions[id];
@@ -477,6 +485,25 @@
     var super8Rows=super8GroupRows(t,matches);
     var fast8=window.ScoreplaceGroupAlternation && window.ScoreplaceGroupAlternation.enabled(t)
       ? window.ScoreplaceGroupAlternation.selection(t,matches,released,{lastReleasedByCourt:(window._bracketCourtReleaseCache?.[String(t.id)] || {}).lastReleasedByCourt}) : null;
+    var tvLayout = null;
+    if (window.ScoreplaceTvLayout) {
+      var layoutCore = window.ScoreplaceTvLayout;
+      var fallbackLayout = null, screens = null;
+      try { if (t.tvLayout) fallbackLayout = layoutCore.normalize(t.tvLayout); } catch (e) { /* dado antigo inválido */ }
+      try { if (t.tvScreens) screens = layoutCore.normalizeScreens(t.tvScreens); } catch (e) { /* usa o layout antigo */ }
+      if (Number.isInteger(t.tvActiveScreen) && t.tvActiveScreen >= 0 &&
+          screens && t.tvActiveScreen < screens.length) {
+        tvLayout = t.tvActiveScreen === 0 ? (fallbackLayout || screens[0].layout) : screens[t.tvActiveScreen].layout;
+      } else tvLayout = layoutCore.forPhase(screens, t.currentPhaseIndex || 0, fallbackLayout);
+      // O painel aprovado para classificatória Rei/Rainha seguida de duplas
+      // eliminatórias é um padrão do formato. Um layout salvo sempre prevalece.
+      if (!tvLayout && (isMonarchPairElimination(t) || super8Rows.length || fast8)) tvLayout = layoutCore.eventDayPreset();
+    }
+    if (String(t.id) === MOVEER_FINALS_ID && options.moveerOnAir &&
+        !(window.ScoreplaceTvLayout && window.ScoreplaceTvLayout.isGroupVariant(tvLayout)))
+      tvLayout = window.ScoreplaceTvLayout ? window.ScoreplaceTvLayout.groupVariantPreset() : moveerOnAirLayout(null);
+    var groupVariant = !!((window.ScoreplaceTvLayout ? window.ScoreplaceTvLayout.isGroupVariant(tvLayout) :
+      String(t.id) === MOVEER_FINALS_ID && options.moveerOnAir) && (super8Rows.length || fast8 || hasEightGroupRule(t)));
     var activePlayers = occupancy.activeMatches ? occupancy.activeMatches(matches,released,t) : allActive;
     var plannedCourts = {};
     if (super8Rows.length && typeof window._operationalSchedulePlan === 'function') {
@@ -587,7 +614,7 @@
     var moveerCompletedCategories = new Set();
     var startedCategories = new Set();
     var moveerRows = [], moveerAt = now;
-    if (String(t.id) === MOVEER_FINALS_ID) {
+    if (groupVariant) {
       // A conclusão da categoria independe de haver quadra ou grupo visível.
       // Assim sua classificação final continua nos resultados mesmo após
       // a última rodada sair da vitrine central.
@@ -617,7 +644,7 @@
         }
       });
     }
-    if (String(t.id) === MOVEER_FINALS_ID && courtCards.length && super8Rows.length) {
+    if (groupVariant && courtCards.length && super8Rows.length) {
       // A chamada continua sendo a fila operacional. Só a vitrine central muda:
       // mostra os grupos das categorias já iniciadas até a definição do título.
       moveerRows = super8Rows.filter(function (entry) {
@@ -813,7 +840,7 @@
         !occupancy.isFinished(m) && !m.courtCalledAt && !m.startedAt &&
         !released[String(m.id)];
     }).length : 0;
-    var moveerQueue = String(t.id) === MOVEER_FINALS_ID;
+    var moveerQueue = groupVariant;
     var showElimination = moveerQueue || !hasFollowingElimination || classificationToCall < 12;
     var eliminationPreview = showElimination && !tieOverride && !(nextSelection && nextSelection.waitingForTie)
       ? scheduledEliminationPreview(t, matches, nextGames) : [];
@@ -898,22 +925,6 @@
     var site = String(window.SCOREPLACE_URL || 'https://scoreplace.app').replace(/\/$/, '');
     var publicId = /^tour_[0-9]{13}_[a-f0-9]{32}$/.test(String(t.id || '')) ? String(t.id) : '';
     var qrUrl = site + '/open.html' + (publicId ? '?t=' + encodeURIComponent(publicId) : '');
-    var tvLayout = null;
-    if (window.ScoreplaceTvLayout) {
-      var layoutCore = window.ScoreplaceTvLayout;
-      var fallbackLayout = null, screens = null;
-      try { if (t.tvLayout) fallbackLayout = layoutCore.normalize(t.tvLayout); } catch (e) { /* dado antigo inválido */ }
-      try { if (t.tvScreens) screens = layoutCore.normalizeScreens(t.tvScreens); } catch (e) { /* usa o layout antigo */ }
-      if (Number.isInteger(t.tvActiveScreen) && t.tvActiveScreen >= 0 &&
-          screens && t.tvActiveScreen < screens.length) {
-        tvLayout = t.tvActiveScreen === 0 ? (fallbackLayout || screens[0].layout) : screens[t.tvActiveScreen].layout;
-      } else tvLayout = layoutCore.forPhase(screens, t.currentPhaseIndex || 0, fallbackLayout);
-      // O painel aprovado para classificatória Rei/Rainha seguida de duplas
-      // eliminatórias é um padrão do formato. Um layout salvo sempre prevalece.
-      if (!tvLayout && (isMonarchPairElimination(t) || super8Rows.length || fast8)) tvLayout = eventDayLayout(layoutCore);
-    }
-    if (String(t.id) === MOVEER_FINALS_ID && options.moveerOnAir)
-      tvLayout = moveerOnAirLayout(window.ScoreplaceTvLayout);
     var matchChoices = matches.filter(function (m) { return m && m.id && !m.isBye && !m.isSitOut; }).map(function (m) {
       return { id: String(m.id), label: 'JOGO ' + (m._gameNum || m.scheduledGameNumber || m.matchNumber || '') +
         ' · ' + String(m.bracket || m.category || '') + (m.isThirdPlace ? ' · 3º lugar' : '') };
@@ -1017,18 +1028,19 @@
       logoShape: t.logoShape === 'circle' ? 'circle' : 'square',
       logoRadius: typeof window._tournamentLogoRadius === 'function'
         ? window._tournamentLogoRadius(t) : (t.logoShape === 'circle' ? '50%' : '14%'),
-      tvLayout: tvLayout, eventBoard: isMonarchPairElimination(t) || super8Rows.length > 0 || !!fast8, theme: theme,
+      tvLayout: tvLayout, eventBoard: isMonarchPairElimination(t) || super8Rows.length > 0 || !!fast8 || groupVariant, theme: theme,
       qrUrl: qrUrl, qrImage: typeof window._qrCodeUrl === 'function' ? window._qrCodeUrl(qrUrl, 320, false) :
         'https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=' + encodeURIComponent(qrUrl) + '&bgcolor=ffffff&color=1a1e2e&margin=10',
       courts: courtCards, nextGame: nextGame, nextGames: nextGames, tournamentComplete:tournamentComplete, waitingForTie:!!(nextSelection && nextSelection.waitingForTie),
       rankings: rankingSections(t, matches, teams), results: results, resultDay: resultDay,
       finalPlacements: typeof window._categoryFinalPlacements === 'function'
         ? window._categoryFinalPlacements(t).filter(function (section) {
-          return String(t.id) !== MOVEER_FINALS_ID || moveerCompletedCategories.has(String(section.category || ''));
+          return !groupVariant || moveerCompletedCategories.has(String(section.category || ''));
         }) : [],
       matchChoices: matchChoices, selectedMatches: selectedMatches, lineChoices: lineChoices, lineStandings: lineStandings,
       brackets: bracketSections(t, matches), moveerEvent:String(t.id) === MOVEER_FINALS_ID,
-      moveerRows:moveerRows, moveerAt:moveerAt, moveerStarted:startedCategories.size > 0,
+      moveerOnAir:groupVariant, groupVariant:groupVariant,
+      moveerRows:moveerRows, moveerAt:moveerAt, tvRotation:(function(){ try { return window.ScoreplaceTvLayout.normalizeRotation(t.tvRotation,t.id,t.tvRotation); } catch(e) { return null; } })(), moveerStarted:startedCategories.size > 0,
       moveerAllFinished:startedCategories.size > 0 && Array.from(startedCategories).every(function(category) { return moveerCompletedCategories.has(category); }),
       timing: timing };
   };
@@ -1093,9 +1105,27 @@
     return '<style>'+fast8Styles+'</style><div class="tv-fast8-board"><div class="tv-fast8-courts">'+cards.map(game).join('')+
       '</div><div class="tv-fast8-rankings">'+fast8StandingsHtml(groups)+'</div></div>';
   }
-  function courtsHtml(cards,options,moveerEvent) {
+  function groupSponsorUrl(snapshot,target,offset) {
+    var slides=snapshot.tvRotation && snapshot.tvRotation.enabled && snapshot.tvRotation.placement === 'group'
+      ? snapshot.tvRotation.slides.filter(function(slide) { return slide.target === target && slide.assets.length; }) : [];
+    if (slides.length) {
+      var cycle=slides.reduce(function(total,slide) { return total+slide.durationSeconds; },0);
+      var second=Math.floor(Number(snapshot.moveerAt || Date.now())/1000)%cycle;
+      for (var i=0;i<slides.length;i++) {
+        if (second < slides[i].durationSeconds) return slides[i].assets[(offset || 0)%slides[i].assets.length];
+        second-=slides[i].durationSeconds;
+      }
+    }
+    if (snapshot.moveerEvent) return MOVEER_TV_ASSETS+MOVEER_SPONSORS[(moveerSponsorIndex(snapshot.moveerAt)+offset)%MOVEER_SPONSORS.length];
+    return snapshot.logo || '';
+  }
+  function courtsHtml(cards,options,moveerEvent,moveerAt,snapshot) {
     if (moveerEvent) return '<style>'+fast8Styles+'</style><div class="tv-fast8-courts tv-moveer-board tv-moveer-courts">'+
-      cards.map(function(card) { return cardHtml(card,options); }).join('')+'</div>';
+      cards.map(function(card,index) {
+        var idle=!card.number && !card.a && !card.b;
+        var asset=idle ? groupSponsorUrl(snapshot,'idleCourt',1+index) : '';
+        return cardHtml(card,options,asset);
+      }).join('')+'</div>';
     if (cards[0] && cards[0].fast8Groups) return fast8CourtsHtml(cards,options);
     var rendered=cards.map(function(card) {
       if(card.super8GroupMember) return '';
@@ -1141,10 +1171,11 @@
     // Keep this layout's CSS attached to its markup as well as the new document head.
     return (cards.some(card=>card.super8Group)?'<style data-tv-super8-layout>'+super8Styles+'</style>':'')+rendered;
   }
-  function cardHtml(card, options) {
+  function cardHtml(card, options, moveerIdleLogo) {
     options = options || { court: true, number: true, category: true, teams: true, players: true, score: true, timer: true };
     var identity = ' data-tv-court="' + esc(card.name) + '" data-court-occurrence="' + (card.nameOccurrence || 0) + '"';
-    if (!card.number && !card.a && !card.b) return '<article class="tv-court empty"' + identity + '>' + (options.court ? '<h2>' + esc(card.name) + '</h2>' : '') + '<p>Aguardando chamada</p></article>';
+    if (!card.number && !card.a && !card.b) return '<article class="tv-court empty' + (moveerIdleLogo ? ' tv-moveer-idle-court' : '') + '"' + identity + '>' + (options.court ? '<h2>' + esc(card.name) + '</h2>' : '') +
+      (moveerIdleLogo ? '<img class="tv-moveer-idle-logo" src="'+esc(moveerIdleLogo)+'" alt="">' : '') + '<p>Aguardando chamada</p></article>';
     if (card.series) return '<article class="tv-court tv-court-series"' + identity + '><div class="tv-court-top"><h2>' + (options.court ? esc(card.name) : '') + '</h2><b class="tv-court-phase">' + esc(card.phase || '') + '</b>' + (options.category ? '<span>' + esc(card.category) + '</span>' : '') + '</div><div class="tv-series-games">' +
       card.series.map(function (game) {
         function side(label, uids, score, direction, outcome) {
@@ -1238,6 +1269,13 @@
   }
   function isEventBoard(snapshot) {
     var s = snapshot.tvLayout && snapshot.tvLayout.sections;
+    if (snapshot.groupVariant && s && s.header?.visible && s.courts?.visible &&
+        s.rankings?.visible && s.results?.visible && s.upcoming?.visible && s.qr?.visible &&
+        s.logo && !s.logo.visible && s.courts.x <= 1 && s.courts.w >= 30 &&
+        s.rankings.x >= s.courts.x + s.courts.w - .1 &&
+        s.results.x >= s.rankings.x + s.rankings.w - .1 &&
+        s.upcoming.x >= s.rankings.x + s.rankings.w - .1 &&
+        s.qr.x >= s.upcoming.x + s.upcoming.w - .1 && s.qr.w <= 12) return true;
     return !!(snapshot.eventBoard && s && s.header && s.header.visible && s.courts && s.courts.visible &&
       s.results && s.results.visible && s.upcoming && s.upcoming.visible &&
       s.qr && s.qr.visible && s.logo && !s.logo.visible &&
@@ -1285,12 +1323,12 @@
   function bodyHtml(snapshot) {
     var theme = snapshot.theme || { background: '#060d1a', primary: '#0d1b2e', secondary: '#0d1b2e', title: '#ffffff' };
     var logoRadius = /^(?:[0-9]|[1-4][0-9]|50)%$/.test(String(snapshot.logoRadius || '')) ? snapshot.logoRadius : '14%';
-    var frame = '<div class="tv-theme' + (snapshot.logoShape === 'circle' ? ' tv-logo-circle' : '') + (snapshot.moveerEvent ? ' tv-moveer-theme' : '') +
+    var frame = '<div class="tv-theme' + (snapshot.logoShape === 'circle' ? ' tv-logo-circle' : '') + (snapshot.moveerEvent ? ' tv-moveer-theme' : '') + (snapshot.groupVariant ? ' tv-group-variant' : '') +
       '" style="--tv-logo-radius:' + logoRadius + ';--tv-primary:' + esc(theme.primary) + ';--tv-secondary:' + esc(theme.secondary) +
       ';--tv-title:' + esc(theme.title) + ';background:' + esc(theme.background) + '">';
     if (snapshot.tvLayout) return frame + customBodyHtml(snapshot) + '</div>';
     return frame + '<header class="tv-header">' + (snapshot.moveerEvent ? moveerHeaderLogoHtml() : (snapshot.logo ? '<img src="' + esc(snapshot.logo) + '" alt="">' : '') + '<h1>' + esc(snapshot.name) + '</h1>') + fullscreenActionHtml() + '<time id="tv-now"></time></header>' +
-      '<main class="tv-board"><div class="tv-left"><section class="tv-courts" style="--tv-court-rows:' + Math.ceil(snapshot.courts.length / 2) + '">' + (snapshot.tournamentComplete && !snapshot.moveerEvent ? finalBoardHtml(snapshot) : courtsHtml(snapshot.courts,undefined,snapshot.moveerEvent)) + '</section>' + nextGameHtml(snapshot.nextGames || snapshot.nextGame, snapshot.waitingForTie, snapshot.tournamentComplete) + '</div>' +
+      '<main class="tv-board"><div class="tv-left"><section class="tv-courts" style="--tv-court-rows:' + Math.ceil(snapshot.courts.length / 2) + '">' + (snapshot.tournamentComplete && !snapshot.groupVariant ? finalBoardHtml(snapshot) : courtsHtml(snapshot.courts,undefined,snapshot.groupVariant,snapshot.moveerAt,snapshot)) + '</section>' + nextGameHtml(snapshot.nextGames || snapshot.nextGame, snapshot.waitingForTie, snapshot.tournamentComplete) + '</div>' +
       '<aside class="tv-sidebar"><section class="tv-rankings"><h2>CLASSIFICAÇÃO</h2>' +
       (snapshot.rankings.length ? snapshot.rankings.map(function (section) { return rankingHtml(section, snapshot.rankings.length > 1); }).join('') : '<p>Classificação em formação</p>') +
       '</section><section class="tv-results"><div class="tv-results-main"><h2>ÚLTIMOS RESULTADOS</h2><div class="tv-results-list" data-result-day="' + esc(snapshot.resultDay) + '">' +
@@ -1306,10 +1344,13 @@
     return '<span class="tv-moveer-event-logo" role="img" aria-label="MOVEER SÉRIES 2026 FINALS · REI E RAINHA" style="display:block;width:min(16vw,280px);height:100%;overflow:hidden;flex:none">'+
       '<img src="'+MOVEER_TV_ASSETS+'event-art.jpeg" alt="" style="display:block;width:100%;height:auto;max-width:none;transform:translateY(-1.8%)"></span>';
   }
-  function moveerHeaderSponsorHtml(snapshot) {
-    var asset=MOVEER_SPONSORS[Math.floor(Number(snapshot.moveerAt || Date.now()) / 8000) % MOVEER_SPONSORS.length];
-    return '<aside class="tv-moveer-header-sponsor'+(asset === 'event-art.jpeg' ? ' tv-moveer-header-sponsor-event' : '')+'" aria-label="Patrocinadores e marca do evento">'+
-      '<img src="'+MOVEER_TV_ASSETS+asset+'" alt="'+(asset === 'event-art.jpeg' ? 'MOVEER FINALS' : 'Patrocinador MOVEER FINALS')+'"></aside>';
+  function moveerSponsorIndex(at) {
+    return Math.floor(Number(at || Date.now()) / 8000) % MOVEER_SPONSORS.length;
+  }
+  function moveerSponsorHtml(snapshot) {
+    var url=groupSponsorUrl(snapshot,'standing',0);
+    return '<div class="tv-moveer-standing-brand'+(/event-art\.jpeg$/.test(url) ? ' tv-moveer-standing-brand-event' : '')+'" aria-label="Patrocinadores e marca do evento">'+
+      (url ? '<img src="'+esc(url)+'" alt="Patrocinador ou marca do torneio">' : '')+'</div>';
   }
   function customBodyHtml(snapshot) {
     var layout = snapshot.tvLayout;
@@ -1335,9 +1376,9 @@
       return b.visible ? '<div class="tv-custom-box tv-custom-' + id + '" style="left:' + (b.x * fillX) + '%;top:' + (b.y * fillY) + '%;width:' + (b.w * fillX) + '%;height:' + (b.h * fillY) + '%">' + inner + '</div>' : '';
     }
     var ranking = '<section class="tv-rankings"><h2>CLASSIFICAÇÃO</h2>' +
-      (snapshot.moveerEvent ? (snapshot.moveerRows && snapshot.moveerRows.length ? fast8StandingsHtml(snapshot.moveerRows) :
+      (snapshot.groupVariant ? '<div class="tv-moveer-standings-grid">'+(snapshot.moveerRows && snapshot.moveerRows.length ? fast8StandingsHtml(snapshot.moveerRows) :
         '<p>'+(snapshot.moveerAllFinished ? 'Classificações encerradas — veja Últimos resultados' :
-          snapshot.moveerStarted ? 'Classificação em andamento' : 'Classificação em formação')+'</p>') :
+          snapshot.moveerStarted ? 'Classificação em andamento' : 'Classificação em formação')+'</p>')+moveerSponsorHtml(snapshot)+'</div>' :
         (snapshot.rankings.length ? snapshot.rankings.map(function (s) { return rankingHtml(s, snapshot.rankings.length > 1); }).join('') : '<p>Classificação em formação</p>')) + '</section>';
     var resultBox = layout.sections.results, qrBox = layout.sections.qr;
     // Aproveita o vão vertical acima do QR sem alterar o layout salvo nem cobrir
@@ -1403,8 +1444,8 @@
     }
     var background = layout.backgroundMode === 'custom' ? layout.background : (snapshot.theme && snapshot.theme.background || '#060d1a');
     return '<main class="tv-custom-board' + (eventBoard ? ' tv-custom-board-event' : '') + '" style="background:' + esc(background) + '">' +
-      box('header', '<header class="tv-header">' + (snapshot.moveerEvent ? moveerHeaderLogoHtml()+moveerHeaderSponsorHtml(snapshot) : (snapshot.logo && !eventBoard && (!layout.sections.logo.visible || layout.sections.logo.y >= layout.sections.header.y + layout.sections.header.h) ? '<img src="' + esc(snapshot.logo) + '" alt="">' : '') + '<h1>' + esc(snapshot.name) + '</h1>') + fullscreenActionHtml() + '<time id="tv-now"></time></header>') +
-      box('courts', '<section class="tv-courts" data-tv-autoscroll="courts" style="--tv-court-rows:' + Math.ceil(snapshot.courts.length / 2) + '">' + (snapshot.tournamentComplete && !snapshot.moveerEvent ? finalBoardHtml(snapshot) : courtsHtml(snapshot.courts,layout.card,snapshot.moveerEvent)) + '</section>') +
+      box('header', '<header class="tv-header">' + (snapshot.moveerEvent ? moveerHeaderLogoHtml() : (snapshot.logo && !eventBoard && (!layout.sections.logo.visible || layout.sections.logo.y >= layout.sections.header.y + layout.sections.header.h) ? '<img src="' + esc(snapshot.logo) + '" alt="">' : '')) + '<h1>' + esc(snapshot.name) + '</h1>' + fullscreenActionHtml() + '<time id="tv-now"></time></header>') +
+      box('courts', '<section class="tv-courts" data-tv-autoscroll="courts" style="--tv-court-rows:' + Math.ceil(snapshot.courts.length / 2) + '">' + (snapshot.tournamentComplete && !snapshot.groupVariant ? finalBoardHtml(snapshot) : courtsHtml(snapshot.courts,layout.card,snapshot.groupVariant,snapshot.moveerAt,snapshot)) + '</section>') +
       box('upcoming', nextGameHtml(snapshot.nextGames || snapshot.nextGame, snapshot.waitingForTie, snapshot.tournamentComplete)) +
       box('rankings', ranking.replace('class="tv-rankings"', 'class="tv-rankings" data-tv-autoscroll="rankings"')) + box('results', results) +
       (layout.bracketBoxes || []).map(function (b, index) {
@@ -1672,9 +1713,9 @@
     '.tv-theme .tv-series-side.tv-series-win,.tv-theme .tv-series-side.tv-series-loss,.tv-theme .tv-side,.tv-theme .tv-result-side{background:var(--tv-row)}' +
     '.tv-theme .tv-header time,.tv-theme .tv-court-top h2,.tv-theme .tv-court.empty h2,.tv-theme .tv-series-game>b,.tv-theme .tv-result small,.tv-theme .tv-ranking-group h3,.tv-theme .tv-bracket-category h3,.tv-theme .tv-bracket-match>span,.tv-theme .tv-focus-card h2,.tv-theme .tv-focus-standing h2,.tv-theme .tv-court-footer strong.tv-phase-call{color:#ffffff}' +
     '.tv-moveer-theme .tv-header{background:linear-gradient(90deg,#16042c,#270949 55%,#082f47);border-bottom:2px solid #38bdf8}.tv-moveer-theme .tv-sidebar h2,.tv-moveer-theme .tv-upcoming h2{color:#38bdf8}.tv-moveer-theme .tv-fast8-court header h2{color:#ffffff}' +
-    '.tv-moveer-theme .tv-custom-courts>.tv-courts{display:block;width:100%;height:100%;overflow:hidden}.tv-moveer-theme .tv-moveer-courts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:.5vw;width:100%;height:100%;overflow:hidden}.tv-moveer-theme .tv-moveer-courts>.tv-court{min-height:0;min-width:0}' +
-    '.tv-moveer-theme .tv-custom-rankings>.tv-rankings{display:flex;flex-direction:column;gap:.5vw;overflow-y:auto}.tv-moveer-theme .tv-custom-rankings .tv-fast8-standing{flex:none;min-height:max-content;background:#110527;border:1px solid #6a2ca1;padding:.45vw}.tv-moveer-theme .tv-custom-rankings .tv-fast8-standing table{flex:none;font-size:clamp(.62rem,.68vw,1rem)}.tv-moveer-theme .tv-custom-rankings .tv-fast8-standing h3{font-size:clamp(.75rem,.82vw,1.2rem)}.tv-moveer-theme .tv-custom-rankings .tv-fast8-qualifying{color:#38bdf8;background:#123651}' +
-    '.tv-moveer-theme .tv-moveer-header-sponsor{display:flex;align-items:center;justify-content:center;flex:none;max-width:20vw;width:20vw;height:100%;overflow:hidden;margin:auto}.tv-moveer-theme .tv-moveer-header-sponsor img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}.tv-moveer-theme .tv-moveer-header-sponsor-event img{max-width:16vw}' +
+    '.tv-group-variant .tv-custom-courts>.tv-courts{display:block;width:100%;height:100%;overflow:hidden}.tv-group-variant .tv-moveer-courts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:.5vw;width:100%;height:100%;overflow:hidden}.tv-group-variant .tv-moveer-courts>.tv-court{min-height:0;min-width:0}' +
+    '.tv-group-variant .tv-custom-rankings>.tv-rankings{display:flex;flex-direction:column;gap:.5vw;overflow-y:auto}.tv-group-variant .tv-moveer-standings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(25vh,1fr));grid-auto-rows:minmax(8vw,auto);gap:.5vw;min-height:calc(75vh + 1vw);overflow:visible}.tv-group-variant .tv-custom-rankings .tv-fast8-standing{min-height:0;background:var(--tv-panel);border:1px solid var(--tv-edge);padding:.45vw;overflow:hidden}.tv-group-variant .tv-custom-rankings .tv-fast8-standing table{flex:none;font-size:clamp(.62rem,.68vw,1rem)}.tv-group-variant .tv-custom-rankings .tv-fast8-standing h3{font-size:clamp(.75rem,.82vw,1.2rem)}.tv-group-variant .tv-custom-rankings .tv-fast8-qualifying{color:#38bdf8;background:var(--tv-row-active)}' +
+    '.tv-group-variant .tv-moveer-standing-brand{grid-column:2;grid-row:3;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;padding:.5vw}.tv-group-variant .tv-moveer-standing-brand img{display:block;width:100%;height:100%;object-fit:contain}.tv-group-variant .tv-moveer-idle-court{gap:.2vw}.tv-group-variant .tv-moveer-idle-logo{display:block;width:90%;height:60%;min-height:0;object-fit:contain}.tv-group-variant .tv-moveer-idle-court p{margin:0}' +
     '.tv-theme .tv-court-top,.tv-theme .tv-ranking-head,.tv-theme .tv-ranking-row,.tv-theme .tv-result,.tv-theme .tv-focus-standing-row{border-color:var(--tv-edge)}' +
     '.tv-theme .tv-result.tv-result-latest{background:var(--tv-row-active);border-color:#fbbf24}.tv-theme .tv-series-game.tv-series-latest-update,.tv-theme .tv-series-game.tv-series-latest-result{border:2px solid #fbbf24;outline:0;box-shadow:none}' +
     '.tv-theme .tv-bracket-match-in-court{border-color:#4ade80;box-shadow:none}' +
@@ -1937,6 +1978,7 @@
           if (typeof window.showToast === 'function') window.showToast('Atualize o aplicativo para exibir os patrocinadores deste torneio.');
           return;
         }
+        if (config.placement === 'group') { config = null; return; }
         entries = config.slides;
         if (config.placement === 'court') {
           entries = config.slides.flatMap(function (slide) {

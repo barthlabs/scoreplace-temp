@@ -12,6 +12,32 @@ const superEightEstimate = DateCard.displayRange({ superEight:true, courtCount:9
   callTime:5, warmupTime:5, startDate:'2026-11-21T09:00', endDate:'2026-11-21T23:59' },
   { start:'2026-11-21T09:00', end:'2026-11-21T23:59' });
 if (superEightEstimate.end !== '2026-11-21T13:40' || !superEightEstimate.estimated) throw new Error('Super 8 deve prever sete blocos de dois jogos nas quadras disponíveis');
+const moveerId='tour_1795032904592_b767e74d477070775d1086045c6bfe12';
+const moveer={id:moveerId,startDate:'2026-12-06T09:00',endDate:'2026-12-06T23:59',endTimeEstimated:true,
+  phases:[{}],matches:[{id:'1',scheduledAt:'2026-12-06T12:00:00.000Z',resultAt:'2026-12-06T12:40:00.000Z'},
+    {id:'2',scheduledAt:'2026-12-06T12:35:00.000Z'}]};
+const oldEngine=global.ScoreplacePhaseGridPlan,oldDuration=global._minutosDaPartida,oldCollect=global._collectAllMatches;
+global.ScoreplacePhaseGridPlan={estimateOperation:()=>({endAtLocal:'2026-12-06T18:00'})};
+global._minutosDaPartida=()=>35;
+global._collectAllMatches=t=>t.matches;
+const moveerLate=DateCard.displayRange(moveer);
+if (moveerLate.end!=='2026-12-06T18:05'||!moveerLate.estimated) throw new Error('MOVEER aplica atraso real à projeção civil');
+const moveerEarly=DateCard.displayRange({...moveer,matches:[{...moveer.matches[0],scheduledAt:'2026-12-06T09:00:00-03:00',resultAt:'2026-12-06T12:20:00.000Z'},moveer.matches[1]]});
+if (moveerEarly.end!=='2026-12-06T17:45'||!moveerEarly.estimated) throw new Error('MOVEER aplica adiantamento sem depender do offset do dispositivo');
+const moveerDone=DateCard.displayRange({...moveer,matches:[moveer.matches[0],{...moveer.matches[1],resultAt:Date.parse('2026-12-06T13:00:00Z')}]});
+if (moveerDone.end!=='2026-12-06T10:00'||moveerDone.estimated) throw new Error('MOVEER encerrado usa o último resultado real');
+const moveerMidnight=DateCard.displayRange({...moveer,matches:[{id:'1'}]},{});
+if (moveerMidnight.end!=='2026-12-06T18:00') throw new Error('sem amostra usa fim da grade');
+global.ScoreplacePhaseGridPlan={estimateOperation:()=>({endAtLocal:'2026-12-06T23:55'})};
+const crossing=DateCard.displayRange({...moveer,matches:[{...moveer.matches[0],resultAt:'2026-12-06T12:45:00.000Z'},moveer.matches[1]]});
+if (crossing.end!=='2026-12-07T00:05') throw new Error('atraso cruza meia-noite civil');
+global.ScoreplacePhaseGridPlan={estimateOperation:()=>({error:'unavailable'})};
+if (DateCard.displayRange(moveer).estimated) throw new Error('falha na projeção não inventa término');
+global.ScoreplacePhaseGridPlan={estimateOperation:()=>{throw new Error('unavailable');}};
+if (DateCard.displayRange(moveer).estimated) throw new Error('exceção do motor não interrompe o card');
+delete global.ScoreplacePhaseGridPlan;
+if (DateCard.displayRange(moveer).estimated) throw new Error('motor ausente não inventa término');
+global.ScoreplacePhaseGridPlan=oldEngine;global._minutosDaPartida=oldDuration;global._collectAllMatches=oldCollect;
 const dateColors = require('../functions-autodraw/date-card-colors-core.js');
 let failed = 0;
 function ok(value, label) { console.log((value ? '✓ ' : '✗ ') + label); if (!value) failed++; }

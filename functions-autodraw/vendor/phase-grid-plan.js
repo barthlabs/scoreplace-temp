@@ -1186,9 +1186,10 @@
         try {assertPlan(effective,saved,days,ctx);plan=saved;tiles=expand(saved,effective);}catch(error){if(drawn) throw error;}
       }
       if(!tiles) {var proposed=suggestProjected(effective,days,ctx,projection);if(proposed.error) throw new Error(proposed.error);plan=proposed.plan;tiles=proposed.tiles;}
-      var spans=new Map();
+      var spans=new Map(), lastEnd=-Infinity;
       tiles.forEach(function(tile){
         var at=absoluteDay(tile.day)+minutes(tile.startTime),end=at+tile.duration;
+        lastEnd=Math.max(lastEnd,end);
         // A reservation spanning midnight contributes each visible segment to its civil day.
         for(var day=Math.floor(at/1440)*1440;day<end;day+=1440) {
           var lo=Math.max(day,at),hi=Math.min(day+1440,end),span=spans.get(day);
@@ -1199,7 +1200,8 @@
       var teamSize=rotation?1:Math.max(1,Number(t.teamSize)|| (t.fmt2.disputa==='dupla'?2:1));
       value={realCount:projection.people,unitCount:Math.floor(projection.people/teamSize),pairCount:teamSize===2?Math.floor(projection.people/2):0,rotation:rotation,
         matches:projection.jobs.reduce((n,job)=>n+job.games,0),minutes:Array.from(spans.values()).reduce((n,span)=>n+span.hi-span.lo,0),
-        categories:projection.capacities.length,format:'Fase de Grupos',timingVersion:plan.timingVersion || 1};
+        categories:projection.capacities.length,format:'Fase de Grupos',timingVersion:plan.timingVersion || 1,
+        endAtLocal:Number.isFinite(lastEnd)?new Date(lastEnd*60000).toISOString().slice(0,16):null};
     }catch(error){value={error:error.message};}
     operationEstimates.set(t,{key:key,value:value});return value;
   }

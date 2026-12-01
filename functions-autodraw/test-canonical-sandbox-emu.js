@@ -383,6 +383,20 @@ const categories = [{ id: 'light', label: 'Light' }];
   assert.equal((await update(id,{...config,placement:'screen'},owner)).status,200);
   const savedScreen=(await real.get()).data().tvRotation;
   assert.equal(Object.hasOwn(savedScreen,'placement'),false); assert.deepEqual(savedScreen,config);
+  const group={...config,placement:'group',slides:[{...config.slides[0],target:'standing'}]};
+  assert.equal((await update(id,{...group,slides:[{...config.slides[0]}]},owner)).body.error.status,'INVALID_ARGUMENT');
+  assert.equal((await update(id,{...court,slides:[{...config.slides[0],target:null}]},owner)).body.error.status,'INVALID_ARGUMENT');
+  assert.equal((await update(id,group,owner)).status,200);
+  assert.deepEqual((await real.get()).data().tvRotation,group);
+  assert.equal((await update(id,config,owner)).body.error.status,'FAILED_PRECONDITION',
+    'cliente antigo não remove o modo group sem placement explícito');
+  const groupCloneId = 'tour_' + Date.now() + '_' + 'f'.repeat(32);
+  const groupClone=await callFn('createTournament',{...create,tournamentId:groupCloneId},owner);
+  assert.equal(groupClone.status,200,JSON.stringify(groupClone.body));
+  assert.deepEqual(groupClone.body.result.tournament.tvRotation,
+    {...group,slides:group.slides.map(slide=>({...slide,assets:[]}))},
+    'clone de group mantém destino e duração, mas não herda URLs do patrocinador');
+  assert.equal((await update(id,{...config,placement:'screen'},owner)).status,200);
   const ownId = 'tour_' + Date.now() + '_' + 'c'.repeat(32);
   const ownConfig = { ...court, slides:[{...config.slides[0],assets:[url.replace(encodeURIComponent('/' + id + '/'),encodeURIComponent('/' + ownId + '/'))]}] };
   const own = { tournamentId:ownId, config:{ ...create.config, tvRotation:ownConfig } };

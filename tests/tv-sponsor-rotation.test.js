@@ -177,6 +177,20 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
     const failedCourtRequests=await tv.evaluate(()=>window.loadedUrls.length);
     await tick(20000);await page.evaluate(()=>window._tvLiveRefresh());await see('main');
     assert.equal(await tv.evaluate(()=>window.loadedUrls.length),failedCourtRequests);
+    const groupConfig={enabled:true,placement:'group',mode:'sequential',mainDurationSeconds:2,
+      slides:[{id:'group-art',name:'Marca própria',durationSeconds:3,target:'standing',assets:[art('group')]}]};
+    await configure(courtConfig);
+    await tick(2000); await see('partners');
+    await configure(groupConfig);
+    await see('main');
+    assert.equal(await tv.locator('#tv-sponsor').isHidden(),true,'modo group não cria sobreposição');
+    assert.equal(await tv.evaluate(()=>window.rotationTimers()),0,'troca court→group cancela timers antigos');
+    await configure({enabled:true,mode:'sequential',mainDurationSeconds:1,
+      slides:[{id:'screen-art',name:'Tela',durationSeconds:2,assets:[art('screen')]}]});
+    await tick(1000); await see('screen-art');
+    await configure(groupConfig);
+    await see('main');
+    assert.equal(await tv.evaluate(()=>window.rotationTimers()),0,'troca screen→group cancela o player');
     const many = { enabled:true, mode:'sequential', mainDurationSeconds:1, slides:Array.from({ length:12 },(_,i) => ({
       id:'full'+i, name:'', durationSeconds:1, assets:Array.from({length:12},(_,j)=>art('full-'+i+'-'+j))
     })) };

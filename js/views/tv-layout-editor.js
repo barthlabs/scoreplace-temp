@@ -47,7 +47,7 @@
     // O retry conserva os arquivos selecionados e os uploads já confirmados.
     var captured = JSON.parse(JSON.stringify(rotation)), files = new Map(artwork);
     var original = window._editingTournament && window._editingTournament.tvRotation;
-    var switchingToScreen = JSON.parse(savedRotation).placement === 'court' && captured.placement !== 'court';
+    var switchingToScreen = ['court','group'].includes(JSON.parse(savedRotation).placement) && !captured.placement;
     return async function (id) {
       var resolved = JSON.parse(JSON.stringify(captured));
       for (var slide of resolved.slides) {
@@ -84,7 +84,7 @@
       panel.oninput = panel.onchange = panel.onclick = null;
       return;
     }
-    var byCourt = rotation.placement === 'court';
+    var byCourt = rotation.placement === 'court', byGroup = rotation.placement === 'group';
     var sequence = ['1'];
     rotation.slides.forEach(function (_, i) {
       if (i && rotation.mode === 'interleaved') sequence.push('1');
@@ -113,15 +113,18 @@
       (rotation.enabled ? ' checked' : '') + '><span class="toggle-slider"></span></label></div>' +
       '<div style="display:flex;gap:1em;align-items:center;flex-wrap:wrap;margin:.7em 0">' +
       '<label>Exibição <select data-rotation-placement><option value="screen">Tela inteira</option><option value="court"' +
-      (byCourt ? ' selected' : '') + '>Uma quadra por vez</option></select></label>' +
-      seconds('main', rotation.mainDurationSeconds, byCourt ? 'Tempo do placar' : 'Tela 1 · Placar') + '<label>Ordem <select data-rotation-mode><option value="sequential">Em sequência</option>' +
+      (byCourt ? ' selected' : '') + '>Uma quadra por vez</option><option value="group"' +
+      (byGroup ? ' selected' : '') + '>Classificação e quadras livres</option></select></label>' +
+      (byGroup ? '' : seconds('main', rotation.mainDurationSeconds, byCourt ? 'Tempo do placar' : 'Tela 1 · Placar')) + '<label>Ordem <select data-rotation-mode><option value="sequential">Em sequência</option>' +
       '<option value="interleaved"' + (rotation.mode === 'interleaved' ? ' selected' : '') + '>Placar entre patrocinadores</option></select></label>' +
       preview + '</div>' +
       rotation.slides.map(function (slide, i) {
         var columns = Math.ceil(Math.sqrt(slide.assets.length || 1));
         return '<fieldset data-rotation-slide="' + i + '" style="min-width:0;margin:.6rem 0"><legend>Tela ' + (i + 2) + '</legend>' +
           '<div style="display:flex;gap:.6em;align-items:center;flex-wrap:wrap"><label>Nome <input data-rotation-name maxlength="80" value="' + esc(slide.name) + '"></label>' +
-          seconds(i, slide.durationSeconds, byCourt ? 'Duração de cada imagem' : 'Duração') + button('up','Mover para cima',i === 0) + button('down','Mover para baixo',i + 1 === rotation.slides.length) +
+          seconds(i, slide.durationSeconds, byCourt ? 'Duração de cada imagem' : 'Duração') +
+          (byGroup ? '<label>Local <select data-rotation-target><option value="standing"' + (slide.target === 'standing' ? ' selected' : '') + '>Sexta classificação</option><option value="idleCourt"' + (slide.target === 'idleCourt' ? ' selected' : '') + '>Quadras livres</option></select></label>' : '') +
+          button('up','Mover para cima',i === 0) + button('down','Mover para baixo',i + 1 === rotation.slides.length) +
           button('remove','Excluir tela') + '</div>' +
           (slide.assets.length ? '<div aria-label="Prévia da tela ' + (i+2) + '" style="display:grid;width:min(100%,30rem);aspect-ratio:16/9;background:#080c14;margin:.6em 0;grid-template-columns:repeat(' +
             columns + ',minmax(0,1fr));grid-auto-rows:minmax(0,1fr)">' + slide.assets.map(function (url,index) {
@@ -152,9 +155,14 @@
       var input = event.target, slide = rotation.slides[slideIndex(input)];
       if (input.hasAttribute('data-rotation-enabled')) rotation.enabled = input.checked;
       else if (input.hasAttribute('data-rotation-placement')) {
-        if (input.value === 'court') rotation.placement = 'court';
+        if (input.value === 'court' || input.value === 'group') rotation.placement = input.value;
         else delete rotation.placement;
+        rotation.slides.forEach(function (item) {
+          if (input.value === 'group') item.target = item.target || 'standing';
+          else delete item.target;
+        });
       }
+      else if (input.hasAttribute('data-rotation-target')) slide.target = input.value;
       else if (input.hasAttribute('data-rotation-mode')) rotation.mode = input.value;
       else if (input.hasAttribute('data-rotation-files')) {
         var selected = Array.from(input.files);
@@ -174,7 +182,9 @@
       if (!target) return;
       var i = slideIndex(target), action = target.dataset.rotationAction;
       if (action === 'add' && rotation.slides.length < 12) {
-        rotation.slides.push({ id:Array.from(crypto.getRandomValues(new Uint32Array(4)), function (n) { return n.toString(16).padStart(8,'0'); }).join(''), name:'', durationSeconds:10, assets:[] });
+        var nextSlide = { id:Array.from(crypto.getRandomValues(new Uint32Array(4)), function (n) { return n.toString(16).padStart(8,'0'); }).join(''), name:'', durationSeconds:10, assets:[] };
+        if (rotation.placement === 'group') nextSlide.target = 'standing';
+        rotation.slides.push(nextSlide);
       } else if (action === 'remove') rotation.slides.splice(i,1)[0].assets.forEach(forget);
       else if (action === 'up' || action === 'down') {
         var next = i + (action === 'up' ? -1 : 1);
@@ -572,6 +582,14 @@
     host.querySelector('[data-tv-save-template]').onclick = saveTemplate;
     host.querySelector('[data-tv-load-template]').onclick = function () {
       var select = host.querySelector('[data-tv-template-list]');
+      if (select.value === 'builtin-cult' || select.value === 'builtin-moveer') {
+        selected.layout = select.value === 'builtin-cult' ? Core.eventDayPreset() : Core.groupVariantPreset();
+        draft = selected.layout; touched = true;
+        if (select.value === 'builtin-moveer' && !rotationLocked) {
+          rotation = Object.assign({}, Core.rotationDefaults(), { placement:'group' });
+        }
+        render(); return;
+      }
       var template = (window._tvTemplateCache || []).find(function (item) { return item._id === select.value; });
       if (template) { selected.layout = Core.normalize(template.tvLayout); draft = selected.layout; touched = true; render(); }
     };
@@ -591,6 +609,8 @@
       var all = await window.FirestoreDB.getTvTemplates(uid); window._tvTemplateCache = all;
       var select = host.querySelector('[data-tv-template-list]');
       if (select) select.innerHTML = '<option value="">Modelos de TV...</option>' +
+        '<option value="builtin-cult">CULT · classificatória e encerramento automático</option>' +
+        '<option value="builtin-moveer">MOVEER · seis quadras e classificação central</option>' +
         all.map(function (t) { return '<option value="' + esc(t._id) + '">' + esc(t.name) + '</option>'; }).join('');
     } catch (e) { if (window._warn) window._warn('Modelos de TV indisponíveis', e); }
   }

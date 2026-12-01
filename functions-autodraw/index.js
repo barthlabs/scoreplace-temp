@@ -6515,9 +6515,9 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
     if (Object.hasOwn(raw, 'tvRotation')) {
       const proposal = raw.tvRotation;
       // Uma aba anterior ao modo por quadra pode enviar um mapa completo sem conhecer placement.
-      if (t.tvRotation?.placement === 'court' && (!proposal || typeof proposal !== 'object' ||
-          Array.isArray(proposal) || !Object.hasOwn(proposal, 'placement') || !['screen','court'].includes(proposal.placement))) {
-        throw new HttpsError('failed-precondition', 'Atualize o aplicativo para editar o patrocínio por quadra.');
+      if (['court','group'].includes(t.tvRotation?.placement) && (!proposal || typeof proposal !== 'object' ||
+          Array.isArray(proposal) || !Object.hasOwn(proposal, 'placement') || !['screen','court','group'].includes(proposal.placement))) {
+        throw new HttpsError('failed-precondition', 'Atualize o aplicativo para editar o patrocínio deste torneio.');
       }
       try { patch.tvRotation = require('./tv-layout-core').normalizeRotation(proposal, tId, t.tvRotation, getStorage().bucket().name); }
       catch (error) { throw new HttpsError('invalid-argument', error.message); }
