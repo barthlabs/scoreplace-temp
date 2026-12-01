@@ -371,6 +371,7 @@ async function tela() {
 
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 430, height: 900 } });
+  await page.route('**/*', route => route.abort());
   await page.setContent('<style>' + CSS + '</style><body style="background:#0b1220;padding:10px;">' +
     htmls.map(function (h, i) { return '<div class="caso" data-i="' + i + '" style="max-width:400px;margin-bottom:14px;">' + h + '</div>'; }).join('') +
     '<div id="umset" style="max-width:400px;">' + html1set + '</div></body>', { waitUntil: 'load' });
@@ -455,6 +456,7 @@ async function stbDoisDigitosETieBreakLateral() {
   const tbHtml = cardHtml(MELHOR3, [S(6, 4)], { id: 'M-TB' });
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 430, height: 720 } });
+  await page.route('**/*', route => route.abort());
   await page.setContent('<style>' + CSS + '</style><body style="background:#0b1220;padding:8px;">' +
     '<div id="stb-case">' + initialHtml + '</div><div id="tb-case">' + tbHtml + '</div></body>', { waitUntil: 'load' });
   const before = await page.evaluate(() => {
@@ -507,6 +509,7 @@ async function correcoesDoSandbox() {
   const htmlLargo = cardHtml(MELHOR3, [S(3, 6), S(6, 2)]);
   for (const raiz of [16, 20, 22]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+    await page.route('**/*', route => route.abort());
     await page.setContent('<style>' + CSS + ' html{font-size:' + raiz + 'px !important;}</style>' +
       '<body style="background:#0b1220;margin:0;">' +
       '<div style="overflow-x:auto;"><div style="display:flex;min-width:max-content;padding:8px;">' +
@@ -521,6 +524,7 @@ async function correcoesDoSandbox() {
 
   // (b) o box do set em disputa nasce VAZIO — nunca com o placar do set anterior
   const page2 = await browser.newPage({ viewport: { width: 430, height: 900 } });
+  await page2.route('**/*', route => route.abort());
   await page2.setContent('<style>' + CSS + '</style><body style="background:#0b1220;padding:8px;">' +
     '<div id="a">' + cardHtml(MELHOR3, [S(6, 3)]) + '</div>' +
     '<div id="b">' + cardHtml(MELHOR3, [S(6, 3), S(3, 6)]) + '</div>' +
@@ -565,6 +569,7 @@ async function correcoesDoSandbox() {
   // (e) jogo TERMINADO: a linha continua para identificar cada set do placar final.
   const decidido = cardHtml(MELHOR3, [S(6, 4), S(3, 6), S(10, 8)], { winner: 'Ana Cattani / Maria Helena' });
   const page3 = await browser.newPage({ viewport: { width: 430, height: 700 } });
+  await page3.route('**/*', route => route.abort());
   await page3.setContent('<style>' + CSS + '</style><body style="background:#0b1220;padding:8px;">' + decidido + '</body>', { waitUntil: 'load' });
   const fim = await page3.evaluate(() => ({
     temLinha: !!document.querySelector('.sp-set-head'),
@@ -615,6 +620,7 @@ async function duasSecoesMesmoTamanho() {
 
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
+  await page.route('**/*', route => route.abort());
   await page.setContent('<style>' + CSS + '</style><body style="background:#0b1220;margin:0;">' +
     grade(s2) + ultimos(s3) + '</body>', { waitUntil: 'load' });
   const m = await page.evaluate(() => {
@@ -650,6 +656,7 @@ async function espacoDosSetsResponsivo() {
   const browser = await chromium.launch();
   async function mede(largura, html) {
     const page = await browser.newPage({ viewport: { width: largura, height: 700 } });
+    await page.route('**/*', route => route.abort());
     await page.setContent('<style>' + CSS + '</style><body style="background:#0b1220;margin:0;padding:8px;">' + html + '</body>', { waitUntil: 'load' });
     const r = await page.evaluate(() => {
       const card = document.querySelector('.sp-match-card');
@@ -690,6 +697,7 @@ async function entradaE30() {
   const stbHtml = cardHtml(e30Scoring, [S(6, 4), S(3, 6)], { id: 'M-E31' });
   const browser = await chromium.launch();
   const page = await browser.newPage();
+  await page.route('**/*', route => route.abort());
   await page.setContent('<body>' + html + stbHtml + '</body>');
   await page.addScriptTag({ content: 'window._limitNormalSetGameInput = ' + W._limitNormalSetGameInput.toString() +
     '; window._highlightWinner = function(){}; window._warnGrossSetScore = function(){};' });

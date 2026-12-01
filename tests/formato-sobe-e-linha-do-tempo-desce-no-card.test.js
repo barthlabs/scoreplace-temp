@@ -50,6 +50,7 @@ must(!/border:3px solid #22c55e/.test(cardStyle(card(UM, { court: 'Quadra 4', co
 W._isConcentratedTournament = oldConcentratedForCourt;
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 480, height: 600 } });
+  await p.route('**/*', route => route.abort());
   await p.setContent('<style>' + CSS + '</style><body style="background:#0b1220;padding:10px"><div style="width:400px">' + jogado + '</div></body>');
   const r = await p.evaluate(() => {
     const y = (sel) => { const e = document.querySelector(sel); return e ? e.getBoundingClientRect().top : null; };
