@@ -4992,7 +4992,7 @@ exports.assignMatchCourt = onCall({ invoker: 'public' }, async (request) => {
         _courtOccupancy.occupiesCourt(m) && !_courtOccupancy.isFinished(m);
       if (jaEmJogo && !activeMove) throw _drawFail('failed-precondition', 'Jogo iniciado ou concluído não pode mudar de quadra.', { tId, matchId });
       if (activeMove) {
-        const courtNames = Array.isArray(t.courtNames) ? t.courtNames.map(String) :
+        const courtNames = Array.isArray(t.courtNames) && t.courtNames.length ? t.courtNames.map(String) :
           Array.from({ length:Number(t.courtCount || 0) }, (_, i) => 'Quadra ' + (i + 1));
         if (!courtNames.includes(court))
           throw _drawFail('invalid-argument', 'A quadra escolhida não pertence a este torneio.', { tId, matchId, court });

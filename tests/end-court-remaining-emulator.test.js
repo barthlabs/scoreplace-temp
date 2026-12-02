@@ -111,7 +111,7 @@ async function run() {
     testModeEnabled:true, format:'Liga', sport:'beach_tennis', resultEntry:'organizer',
     phases:compiled.phases, currentPhaseIndex:0, fmt2:cfg, combinedCategories:['Rodízio'],
     _nJogos:rotationGames.length, _nPartes:{matches:rotationGames.length}, matches:[],
-    courtNames:['Quadra 1','Quadra 2','Quadra 3'], participants:[] });
+    courtNames:[], courtCount:3, participants:[] });
   rotationParts.matches.forEach(record => write.set(rotationRef.collection('matches').doc(record._chave), record));
   await write.commit();
   const functions = backend('./index.js');

@@ -142,9 +142,14 @@ const { chromium } = require('@playwright/test');
           activeGameTop:gameBox && gameBox.getBoundingClientRect().top,
           activeGameBottom:gameBox && gameBox.getBoundingClientRect().bottom,
           activeCardBottom:active && active.getBoundingClientRect().bottom,
+          activeOuterBorder:active && getComputedStyle(active).borderTopWidth,
+          activeInnerBorder:gameBox && getComputedStyle(gameBox).borderTopWidth,
+          activeInnerBorderColor:gameBox && getComputedStyle(gameBox).borderTopColor,
           gameMeta:gameBox && gameBox.querySelector('.tv-moveer-game-meta').textContent,
           rankingTopGap:rankingTitle.top-rankingPanel.top,
           rankingBottomGap:rankingPanel.bottom-rankingGrid.bottom,
+          rankingTitleFont:parseFloat(getComputedStyle(document.querySelector('.tv-custom-rankings .tv-rankings>h2')).fontSize),
+          resultsTitleFont:parseFloat(getComputedStyle(document.querySelector('.tv-custom-results h2')).fontSize),
           courtCount:document.querySelectorAll('.tv-moveer-courts>.tv-court').length,
           standingCount:document.querySelectorAll('.tv-custom-rankings .tv-fast8-standing').length,
           idleLogoCount:document.querySelectorAll('.tv-moveer-idle-court .tv-moveer-brand').length,
@@ -163,8 +168,13 @@ const { chromium } = require('@playwright/test');
         moveerBoxes.activeCardBottom-moveerBoxes.activeGameBottom<12 &&
         /JOGO\s+\d+.*Grupo\s+\d+.*Fem C/.test(moveerBoxes.gameMeta),
         'quadra e fase ficam fora do box; jogo, grupo e categoria ocupam o topo interno');
+      assert.equal(moveerBoxes.activeOuterBorder,'0px','rótulos da quadra ficam fora da moldura');
+      assert.equal(moveerBoxes.activeInnerBorder,'2px','moldura dourada envolve somente o jogo');
+      assert.equal(moveerBoxes.activeInnerBorderColor,'rgb(251, 191, 36)');
       assert(Math.abs(moveerBoxes.rankingTopGap-moveerBoxes.rankingBottomGap)<16,
         'classificação ocupa a altura com margens superior e inferior equivalentes');
+      assert(moveerBoxes.rankingTitleFont<=moveerBoxes.resultsTitleFont+1,
+        'título da classificação acompanha o tamanho dos demais títulos da TV: '+JSON.stringify({ ranking:moveerBoxes.rankingTitleFont,results:moveerBoxes.resultsTitleFont }));
       assert(moveerBoxes.sponsorRight<=moveerBoxes.rankingsRight+1,
         'patrocinador cabe na sexta célula da classificação');
       assert(moveerBoxes.firstNumber==='JOGO 42' && moveerBoxes.firstBorder==='rgb(251, 191, 36)' &&
