@@ -130,9 +130,14 @@ const { chromium } = require('@playwright/test');
         const rankingPanel=document.querySelector('.tv-custom-rankings .tv-rankings').getBoundingClientRect();
         const rankingTitle=document.querySelector('.tv-custom-rankings .tv-rankings>h2').getBoundingClientRect();
         const rankingGrid=document.querySelector('.tv-moveer-standings-grid').getBoundingClientRect();
+        const qrImage=document.querySelector('.tv-custom-qr .tv-qr-code').getBoundingClientRect();
+        const qrBrand=document.querySelector('.tv-custom-qr .tv-qr-brand').getBoundingClientRect();
+        const eventMark=document.querySelector('.tv-moveer-event-mark');
         return {courtsRight:courts.right,rankingsLeft:rankings.left,rankingsRight:rankings.right,
           resultsLeft:results.left,resultsBottom:results.bottom,upcomingTop:upcoming.top,
-          upcomingRight:upcoming.right,qrLeft:qr.left,sponsorRight:sponsor.right,
+          upcomingRight:upcoming.right,upcomingWidth:upcoming.width,qrLeft:qr.left,qrRight:qr.right,
+          qrImageRight:qrImage.right,qrBrandRight:qrBrand.right,qrImageWidth:qrImage.width,
+          eventMarkSize:eventMark && getComputedStyle(eventMark).backgroundSize,sponsorRight:sponsor.right,
           pinnedTop:pinned && pinned.getBoundingClientRect().top,
           pinnedBottom:pinned && pinned.getBoundingClientRect().bottom,
           listTop:list && list.getBoundingClientRect().top,
@@ -161,6 +166,11 @@ const { chromium } = require('@playwright/test');
       assert(moveerBoxes.resultsBottom<moveerBoxes.upcomingTop &&
         Math.abs(moveerBoxes.upcomingRight-moveerBoxes.qrLeft)<2,
         'resultados ficam acima de próximos jogos e QR fica ao lado');
+      assert(moveerBoxes.upcomingWidth>480 && moveerBoxes.qrImageWidth>90 &&
+        Math.abs(moveerBoxes.qrImageRight-moveerBoxes.qrRight)<10 &&
+        Math.abs(moveerBoxes.qrBrandRight-moveerBoxes.qrRight)<10,
+        'próximos jogos ganha largura e QR com convite fica alinhado à direita');
+      assert.equal(moveerBoxes.eventMarkSize,'contain','logo oficial aparece inteiro na classificação');
       assert(moveerBoxes.courtCount===6 && moveerBoxes.standingCount===5 && moveerBoxes.idleLogoCount===1,
         'seis quadras, cinco grupos e logo na quadra livre');
       assert.equal(moveerBoxes.headerLogoCount,0,'marca do evento não é espremida no cabeçalho');

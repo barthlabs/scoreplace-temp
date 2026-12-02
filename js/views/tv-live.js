@@ -12,7 +12,7 @@
   var clock = window.ScoreplaceMatchTiming;
   var MOVEER_FINALS_ID = 'tour_1795032904592_b767e74d477070775d1086045c6bfe12';
   var MOVEER_TV_ASSETS = '/assets/moveer-2026/tv/';
-  var MOVEER_SPONSORS = ['safra.png', 'movida.png', 'arborea.png', 'serras.png', 'relaxmedic.png', 'plie.png', 'event-art.jpeg'];
+  var MOVEER_SPONSORS = ['safra.png', 'movida.png', 'arborea.png', 'serras.png', 'relaxmedic.png', 'plie.png', 'event-logo-official.jpeg'];
   var moveerSponsorState = null;
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
@@ -357,7 +357,7 @@
     var layout = core ? eventDayLayout(core) : { version:1, background:'#0f172a', backgroundMode:'tournament',
       card:{court:true,number:true,category:true,teams:true,players:true,score:true,timer:true}, bracketBoxes:[], sections:{} };
     var positions = {header:[0,0,98.5,6.5],courts:[0,7,33.5,89.5],rankings:[33.5,7,33.5,89.5],
-      results:[67,7,31.5,44],upcoming:[67,52,23.5,44.5],qr:[90.5,64,8,32.5]};
+      results:[67,7,31.5,44],upcoming:[67,52,25.5,44.5],qr:[92.5,64,6,32.5]};
     ['header','courts','upcoming','rankings','results','qr','logo','live1','live2','live3','live4',
       'standing1','standing2','standing3','standing4'].forEach(function(id) {
       var p=positions[id];
@@ -1142,7 +1142,7 @@
     return snapshot.logo || '';
   }
   function moveerBrandHtml(url,slot) {
-    var eventMark=/event-art\.jpeg(?:[?#].*)?$/.test(url);
+    var eventMark=/event-logo-official\.jpeg(?:[?#].*)?$/.test(url);
     return '<span class="tv-moveer-brand'+(eventMark?' tv-moveer-brand-event':'')+'" data-tv-brand="'+esc(slot)+'">'+
       (eventMark ? '<span class="tv-moveer-event-mark" role="img" aria-label="Moveer Séries 2026 Finals"></span>' :
         '<img src="'+esc(url)+'" alt="Patrocinador do torneio">')+'</span>';
@@ -1396,7 +1396,7 @@
   function customBodyHtml(snapshot) {
     var layout = snapshot.tvLayout;
     var eventBoard = isEventBoard(snapshot);
-    if (eventBoard && layout.sections.upcoming && layout.sections.qr &&
+    if (eventBoard && !snapshot.moveerEvent && layout.sections.upcoming && layout.sections.qr &&
         layout.sections.upcoming.visible && layout.sections.qr.visible &&
         Math.abs(layout.sections.upcoming.x + layout.sections.upcoming.w - layout.sections.qr.x) < .1 &&
         layout.sections.upcoming.w >= 20 && layout.sections.qr.w <= 10) {
@@ -1404,6 +1404,17 @@
       layout = Object.assign({}, layout, { sections:Object.assign({}, layout.sections, {
         upcoming:Object.assign({}, layout.sections.upcoming, { w:layout.sections.upcoming.w - gained }),
         qr:Object.assign({}, layout.sections.qr, { x:layout.sections.qr.x - gained, w:layout.sections.qr.w + gained })
+      }) });
+    }
+    if (eventBoard && snapshot.moveerEvent && layout.sections.upcoming && layout.sections.qr &&
+        layout.sections.upcoming.visible && layout.sections.qr.visible &&
+        Math.abs(layout.sections.upcoming.x - 67) < .1 &&
+        Math.abs(layout.sections.upcoming.w - 23.5) < .1 &&
+        Math.abs(layout.sections.qr.x - 90.5) < .1 &&
+        Math.abs(layout.sections.qr.w - 8) < .1) {
+      layout = Object.assign({}, layout, { sections:Object.assign({}, layout.sections, {
+        upcoming:Object.assign({}, layout.sections.upcoming, { w:25.5 }),
+        qr:Object.assign({}, layout.sections.qr, { x:92.5, w:6 })
       }) });
     }
     var visibleBoxes = Object.keys(layout.sections).map(function (id) { return layout.sections[id]; }).filter(function (b) { return b && b.visible; });
@@ -1790,7 +1801,7 @@
     '.tv-group-variant .tv-custom-courts>.tv-courts{display:block;width:100%;height:100%;overflow:hidden}.tv-group-variant .tv-moveer-courts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:.5vw;width:100%;height:100%;overflow:hidden}.tv-group-variant .tv-moveer-courts>.tv-court{min-height:0;min-width:0}' +
     '.tv-group-variant .tv-custom-rankings>.tv-rankings{display:flex;flex-direction:column;gap:.5vw;overflow-y:auto}.tv-group-variant .tv-moveer-standings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(25vh,1fr));grid-auto-rows:minmax(8vw,auto);gap:.5vw;min-height:calc(75vh + 1vw);overflow:visible}.tv-group-variant .tv-custom-rankings .tv-fast8-standing{min-height:0;background:var(--tv-panel);border:1px solid var(--tv-edge);padding:.45vw;overflow:hidden}.tv-group-variant .tv-custom-rankings .tv-fast8-standing table{flex:none;font-size:clamp(.62rem,.68vw,1rem)}.tv-group-variant .tv-custom-rankings .tv-fast8-standing h3{font-size:clamp(.75rem,.82vw,1.2rem)}.tv-group-variant .tv-custom-rankings .tv-fast8-qualifying{color:#38bdf8;background:var(--tv-row-active)}' +
     '.tv-group-variant .tv-moveer-standing-brand{grid-column:2;grid-row:3;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;padding:.5vw}.tv-group-variant .tv-moveer-idle-court{gap:.2vw}.tv-group-variant .tv-moveer-idle-court p{margin:0}.tv-moveer-board .tv-side-right .tv-players>span{flex-direction:row;text-align:left}' +
-    '.tv-group-variant .tv-moveer-brand{display:flex;align-items:center;justify-content:center;width:90%;height:60%;min-width:0;min-height:0;opacity:1;transition:opacity .7s ease}.tv-group-variant .tv-moveer-standing-brand .tv-moveer-brand{width:100%;height:100%}.tv-group-variant .tv-moveer-brand img{display:block;width:100%;height:100%;object-fit:contain}.tv-group-variant .tv-moveer-event-mark{display:block;width:100%;max-width:430px;aspect-ratio:7/4;overflow:hidden;border-radius:10px;background:#090018 url(/assets/moveer-2026/tv/event-art.jpeg) center top/auto 460% no-repeat}.tv-group-variant .tv-moveer-brand-event{padding:0 2%;box-sizing:border-box}@media (prefers-reduced-motion:reduce){.tv-group-variant .tv-moveer-brand{transition:none}}' +
+    '.tv-group-variant .tv-moveer-brand{display:flex;align-items:center;justify-content:center;width:90%;height:60%;min-width:0;min-height:0;opacity:1;transition:opacity .7s ease}.tv-group-variant .tv-moveer-standing-brand .tv-moveer-brand{width:100%;height:100%}.tv-group-variant .tv-moveer-brand img{display:block;width:100%;height:100%;object-fit:contain}.tv-group-variant .tv-moveer-event-mark{display:block;width:auto;height:100%;max-width:100%;max-height:100%;aspect-ratio:1;overflow:hidden;border-radius:10px;background:#fff url(/assets/moveer-2026/tv/event-logo-official.jpeg) center/contain no-repeat}.tv-group-variant .tv-moveer-brand-event{padding:0 2%;box-sizing:border-box}@media (prefers-reduced-motion:reduce){.tv-group-variant .tv-moveer-brand{transition:none}}' +
     '.tv-theme .tv-court-top,.tv-theme .tv-ranking-head,.tv-theme .tv-ranking-row,.tv-theme .tv-result,.tv-theme .tv-focus-standing-row{border-color:var(--tv-edge)}' +
     '.tv-theme .tv-result.tv-result-latest{background:var(--tv-row-active);border-color:#fbbf24}.tv-theme .tv-series-game.tv-series-latest-update,.tv-theme .tv-series-game.tv-series-latest-result{border:2px solid #fbbf24;outline:0;box-shadow:none}' +
     '.tv-theme .tv-bracket-match-in-court{border-color:#4ade80;box-shadow:none}' +
@@ -1811,6 +1822,7 @@
     '.tv-custom-qr{container-type:inline-size}.tv-custom-qr .tv-qr-brand{gap:2px;font-size:clamp(8px,9cqw,16px);line-height:1.05;white-space:nowrap}.tv-custom-qr .tv-scoreplace-mark{width:clamp(14px,24cqw,32px);min-width:0}.tv-custom-qr .tv-qr{padding-bottom:.55vw}.tv-custom-results .tv-results{padding:.55vw .8vw}.tv-custom-results .tv-results-list{box-sizing:border-box}' +
     '.tv-series-game{grid-template-rows:minmax(0,1fr);overflow:hidden}.tv-series-side,.tv-series-players{height:100%;overflow:hidden}.tv-player-photo{display:block;flex:none;width:clamp(18px,1.5vw,32px);height:clamp(18px,1.5vw,32px);border-radius:50%;object-fit:cover}.tv-players>span{display:flex;align-items:center;gap:.3vw;min-width:0}.tv-side-right .tv-players>span{flex-direction:row-reverse;text-align:right}.tv-series-players{justify-content:center;gap:0}.tv-series-players>span{display:grid;flex:1 1 0;height:50%;max-height:50%;grid-template-columns:clamp(13px,1vw,22px) minmax(0,1fr);align-items:center;gap:.3vw;min-width:0;min-height:0;overflow:hidden;line-height:1.05}.tv-series-player-name{display:block;min-width:0;overflow-wrap:anywhere;white-space:normal;font:inherit;line-height:1.05}.tv-series-right .tv-series-players>span{grid-template-columns:minmax(0,1fr) clamp(13px,1vw,22px)}.tv-series-right .tv-series-player-name{grid-column:1;grid-row:1;text-align:right}.tv-series-right .tv-series-player-photo{grid-column:2;grid-row:1}.tv-series-players .tv-player-photo{width:clamp(13px,1vw,22px);height:clamp(13px,1vw,22px)}' +
     '.tv-custom-board-event{width:calc(100% - .35vw)}.tv-custom-board-event .tv-custom-results .tv-results{padding-right:.35vw}.tv-custom-board-event .tv-qr-event{padding-bottom:0}.tv-custom-board-event .tv-custom-qr .tv-qr-has-logo .tv-qr-tournament-logo-event{position:relative;display:block;overflow:hidden;width:calc(100% - 1.35vw);max-width:calc(100% - 1.35vw);height:100%;transform:none}.tv-custom-board-event .tv-qr-event .tv-qr-tournament-logo-event-image{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}.tv-custom-board-event .tv-qr-event .tv-qr-code,.tv-custom-board-event .tv-qr-event .tv-qr-brand{width:calc(100% - 2.6vw);max-width:calc(100% - 2.6vw);transform:none;justify-self:center}' +
+    '.tv-moveer-theme .tv-custom-board-event .tv-custom-qr .tv-qr{align-items:flex-end;padding-right:.2vw;box-sizing:border-box}.tv-moveer-theme .tv-custom-board-event .tv-custom-qr .tv-qr-code,.tv-moveer-theme .tv-custom-board-event .tv-custom-qr .tv-qr-brand{width:100%;max-width:100%;transform:none;justify-self:end}' +
     super8Styles + '</style>');
   styles = styles.replace('</style>',
     '.tv-group-variant .tv-moveer-active-court,.tv-group-variant .tv-moveer-active-court.tv-court-latest{padding:0;gap:.15vw;background:transparent;border:0;border-radius:0;box-shadow:none}.tv-group-variant .tv-moveer-court-heading{display:flex;justify-content:space-between;align-items:center;gap:.3vw;flex:none;min-height:1.2vw;padding:0 .3vw;color:#fff}.tv-group-variant .tv-moveer-court-heading h2,.tv-group-variant .tv-moveer-court-heading b{margin:0;font-size:clamp(.78rem,.9vw,1.35rem);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tv-group-variant .tv-moveer-game-box{display:flex;flex-direction:column;flex:1;min-height:0;background:var(--tv-panel);border:1px solid var(--tv-edge);border-radius:.35vw;padding:.2vw .3vw;overflow:hidden}.tv-group-variant .tv-moveer-active-court.tv-court-latest>.tv-moveer-game-box{border:2px solid #fbbf24;box-shadow:0 0 18px #fbbf2466}.tv-group-variant .tv-moveer-game-meta{display:flex;align-items:center;gap:.3em;flex:none;min-height:1.1vw;border-bottom:1px solid var(--tv-edge);color:#fff;font-size:clamp(.68rem,.78vw,1.15rem);font-weight:800;line-height:1.1;white-space:nowrap}.tv-group-variant .tv-moveer-game-meta strong,.tv-group-variant .tv-moveer-game-meta span,.tv-group-variant .tv-moveer-game-meta em{font:inherit}.tv-group-variant .tv-moveer-game-meta em{margin-left:auto;color:#fbbf24}.tv-group-variant .tv-moveer-game-box .tv-side{margin-top:.18vw}.tv-group-variant .tv-moveer-game-box .tv-court-footer{margin-top:.12vw}' +

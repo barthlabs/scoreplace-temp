@@ -1468,9 +1468,9 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   const upcomingBox=html.match(/class="tv-custom-box tv-custom-upcoming" style="left:([\d.]+)%;top:([\d.]+)%;width:([\d.]+)%/);
   const qrBox=html.match(/class="tv-custom-box tv-custom-qr" style="left:([\d.]+)%;top:([\d.]+)%;width:([\d.]+)%/);
   assert(upcomingBox && qrBox,'próximos jogos e QR são renderizados');
-  assert(Math.abs(Number(upcomingBox[1])-68.02)<.1 && Math.abs(Number(upcomingBox[3])-21.02)<.1,
-    'Próximos jogos preservam a largura CULT depois do ajuste do QR');
-  assert(Math.abs(Number(qrBox[1])-89.04)<.1,'QR fica ao lado dos próximos jogos');
+  assert(Math.abs(Number(upcomingBox[1])-68.02)<.1 && Number(upcomingBox[3])>25.8,
+    'Próximos jogos ganham largura sem alterar o layout salvo');
+  assert(Math.abs(Number(qrBox[1])-93.9)<.1,'QR fica à direita dos próximos jogos');
   assert(board.tvLayout.sections.results.y<board.tvLayout.sections.upcoming.y,'resultados ficam acima de próximos jogos');
   const editorDraft=window.ScoreplaceTvLayout.defaults();
   editorDraft.sections.live1.visible=true;
@@ -1518,13 +1518,13 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   const eventHtml=window._tvLiveBodyHtml({...board,moveerAt:120000});
   assert.match(eventHtml,/tv-moveer-brand-event[\s\S]*tv-moveer-event-mark/,
     'carrossel mostra somente a marca do evento, sem a programação prévia');
-  assert.doesNotMatch(eventHtml,/<img[^>]+event-art\.jpeg/,
-    'arte completa da programação não aparece como logo');
+  assert.doesNotMatch(eventHtml,/<img[^>]+event-logo-official\.jpeg/,
+    'marca do evento ocupa o slot sem criar uma segunda imagem');
   for (const at of [19999,20000,22499,22500,39999,40000,42499,42500].map(n=>120000+n)) {
     const rotationHtml=window._tvLiveBodyHtml({...board,moveerAt:at,
       courts:Array.from({length:6},(_,index)=>({name:'Quadra '+(index+1)}))});
     const brands=[...rotationHtml.matchAll(/class="tv-moveer-brand(?: tv-moveer-brand-event)?" data-tv-brand="([^"]+)">(?:<span class="tv-moveer-event-mark"[^>]*>|<img src="([^"]+)"[^>]*>)/g)]
-      .map(match=>({slot:match[1],asset:match[2] || 'event-art.jpeg'}));
+      .map(match=>({slot:match[1],asset:match[2] || 'event-logo-official.jpeg'}));
     assert.equal(brands.length,7,'seis quadras livres e classificação mostram sete marcas');
     assert.equal(new Set(brands.map(brand=>brand.slot)).size,7,'cada posição é distinta');
     assert.equal(new Set(brands.map(brand=>brand.asset)).size,7,'nenhuma marca se repete durante a virada da rotação');
@@ -1532,11 +1532,11 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   const brandsAt=(courts,at,base=30)=>[...window._tvLiveBodyHtml({...board,moveerAt:at,courts,
     tvRotation:{mainDurationSeconds:base}}).matchAll(
     /class="tv-moveer-brand(?: tv-moveer-brand-event)?" data-tv-brand="([^"]+)">(?:<span class="tv-moveer-event-mark"[^>]*>|<img src="([^"]+)"[^>]*>)/g
-  )].map(match=>({slot:match[1],asset:match[2] || 'event-art.jpeg'}));
+  )].map(match=>({slot:match[1],asset:match[2] || 'event-logo-official.jpeg'}));
   const freeCourts=Array.from({length:6},(_,index)=>({name:'Quadra '+(index+1)}));
   const fixed=brandsAt(freeCourts,500000);
   assert.deepEqual(brandsAt(freeCourts,800000),fixed,'sete posições ficam paradas enquanto todas estão livres');
-  assert.equal(fixed.find(brand=>brand.slot==='standing').asset,'event-art.jpeg','marca do evento permanece na classificação');
+  assert.equal(fixed.find(brand=>brand.slot==='standing').asset,'event-logo-official.jpeg','marca do evento permanece na classificação');
   const oneBusy=freeCourts.map((court,index)=>index===2?{...court,number:1,a:'Dupla A',b:'Dupla B',
     ta:{color:'#ffffff'},tb:{color:'#ffffff'},scoreA:0,scoreB:0}:court);
   const first=brandsAt(oneBusy,900000);

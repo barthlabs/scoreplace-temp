@@ -3835,18 +3835,15 @@ dialog.sp-native-update::backdrop { background: var(--bg-overlay, rgba(0,0,0,0.6
 .sp-moveer-finals-card .card-body { background:transparent !important; }
 .sp-moveer-finals-card .tournament-card-title { color:#fff !important; }
 .sp-moveer-finals-mark {
-  width:min(100%,360px); aspect-ratio:1122/305; overflow:hidden;
-  margin:0 auto 12px; border-radius:8px; background:#090018;
+  width:min(100%,220px); aspect-ratio:1; overflow:hidden;
+  margin:0 auto 12px; border-radius:8px;
+  background:#fff url('/assets/moveer-2026/tv/event-logo-official.jpeg') center/contain no-repeat;
   box-shadow:0 0 24px rgba(185,28,241,.28);
 }
-.sp-moveer-finals-mark img { display:block; width:100%; height:auto; max-width:none; }
+.sp-moveer-finals-mark img { display:none; }
 .sp-moveer-finals-card .sp-tournament-identity-row .sp-moveer-finals-mark {
   position:relative; flex:0 0 clamp(145px,35vw,260px); width:clamp(145px,35vw,260px);
-  aspect-ratio:7/4; margin:0; align-self:flex-start; border-radius:10px;
-}
-.sp-moveer-finals-card .sp-tournament-identity-row .sp-moveer-finals-mark img {
-  position:absolute; top:0; left:50%; width:auto; height:460%;
-  transform:translateX(-50%);
+  aspect-ratio:1; margin:0; align-self:flex-start; border-radius:10px;
 }
 .sp-moveer-finals-card .sp-tournament-date-actions #sp-tournament-detail-date {
   margin-left:auto; justify-content:flex-end;
