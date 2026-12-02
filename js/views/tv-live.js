@@ -13,6 +13,8 @@
   var MOVEER_FINALS_ID = 'tour_1795032904592_b767e74d477070775d1086045c6bfe12';
   var MOVEER_TV_ASSETS = '/assets/moveer-2026/tv/';
   var MOVEER_SPONSORS = ['safra.png', 'movida.png', 'arborea.png', 'serras.png', 'relaxmedic.png', 'plie.png', 'event-art.jpeg'];
+  var MOVEER_SPONSOR_HOLD_MS = 30000;
+  var moveerSponsorState = null;
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -1123,8 +1125,11 @@
       '</div><div class="tv-fast8-rankings">'+fast8StandingsHtml(groups)+'</div></div>';
   }
   function groupSponsorUrl(snapshot,target,offset) {
-    // As sete posições MOVEER formam uma permutação única por rodada.
-    if (snapshot.moveerEvent) return MOVEER_TV_ASSETS+MOVEER_SPONSORS[moveerSponsorIndex(snapshot.moveerAt,offset)];
+    if (snapshot.moveerEvent) {
+      if (target === 'standing') return MOVEER_TV_ASSETS+MOVEER_SPONSORS[6];
+      var index = moveerSponsorPlan(snapshot)[(offset || 1)-1];
+      return index == null ? '' : MOVEER_TV_ASSETS+MOVEER_SPONSORS[index];
+    }
     var slides=snapshot.tvRotation && snapshot.tvRotation.enabled && snapshot.tvRotation.placement === 'group'
       ? snapshot.tvRotation.slides.filter(function(slide) { return slide.target === target && slide.assets.length; }) : [];
     if (slides.length) {
@@ -1364,8 +1369,50 @@
     return popup && !popup.closed && popup.document.fullscreenElement ? '' :
       '<button id="tv-fullscreen-action" type="button" aria-label="Ativar modo tela cheia">⛶ Tela cheia</button>';
   }
-  function moveerSponsorIndex(at,offset) {
-    return (Math.floor(Number(at || Date.now()) / 20000) + (offset || 0)) % MOVEER_SPONSORS.length;
+  function moveerSponsorPlan(snapshot) {
+    var courts = snapshot.courts || [];
+    var free = courts.map(function (card,index) {
+      return !card.number && !card.a && !card.b ? index : -1;
+    }).filter(function (index) { return index >= 0 && index < 6; });
+    var id = String(snapshot.id);
+    var key = free.join(',');
+    var at = Number(snapshot.moveerAt || Date.now());
+    if (!moveerSponsorState || moveerSponsorState.id !== id || at < moveerSponsorState.since) {
+      moveerSponsorState = {
+        id:id, key:key, free:free, since:at, step:0, positions:[0,1,2,3,4,5],
+        hidden:[0,1,2,3,4,5].filter(function (index) { return !free.includes(index); })
+      };
+    } else if (moveerSponsorState.key !== key) {
+      // Uma quadra ocupada retira apenas o seu logo. Uma quadra liberada recebe
+      // uma marca que estava fora da tela; as demais mantêm suas posições.
+      var previous = moveerSponsorState;
+      var positions = previous.positions.slice();
+      var used = new Set();
+      free.filter(function (index) { return previous.free.includes(index); }).forEach(function (index) {
+        used.add(positions[index]);
+      });
+      free.filter(function (index) { return !previous.free.includes(index); }).forEach(function (index) {
+        if (used.has(positions[index])) positions[index] = [0,1,2,3,4,5].find(function (brand) { return !used.has(brand); });
+        used.add(positions[index]);
+      });
+      var queue = previous.hidden.concat(previous.free.filter(function (index) { return !free.includes(index); }).map(function (index) { return previous.positions[index]; }),[0,1,2,3,4,5]);
+      moveerSponsorState = {
+        id:id, key:key, free:free, since:at, step:0, positions:positions,
+        hidden:Array.from(new Set(queue)).filter(function (brand) { return !used.has(brand); })
+      };
+    }
+    var state = moveerSponsorState;
+    if (free.length && state.hidden.length) {
+      var due = Math.floor((at-state.since)/MOVEER_SPONSOR_HOLD_MS);
+      while (state.step < due) {
+        var slot = free[state.step % free.length];
+        var incoming = state.hidden.shift();
+        state.hidden.push(state.positions[slot]);
+        state.positions[slot] = incoming;
+        state.step++;
+      }
+    }
+    return state.positions;
   }
   function moveerSponsorHtml(snapshot) {
     var url=groupSponsorUrl(snapshot,'standing',0);

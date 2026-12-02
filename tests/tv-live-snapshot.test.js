@@ -1529,6 +1529,40 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
     assert.equal(new Set(brands.map(brand=>brand.slot)).size,7,'cada posição é distinta');
     assert.equal(new Set(brands.map(brand=>brand.asset)).size,7,'nenhuma marca se repete durante a virada da rotação');
   }
+  const brandsAt=(courts,at)=>[...window._tvLiveBodyHtml({...board,moveerAt:at,courts}).matchAll(
+    /class="tv-moveer-brand(?: tv-moveer-brand-event)?" data-tv-brand="([^"]+)">(?:<span class="tv-moveer-event-mark"[^>]*>|<img src="([^"]+)"[^>]*>)/g
+  )].map(match=>({slot:match[1],asset:match[2] || 'event-art.jpeg'}));
+  const freeCourts=Array.from({length:6},(_,index)=>({name:'Quadra '+(index+1)}));
+  const fixed=brandsAt(freeCourts,500000);
+  assert.deepEqual(brandsAt(freeCourts,800000),fixed,'sete posições ficam paradas enquanto todas estão livres');
+  assert.equal(fixed.find(brand=>brand.slot==='standing').asset,'event-art.jpeg','marca do evento permanece na classificação');
+  const oneBusy=freeCourts.map((court,index)=>index===2?{...court,number:1,a:'Dupla A',b:'Dupla B',
+    ta:{color:'#ffffff'},tb:{color:'#ffffff'},scoreA:0,scoreB:0}:court);
+  const first=brandsAt(oneBusy,900000);
+  const beforeSwap=brandsAt(oneBusy,929999);
+  const afterSwap=brandsAt(oneBusy,930000);
+  assert.deepEqual(beforeSwap,first,'patrocinadores mantêm suas posições durante os primeiros 30 segundos');
+  assert.equal(afterSwap.length,6,'quadra ocupada deixa cinco patrocinadores e a marca do evento visíveis');
+  assert.equal(afterSwap.filter((brand,index)=>brand.asset!==first[index].asset).length,1,
+    'somente um patrocinador troca a cada intervalo');
+  const exposed=new Set(first.map(brand=>brand.asset));
+  for(let step=1;step<=6;step++) {
+    const current=brandsAt(oneBusy,900000+step*30000);
+    assert.equal(new Set(current.map(brand=>brand.asset)).size,6,'nenhum logo se repete com quadra ocupada');
+    assert.equal(current.find(brand=>brand.slot==='standing').asset,'event-art.jpeg','marca do evento não sai da classificação');
+    current.forEach(brand=>exposed.add(brand.asset));
+  }
+  assert.equal(exposed.size,7,'todos os seis patrocinadores recebem exposição mesmo com uma quadra ocupada');
+  const restored=brandsAt(freeCourts,1200000);
+  assert.equal(new Set(restored.map(brand=>brand.asset)).size,7,'ao liberar a quadra, os sete logos voltam sem repetição');
+  assert.deepEqual(brandsAt(freeCourts,1500000),restored,'com sete posições, a nova disposição fica parada');
+  const twoBusy=oneBusy.map((court,index)=>index===4?{...court,number:2,a:'Dupla C',b:'Dupla D',
+    ta:{color:'#ffffff'},tb:{color:'#ffffff'},scoreA:0,scoreB:0}:court);
+  const beforeSecond=brandsAt(oneBusy,1530000);
+  const afterSecond=brandsAt(twoBusy,1530001);
+  assert.deepEqual(afterSecond.filter(brand=>brand.slot!=='standing'),
+    beforeSecond.filter(brand=>brand.slot!=='standing'&&brand.slot!=='court-4'),
+    'ocupar outra quadra conserva os patrocinadores das quadras restantes');
   window._categoryFinalPlacements=()=>[{category:'Fem C',entries:[{pos:1,name:'Classificação ainda parcial'}]}];
   const partial=window._tvLiveBuildSnapshot(moveer,Date.parse('2026-10-22T21:03:00Z'),{moveerOnAir:true});
   assert.equal(partial.finalPlacements.length,0,'classificação parcial não entra nos últimos resultados');
