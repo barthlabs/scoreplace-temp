@@ -20,8 +20,8 @@ ok(src.includes("gb.style.background = onG ? 'linear-gradient(135deg,#fbbf24,#f5
 ok(src.includes('border-radius:12px 12px 0 0'), 'abas principais usam o recorte de aba de planilha');
 ok(!src.includes('[data-bracket-tab-empty="1"]{display:none!important;}'), 'filtro não oculta mais holders estruturais da chave');
 ok(!src.includes("p.setAttribute('data-bracket-tab-holder', '1')"), 'montagem não marca ancestrais dos cards como escondíveis');
-ok(src.includes("cb.style.display = compactCode || ownG === gender || (allScheduledCategoryTabs && subtab !== '__general' && subtab !== '__upcoming') ? '' : 'none'"),
-   'subabas alternam pelo gênero, exceto categorias compactas ou identificadas na agenda concentrada');
+ok(src.includes("cb.style.display = compactCode || ownG === 'compact' || ownG === gender || (allScheduledCategoryTabs && subtab !== '__general' && subtab !== '__upcoming') ? '' : 'none'"),
+   'subabas compactas de Geral e Próximos jogos permanecem visíveis ao trocar gênero');
 ok(src.includes('function _bracketLayoutEliminationTree') && src.includes('data-bracket-tree-lines') && src.includes('match.nextMatchId') && src.includes('data-source-match') && src.includes('data-target-match') && !src.includes('cardColumns[ci - 1].length !== cardColumns[ci].length * 2'), 'eliminatórias ligam apenas jogos de origem reais, não cartões presumidos pela posição');
 ok(src.includes("if (phase && phase.kind) return phase.kind === 'elimination';"), 'conectores respeitam a fase canônica e não herdam um rótulo eliminatório legado');
 ok(src.includes('function _bracketTabsRefreshRoundRail') && src.includes("rail.hidden = true") && src.includes("rail.innerHTML = ''"), 'não existe uma segunda régua de rodadas concorrendo com a chave');

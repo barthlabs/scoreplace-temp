@@ -1418,6 +1418,7 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
     phaseIndex:0,isMonarch:true,round:1,court:'Quadra '+(i+1),
     courtCalledAt:'2026-10-22T21:00:00Z',scheduledAt:'2026-10-22T21:00:00Z',
     p1:'Atleta A / Atleta B',p2:'Atleta C / Atleta D'}));
+  games[0].scheduledGroupLabel='Fem C · Grupo 1';
   const moveer={id:'tour_1795032904592_b767e74d477070775d1086045c6bfe12',name:'Moveer FINALS',
     courtNames:Array.from({length:6},(_,i)=>'Quadra '+(i+1)),matches:games,
     combinedCategories:['Fem C','Fem B','Masc C'],scheduleWindow:{interleavedPlan:{schema:2,groupAssignments:rows}},
@@ -1427,13 +1428,18 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
       {category:'Masc C',rounds:7,groupFormation:{mode:'size',value:8}}]}}]};
   const priorGroups=window._super8StandingsGroups,priorStanding=window._computeMonarchStandings;
   const priorCutoff=window._phaseClassifiedCount,priorPlacements=window._categoryFinalPlacements;
-  window._super8StandingsGroups=(t,source)=>source.map(game=>({phaseIndex:0,category:game.category,groupIdx:game.groupIdx}));
+  window._super8StandingsGroups=(t,source)=>source.filter(game=>game.isMonarch).map(game=>({phaseIndex:0,category:game.category,
+    groupIdx:game.groupIdx,label:'Grupo '+(game.groupIdx+1),matches:source.filter(peer=>peer.isMonarch && peer.category===game.category && peer.groupIdx===game.groupIdx)}))
+    .filter((group,index,groups)=>groups.findIndex(peer=>peer.category===group.category && peer.groupIdx===group.groupIdx)===index);
   window._computeMonarchStandings=()=>Array.from({length:8},(_,i)=>({key:'athlete-'+i,name:'Atleta '+(i+1),wins:0,losses:0,played:0,gamesWon:0,gamesLost:0}));
   window._phaseClassifiedCount=()=>2;
   window._categoryFinalPlacements=()=>[];
   const board=window._tvLiveBuildSnapshot(moveer,Date.parse('2026-10-22T21:02:10Z'),{moveerOnAir:true});
   const html=window._tvLiveBodyHtml(board);
   assert.equal(board.courts.length,6,'MOVEER conserva seis quadras físicas');
+  assert.equal(board.courts[0].phase,'Classificatória · Grupo 1','a categoria aparece uma só vez no cabeçalho da quadra');
+  assert.match(window._tvLivePreviewDocument(board),/\.tv-moveer-board \.tv-side-right \.tv-players>span\{flex-direction:row;text-align:left\}/,
+    'fotos e nomes da quadra direita seguem a mesma orientação da esquerda');
   assert.equal((html.match(/class="tv-court /g)||[]).length,6,'MOVEER reutiliza os cards de quadra da TV CULT');
   assert.equal((html.match(/data-tv-brand="court-/g)||[]).length,1,'só a quadra livre recebe marca');
   const staggeredBrands=window._tvLiveBodyHtml({...board,moveerAt:120000});
@@ -1547,11 +1553,11 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   assert.equal(withoutGroupBoard.finalPlacements.length,1,
     'classificação final continua nos resultados quando a grade não tem linhas de grupo');
   const noGroupsOnAir=window._tvLiveBuildSnapshot({...moveer,scheduleWindow:{}},Date.parse('2026-10-22T21:02:10Z'),{moveerOnAir:true});
-  assert.equal(noGroupsOnAir.moveerRows.length,0);
+  assert.equal(noGroupsOnAir.moveerRows.length,5,'uma chamada mostra a classificação mesmo sem plano de quadras');
   assert.equal(noGroupsOnAir.groupVariant,true,'template MOVEER mantém seis quadras e espaço de marca antes de montar os grupos');
   assert.equal(noGroupsOnAir.tvLayout.sections.rankings.x,33.5,'MOVEER sem grupos mantém coluna central');
   assert.match(window._tvLiveBodyHtml(noGroupsOnAir),/tv-moveer-standing-brand/);
-  assert.match(window._tvLiveBodyHtml(noGroupsOnAir),/Classificação em andamento/,'grupo ainda não calculado não é apresentado como finalizado');
+  assert.match(window._tvLiveBodyHtml(noGroupsOnAir),/Grupo 1/,'classificação usa os grupos dos jogos canônicos');
   const otherBeforeDraw=window._tvLiveBuildSnapshot({...moveer,id:'tour-outro',logo:'logo.png',scheduleWindow:{},
     tvLayout:window.ScoreplaceTvLayout.groupVariantPreset()},Date.parse('2026-10-22T21:02:10Z'));
   assert.equal(otherBeforeDraw.groupVariant,true,'outro Super 8 conserva o template escolhido antes do sorteio');

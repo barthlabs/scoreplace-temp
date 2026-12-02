@@ -173,7 +173,7 @@ const { chromium } = require('@playwright/test');
       barBounds.clear <= barBounds.right+2, JSON.stringify(barBounds));
     await page.evaluate(() => {
       const t=window._currentBracketTournament;
-      const categories=['Fem C','Fem B','Masc C','Professores','Fem A','Masc B','Masc A'];
+      const categories=['Fem C','Fem B','Masc C','Masc PROFESSORES','Fem A','Masc B','Masc A'];
       t.matches=categories.map((category,i)=>({id:'category-'+i,category,p1:'Atleta '+i,p2:'Atleta B',
         court:'Quadra 1',_gameNum:i+1,scheduledAt:'2026-11-14T16:00:00Z'}));
       window.__paint();
@@ -192,13 +192,23 @@ const { chromium } = require('@playwright/test');
       .filter(node => getComputedStyle(node).display!=='none').length);
     assert.equal(visibleCategories,6,'seis botões compartilhados permanecem clicáveis após trocar gênero');
     await page.locator('[data-bracket-subtab="__general"]').click();
-    assert.equal(await page.locator('[data-bracket-primary-tab="masc"]').getAttribute('aria-selected'),'false');
+    assert.equal(await page.locator('[data-bracket-primary-tab="masc"]').getAttribute('aria-selected'),'true');
     assert.equal(await page.locator('[data-bracket-primary-tab="fem"]').getAttribute('aria-selected'),'false');
     await page.evaluate(()=>window._bracketSelectCategoryTab('fixture-detail','masc','__all_categories'));
     assert.equal(await page.locator('[data-bracket-subtab="__general"]').getAttribute('aria-selected'),'true');
-    assert.deepEqual(await page.evaluate(()=>window._bracketTabState['fixture-detail']),{gender:'__all__',category:'__general',round:''});
+    assert.deepEqual(await page.evaluate(()=>window._bracketTabState['fixture-detail']),{gender:'masc',category:'__general',round:''});
     await page.evaluate(()=>window._bracketSelectCategoryTab('fixture-detail','masc','__upcoming'));
-    assert.deepEqual(await page.evaluate(()=>window._bracketTabState['fixture-detail']),{gender:'__all__',category:'__upcoming',round:''});
+    assert.deepEqual(await page.evaluate(()=>window._bracketTabState['fixture-detail']),{gender:'masc',category:'__upcoming',round:''});
+    assert.deepEqual(await page.evaluate(()=>[...new Set(document.querySelector('[data-bracket-tabs-root]')._bracketGeneralEntries
+      .map(entry=>entry.card.getAttribute('data-bracket-tab-gender')))]),['masc']);
+    await page.locator('[data-bracket-primary-tab="fem"]').click();
+    assert.deepEqual(await page.evaluate(()=>window._bracketTabState['fixture-detail']),{gender:'fem',category:'__upcoming',round:''});
+    assert.deepEqual(await page.evaluate(()=>[...new Set(document.querySelector('[data-bracket-tabs-root]')._bracketGeneralEntries
+      .map(entry=>entry.card.getAttribute('data-bracket-tab-gender')))]),['fem']);
+    assert.equal(await page.locator('[data-bracket-compact-code="Professores"]').isVisible(),true);
+    assert.equal(await page.locator('[data-bracket-compact-code="Professores"]').isEnabled(),false);
+    await page.locator('[data-bracket-compact-code="C"]').click();
+    assert.deepEqual(await page.evaluate(()=>window._bracketTabState['fixture-detail']),{gender:'fem',category:'Fem C',round:''});
     await page.evaluate(() => {
       const strip=document.createElement('div');
       strip.className='sp-operations-next';

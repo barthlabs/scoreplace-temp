@@ -2236,7 +2236,7 @@ function renderParticipants(container, tournamentId) {
   // ── Check-in logic ──
   const hasMatches = (t.matches && t.matches.length > 0) || (t.rounds && t.rounds.length > 0) || (t.groups && t.groups.length > 0);
   const drawDone = hasMatches || t.status === 'started' || t.status === 'in_progress';
-  const canCheckIn = drawDone && !!t.tournamentStarted;
+  const canCheckIn = drawDone;
 
   // v2.1.86: CHAMADA pré-sorteio (roll-call). O organizador acessa os inscritos
   // ANTES do sorteio, marca quem está presente e decide o destino dos ausentes
@@ -2376,7 +2376,7 @@ function renderParticipants(container, tournamentId) {
   if (drawDone) {
     // v3.0.x: SEMPRE que há sorteio (jogos criados) mostra a grade RICA canônica —
     // cada jogador com seu PRIMEIRO JOGO (parceiro + adversários + Jogo N) — mesmo
-    // antes de "Iniciar Torneio". Antes exigia tournamentStarted (canCheckIn), então
+    // antes da primeira chamada. Antes exigia tournamentStarted (canCheckIn), então
     // sorteado-mas-não-iniciado caía na grade simples "Equipe Sorteada" sem o jogo.
     // ── Check-in mode: individual list with checkboxes ──
     // v2.7.28: card ÚNICO — pós-sorteio usa a MESMA grade rica do pré-sorteio.
@@ -3200,17 +3200,10 @@ function renderParticipants(container, tournamentId) {
   // existindo pra quem chamar direto, só não há mais este botão.
   const rollCallBanner = '';
 
-  // ── "Iniciar Torneio" banner (after draw, before start) ──
-  const startBanner = (isOrg && drawDone && !t.tournamentStarted && !(window._hasAnyMatchResult && window._hasAnyMatchResult(t))) ? `
-    <div style="margin-bottom:1.5rem;padding:20px;background:linear-gradient(135deg,rgba(16,185,129,0.15),rgba(5,150,105,0.1));border:2px solid rgba(16,185,129,0.4);border-radius:16px;text-align:center;">
-        <p style="color:var(--sp-c-94a3b8,#94a3b8);font-size:0.85rem;margin-bottom:12px;">${_t('participants.drawDoneMsg')}</p>
-        <button class="btn btn-success btn-cta hover-lift" onclick="window._startTournament('${tId}')">
-            ▶ ${_t('participants.startTournament')}
-        </button>
-    </div>` : '';
+  const startBanner = '';
 
   // ── Started badge ──
-  const startedBadge = t.tournamentStarted ? `
+  const startedBadge = (window._tournamentHasStartedOnCourt ? window._tournamentHasStartedOnCourt(t) : !!t.tournamentStarted) ? `
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:1rem;">
         <span style="width:10px;height:10px;border-radius:50%;background:#10b981;display:inline-block;"></span>
         <span style="font-size:0.85rem;font-weight:700;color:var(--sp-c-4ade80,#4ade80);">${_t('participants.inProgressBadge')}</span>

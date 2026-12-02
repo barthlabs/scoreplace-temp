@@ -3673,14 +3673,9 @@ function renderTournaments(container, tournamentId = null) {
         // A promoção de espera é feita pela Function sobre o documento fresco.
         // Esta renderização não pode alterar `t`: ela só recebe o recibo canônico.
 
-        // v1.3.35-beta: "Em Andamento" só quando o usuário clicou
-        // explicitamente em "Iniciar Torneio" (t.tournamentStarted truthy
-        // OU t.status === 'in_progress' que o handler também seta).
-        // Antes, sorteio realizado já fazia o status ir pra "Em Andamento" —
-        // mas o tempo só conta após o user iniciar de fato. Bug reportado:
-        // "torneio com inscrições encerradas que aparece como em andamento,
-        // mas o botão iniciar torneio ainda não foi clicado".
-        const tournamentStarted = !!(t.tournamentStarted || t.status === 'in_progress');
+        // A primeira chamada ou entrada em quadra é o início efetivo do torneio.
+        const tournamentStarted = typeof window._tournamentHasStartedOnCourt === 'function'
+          ? window._tournamentHasStartedOnCourt(t) : !!(t.tournamentStarted || t.status === 'in_progress');
         const statusText = isFinished
           ? '🏆 ' + _t('status.finished')
           : (ligaAbertaLabel ? _t('tournament.leagueOpenEnroll')
@@ -4289,19 +4284,10 @@ function renderTournaments(container, tournamentId = null) {
 
             const editModalHtml = '';
 
-            const tournamentStarted = !!t.tournamentStarted;
             const rulesActionLabel = _t('org.rules');
 
             if (isOrg) {
-                // Botão "Iniciar Torneio" — SÓ aparece após sorteio realizado, antes de iniciar
-                // Ao clicar: inicia o torneio E navega para o chaveamento
-                const startTournamentBanner = (!isFinished && hasDraw && !tournamentStarted && !(window._hasAnyMatchResult && window._hasAnyMatchResult(t))) ? `
-                  <div style="margin-top:1.5rem;padding:20px;background:linear-gradient(135deg,rgba(16,185,129,0.15),rgba(5,150,105,0.1));border:2px solid rgba(16,185,129,0.4);border-radius:16px;text-align:center;">
-                      <p style="color:var(--sp-c-94a3b8,#94a3b8);font-size:0.85rem;margin-bottom:12px;">Sorteio realizado. Inicie o torneio para habilitar a chamada de presença.</p>
-                      <button class="btn btn-success btn-cta hover-lift" onclick="event.stopPropagation(); window._startTournament('${t.id}'); window.location.hash='#bracket/${t.id}';">
-                          ▶ Iniciar Torneio
-                      </button>
-                  </div>` : '';
+                const startTournamentBanner = '';
 
                 // v4.1.x: o status "Torneio em andamento" agora vive no TOPO-CENTRO do box de
                 // progresso (window._buildProgressInner) — não duplica aqui. Ver tournaments-utils.
@@ -5369,8 +5355,8 @@ function renderTournaments(container, tournamentId = null) {
             const hasMatches = (t.matches && t.matches.length > 0) || (t.rounds && t.rounds.length > 0) || (t.groups && t.groups.length > 0);
             const drawDone = hasMatches || t.status === 'started' || t.status === 'in_progress';
 
-            // Check-in habilitado: sorteio feito E torneio iniciado (botão "Iniciar Torneio")
-            const canCheckIn = drawDone && !!t.tournamentStarted;
+            // Com a chave publicada, a chamada de presença já pode ser usada.
+            const canCheckIn = drawDone;
             // v1.3.16 (dono): CHAMADA pré-sorteio DIRETO no detalhe (org) — a barra de contagem
             // (presentes/ausentes) que trava abaixo do cabeçalho e o filtro aparecem também antes
             // do sorteio, não só depois de iniciar. Elimina a página duplicada #participants.

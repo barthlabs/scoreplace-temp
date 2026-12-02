@@ -1,4 +1,4 @@
-window.SCOREPLACE_VERSION = '2.7.112';
+window.SCOREPLACE_VERSION = '2.7.113';
 
 /* ══ R1.0 · COERÊNCIA DE VERSÃO E DE HIDRATAÇÃO ════════════════════════════════
  *
@@ -3894,6 +3894,17 @@ window._matchHasRealPlay = function (m) {
   var _num = function (v) { return typeof v === 'number' && v > 0; };
   if ((_num(m.scoreP1) || _num(m.scoreP2)) && !m.wo) return true;
   return false;
+};
+
+// A primeira chamada de quadra já inicia a operação do torneio. O registro
+// legado tournamentStarted pode faltar em torneios que começaram pela chave.
+window._tournamentHasStartedOnCourt = function (t) {
+  if (!t) return false;
+  if (t.tournamentStarted || t.status === 'in_progress' || t.status === 'started') return true;
+  var games = typeof window._collectAllMatches === 'function' ? window._collectAllMatches(t) : (t.matches || []);
+  return (games || []).some(function (m) {
+    return m && !m.isBye && !m.isSitOut && !!(m.courtCalledAt || m.startedAt || m.resultAt || m.winner);
+  });
 };
 
 // ─── v2.3.85: Linha direta com o desenvolvedor (barthlabs) via WhatsApp ───────

@@ -467,7 +467,10 @@
       var groupSource = m.scheduledGroupLabel || m.groupName || m.monarchGroup == null ? m : matches.find(function (item) { return item && item.groupName &&
         Number(item.monarchGroup) === Number(m.monarchGroup) && Number(item.phaseIndex || 0) === Number(m.phaseIndex || 0) &&
         String(item.category || '') === String(m.category || ''); }) || m;
-      return { name: name, number: m._gameNum || m.scheduledGameNumber || m.matchNumber || '', category: String(m.category || m.tierLabel || ''), phase: phase + (phase === 'Classificatória' && (m.isMonarch || m.monarchGroup != null || m.groupName || m.scheduledGroupLabel) ? ' · ' + monarchGroupName(groupSource) : ''),
+      var category = String(m.category || m.tierLabel || '');
+      var groupLabel = monarchGroupName(groupSource);
+      if (category && groupLabel.indexOf(category + ' · ') === 0) groupLabel = groupLabel.slice(category.length + 3);
+      return { name: name, number: m._gameNum || m.scheduledGameNumber || m.matchNumber || '', category: category, phase: phase + (phase === 'Classificatória' && groupLabel ? ' · ' + groupLabel : ''),
         latest: !!latestUpdateId && String(m.id || '') === latestUpdateId,
         series: monarchSeries(t, m, matches, occupancy, teams, latestUpdateId),
         a:a, b:b, aUids:sideUids(t, m, 'p1'), bUids:sideUids(t, m, 'p2'), ta: teamFor(m, 1, teams), tb: teamFor(m, 2, teams),
@@ -644,10 +647,24 @@
         }
       });
     }
-    if (groupVariant && courtCards.length && super8Rows.length) {
+    if (groupVariant && courtCards.length) {
       // A chamada continua sendo a fila operacional. Só a vitrine central muda:
       // mostra os grupos das categorias já iniciadas até a definição do título.
-      moveerRows = super8Rows.filter(function (entry) {
+      // A classificação vem dos jogos canônicos, como na chave CULT. O plano de
+      // quadras é opcional e pode não existir após uma chamada ou remanejamento.
+      var standingGroups = typeof window._super8StandingsGroups === 'function'
+        ? window._super8StandingsGroups(t, matches) : [];
+      var standingEntries = standingGroups.map(function (group) {
+        var assignment = super8Rows.find(function (entry) {
+          return Number(entry.row.phaseIndex) === Number(group.phaseIndex) &&
+            entry.row.category === group.category && Number(entry.row.groupNumber) === Number(group.groupIdx) + 1;
+        });
+        var label = String(group.label || 'Grupo ' + (Number(group.groupIdx) + 1));
+        if (group.category && label.indexOf(group.category + ' · ') === 0) label = label.slice(group.category.length + 3);
+        return assignment || { row: { phaseIndex:group.phaseIndex, category:group.category,
+          groupNumber:Number(group.groupIdx) + 1, label:label }, games:group.matches };
+      });
+      moveerRows = standingEntries.filter(function (entry) {
         return startedCategories.has(String(entry.row.category || '')) &&
           !moveerCompletedCategories.has(String(entry.row.category || ''));
       }).map(function (entry) {
@@ -1751,7 +1768,7 @@
     '.tv-moveer-theme .tv-header{background:linear-gradient(90deg,#16042c,#270949 55%,#082f47);border-bottom:2px solid #38bdf8}.tv-moveer-theme .tv-sidebar h2,.tv-moveer-theme .tv-upcoming h2{color:#38bdf8}.tv-moveer-theme .tv-fast8-court header h2{color:#ffffff}' +
     '.tv-group-variant .tv-custom-courts>.tv-courts{display:block;width:100%;height:100%;overflow:hidden}.tv-group-variant .tv-moveer-courts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:.5vw;width:100%;height:100%;overflow:hidden}.tv-group-variant .tv-moveer-courts>.tv-court{min-height:0;min-width:0}' +
     '.tv-group-variant .tv-custom-rankings>.tv-rankings{display:flex;flex-direction:column;gap:.5vw;overflow-y:auto}.tv-group-variant .tv-moveer-standings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(25vh,1fr));grid-auto-rows:minmax(8vw,auto);gap:.5vw;min-height:calc(75vh + 1vw);overflow:visible}.tv-group-variant .tv-custom-rankings .tv-fast8-standing{min-height:0;background:var(--tv-panel);border:1px solid var(--tv-edge);padding:.45vw;overflow:hidden}.tv-group-variant .tv-custom-rankings .tv-fast8-standing table{flex:none;font-size:clamp(.62rem,.68vw,1rem)}.tv-group-variant .tv-custom-rankings .tv-fast8-standing h3{font-size:clamp(.75rem,.82vw,1.2rem)}.tv-group-variant .tv-custom-rankings .tv-fast8-qualifying{color:#38bdf8;background:var(--tv-row-active)}' +
-    '.tv-group-variant .tv-moveer-standing-brand{grid-column:2;grid-row:3;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;padding:.5vw}.tv-group-variant .tv-moveer-idle-court{gap:.2vw}.tv-group-variant .tv-moveer-idle-court p{margin:0}' +
+    '.tv-group-variant .tv-moveer-standing-brand{grid-column:2;grid-row:3;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;padding:.5vw}.tv-group-variant .tv-moveer-idle-court{gap:.2vw}.tv-group-variant .tv-moveer-idle-court p{margin:0}.tv-moveer-board .tv-side-right .tv-players>span{flex-direction:row;text-align:left}' +
     '.tv-group-variant .tv-moveer-brand{display:flex;align-items:center;justify-content:center;width:90%;height:60%;min-width:0;min-height:0;opacity:1;transition:opacity .7s ease}.tv-group-variant .tv-moveer-standing-brand .tv-moveer-brand{width:100%;height:100%}.tv-group-variant .tv-moveer-brand img{display:block;width:100%;height:100%;object-fit:contain}.tv-group-variant .tv-moveer-event-mark{display:block;width:100%;max-width:430px;aspect-ratio:7/4;overflow:hidden;border-radius:10px;background:#090018 url(/assets/moveer-2026/tv/event-art.jpeg) center top/auto 460% no-repeat}.tv-group-variant .tv-moveer-brand-event{padding:0 2%;box-sizing:border-box}@media (prefers-reduced-motion:reduce){.tv-group-variant .tv-moveer-brand{transition:none}}' +
     '.tv-theme .tv-court-top,.tv-theme .tv-ranking-head,.tv-theme .tv-ranking-row,.tv-theme .tv-result,.tv-theme .tv-focus-standing-row{border-color:var(--tv-edge)}' +
     '.tv-theme .tv-result.tv-result-latest{background:var(--tv-row-active);border-color:#fbbf24}.tv-theme .tv-series-game.tv-series-latest-update,.tv-theme .tv-series-game.tv-series-latest-result{border:2px solid #fbbf24;outline:0;box-shadow:none}' +

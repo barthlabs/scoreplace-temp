@@ -3715,6 +3715,7 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
     // cronológica e, no mesmo horário, por quadra.
     var scheduledCards = cards.filter(function (card) {
       return Number(card.getAttribute('data-bracket-scheduled-at')) > 0 &&
+        (!root._bracketCompactByGender || card.getAttribute('data-bracket-tab-gender') === gender) &&
         (root.getAttribute('data-bracket-date-tabs') !== '1' || card.getAttribute('data-bracket-tab-day') === gender);
     });
     root._bracketGeneralSlotTimes = scheduledCards.map(function (card) {
@@ -4100,13 +4101,17 @@ function _bracketTabsApply(tid, gender, category, requestedRound, forceCanonical
   for (var c = 0; c < catButtons.length; c++) {
     var cb = catButtons[c], ownG = cb.getAttribute('data-bracket-tab-gender');
     var compactCode = cb.getAttribute('data-bracket-compact-code');
-    var selectedCode = category === 'Professores' ? 'Professores' : /^(?:Fem|Masc) ([ABC])$/.exec(category);
-    if (selectedCode && selectedCode !== 'Professores') selectedCode = selectedCode[1];
+    var selectedCode = _bracketCompactCode(category);
     var onC = compactCode ? compactCode === selectedCode : (isAllCategories
       ? cb.getAttribute('data-bracket-subtab') === '__all_categories'
-      : (ownG === gender || ownG === '__all__') && cb.getAttribute('data-bracket-subtab') === category);
+      : (ownG === gender || ownG === '__all__' || ownG === 'compact') && cb.getAttribute('data-bracket-subtab') === category);
     var subtab = cb.getAttribute('data-bracket-subtab');
-    cb.style.display = compactCode || ownG === gender || (allScheduledCategoryTabs && subtab !== '__general' && subtab !== '__upcoming') ? '' : 'none';
+    cb.style.display = compactCode || ownG === 'compact' || ownG === gender || (allScheduledCategoryTabs && subtab !== '__general' && subtab !== '__upcoming') ? '' : 'none';
+    if (compactCode && root._bracketCompactByGender) {
+      var available = (root._bracketCompactByGender[gender] || []).some(function (cat) { return _bracketCompactCode(cat) === compactCode; });
+      cb.disabled = !available;
+      cb.style.opacity = available ? '' : '.45';
+    }
     if (ownG === '__all__' || isAllCategories) cb.style.display = '';
     cb.setAttribute('aria-selected', onC ? 'true' : 'false');
     cb.style.background = onC ? 'rgba(245,158,11,.22)' : 'rgba(255,255,255,.025)';
@@ -4227,26 +4232,33 @@ window._bracketSelectCategoryTab = function (tid, gender, category, round) {
     return node.getAttribute('data-tournament-id') === String(tid);
   });
   if (root && root._bracketCompactByGender) {
-    if (category === '__general' || category === '__upcoming' || category === '__all_categories') {
-      gender = '__all__';
-      if (category === '__all_categories') category = '__general';
-    } else if (category === 'Professores') gender = 'masc';
+    if (category === '__all_categories') category = '__general';
+    else if (category === 'Professores' || /^(?:Masc|Masculina) Professores$/i.test(category)) gender = 'masc';
     else if (/^Fem [ABC]$/.test(category)) gender = 'fem';
     else if (/^Masc [ABC]$/.test(category)) gender = 'masc';
   }
   _bracketTabsApply(String(tid), String(gender), String(category), round == null ? '' : String(round));
   if (typeof window._bracketApplyFilter === 'function') window._bracketApplyFilter();
 };
+function _bracketCompactCode(category) {
+  var match = /^(?:Fem|Masc)\s+(A|B|C|PROFESSORES)$/i.exec(String(category || ''));
+  return match ? (match[1].toUpperCase() === 'PROFESSORES' ? 'Professores' : match[1].toUpperCase()) :
+    (/^Professores$/i.test(String(category || '')) ? 'Professores' : '');
+}
 window._bracketCompactSelectGender = function (tid, gender) {
   var root = Array.prototype.find.call(document.querySelectorAll('[data-bracket-tabs-root]'), function (node) {
     return node.getAttribute('data-tournament-id') === String(tid);
   });
   if (!root || !root._bracketCompactByGender) return;
   var state = (window._bracketTabState || {})[String(tid)] || {};
-  var code = state.category === 'Professores' ? 'Professores' : ((/^(?:Fem|Masc) ([ABC])$/.exec(state.category || '') || [])[1] || '');
-  var wanted = code === 'Professores' ? 'Professores' : (gender === 'fem' ? 'Fem ' : 'Masc ') + code;
+  if (state.category === '__general' || state.category === '__upcoming') {
+    window._bracketSelectCategoryTab(tid, gender, state.category);
+    return;
+  }
+  var code = _bracketCompactCode(state.category);
   var categories = root._bracketCompactByGender[gender] || [];
-  window._bracketSelectCategoryTab(tid, gender, categories.indexOf(wanted) >= 0 ? wanted : categories[0]);
+  var wanted = categories.find(function (cat) { return _bracketCompactCode(cat) === code; });
+  window._bracketSelectCategoryTab(tid, gender, wanted || categories[0]);
 };
 window._bracketCompactSelectCode = function (tid, code) {
   var root = Array.prototype.find.call(document.querySelectorAll('[data-bracket-tabs-root]'), function (node) {
@@ -4254,8 +4266,12 @@ window._bracketCompactSelectCode = function (tid, code) {
   });
   if (!root || !root._bracketCompactByGender) return;
   var state = (window._bracketTabState || {})[String(tid)] || {};
-  var gender = code === 'Professores' ? 'masc' : (state.gender === 'masc' ? 'masc' : 'fem');
-  var category = code === 'Professores' ? code : (gender === 'fem' ? 'Fem ' : 'Masc ') + code;
+  var gender = state.gender === 'masc' ? 'masc' : 'fem';
+  if (code === '__general' || code === '__upcoming') {
+    window._bracketSelectCategoryTab(tid, gender, code);
+    return;
+  }
+  var category = (root._bracketCompactByGender[gender] || []).find(function (cat) { return _bracketCompactCode(cat) === code; });
   if ((root._bracketCompactByGender[gender] || []).indexOf(category) >= 0) window._bracketSelectCategoryTab(tid, gender, category);
 };
 // A faixa de abas pode existir em mais de uma chave na mesma tela. O resize é
@@ -4751,18 +4767,21 @@ window._bracketCategoryTabsMount = function () {
   var showCategoryLabels = !window._showTournamentCategoryLabels || window._showTournamentCategoryLabels(currentTournament);
   root.setAttribute('data-bracket-date-tabs', dateMode ? '1' : '0');
   if (dateMode) { dates.sort(); byGender = dateCategories; order = dates; }
-  var compactCategories = ['Fem A','Fem B','Fem C','Masc A','Masc B','Masc C','Professores'];
+  var compactCategories = ['Fem A','Fem B','Fem C','Masc A','Masc B','Masc C'];
+  var compactProfessor = categoryCards.map(function (card) { return card.getAttribute('data-bracket-tab-category'); })
+    .find(function (category) { return _bracketCompactCode(category) === 'Professores'; });
   var compact = isTeamSchedule && !isOnlyLines && !dateMode && allCats === 7 &&
+    !!compactProfessor &&
     compactCategories.every(function (category) {
       return categoryCards.some(function (card) { return card.getAttribute('data-bracket-tab-category') === category; });
     });
   if (compact) {
     byGender.masc = byGender.masc || [];
-    if (byGender.masc.indexOf('Professores') < 0) byGender.masc.push('Professores');
-    if (byGender.linhas) byGender.linhas = byGender.linhas.filter(function (category) { return category !== 'Professores'; });
+    if (byGender.masc.indexOf(compactProfessor) < 0) byGender.masc.push(compactProfessor);
+    if (byGender.linhas) byGender.linhas = byGender.linhas.filter(function (category) { return category !== compactProfessor; });
     if (byGender.linhas && !byGender.linhas.length) { delete byGender.linhas; order = order.filter(function (gender) { return gender !== 'linhas'; }); }
     categoryCards.forEach(function (card) {
-      if (card.getAttribute('data-bracket-tab-category') === 'Professores') card.setAttribute('data-bracket-tab-gender','masc');
+      if (card.getAttribute('data-bracket-tab-category') === compactProfessor) card.setAttribute('data-bracket-tab-gender','masc');
     });
     root._bracketCompactByGender = { fem:byGender.fem || [], masc:byGender.masc || [] };
   } else root._bracketCompactByGender = null;
@@ -4808,9 +4827,8 @@ window._bracketCategoryTabsMount = function () {
   var categoryHtml = compact ? ['__general','__upcoming','A','B','C','Professores'].map(function (code) {
     var global = code === '__general' || code === '__upcoming';
     var label = code === '__general' ? 'Geral' : code === '__upcoming' ? 'Próximos jogos' : code;
-    var action = global ? 'window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'__all__\',\'' + code + '\')' :
-      'window._bracketCompactSelectCode(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + code + '\')';
-    return '<button type="button" data-bracket-tab-gender="' + (global ? '__all__' : 'compact') + '" data-bracket-subtab="' + code + '"' +
+    var action = 'window._bracketCompactSelectCode(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + code + '\')';
+    return '<button type="button" data-bracket-tab-gender="compact" data-bracket-subtab="' + code + '"' +
       (global ? '' : ' data-bracket-compact-code="' + code + '"') + ' onclick="' + action +
       '" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;">' + label + '</button>';
   }).join('') : (allCats > 1 && !allScheduledCategoryTabs
@@ -4894,7 +4912,7 @@ window._bracketCategoryTabsMount = function () {
     }
   }
   if (compact && (!state.category || state.category === '__all_categories' || state.category === '__general' || state.category === '__upcoming')) {
-    _bracketTabsApply(id, '__all__', state.category === '__upcoming' ? '__upcoming' : '__general', '');
+    _bracketTabsApply(id, byGender[state.gender] ? state.gender : 'fem', state.category === '__upcoming' ? '__upcoming' : '__general', '');
     return;
   }
   if (allScheduledCategoryTabs && state.category === '__all_categories') {
@@ -6134,16 +6152,7 @@ function renderBracket(container, tournamentId, isInline) {
 
   // ── Banner "Iniciar Torneio" e Progress Bar (skip quando inline — já existem no card acima) ──
   const hasDrawContent = (t.matches && t.matches.length > 0) || (t.rounds && t.rounds.length > 0) || (t.groups && t.groups.length > 0);
-  // v2.7.5: banner "Iniciar Torneio" segue SÓ tournamentStarted (fonte única). Auto-draw
-  // Pontos Corridos já marca tournamentStarted no sorteio (_generateNextRound), então o
-  // banner some sozinho — sem caso especial _ligaAutoDraw. Manual mantém o banner.
-  const startTournamentBanner = (!isInline && isOrg && !isTournamentFinished && hasDrawContent && !t.tournamentStarted && !(window._hasAnyMatchResult && window._hasAnyMatchResult(t))) ? `
-    <div style="margin:1rem 0 1.5rem;padding:20px;background:linear-gradient(135deg,rgba(16,185,129,0.15),rgba(5,150,105,0.1));border:2px solid rgba(16,185,129,0.4);border-radius:16px;text-align:center;">
-        <p style="color:var(--sp-c-94a3b8,#94a3b8);font-size:0.85rem;margin-bottom:12px;">Sorteio realizado. Inicie o torneio para habilitar a chamada de presença.</p>
-        <button class="btn btn-success btn-cta hover-lift" onclick="window._startTournament('${_tIdSafe}')">
-            ▶ Iniciar Torneio
-        </button>
-    </div>` : '';
+  const startTournamentBanner = '';
 
   // v2.3.10: SEMPRE a barra rica (ritmo + barra roxa do torneio inteiro pra
   // Liga). A barra simples antiga foi eliminada. _renderTournamentProgress já
