@@ -134,8 +134,8 @@
       "mode": "only"
     },
     "assignMatchCourt": {
-      "backendCommit": "2e1eb9095c38ecc47e2ac2c27442b564342425da",
-      "deployedAt": "2026-11-30T07:10:22.114Z",
+      "backendCommit": "6de58da0904d06baaf682afe8ab23f61fe319b66",
+      "deployedAt": "2026-12-02T14:31:51.932Z",
       "result": "success",
       "mode": "only"
     },
