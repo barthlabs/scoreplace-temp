@@ -121,9 +121,30 @@ const { chromium } = require('@playwright/test');
         const box=name=>document.querySelector('.tv-custom-'+name).getBoundingClientRect();
         const courts=box('courts'),rankings=box('rankings'),results=box('results'),upcoming=box('upcoming'),qr=box('qr');
         const sponsor=document.querySelector('.tv-moveer-standing-brand').getBoundingClientRect();
+        const pinned=document.querySelector('.tv-upcoming-pinned');
+        const list=document.querySelector('.tv-upcoming-list');
+        const first=pinned && pinned.querySelector('.tv-upcoming-first');
+        const active=document.querySelector('.tv-moveer-active-court');
+        const heading=active && active.querySelector('.tv-moveer-court-heading');
+        const gameBox=active && active.querySelector('.tv-moveer-game-box');
+        const rankingPanel=document.querySelector('.tv-custom-rankings .tv-rankings').getBoundingClientRect();
+        const rankingTitle=document.querySelector('.tv-custom-rankings .tv-rankings>h2').getBoundingClientRect();
+        const rankingGrid=document.querySelector('.tv-moveer-standings-grid').getBoundingClientRect();
         return {courtsRight:courts.right,rankingsLeft:rankings.left,rankingsRight:rankings.right,
           resultsLeft:results.left,resultsBottom:results.bottom,upcomingTop:upcoming.top,
           upcomingRight:upcoming.right,qrLeft:qr.left,sponsorRight:sponsor.right,
+          pinnedTop:pinned && pinned.getBoundingClientRect().top,
+          pinnedBottom:pinned && pinned.getBoundingClientRect().bottom,
+          listTop:list && list.getBoundingClientRect().top,
+          firstNumber:first && first.textContent.match(/JOGO\s+\d+/)?.[0],
+          firstBorder:first && getComputedStyle(first).borderTopColor,
+          activeHeadingBottom:heading && heading.getBoundingClientRect().bottom,
+          activeGameTop:gameBox && gameBox.getBoundingClientRect().top,
+          activeGameBottom:gameBox && gameBox.getBoundingClientRect().bottom,
+          activeCardBottom:active && active.getBoundingClientRect().bottom,
+          gameMeta:gameBox && gameBox.querySelector('.tv-moveer-game-meta').textContent,
+          rankingTopGap:rankingTitle.top-rankingPanel.top,
+          rankingBottomGap:rankingPanel.bottom-rankingGrid.bottom,
           courtCount:document.querySelectorAll('.tv-moveer-courts>.tv-court').length,
           standingCount:document.querySelectorAll('.tv-custom-rankings .tv-fast8-standing').length,
           idleLogoCount:document.querySelectorAll('.tv-moveer-idle-court .tv-moveer-brand').length,
@@ -138,8 +159,23 @@ const { chromium } = require('@playwright/test');
       assert(moveerBoxes.courtCount===6 && moveerBoxes.standingCount===5 && moveerBoxes.idleLogoCount===1,
         'seis quadras, cinco grupos e logo na quadra livre');
       assert.equal(moveerBoxes.headerLogoCount,0,'marca do evento não é espremida no cabeçalho');
+      assert(moveerBoxes.activeHeadingBottom<=moveerBoxes.activeGameTop &&
+        moveerBoxes.activeCardBottom-moveerBoxes.activeGameBottom<12 &&
+        /JOGO\s+\d+.*Grupo\s+\d+.*Fem C/.test(moveerBoxes.gameMeta),
+        'quadra e fase ficam fora do box; jogo, grupo e categoria ocupam o topo interno');
+      assert(Math.abs(moveerBoxes.rankingTopGap-moveerBoxes.rankingBottomGap)<16,
+        'classificação ocupa a altura com margens superior e inferior equivalentes');
       assert(moveerBoxes.sponsorRight<=moveerBoxes.rankingsRight+1,
         'patrocinador cabe na sexta célula da classificação');
+      assert(moveerBoxes.firstNumber==='JOGO 42' && moveerBoxes.firstBorder==='rgb(251, 191, 36)' &&
+        moveerBoxes.pinnedTop>=moveerBoxes.upcomingTop && moveerBoxes.pinnedBottom<=moveerBoxes.listTop+1,
+        'jogo imediato fica fixo no topo de Próximos jogos com borda dourada');
+      const pinnedAfterScroll=await moveerPage.evaluate(()=>{
+        const pinned=document.querySelector('.tv-upcoming-pinned'),list=document.querySelector('.tv-upcoming-list');
+        list.scrollTop=list.scrollHeight;
+        return pinned.getBoundingClientRect().top;
+      });
+      assert.equal(pinnedAfterScroll,moveerBoxes.pinnedTop,'rolagem dos demais jogos não desloca o primeiro');
       await moveerPage.close();
       const camisPage = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
       const camisLogo = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><ellipse cx="200" cy="200" rx="127" ry="196" fill="white"/></svg>');

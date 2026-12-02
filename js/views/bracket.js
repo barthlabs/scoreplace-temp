@@ -2453,9 +2453,7 @@ function _bracketOperationsReplica(m, t, role, label, availability, root, allMat
         var courtOccupancy = window.ScoreplaceCourtOccupancy;
         var courtActive = courtOccupancy && courtOccupancy.activeMatches(allMatches,
           window._bracketCourtReleased(t.id), t);
-        var courtPicker = document.createElement('label');
-        courtPicker.className = 'sp-operations-active-court-picker';
-        courtPicker.textContent = 'Trocar quadra ';
+        var courtPicker = activeCourtRow.querySelector('.sp-match-court');
         var courtSelect = document.createElement('select');
         courtSelect.setAttribute('data-active-court-change', String(selected.id));
         courtSelect.setAttribute('aria-label', 'Trocar quadra do jogo em andamento');
@@ -2467,8 +2465,7 @@ function _bracketOperationsReplica(m, t, role, label, availability, root, allMat
           option.selected = name === String(selected.court);
           courtSelect.appendChild(option);
         });
-        courtPicker.appendChild(courtSelect);
-        activeCourtRow.appendChild(courtPicker);
+        if (courtPicker) courtPicker.replaceChildren(courtSelect);
       }
       if (monarchGroup && monarchGroup.matches && monarchGroup.matches.length === 3 &&
           typeof window._isUserOrgOrCoHost === 'function' && window._isUserOrgOrCoHost(t, currentUser)) {

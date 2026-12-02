@@ -85,6 +85,7 @@
       return;
     }
     var byCourt = rotation.placement === 'court', byGroup = rotation.placement === 'group';
+    var moveerFinals = String(window._editingTournament && window._editingTournament.id) === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12';
     var sequence = ['1'];
     rotation.slides.forEach(function (_, i) {
       if (i && rotation.mode === 'interleaved') sequence.push('1');
@@ -108,7 +109,15 @@
       }).join(rotation.mode === 'interleaved' ? ' → Placar → ' : ' → ') : 'Adicione imagens para visualizar a sequência.';
       preview = '<div data-rotation-court-preview aria-label="Prévia da sequência por quadra">' + sample + '</div>';
     }
-    panel.innerHTML = '<legend>Patrocinadores</legend><div class="toggle-row"><span>Alternar placar e patrocinadores</span>' +
+    panel.innerHTML = '<legend>Patrocinadores</legend>' +
+      (moveerFinals ? '<div style="padding:.7rem;margin:.4rem 0 .8rem;border:1px solid #64748b;border-radius:8px">' +
+        '<label for="tv-moveer-sponsor-speed" style="display:block;font-weight:700">Velocidade dos patrocinadores na tela No ar</label>' +
+        '<div style="display:flex;gap:.7rem;align-items:center;flex-wrap:wrap"><span>Mais rápida</span>' +
+        '<input id="tv-moveer-sponsor-speed" data-moveer-sponsor-speed type="range" min="8" max="90" step="1" value="' + rotation.mainDurationSeconds + '" style="flex:1;min-width:12rem" aria-label="Velocidade dos patrocinadores">' +
+        '<span>Mais lenta</span><output data-moveer-sponsor-speed-output>' + rotation.mainDurationSeconds + ' s</output></div>' +
+        '<small>Com sete espaços, as marcas ficam fixas. Ao ocupar uma quadra, a classificação alterna a cada ' +
+        Number((rotation.mainDurationSeconds / 2).toFixed(1)) + ' s; com menos espaços, a troca acelera.</small></div>' : '') +
+      '<div class="toggle-row"><span>Alternar placar e patrocinadores</span>' +
       '<label class="toggle-switch"><input type="checkbox" role="switch" aria-label="Alternar placar e patrocinadores" data-rotation-enabled' +
       (rotation.enabled ? ' checked' : '') + '><span class="toggle-slider"></span></label></div>' +
       '<div style="display:flex;gap:1em;align-items:center;flex-wrap:wrap;margin:.7em 0">' +
@@ -145,6 +154,15 @@
     }
     panel.oninput = function (event) {
       var input = event.target, slide = rotation.slides[slideIndex(input)];
+      if (input.hasAttribute('data-moveer-sponsor-speed')) {
+        rotation.mainDurationSeconds = input.valueAsNumber;
+        var output = panel.querySelector('[data-moveer-sponsor-speed-output]');
+        if (output) output.textContent = rotation.mainDurationSeconds + ' s';
+        var explanation = input.closest('div').nextElementSibling;
+        if (explanation) explanation.textContent = 'Com sete espaços, as marcas ficam fixas. Ao ocupar uma quadra, a classificação alterna a cada ' +
+          Number((rotation.mainDurationSeconds / 2).toFixed(1)) + ' s; com menos espaços, a troca acelera.';
+        return;
+      }
       if (input.hasAttribute('data-rotation-name')) slide.name = input.value;
       if (input.hasAttribute('data-rotation-seconds')) {
         if (slide) slide.durationSeconds = input.valueAsNumber;

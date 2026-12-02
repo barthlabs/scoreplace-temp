@@ -13,7 +13,6 @@
   var MOVEER_FINALS_ID = 'tour_1795032904592_b767e74d477070775d1086045c6bfe12';
   var MOVEER_TV_ASSETS = '/assets/moveer-2026/tv/';
   var MOVEER_SPONSORS = ['safra.png', 'movida.png', 'arborea.png', 'serras.png', 'relaxmedic.png', 'plie.png', 'event-art.jpeg'];
-  var MOVEER_SPONSOR_HOLD_MS = 30000;
   var moveerSponsorState = null;
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
@@ -472,7 +471,7 @@
       var category = String(m.category || m.tierLabel || '');
       var groupLabel = monarchGroupName(groupSource);
       if (category && groupLabel.indexOf(category + ' · ') === 0) groupLabel = groupLabel.slice(category.length + 3);
-      return { name: name, number: m._gameNum || m.scheduledGameNumber || m.matchNumber || '', category: category, phase: phase + (phase === 'Classificatória' && groupLabel ? ' · ' + groupLabel : ''),
+      return { name: name, number: m._gameNum || m.scheduledGameNumber || m.matchNumber || '', category: category, phase: phase + (phase === 'Classificatória' && groupLabel ? ' · ' + groupLabel : ''), phaseName: phase, groupName: groupLabel,
         latest: !!latestUpdateId && String(m.id || '') === latestUpdateId,
         series: monarchSeries(t, m, matches, occupancy, teams, latestUpdateId),
         a:a, b:b, aUids:sideUids(t, m, 'p1'), bUids:sideUids(t, m, 'p2'), ta: teamFor(m, 1, teams), tb: teamFor(m, 2, teams),
@@ -1126,9 +1125,9 @@
   }
   function groupSponsorUrl(snapshot,target,offset) {
     if (snapshot.moveerEvent) {
-      if (target === 'standing') return MOVEER_TV_ASSETS+MOVEER_SPONSORS[6];
-      var index = moveerSponsorPlan(snapshot)[(offset || 1)-1];
-      return index == null ? '' : MOVEER_TV_ASSETS+MOVEER_SPONSORS[index];
+      if (target === 'standing') return MOVEER_TV_ASSETS+MOVEER_SPONSORS[moveerStandingSponsorIndex(snapshot)];
+      var index = (offset || 1)-1;
+      return index < 0 || index >= 6 ? '' : MOVEER_TV_ASSETS+MOVEER_SPONSORS[index];
     }
     var slides=snapshot.tvRotation && snapshot.tvRotation.enabled && snapshot.tvRotation.placement === 'group'
       ? snapshot.tvRotation.slides.filter(function(slide) { return slide.target === target && slide.assets.length; }) : [];
@@ -1220,6 +1219,12 @@
           side(game.a, game.aUids, game.scoreA, 'left', game.status === 'done' && winnerSide ? (winnerSide === 1 ? 'win' : 'loss') : '') + '<span class="tv-series-versus">×</span>' + side(game.b, game.bUids, game.scoreB, 'right', game.status === 'done' && winnerSide ? (winnerSide === 2 ? 'win' : 'loss') : '') + '</div>';
       }).join('') + '</div>' +
       (options.timer ? '<div class="tv-court-footer"><strong data-tv-start="' + card.timerStart + '">00:00:00</strong></div>' : '') + '</article>';
+    if (moveerBrandSlot) return '<article class="tv-court tv-court-active tv-moveer-active-court' + (card.latest ? ' tv-court-latest' : '') + '"' + identity + '>' +
+      '<div class="tv-moveer-court-heading"><h2>' + (options.court ? esc(card.name) : '') + '</h2><b>' + esc(card.phaseName || String(card.phase || '').split(' · ')[0]) + '</b></div>' +
+      '<div class="tv-moveer-game-box"><div class="tv-moveer-game-meta"><strong>' + (options.number ? 'JOGO ' + esc(card.number) : '') + '</strong><span>' + esc(card.groupName || '') + '</span>' +
+      (options.category ? '<em>' + esc(card.category) + '</em>' : '') + '</div>' +
+      sideHtml(card.a, card.ta, card.scoreA, options, card.aUids, false) + '<div class="tv-versus">VS</div>' + sideHtml(card.b, card.tb, card.scoreB, options, card.bUids, true) +
+      (options.timer ? '<div class="tv-court-footer"><strong data-tv-start="' + card.timerStart + '">00:00:00</strong></div>' : '') + '</div></article>';
     return '<article class="tv-court tv-court-active' + (card.latest ? ' tv-court-latest' : '') + '"' + identity + '><div class="tv-court-top"><h2>' + (options.court ? esc(card.name) : '') + (options.number ? ' · JOGO ' + esc(card.number) : '') + '</h2><b class="tv-court-phase">' + esc(card.phase || '') + '</b>' + (options.category ? '<span>' + esc(card.category) + '</span>' : '') + '</div>' +
       sideHtml(card.a, card.ta, card.scoreA, options, card.aUids, false) + '<div class="tv-versus">VS</div>' + sideHtml(card.b, card.tb, card.scoreB, options, card.bUids, true) +
       (options.timer ? '<div class="tv-court-footer"><strong data-tv-start="' + card.timerStart + '">00:00:00</strong></div>' : '') + '</article>';
@@ -1244,7 +1249,7 @@
       '<div class="tv-result-versus">VS</div>' +
       '<div class="tv-result-side tv-result-right" style="--team:' + esc(result.tb.color) + '"><strong class="tv-result-side-score' + scoreBClass + '">' + esc(result.scoreB) + '</strong><div class="tv-result-players">' + players(result.b) + '</div>' + (result.tb.name ? '<span class="tv-result-team">' + esc(result.tb.name) + '</span>' : '') + '</div></div></div>';
   }
-  function nextGameHtml(games, waitingForTie, tournamentComplete) {
+  function nextGameHtml(games, waitingForTie, tournamentComplete, pinFirst) {
     games = Array.isArray(games) ? games : games ? [games] : [];
     if (!games.length) return '<section class="tv-upcoming"><h2>PRÓXIMOS JOGOS</h2><p>' +
       (tournamentComplete ? 'Torneio encerrado' : waitingForTie ? 'Aguardando a definição do desempate' : 'Próximos jogos ainda não definidos') + '</p></section>';
@@ -1261,7 +1266,7 @@
       '<div class="tv-result-match"><div class="tv-result-side tv-result-left" style="--team:' + esc(game.ta.color) + '">' + (game.ta.name ? '<span class="tv-result-team">' + esc(game.ta.name) + '</span>' : '') + '<div class="tv-result-players">' + players(game.a) + '</div></div>' +
       '<div class="tv-result-versus">VS</div>' +
       '<div class="tv-result-side tv-result-right" style="--team:' + esc(game.tb.color) + '"><div class="tv-result-players">' + players(game.b) + '</div>' + (game.tb.name ? '<span class="tv-result-team">' + esc(game.tb.name) + '</span>' : '') + '</div></div></article>'; }
-    if (games[0].fast8) return '<section class="tv-upcoming tv-upcoming-fast8"><h2>PRÓXIMOS JOGOS</h2><div class="tv-upcoming-pinned">'+gameHtml(games[0],0)+
+    if (pinFirst || games[0].fast8) return '<section class="tv-upcoming tv-upcoming-fast8"><h2>PRÓXIMOS JOGOS</h2><div class="tv-upcoming-pinned">'+gameHtml(games[0],0)+
       '</div><div class="tv-upcoming-list" data-tv-autoscroll="upcoming">'+games.slice(1).map((g,i)=>gameHtml(g,i+1)).join('')+'</div></section>';
     return '<section class="tv-upcoming"><h2>PRÓXIMOS JOGOS</h2><div class="tv-upcoming-list" data-tv-autoscroll="upcoming">' + games.map(gameHtml).join('') + '</div></section>';
   }
@@ -1357,7 +1362,7 @@
       ';--tv-title:' + esc(theme.title) + ';background:' + esc(theme.background) + '">';
     if (snapshot.tvLayout) return frame + customBodyHtml(snapshot) + '</div>';
     return frame + '<header class="tv-header">' + (snapshot.moveerEvent ? '' : (snapshot.logo ? '<img src="' + esc(snapshot.logo) + '" alt="">' : '')) + '<h1>' + esc(snapshot.name) + '</h1>' + fullscreenActionHtml() + '<time id="tv-now"></time></header>' +
-      '<main class="tv-board"><div class="tv-left"><section class="tv-courts" style="--tv-court-rows:' + Math.ceil(snapshot.courts.length / 2) + '">' + (snapshot.tournamentComplete && !snapshot.groupVariant ? finalBoardHtml(snapshot) : courtsHtml(snapshot.courts,undefined,snapshot.groupVariant,snapshot.moveerAt,snapshot)) + '</section>' + nextGameHtml(snapshot.nextGames || snapshot.nextGame, snapshot.waitingForTie, snapshot.tournamentComplete) + '</div>' +
+      '<main class="tv-board"><div class="tv-left"><section class="tv-courts" style="--tv-court-rows:' + Math.ceil(snapshot.courts.length / 2) + '">' + (snapshot.tournamentComplete && !snapshot.groupVariant ? finalBoardHtml(snapshot) : courtsHtml(snapshot.courts,undefined,snapshot.groupVariant,snapshot.moveerAt,snapshot)) + '</section>' + nextGameHtml(snapshot.nextGames || snapshot.nextGame, snapshot.waitingForTie, snapshot.tournamentComplete, snapshot.groupVariant) + '</div>' +
       '<aside class="tv-sidebar"><section class="tv-rankings"><h2>CLASSIFICAÇÃO</h2>' +
       (snapshot.rankings.length ? snapshot.rankings.map(function (section) { return rankingHtml(section, snapshot.rankings.length > 1); }).join('') : '<p>Classificação em formação</p>') +
       '</section><section class="tv-results"><div class="tv-results-main"><h2>ÚLTIMOS RESULTADOS</h2><div class="tv-results-list" data-result-day="' + esc(snapshot.resultDay) + '">' +
@@ -1369,50 +1374,19 @@
     return popup && !popup.closed && popup.document.fullscreenElement ? '' :
       '<button id="tv-fullscreen-action" type="button" aria-label="Ativar modo tela cheia">⛶ Tela cheia</button>';
   }
-  function moveerSponsorPlan(snapshot) {
-    var courts = snapshot.courts || [];
-    var free = courts.map(function (card,index) {
-      return !card.number && !card.a && !card.b ? index : -1;
-    }).filter(function (index) { return index >= 0 && index < 6; });
-    var id = String(snapshot.id);
-    var key = free.join(',');
+  function moveerStandingSponsorIndex(snapshot) {
+    var occupied = (snapshot.courts || []).slice(0,6).map(function (card,index) {
+      return card.number || card.a || card.b ? index : -1;
+    }).filter(function (index) { return index >= 0; });
+    if (!occupied.length) { moveerSponsorState = null; return 6; }
+    var base = Number(snapshot.tvRotation && snapshot.tvRotation.mainDurationSeconds) || 30;
+    var interval = Math.max(3000, base * 1000 / (occupied.length + 1));
+    var key = String(snapshot.id) + ':' + occupied.join(',') + ':' + base;
     var at = Number(snapshot.moveerAt || Date.now());
-    if (!moveerSponsorState || moveerSponsorState.id !== id || at < moveerSponsorState.since) {
-      moveerSponsorState = {
-        id:id, key:key, free:free, since:at, step:0, positions:[0,1,2,3,4,5],
-        hidden:[0,1,2,3,4,5].filter(function (index) { return !free.includes(index); })
-      };
-    } else if (moveerSponsorState.key !== key) {
-      // Uma quadra ocupada retira apenas o seu logo. Uma quadra liberada recebe
-      // uma marca que estava fora da tela; as demais mantêm suas posições.
-      var previous = moveerSponsorState;
-      var positions = previous.positions.slice();
-      var used = new Set();
-      free.filter(function (index) { return previous.free.includes(index); }).forEach(function (index) {
-        used.add(positions[index]);
-      });
-      free.filter(function (index) { return !previous.free.includes(index); }).forEach(function (index) {
-        if (used.has(positions[index])) positions[index] = [0,1,2,3,4,5].find(function (brand) { return !used.has(brand); });
-        used.add(positions[index]);
-      });
-      var queue = previous.hidden.concat(previous.free.filter(function (index) { return !free.includes(index); }).map(function (index) { return previous.positions[index]; }),[0,1,2,3,4,5]);
-      moveerSponsorState = {
-        id:id, key:key, free:free, since:at, step:0, positions:positions,
-        hidden:Array.from(new Set(queue)).filter(function (brand) { return !used.has(brand); })
-      };
-    }
-    var state = moveerSponsorState;
-    if (free.length && state.hidden.length) {
-      var due = Math.floor((at-state.since)/MOVEER_SPONSOR_HOLD_MS);
-      while (state.step < due) {
-        var slot = free[state.step % free.length];
-        var incoming = state.hidden.shift();
-        state.hidden.push(state.positions[slot]);
-        state.positions[slot] = incoming;
-        state.step++;
-      }
-    }
-    return state.positions;
+    if (!moveerSponsorState || moveerSponsorState.key !== key || at < moveerSponsorState.since)
+      moveerSponsorState = { key:key, since:at };
+    var turn = Math.floor((at - moveerSponsorState.since) / interval) % (occupied.length + 1);
+    return turn === 0 ? 6 : occupied[turn - 1];
   }
   function moveerSponsorHtml(snapshot) {
     var url=groupSponsorUrl(snapshot,'standing',0);
@@ -1513,7 +1487,7 @@
     return '<main class="tv-custom-board' + (eventBoard ? ' tv-custom-board-event' : '') + '" style="background:' + esc(background) + '">' +
       box('header', '<header class="tv-header">' + (snapshot.moveerEvent ? '' : (snapshot.logo && !eventBoard && (!layout.sections.logo.visible || layout.sections.logo.y >= layout.sections.header.y + layout.sections.header.h) ? '<img src="' + esc(snapshot.logo) + '" alt="">' : '')) + '<h1>' + esc(snapshot.name) + '</h1>' + fullscreenActionHtml() + '<time id="tv-now"></time></header>') +
       box('courts', '<section class="tv-courts" data-tv-autoscroll="courts" style="--tv-court-rows:' + Math.ceil(snapshot.courts.length / 2) + '">' + (snapshot.tournamentComplete && !snapshot.groupVariant ? finalBoardHtml(snapshot) : courtsHtml(snapshot.courts,layout.card,snapshot.groupVariant,snapshot.moveerAt,snapshot)) + '</section>') +
-      box('upcoming', nextGameHtml(snapshot.nextGames || snapshot.nextGame, snapshot.waitingForTie, snapshot.tournamentComplete)) +
+      box('upcoming', nextGameHtml(snapshot.nextGames || snapshot.nextGame, snapshot.waitingForTie, snapshot.tournamentComplete, snapshot.groupVariant)) +
       box('rankings', ranking.replace('class="tv-rankings"', 'class="tv-rankings" data-tv-autoscroll="rankings"')) + box('results', results) +
       (layout.bracketBoxes || []).map(function (b, index) {
         var part = (snapshot.brackets || []).find(function (entry) { return entry.category === b.category; }) ||
@@ -1838,6 +1812,10 @@
     '.tv-series-game{grid-template-rows:minmax(0,1fr);overflow:hidden}.tv-series-side,.tv-series-players{height:100%;overflow:hidden}.tv-player-photo{display:block;flex:none;width:clamp(18px,1.5vw,32px);height:clamp(18px,1.5vw,32px);border-radius:50%;object-fit:cover}.tv-players>span{display:flex;align-items:center;gap:.3vw;min-width:0}.tv-side-right .tv-players>span{flex-direction:row-reverse;text-align:right}.tv-series-players{justify-content:center;gap:0}.tv-series-players>span{display:grid;flex:1 1 0;height:50%;max-height:50%;grid-template-columns:clamp(13px,1vw,22px) minmax(0,1fr);align-items:center;gap:.3vw;min-width:0;min-height:0;overflow:hidden;line-height:1.05}.tv-series-player-name{display:block;min-width:0;overflow-wrap:anywhere;white-space:normal;font:inherit;line-height:1.05}.tv-series-right .tv-series-players>span{grid-template-columns:minmax(0,1fr) clamp(13px,1vw,22px)}.tv-series-right .tv-series-player-name{grid-column:1;grid-row:1;text-align:right}.tv-series-right .tv-series-player-photo{grid-column:2;grid-row:1}.tv-series-players .tv-player-photo{width:clamp(13px,1vw,22px);height:clamp(13px,1vw,22px)}' +
     '.tv-custom-board-event{width:calc(100% - .35vw)}.tv-custom-board-event .tv-custom-results .tv-results{padding-right:.35vw}.tv-custom-board-event .tv-qr-event{padding-bottom:0}.tv-custom-board-event .tv-custom-qr .tv-qr-has-logo .tv-qr-tournament-logo-event{position:relative;display:block;overflow:hidden;width:calc(100% - 1.35vw);max-width:calc(100% - 1.35vw);height:100%;transform:none}.tv-custom-board-event .tv-qr-event .tv-qr-tournament-logo-event-image{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}.tv-custom-board-event .tv-qr-event .tv-qr-code,.tv-custom-board-event .tv-qr-event .tv-qr-brand{width:calc(100% - 2.6vw);max-width:calc(100% - 2.6vw);transform:none;justify-self:center}' +
     super8Styles + '</style>');
+  styles = styles.replace('</style>',
+    '.tv-group-variant .tv-moveer-active-court{padding:.25vw .3vw;gap:.15vw}.tv-group-variant .tv-moveer-court-heading{display:flex;justify-content:space-between;align-items:center;gap:.3vw;flex:none;min-height:1.2vw;color:#fff}.tv-group-variant .tv-moveer-court-heading h2,.tv-group-variant .tv-moveer-court-heading b{margin:0;font-size:clamp(.78rem,.9vw,1.35rem);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tv-group-variant .tv-moveer-game-box{display:flex;flex-direction:column;flex:1;min-height:0;border:1px solid var(--tv-edge);border-radius:.35vw;padding:.2vw .3vw;overflow:hidden}.tv-group-variant .tv-moveer-game-meta{display:flex;align-items:center;gap:.3em;flex:none;min-height:1.1vw;border-bottom:1px solid var(--tv-edge);color:#fff;font-size:clamp(.68rem,.78vw,1.15rem);font-weight:800;line-height:1.1;white-space:nowrap}.tv-group-variant .tv-moveer-game-meta strong,.tv-group-variant .tv-moveer-game-meta span,.tv-group-variant .tv-moveer-game-meta em{font:inherit}.tv-group-variant .tv-moveer-game-meta em{margin-left:auto;color:#fbbf24}.tv-group-variant .tv-moveer-game-box .tv-side{margin-top:.18vw}.tv-group-variant .tv-moveer-game-box .tv-court-footer{margin-top:.12vw}' +
+    '.tv-group-variant .tv-custom-rankings>.tv-rankings{padding:.35vw .4vw;gap:.25vw;overflow:hidden}.tv-group-variant .tv-custom-rankings>.tv-rankings>h2{flex:none;margin:0;line-height:1.05}.tv-group-variant .tv-moveer-standings-grid{flex:1;min-height:0;height:auto;grid-template-rows:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:.35vw;overflow:hidden}.tv-group-variant .tv-custom-rankings .tv-fast8-standing{padding:.25vw;display:flex;flex-direction:column;gap:.1vw}.tv-group-variant .tv-custom-rankings .tv-fast8-standing table{flex:1;min-height:0}' +
+    '</style>');
   // O editor usa exatamente o HTML e o CSS da janela No ar. O iframe não
   // executa childScript: relógios e hora recebem o valor deste instante.
   window._tvLivePreviewDocument = function (snapshot) {

@@ -545,7 +545,25 @@ const { chromium } = require('@playwright/test');
     assert.equal(await page.locator('[data-rotation-placement]').inputValue(),'group');
     await page.evaluate(() => window._tvEditorSetLayout(null));
     await page.evaluate(() => {
+      window._editingTournament.id = 'tour_1795032904592_b767e74d477070775d1086045c6bfe12';
+      window._tvEditorSetRotation(null,window._editingTournament.id);
+      window.AppStore.addTournament = async patch => { window.artPatch = patch; Object.assign(window._editingTournament,patch); };
+    });
+    assert.equal(await page.locator('[data-moveer-sponsor-speed]').inputValue(),'30');
+    await page.locator('[data-moveer-sponsor-speed]').evaluate(input => {
+      input.value='12'; input.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    assert.equal(await page.locator('[data-moveer-sponsor-speed-output]').textContent(),'12 s');
+    assert.equal(await page.evaluate(() => window._tvEditorHasChanges()),true);
+    await page.locator('[data-tv-save-live]').click();
+    await page.waitForFunction(() => window.artPatch?.tvRotation?.mainDurationSeconds===12);
+    await page.evaluate(() => window._tvEditorSetRotation(window.artPatch.tvRotation,window._editingTournament.id));
+    assert.equal(await page.locator('[data-moveer-sponsor-speed]').inputValue(),'12',
+      'ritmo escolhido persiste ao reabrir a personalização');
+    await page.evaluate(() => {
+      window._editingTournament.id = 'tour_1790628592058_c342a1e8f5068424887f1702a1633a44';
       window._tvEditorSetRotation(null);
+      window.artPatch = null;
       window.artUploads = 0;
       window._subirImagemTorneio = async (id,type,data) => {
         if (type !== 'tvArt' || !data.startsWith('data:image/png;base64,')) throw Error('Upload inválido');
