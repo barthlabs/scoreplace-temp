@@ -31,7 +31,7 @@ function validateRows(rows, version, options) {
   // O manifesto registra a revisão efetivamente publicada para chamada e controle.
   // Mudanças em outros arquivos de functions-autodraw (por exemplo, um vendor usado
   // no sorteio) não alteram a imagem desses dois serviços na malha regional.
-  const courtControlRefreshCommit = 'ac31788def819e2efd575957263bda1cb4c60f28';
+  const courtControlRefreshCommit = '6de58da0904d06baaf682afe8ab23f61fe319b66';
   const regions = version === 'v2'
     ? ['us-east1', 'us-east4', 'us-south1']
     : ['us-east1', 'us-east4', 'us-south1', 'us-central1', 'southamerica-east1'];
