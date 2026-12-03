@@ -56,8 +56,15 @@ const root=path.resolve(__dirname,'..');
   const field=id=>active().locator('#'+id);
   async function save(){
    await page.evaluate(()=>{alerts.length=0;saves.length=0;});
-   await active().locator('#btn-save-tournament').click({force:true});
-   await page.waitForTimeout(20);
+   const pending=await active().locator('#btn-save-tournament').evaluate(button=>{
+    if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
+    button.click();
+    return button.disabled;
+   });
+   if(pending)await page.waitForFunction(()=>{
+    const button=document.querySelector('#view-container .modal #btn-save-tournament');
+    return !!button&&!button.disabled;
+   },null,{timeout:5000});
    return page.evaluate(()=>({alerts,saves}));
   }
   await page.evaluate(()=>{setupCreateTournamentModal();_f2MountInEditForm();openEditTournamentModal('synthetic-a',true,_findTournamentById('synthetic-a'));_f2MountInEditForm();});
