@@ -11517,7 +11517,10 @@ function renderMatchCard(m, canEnterResult, tId, matchNum, compactDone, pendingS
     var _seriesIndex = _seriesGroup && _seriesGroup.matches.findIndex(function (game) { return String(game.id) === String(m.id); });
     if (_seriesGroup && _seriesIndex >= 0) _seriesSuffix = ' (' + (_seriesIndex + 1) + '/3)';
   }
-  const matchLabel = (matchNum ? _t('bracket.matchNum', {n: matchNum}) : (m.label || _t('bracket.matchLabel'))) + _seriesSuffix;
+  const officialDisplayNumber = Number(m.officialGameNumber);
+  const matchLabel = (Number.isSafeInteger(officialDisplayNumber) && officialDisplayNumber > 0
+    ? _t('bracket.matchNum', {n: officialDisplayNumber})
+    : matchNum ? _t('bracket.matchNum', {n: matchNum}) : (m.label || _t('bracket.matchLabel'))) + _seriesSuffix;
   var _phaseAgendaLabel = '';
   if (t && Array.isArray(t.phases) && t.phases.length > 1) {
     var _phaseAgendaIndex = Number(m.phaseIndex) || 0;

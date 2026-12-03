@@ -34,6 +34,7 @@ async function _operationProtocolGuard(tx, parentRef, operationId) {
 const { rebaseRounds } = require('./rebase-core.js');
 const _tourSummary = require('./tournament-summary-core.js');
 const _wp = require('./write-plan.js');
+const _externalOfficialDraw = require('./external-official-draw-core.js');
 const _woClaimCore = require('./wo-claim-core.js');
 const _rosterState = require('./roster-state-core.js');
 const _tSplit = require('./vendor/tournament-split-core.js');   // fonte única: js/views/ (copy-vendor)
@@ -7737,6 +7738,14 @@ function _materializeInterleavedReadyCategories(t, tId, nowIso) {
     if (!result || !result.ok) {
       throw new HttpsError('failed-precondition', 'Não foi possível gerar a eliminatória de ' + category + '.');
     }
+    const officialFinal = t.externalOfficialDraw?.finalReservations?.find(item => item.category === category);
+    if (officialFinal) {
+      const finals = (t.matches || []).filter(match => match && match.category === category &&
+        Number(match.phaseIndex) === 1 && !match.isBye && !match.isSitOut);
+      if (finals.length !== 1) throw new HttpsError('failed-precondition',
+        'A final oficial reservada não corresponde à fase materializada.');
+      finals[0].officialGameNumber = officialFinal.officialGameNumber;
+    }
     if (plan.schema === 2) {
       // As simples de desempate são extras. O validador da grade confere todas
       // as posições esportivas materializadas sem incluí-las na contagem.
@@ -9437,6 +9446,95 @@ exports.reconcileBracket = onCall(async (request) => {
   }
 });
 
+// Instala uma chave externa já aprovada pela organização. Esta porta existe só
+// para o operador do MOVEER nesta primeira versão; não executa drawInitial.
+exports.importExternalOfficialDraw = onCall({ invoker: 'public' }, async (request) => {
+  const uid = request.auth && request.auth.uid;
+  const input = request.data || {};
+  const tId = String(input.tournamentId || '');
+  const target = 'tour_1795032904592_b767e74d477070775d1086045c6bfe12';
+  if (!uid) throw new HttpsError('unauthenticated', 'Entre na sua conta.');
+  if (uid !== _rehearsal.OWNER_UID || tId !== target ||
+      !/^tour_(\d{13})_([a-f0-9]{32})$/.test(tId))
+    throw new HttpsError('permission-denied', 'Importação externa não autorizada para este alvo.');
+  if (!Array.isArray(input.rows) || !input.aliases || !/^[a-f0-9]{64}$/.test(input.sourceHash || '') ||
+      !/^[a-f0-9]{64}$/.test(input.manifestHash || '') ||
+      Buffer.byteLength(JSON.stringify(input), 'utf8') > 512 * 1024)
+    throw new HttpsError('invalid-argument', 'Arquivo ou manifesto inválido.');
+  const parsed = _externalOfficialDraw.parseExport(input.rows, Object.keys(input.rows[0] || {}),
+    { expected: { games:116, finals:3, categories:7, athletes:80 } });
+  const ref = db.collection('tournaments').doc(tId);
+  const nowIso = new Date().toISOString();
+  const stamp = snap => snap.updateTime &&
+    [snap.updateTime.seconds, snap.updateTime.nanoseconds];
+  const digestDocs = snap => snap.docs.map(doc => [doc.id, stamp(doc)])
+    .sort((a,b) => a[0].localeCompare(b[0]));
+  return db.runTransaction(async tx => {
+    const [root, registrations, matches, groups] = await Promise.all([
+      tx.get(ref), tx.get(ref.collection('registrations')),
+      tx.get(ref.collection(_tSplit.colecaoDaParte('matches'))),
+      tx.get(ref.collection(_tSplit.colecaoDaParte('grupos')))
+    ]);
+    if (!root.exists || matches.size || groups.size || registrations.size !== 80)
+      throw new HttpsError('failed-precondition', 'Torneio ou inscrições mudaram desde a prévia.');
+    const stateHash = _rehearsal.fingerprint({ root:stamp(root), registrations:digestDocs(registrations),
+      matches:digestDocs(matches), groups:digestDocs(groups) });
+    const manifestHash = _rehearsal.fingerprint({ tournamentId:tId, sourceHash:input.sourceHash,
+      stateHash, rows:input.rows, aliases:input.aliases });
+    if (stateHash !== input.stateHash || manifestHash !== input.manifestHash)
+      throw new HttpsError('failed-precondition', 'Manifesto mudou; gere outra prévia.');
+    const t = await _leTorneio(tx, ref, tId);
+    if (!t || !_isTournamentAdmin(t, uid) || t.isSandbox || t.pendingDraw ||
+        t._canonicalDraw || (t.matches || []).length || (t.rounds || []).length ||
+        t.rehearsal?.state || _drawCheckpoint.locked(t) || t.status !== 'closed')
+      throw new HttpsError('failed-precondition', 'Torneio não está pronto para a chave oficial.');
+    const roster = _externalOfficialDraw.assignRoster(parsed, t.categoryDefinitions || [],
+      registrations.docs.map(doc => doc.data()), input.aliases);
+    const before = _antesDoMotor(t);
+    t.matches = _externalOfficialDraw.buildMatches(parsed, roster.byName);
+    _externalOfficialDraw.moveerScheduleSwap(t.scheduleWindow?.interleavedPlan);
+    const estimate = drawWindow && drawWindow._schGradeEstimada(t);
+    if (!estimate?.interleaved || !estimate.complete || estimate.slots?.length !== 116 ||
+        !_externalOfficialDraw.assertNoManualConflicts(t.matches, estimate.slots, 80))
+      throw new HttpsError('failed-precondition', 'A grade oficial não cabe nas seis quadras.');
+    if (Number(drawWindow._schAplicarGrade(t)) !== 116 ||
+        t.matches.some(match => !match.scheduledAt || !match.court ||
+          !Number.isSafeInteger(match.scheduledGameNumber)))
+      throw new HttpsError('failed-precondition', 'A agenda não cobriu todos os jogos.');
+    t._canonicalDraw = true;
+    t._phaseMaterialized = 0;
+    t.currentPhaseIndex = 0;
+    t.drawManual = true;
+    if (t.phases?.[0]) t.phases[0].drawManual = true;
+    t.phaseStartedAt = { ...(t.phaseStartedAt || {}), 0:nowIso };
+    t.drawVisibility = 'private';
+    t.externalOfficialDraw = { schema:1, sourceSha256:input.sourceHash, manifestHash,
+      importedAt:nowIso, operatorUid:uid, games:116, athletes:80,
+      finalReservations:parsed.finals.map(final => ({ category:final.category,
+        officialGameNumber:final.number })) };
+    delete t.nextDrawAt;
+    t.history = Array.isArray(t.history) ? t.history : [];
+    t.history.push({ date:nowIso, message:'Sorteio oficial externo importado da planilha da organização.' });
+    const patches = roster.allocations.filter(item => item.before !== item.after);
+    const writePlan = _planejaEscrita(t, before, { agoraIso:nowIso,
+      phaseReadProof:!!_phaseReadProofs.get(tx)?.get(ref.path) });
+    if (writePlan.ops.length + patches.length > _wp.TETO_OPERACOES ||
+        writePlan.ops.length + patches.length >= 500)
+      throw new HttpsError('resource-exhausted', 'Importação excede o limite atômico de escrita.');
+    const saved = _gravaTorneio(tx, ref, t, before, { agoraIso:nowIso });
+    if (saved.writtenMatchIds.length !== 116)
+      throw new HttpsError('internal', 'Plano de escrita não incluiu todos os jogos.');
+    for (const item of patches) {
+      tx.update(ref.collection('registrations').doc(item.registrationId), {
+        manualDisplayName:item.after, manualNameKey:_manualRegistrationNameKey(item.after),
+        isPlaceholder:false, updatedAt:FieldValue.serverTimestamp()
+      });
+    }
+    return { ok:true, manifestHash, games:116, changedNames:patches.length,
+      scheduled:estimate.slots.length };
+  }, { maxAttempts:1 });
+});
+
 // ─── Auto-Draw: runs every hour, checks for pending draws ───────────────────
 // v2.6.74: sorteio NA HORA + custo baixo. Cadência de 1 minuto, mas em vez de
 // varrer a coleção inteira a cada tick, consulta só os torneios com `nextDrawAt`
@@ -10152,6 +10250,7 @@ async function _formarGruposDaEspera(doc) {
       // as partes canônicas. É o mesmo caminho de drawRound/integrateLateEntries.
       const t = await _leTorneio(tx, doc.ref, doc.id, null, canonical);
       if (!t) return { changed: false };
+      if (t.externalOfficialDraw) return { changed: false };
       const names = canonical ? await _preloadDrawNames(t, tx) : null;
       const integrate = () => {
       const _tAntes = _antesDoMotor(t);
@@ -10205,6 +10304,7 @@ exports.autoDrawReconcile = onSchedule('every 30 minutes', async (event) => {
   for (const doc of snap.docs) {
     scanned++;
     const t = doc.data();
+    if (t.externalOfficialDraw) continue;
     if (_rehearsal.enrollmentFrozen(t)) continue;
     /* ── L6.R1 · A MESMA DECISÃO CANÔNICA DO `autoDraw` ────────────────────────────────
      * ⛔ Este reconciliador JAMAIS pode recolocar no banco um `nextDrawAt` já vencido: era
@@ -10231,9 +10331,10 @@ exports.autoDrawReconcile = onSchedule('every 30 minutes', async (event) => {
     const have = (typeof t.nextDrawAt === 'number') ? t.nextDrawAt : null;
     if (want !== have) {
       try {
-        await doc.ref.update({ nextDrawAt: want != null ? want : FieldValue.delete() });
+        await doc.ref.update({ nextDrawAt: want != null ? want : FieldValue.delete() },
+          { lastUpdateTime: doc.updateTime });
         fixed++;
-      } catch (e) { console.error(`[autoDrawReconcile] falha ao atualizar ${doc.id}:`, e && e.message); }
+      } catch (e) { console.error(`[autoDrawReconcile] falha ao atualizar ${doc.id}:`, e && e.message); continue; }
     }
     // …e, no mesmo doc já carregado, fecha os grupos que a lista de espera permitir.
     gruposDaEspera += await _formarGruposDaEspera(doc);

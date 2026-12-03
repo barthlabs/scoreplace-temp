@@ -50,6 +50,18 @@ const t = { id: 'neon-test', name: 'NEON NIGHTMARE', logo: 'logo.png', courtName
     match(7, 'Quadra 7', 'PHANTOM', 'VORTEX', { winner: 'p2', scoreP1: 1, scoreP2: 6, resultAt: '2026-10-22T19:00:00Z' })
   ] };
 const snapshot = window._tvLiveBuildSnapshot(t, Date.parse('2026-10-22T21:02:10Z'));
+const officialTv = window._tvLiveBuildSnapshot({ ...t, teamCompetition:{ enabled:false },
+  matches:[
+    match(77, 'Quadra 4', 'VORTEX', 'BLAST', { category:'Fem A', officialGameNumber:1,
+      officialGroupLabel:'G1', courtCalledAt:'2026-10-22T21:00:00Z' }),
+    match(78, 'Quadra 5', 'ECLIPSE', 'VENOM', { category:'Masc A', officialGameNumber:1,
+      officialGroupLabel:'G1', courtCalledAt:'2026-10-22T21:00:00Z' })
+  ] }, Date.parse('2026-10-22T21:02:10Z'));
+assert.equal(officialTv.courts[0].number, 77, 'o identificador global continua na TV');
+assert.equal(officialTv.courts[0].officialNumber, 1, 'o número oficial é separado');
+assert.equal(officialTv.courts[1].officialNumber, 1, 'o número pode repetir em outra categoria');
+assert.match(window._tvLiveBodyHtml(officialTv), /JOGO 1[\s\S]*Fem A[\s\S]*JOGO 1[\s\S]*Masc A/,
+  'a TV apresenta número oficial repetido com categoria');
 window._categoryFinalPlacements = () => [{ category:'Fem Light', lineLabel:'Ouro', entries:[
   { pos:5, name:'JOGADORA DEFINIDA' }, { pos:5, name:'PARCEIRA DEFINIDA' }, { pos:6, name:'OUTRA DEFINIDA' }
 ], displayEntries:[

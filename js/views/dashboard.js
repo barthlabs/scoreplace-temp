@@ -2608,11 +2608,11 @@ function renderDashboard(container) {
        * diferente do que o torneio mostra, com a mesma cara de certo. Sem `_gameNum`
        * carimbado (torneio ainda incompleto), o card mostra "Jogo" sem número e ganha o
        * número assim que as partes chegam e a tela repinta. */
-      var matchLabel = (item.m && item.m._gameNum != null)
-        ? ('Jogo ' + item.m._gameNum)
+      var matchLabel = (item.m && (item.m.officialGameNumber != null || item.m._gameNum != null))
+        ? ('Jogo ' + (item.m.officialGameNumber ?? item.m._gameNum))
         : 'Jogo';
       var _gJogoNum = (item.m && item.m.isMonarch && item.m._gameNum != null) ? item.m._gameNum : null;
-      var _monarchBoxLabel = (_gJogoNum != null) ? ('Jogo ' + _gJogoNum) : null;
+      var _monarchBoxLabel = (_gJogoNum != null) ? ('Jogo ' + (item.m.officialGameNumber ?? _gJogoNum)) : null;
 
       function _initials(name) {
         return (name || '?').split(/\s+/).slice(0,2).map(function(w){return w[0]||'';}).join('').toUpperCase();
@@ -2997,8 +2997,8 @@ function renderDashboard(container) {
       // v1.2.37: Rei/Rainha NÃO é exceção — o `!isMonarch` daqui era o bug do "JOGO 73"
       // (caía no parse do m.label, que em Rei/Rainha é o nº POR GRUPO/legado). Fonte única.
       var _boxU;
-      if (_ngM && _ngM._gameNum != null) {
-        _boxU = 'Jogo ' + _ngM._gameNum;
+      if (_ngM && (_ngM.officialGameNumber != null || _ngM._gameNum != null)) {
+        _boxU = 'Jogo ' + (_ngM.officialGameNumber ?? _ngM._gameNum);
       } else {
         /* idem: nada de número tirado do `label` legado — ver matchLabel acima. */
         _boxU = 'Jogo';
@@ -3034,7 +3034,8 @@ function renderDashboard(container) {
       _ngExtras.forEach(function (entry) {
         var item = entry.item, match = item.m || {};
         var tournament = participacoes.find(function (tt) { return tt.id === item.tId; });
-        var gameLabel = match._gameNum != null ? 'Jogo ' + match._gameNum : 'Jogo';
+        var gameLabel = match.officialGameNumber != null || match._gameNum != null
+          ? 'Jogo ' + (match.officialGameNumber ?? match._gameNum) : 'Jogo';
         var timeline = tournament && typeof window._matchCardTimelineTextHtml === 'function'
           ? window._matchCardTimelineTextHtml(tournament, match) : '';
         var roundInLabel = String(match.label || '').match(/R(?:odada)?\s*(\d+)/i);

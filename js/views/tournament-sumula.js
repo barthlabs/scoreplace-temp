@@ -196,8 +196,10 @@
         id: text(m.id), day: dated ? localDay(m.scheduledAt) : '', time: dated ? localTime(m.scheduledAt) : '',
         at: dated ? timestamp(m.scheduledAt) : NaN, phaseIndex:Number(m.phaseIndex) || 0,
         court: text(m.scheduledCourt) || text(m.court) || plannedCourts[text(m.id)] || '',
-        number:Number(m.scheduledGameNumber) || plannedNumbers[text(m.id)] || matchNumber(m), category: text(m.category || m.categoryName),
-        groupLabel:text(m.scheduledGroupLabel || (t.scheduleWindow?.interleavedPlan?.groupAssignments?.length && m.groupName) || ''),
+        number:Number(m.scheduledGameNumber) || plannedNumbers[text(m.id)] || matchNumber(m),
+        displayNumber:Number(m.officialGameNumber) || Number(m.scheduledGameNumber) || plannedNumbers[text(m.id)] || matchNumber(m),
+        category: text(m.category || m.categoryName),
+        groupLabel:text(m.officialGroupLabel || m.scheduledGroupLabel || (t.scheduleWindow?.interleavedPlan?.groupAssignments?.length && m.groupName) || ''),
         round: m.round == null ? '' : String(m.round), bracket:text(m.bracket || 'main'),
         elimination: typeof root._isEliminationPhase === 'function' && root._isEliminationPhase(t, Number(m.phaseIndex) || 0),
         isThirdPlace:!!m.isThirdPlace, nextMatchId:text(m.nextMatchId), nextSlot:text(m.nextSlot),
@@ -540,7 +542,7 @@
       var y = bodyTop + i*rowHeight;
       if (!(i%2)) p.rect(left, y, contentRight-left, rowHeight, 0.97);
       p.line(left, y+rowHeight, contentRight, y+rowHeight, 0.75);
-      p.write(String(m.number || '-'), left+3, y+rowHeight/2+3, 8, true);
+      p.write(String(m.displayNumber || '-'), left+3, y+rowHeight/2+3, 8, true);
       p.write(m.time, hourX+3, y+rowHeight/2+3, 7.5);
       var categoryWidth = namesX - courtX - 14;
       var categoryLabel = [m.groupLabel,model.showCategories ? (m.category || 'Sem categoria') : ''].filter(Boolean).join(' · ');
@@ -642,7 +644,7 @@
           var matches = knownIds.get(base), resolved = id || (matches && matches.size === 1 ? Array.from(matches)[0] : 'sem-id');
           var key = base + '|' + resolved;
           if (!entries.has(key)) entries.set(key, { name:name, category:category, games:[] });
-          entries.get(key).games.push({ number:m.number || m.id || '-', day:m.day, time:m.time,
+          entries.get(key).games.push({ number:m.displayNumber || m.id || '-', day:m.day, time:m.time,
             court:m.court || 'A definir', partner:people.length === 2 ? people[1-i] : '-',
             opponents:sides[1-sideIndex].join(' / '), at:m.at, phaseIndex:m.phaseIndex || 0, round:Number(m.round) || 0 });
         });

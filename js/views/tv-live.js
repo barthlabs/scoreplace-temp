@@ -19,6 +19,9 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  function shownNumber(game) {
+    return game && (game.officialNumber ?? game.source?.officialGameNumber ?? game.number);
+  }
   var dayCore = window.ScoreplaceMatchDay;
   if (!dayCore || typeof dayCore.matchDay !== 'function') {
     window._tvLiveUnavailable = 'Módulo de datas indisponível. Recarregue o aplicativo.';
@@ -124,7 +127,7 @@
       var active = String(game.id) === String(current.id);
       var sideWinner = done && typeof window._matchWinnerSide === 'function' ? window._matchWinnerSide(game) : 0;
       var a = sideName(t, game, 'p1'), b = sideName(t, game, 'p2');
-      return { number: game._gameNum || game.scheduledGameNumber || game.matchNumber || '',
+      return { number: game._gameNum || game.scheduledGameNumber || game.matchNumber || '', officialNumber:game.officialGameNumber,
         a:a, b:b, aUids:sideUids(t, game, 'p1'), bUids:sideUids(t, game, 'p2'),
         ta: teamFor(game, 1, teams), tb: teamFor(game, 2, teams),
         scoreA: done || active ? (game.wo ? 'W.O.' : gameScore(game, 1, done)) : '',
@@ -134,6 +137,7 @@
     });
   }
   function monarchGroupName(match) {
+    if (match.officialGroupLabel) return match.officialGroupLabel;
     if (match.scheduledGroupLabel) return match.scheduledGroupLabel;
     var label = String(match.groupName || '').replace(/^R\d+\s+/i, '').trim();
     if (!label && match.monarchGroup != null) label = 'Grupo ' + String.fromCharCode(65 + Number(match.monarchGroup));
@@ -328,7 +332,12 @@
           return side.replace(/\bgrupo\b/gi, 'Grupo');
         });
         if (matchup.length !== 2 || !matchup[0] || !matchup[1]) return null;
-        return { number:numbers[tile.id], category:String(tile.category || ''), blocked:true,
+        var officialFinal = String(stages[tile.id] || '').toLowerCase() === 'final' &&
+          (t.externalOfficialDraw?.finalReservations || []).find(function (item) {
+            return item.category === String(tile.category || '');
+          });
+        return { number:numbers[tile.id], officialNumber:officialFinal?.officialGameNumber,
+          category:String(tile.category || ''), blocked:true,
           stage:String(stages[tile.id] || 'Eliminatória').replace(/^Semifinais$/, 'Semifinal'),
           a:resolvedSide(tile,tile.display.sources[0],matchup[0]),
           b:resolvedSide(tile,tile.display.sources[1],matchup[1]),
@@ -471,7 +480,7 @@
       var category = String(m.category || m.tierLabel || '');
       var groupLabel = monarchGroupName(groupSource);
       if (category && groupLabel.indexOf(category + ' · ') === 0) groupLabel = groupLabel.slice(category.length + 3);
-      return { name: name, number: m._gameNum || m.scheduledGameNumber || m.matchNumber || '', category: category, phase: phase + (phase === 'Classificatória' && groupLabel ? ' · ' + groupLabel : ''), phaseName: phase, groupName: groupLabel,
+      return { name: name, number: m._gameNum || m.scheduledGameNumber || m.matchNumber || '', officialNumber:m.officialGameNumber, category: category, phase: phase + (phase === 'Classificatória' && groupLabel ? ' · ' + groupLabel : ''), phaseName: phase, groupName: groupLabel,
         latest: !!latestUpdateId && String(m.id || '') === latestUpdateId,
         series: monarchSeries(t, m, matches, occupancy, teams, latestUpdateId),
         a:a, b:b, aUids:sideUids(t, m, 'p1'), bUids:sideUids(t, m, 'p2'), ta: teamFor(m, 1, teams), tb: teamFor(m, 2, teams),
@@ -575,7 +584,7 @@
         rounds:new Set(games.map(game=>Number(game.round || 1))).size,
         games:games.map(function(game) {
           var done=occupancy.isFinished(game),active=activeIds.has(String(game.id)),pending=!!(released[String(game.id)] || game.courtReleasedAt);
-          return {number:game._gameNum || game.scheduledGameNumber || game.matchNumber || '',round:Number(game.round || 1),lane:lanes.get(game),
+          return {number:game._gameNum || game.scheduledGameNumber || game.matchNumber || '',officialNumber:game.officialGameNumber,round:Number(game.round || 1),lane:lanes.get(game),
             a:sideName(t,game,'p1'),b:sideName(t,game,'p2'),aUids:sideUids(t,game,'p1'),bUids:sideUids(t,game,'p2'),
             scoreA:done || active ? (game.wo?'W.O.':gameScore(game,1,done)) : '',
             scoreB:done || active ? (game.wo?'W.O.':gameScore(game,2,done)) : '',
@@ -592,8 +601,8 @@
       courtCards.forEach(function(card) {
         delete card.series;
         var upcoming=fast8.byCourt[card.name]?.[0];
-        card.nextOnCourt=upcoming?{number:upcoming.scheduledGameNumber || upcoming._gameNum || '',round:Number(upcoming.round || 1),
-          group:boardGroupFor(upcoming)?.label || upcoming.scheduledGroupLabel || '',
+        card.nextOnCourt=upcoming?{number:upcoming.scheduledGameNumber || upcoming._gameNum || '',officialNumber:upcoming.officialGameNumber,round:Number(upcoming.round || 1),
+          group:upcoming.officialGroupLabel || boardGroupFor(upcoming)?.label || upcoming.scheduledGroupLabel || '',
           rounds:new Set(matches.filter(m=>boardGroupFor(m)?.key===boardGroupFor(upcoming)?.key).map(m=>Number(m.round || 1))).size,
           a:sideName(t,upcoming,'p1'),b:sideName(t,upcoming,'p2')}:null;
         var game=allActive.find(m=>String(m.court)===card.name), group=game && boardGroupFor(game);
@@ -719,7 +728,7 @@
       nextQueue=nextMatch ? [nextMatch].concat(nextQueue).filter((m,i,all)=>m && all.findIndex(other=>other && String(other.id)===String(m.id))===i) : [];
     }
     var nextGame = nextMatch ? {
-      number: nextMatch._gameNum || nextMatch.scheduledGameNumber || nextMatch.matchNumber || '',
+      number: nextMatch._gameNum || nextMatch.scheduledGameNumber || nextMatch.matchNumber || '', officialNumber:nextMatch.officialGameNumber,
       category: String(nextMatch.category || nextMatch.tierLabel || ''), stage:upcomingStage(nextMatch),
       a: sideName(t, nextMatch, 'p1'), b: sideName(t, nextMatch, 'p2'),
       ta: teamFor(nextMatch, 1, teams), tb: teamFor(nextMatch, 2, teams), source:nextMatch
@@ -812,7 +821,7 @@
       return m.isTieBreak || !window.ScoreplaceNextMatch || typeof window.ScoreplaceNextMatch.firstAvailable !== 'function' ||
         window.ScoreplaceNextMatch.firstAvailable([m], matches, released, t) === m;
     })
-      .map(function (m) { return { number: m._gameNum || m.scheduledGameNumber || m.matchNumber || '',
+      .map(function (m) { return { number: m._gameNum || m.scheduledGameNumber || m.matchNumber || '', officialNumber:m.officialGameNumber,
         category: String(m.category || m.tierLabel || ''), stage:upcomingStage(m), a: sideName(t, m, 'p1'), b: sideName(t, m, 'p2'),
         blocked:!!(window.ScoreplaceNextMatch && (!window.ScoreplaceNextMatch.knownSide(m.p1) || !window.ScoreplaceNextMatch.knownSide(m.p2))),
         ta: teamFor(m, 1, teams), tb: teamFor(m, 2, teams), source: m }; });
@@ -832,13 +841,13 @@
       var source = game.source || (nextMatch && String(game.number) === String(nextGame && nextGame.number) ? nextMatch : null);
       if (fast8 && source) {
         var group=fast8.groupFor(source);
-        game.fast8=true;game.plannedCourt=fast8.plannedCourt(source);game.groupName=group && group.label || source.scheduledGroupLabel || '';
+        game.fast8=true;game.plannedCourt=fast8.plannedCourt(source);game.groupName=source.officialGroupLabel || group && group.label || source.scheduledGroupLabel || '';
         game.round=Number(source.round || 1);
         game.rounds=group ? new Set(matches.filter(m=>fast8.groupFor(m)?.key===group.key).map(m=>Number(m.round || 1))).size : 0;
         game.blocked=!!game.blocked || fast8.check(source).reason==='fast8-player-busy' || !!(window.ScoreplaceNextMatch && window.ScoreplaceNextMatch.conflictsWithActive(source,activePlayers));
         return;
       }
-      if (source?.scheduledGroupLabel) game.groupName=source.scheduledGroupLabel;
+      if (source?.officialGroupLabel || source?.scheduledGroupLabel) game.groupName=source.officialGroupLabel || source.scheduledGroupLabel;
       if (!source || !source.isMonarch || source.monarchGroup == null || independentRotation(t,source)) return;
       var peers = matches.filter(function (m) { return m && m.isMonarch && !m.isTieBreak && !occupancy.isFinished(m) &&
         String(m.category || '') === String(source.category || '') &&
@@ -848,7 +857,7 @@
       if (!peers.length) return;
       game.groupName = monarchGroupName(source);
       game.series = peers.sort(function (a, b) { return Number(a._gameNum || a.scheduledGameNumber || 0) - Number(b._gameNum || b.scheduledGameNumber || 0); })
-        .map(function (m) { return { number:m._gameNum || m.scheduledGameNumber || m.matchNumber || '',
+        .map(function (m) { return { number:m._gameNum || m.scheduledGameNumber || m.matchNumber || '', officialNumber:m.officialGameNumber,
           a:sideName(t, m, 'p1'), b:sideName(t, m, 'p2') }; });
     });
     var hasFollowingElimination = Array.isArray(t.phases) && t.phases[0]?.kind === 'classification' &&
@@ -931,9 +940,9 @@
           : 'Horário indisponível';
         var hasScore = !m.wo && ended > 0 && ((m.scoreP1 != null && m.scoreP2 != null) ||
           (Array.isArray(m.sets) && m.sets.some(function (set) { return set && set.gamesP1 != null && set.gamesP2 != null; })));
-        var resultGroup = String(m.scheduledGroupLabel || (m.isMonarch ? monarchGroupName(m) : '') || '').trim();
+        var resultGroup = String(m.officialGroupLabel || m.scheduledGroupLabel || (m.isMonarch ? monarchGroupName(m) : '') || '').trim();
         if (/^[A-Z]\d*$/i.test(resultGroup)) resultGroup = 'Grupo ' + resultGroup.toUpperCase();
-        return { id: String(m.id || ''), resultAt: ended, hasScore: hasScore, number: m._gameNum || m.scheduledGameNumber || m.matchNumber || '', time: resultTime, category: String(m.category || ''), stage: courtPhase(m), groupName: resultGroup, seriesPosition: seriesPosition, a: sideName(t, m, 'p1'), b: sideName(t, m, 'p2'),
+        return { id: String(m.id || ''), resultAt: ended, hasScore: hasScore, number: m._gameNum || m.scheduledGameNumber || m.matchNumber || '', officialNumber:m.officialGameNumber, time: resultTime, category: String(m.category || ''), stage: courtPhase(m), groupName: resultGroup, seriesPosition: seriesPosition, a: sideName(t, m, 'p1'), b: sideName(t, m, 'p2'),
           ta: teamFor(m, 1, teams), tb: teamFor(m, 2, teams), scoreA: m.wo ? 'W.O.' : gameScore(m, 1, true), scoreB: m.wo ? 'W.O.' : gameScore(m, 2, true), duration: duration };
       });
     // Uma decisão por W.O. pode entrar no histórico depois do placar mais
@@ -944,7 +953,7 @@
     var publicId = /^tour_[0-9]{13}_[a-f0-9]{32}$/.test(String(t.id || '')) ? String(t.id) : '';
     var qrUrl = site + '/open.html' + (publicId ? '?t=' + encodeURIComponent(publicId) : '');
     var matchChoices = matches.filter(function (m) { return m && m.id && !m.isBye && !m.isSitOut; }).map(function (m) {
-      return { id: String(m.id), label: 'JOGO ' + (m._gameNum || m.scheduledGameNumber || m.matchNumber || '') +
+      return { id: String(m.id), label: 'JOGO ' + (m.officialGameNumber ?? m._gameNum ?? m.scheduledGameNumber ?? m.matchNumber ?? '') +
         ' · ' + String(m.bracket || m.category || '') + (m.isThirdPlace ? ' · 3º lugar' : '') };
     });
     var selectedMatches = {};
@@ -982,7 +991,7 @@
         var fmt = typeof window._formatGamePoint === 'function' ? window._formatGamePoint : function (value) { return String(value); };
         livePoints = [fmt(p1, p2, !!(liveState.isTiebreak || liveState.isSuperTiebreak), cfg), fmt(p2, p1, !!(liveState.isTiebreak || liveState.isSuperTiebreak), cfg)];
       }
-      selectedMatches[id] = { number: m._gameNum || m.scheduledGameNumber || m.matchNumber || '',
+      selectedMatches[id] = { number: m._gameNum || m.scheduledGameNumber || m.matchNumber || '', officialNumber:m.officialGameNumber,
         category: String(m.category || m.tierLabel || ''), bracket: String(m.bracket || ''),
         third: !!m.isThirdPlace, a: sideName(t, m, 'p1'), b: sideName(t, m, 'p2'),
         scoreA: gameScore(m, 1, true), scoreB: gameScore(m, 2, true), livePoints:livePoints,
@@ -1114,7 +1123,7 @@
       return '<article class="tv-fast8-court'+(active?' tv-fast8-active':'')+(card.latest?' tv-court-latest':'')+'"'+identity+'>'+
         '<header><h2>'+(options.court?esc(card.name):'')+(card.fast8Group?(options.court?' · ':'')+'Grupo '+esc(card.fast8Group):'')+'</h2>'+
         '</header><div class="tv-fast8-game-card">'+
-        (active?(options.number?'<b class="tv-fast8-number">JOGO '+esc(card.number)+
+        (active?(options.number?'<b class="tv-fast8-number">JOGO '+esc(shownNumber(card))+
           (card.rounds?' <span>('+card.round+'/'+card.rounds+')</span>':'')+'</b>':'')+(options.category?'<small>'+esc(card.category)+'</small>':'')+'<div class="tv-fast8-match">'+
           side(card.a,card.aUids,card.scoreA,false)+'<span class="tv-fast8-versus">VS</span>'+side(card.b,card.bUids,card.scoreB,false)+'</div>'+
           (options.timer?'<footer><strong data-tv-start="'+card.timerStart+'">00:00:00</strong></footer>':''):
@@ -1175,7 +1184,7 @@
           return '<div class="tv-series-side'+(n===2?' tv-series-right':'')+result+'">'+(options.players?'<div class="tv-series-players">'+playerRows(name,uids,true)+'</div>':'')+
             (options.score?'<strong>'+esc(score===''?'–':score)+'</strong>':'')+'</div>';
         }
-        return '<div class="tv-series-game tv-series-'+game.status+(game.latestUpdate?' tv-series-latest-update':'')+'" data-super8-round="'+esc(game.round)+'"><b>'+(options.number?'JOGO '+esc(game.number):'')+'<small>('+game.round+'/'+group.rounds+')</small></b>'+
+        return '<div class="tv-series-game tv-series-'+game.status+(game.latestUpdate?' tv-series-latest-update':'')+'" data-super8-round="'+esc(game.round)+'"><b>'+(options.number?'JOGO '+esc(shownNumber(game)):'')+'<small>('+game.round+'/'+group.rounds+')</small></b>'+
           side(game.a,game.aUids,game.scoreA,1)+'<span class="tv-series-versus">×</span>'+side(game.b,game.bUids,game.scoreB,2)+'</div>';
       }
       return '<div class="tv-super8-group" data-super8-group="'+esc(group.key)+'">'+
@@ -1215,17 +1224,17 @@
           var a = Number(game.scoreA), b = Number(game.scoreB);
           if (game.scoreA !== '' && game.scoreB !== '' && Number.isFinite(a) && Number.isFinite(b) && a !== b) winnerSide = a > b ? 1 : 2;
         }
-        return '<div class="tv-series-game tv-series-' + game.status + (game.latestUpdate ? ' tv-series-latest-update' : '') + '"><b>JOGO ' + esc(game.number) + '</b>' +
+        return '<div class="tv-series-game tv-series-' + game.status + (game.latestUpdate ? ' tv-series-latest-update' : '') + '"><b>JOGO ' + esc(shownNumber(game)) + '</b>' +
           side(game.a, game.aUids, game.scoreA, 'left', game.status === 'done' && winnerSide ? (winnerSide === 1 ? 'win' : 'loss') : '') + '<span class="tv-series-versus">×</span>' + side(game.b, game.bUids, game.scoreB, 'right', game.status === 'done' && winnerSide ? (winnerSide === 2 ? 'win' : 'loss') : '') + '</div>';
       }).join('') + '</div>' +
       (options.timer ? '<div class="tv-court-footer"><strong data-tv-start="' + card.timerStart + '">00:00:00</strong></div>' : '') + '</article>';
     if (moveerBrandSlot) return '<article class="tv-court tv-court-active tv-moveer-active-court' + (card.latest ? ' tv-court-latest' : '') + '"' + identity + '>' +
       '<div class="tv-moveer-court-heading"><h2>' + (options.court ? esc(card.name) : '') + '</h2><b>' + esc(card.phaseName || String(card.phase || '').split(' · ')[0]) + '</b></div>' +
-      '<div class="tv-moveer-game-box"><div class="tv-moveer-game-meta"><strong>' + (options.number ? 'JOGO ' + esc(card.number) : '') + '</strong><span>' + esc(card.groupName || '') + '</span>' +
+      '<div class="tv-moveer-game-box"><div class="tv-moveer-game-meta"><strong>' + (options.number ? 'JOGO ' + esc(shownNumber(card)) : '') + '</strong><span>' + esc(card.groupName || '') + '</span>' +
       (options.category ? '<em>' + esc(card.category) + '</em>' : '') + '</div>' +
       sideHtml(card.a, card.ta, card.scoreA, options, card.aUids, false) + '<div class="tv-versus">VS</div>' + sideHtml(card.b, card.tb, card.scoreB, options, card.bUids, true) +
       (options.timer ? '<div class="tv-court-footer"><strong data-tv-start="' + card.timerStart + '">00:00:00</strong></div>' : '') + '</div></article>';
-    return '<article class="tv-court tv-court-active' + (card.latest ? ' tv-court-latest' : '') + '"' + identity + '><div class="tv-court-top"><h2>' + (options.court ? esc(card.name) : '') + (options.number ? ' · JOGO ' + esc(card.number) : '') + '</h2><b class="tv-court-phase">' + esc(card.phase || '') + '</b>' + (options.category ? '<span>' + esc(card.category) + '</span>' : '') + '</div>' +
+    return '<article class="tv-court tv-court-active' + (card.latest ? ' tv-court-latest' : '') + '"' + identity + '><div class="tv-court-top"><h2>' + (options.court ? esc(card.name) : '') + (options.number ? ' · JOGO ' + esc(shownNumber(card)) : '') + '</h2><b class="tv-court-phase">' + esc(card.phase || '') + '</b>' + (options.category ? '<span>' + esc(card.category) + '</span>' : '') + '</div>' +
       sideHtml(card.a, card.ta, card.scoreA, options, card.aUids, false) + '<div class="tv-versus">VS</div>' + sideHtml(card.b, card.tb, card.scoreB, options, card.bUids, true) +
       (options.timer ? '<div class="tv-court-footer"><strong data-tv-start="' + card.timerStart + '">00:00:00</strong></div>' : '') + '</article>';
   }
@@ -1244,7 +1253,7 @@
     var a = Number(result.scoreA), b = Number(result.scoreB);
     var scoreAClass = Number.isFinite(a) && Number.isFinite(b) && a !== b ? (a > b ? ' tv-result-win' : ' tv-result-loss') : '';
     var scoreBClass = Number.isFinite(a) && Number.isFinite(b) && a !== b ? (b > a ? ' tv-result-win' : ' tv-result-loss') : '';
-    return '<div class="tv-result' + (index === 0 && result.hasScore ? ' tv-result-latest' : '') + '" data-result-id="' + esc(result.id || '') + '" data-result-at="' + esc(result.resultAt || 0) + '"><small>' + esc(result.time) + ' · JOGO ' + esc(result.number) + (result.seriesPosition ? ' (' + esc(result.seriesPosition) + ')' : '') + ' · ' + esc(result.category) + (result.stage ? ' · ' + esc(result.stage) : '') + (result.groupName ? ' · ' + esc(result.groupName) : '') + (result.duration ? ' (' + esc(result.duration) + ')' : '') + '</small>' +
+    return '<div class="tv-result' + (index === 0 && result.hasScore ? ' tv-result-latest' : '') + '" data-result-id="' + esc(result.id || '') + '" data-result-at="' + esc(result.resultAt || 0) + '"><small>' + esc(result.time) + ' · JOGO ' + esc(shownNumber(result)) + (result.seriesPosition ? ' (' + esc(result.seriesPosition) + ')' : '') + ' · ' + esc(result.category) + (result.stage ? ' · ' + esc(result.stage) : '') + (result.groupName ? ' · ' + esc(result.groupName) : '') + (result.duration ? ' (' + esc(result.duration) + ')' : '') + '</small>' +
       '<div class="tv-result-match"><div class="tv-result-side tv-result-left" style="--team:' + esc(result.ta.color) + '">' + (result.ta.name ? '<span class="tv-result-team">' + esc(result.ta.name) + '</span>' : '') + '<div class="tv-result-players">' + players(result.a) + '</div><strong class="tv-result-side-score' + scoreAClass + '">' + esc(result.scoreA) + '</strong></div>' +
       '<div class="tv-result-versus">VS</div>' +
       '<div class="tv-result-side tv-result-right" style="--team:' + esc(result.tb.color) + '"><strong class="tv-result-side-score' + scoreBClass + '">' + esc(result.scoreB) + '</strong><div class="tv-result-players">' + players(result.b) + '</div>' + (result.tb.name ? '<span class="tv-result-team">' + esc(result.tb.name) + '</span>' : '') + '</div></div></div>';
@@ -1260,9 +1269,9 @@
       var firstClass = (index === 0 ? ' tv-upcoming-first' : '');
       if (Array.isArray(game.series) && game.series.length) return '<article class="tv-upcoming-item tv-upcoming-group' + firstClass + '"><small>' +
         esc(game.groupName) + ' · <span class="tv-upcoming-category">' + esc(game.category) + '</span>' + (game.stage ? ' · <span class="tv-upcoming-stage">' + esc(game.stage) + '</span>' : '') + '</small><div class="tv-upcoming-series">' +
-        game.series.map(function (item) { return '<div class="tv-upcoming-series-game"><b>JOGO ' + esc(item.number) + '</b><span class="tv-upcoming-series-left">' + players(item.a) +
+        game.series.map(function (item) { return '<div class="tv-upcoming-series-game"><b>JOGO ' + esc(shownNumber(item)) + '</b><span class="tv-upcoming-series-left">' + players(item.a) +
           '</span><i>×</i><span class="tv-upcoming-series-right">' + players(item.b) + '</span></div>'; }).join('') + '</div></article>';
-      return '<article class="tv-upcoming-item' + firstClass + '"><small>JOGO ' + esc(game.number) + (game.rounds?' ('+game.round+'/'+game.rounds+')':'') + (game.groupName ? ' · '+esc(game.groupName) : '') + ' · <span class="tv-upcoming-category">' + esc(game.category) + '</span>' + (game.stage ? ' · <span class="tv-upcoming-stage">' + esc(game.stage) + '</span>' : '') + (game.blocked ? ' · <span class="tv-upcoming-pending">Aguardando definição</span>' : '') + '</small>' +
+      return '<article class="tv-upcoming-item' + firstClass + '"><small>JOGO ' + esc(shownNumber(game)) + (game.rounds?' ('+game.round+'/'+game.rounds+')':'') + (game.groupName ? ' · '+esc(game.groupName) : '') + ' · <span class="tv-upcoming-category">' + esc(game.category) + '</span>' + (game.stage ? ' · <span class="tv-upcoming-stage">' + esc(game.stage) + '</span>' : '') + (game.blocked ? ' · <span class="tv-upcoming-pending">Aguardando definição</span>' : '') + '</small>' +
       '<div class="tv-result-match"><div class="tv-result-side tv-result-left" style="--team:' + esc(game.ta.color) + '">' + (game.ta.name ? '<span class="tv-result-team">' + esc(game.ta.name) + '</span>' : '') + '<div class="tv-result-players">' + players(game.a) + '</div></div>' +
       '<div class="tv-result-versus">VS</div>' +
       '<div class="tv-result-side tv-result-right" style="--team:' + esc(game.tb.color) + '"><div class="tv-result-players">' + players(game.b) + '</div>' + (game.tb.name ? '<span class="tv-result-team">' + esc(game.tb.name) + '</span>' : '') + '</div></div></article>'; }
@@ -1286,7 +1295,7 @@
       '<div class="tv-bracket-list" data-tv-autoscroll="bracket-' + esc(part.category) + '">' +
       (rows.length ? rows.map(function (m) {
         return '<div class="tv-bracket-match' + (m.inCourt ? ' tv-bracket-match-in-court' : '') + '"><span>' +
-          (m.third ? '3º LUGAR' : m.number ? 'JOGO ' + esc(m.number) : 'CONFRONTO') + '</span>' +
+          (m.third ? '3º LUGAR' : m.number ? 'JOGO ' + esc(shownNumber(m)) : 'CONFRONTO') + '</span>' +
           '<strong>' + esc(m.a || 'A definir') + '</strong><b>×</b><strong>' + esc(m.b || 'A definir') + '</strong></div>';
       }).join('') : '<p>Duplas e confrontos em formação</p>') + '</div></section>';
   }
@@ -1477,7 +1486,7 @@
       var time = game.scheduledAt && !Number.isNaN(Date.parse(game.scheduledAt)) ?
         new Intl.DateTimeFormat('pt-BR', { hour:'2-digit', minute:'2-digit', timeZone:snapshot.timeZone || 'America/Sao_Paulo' }).format(new Date(game.scheduledAt)) : '';
       return '<section class="tv-focus-card' + (tier ? ' tv-focus-' + tier : '') + '"><h2 class="tv-focus-phase' + (game.third ? ' tv-focus-third' : '') + '">' + tierLabel + title + '</h2><div class="tv-focus-match' + (game.livePoints ? ' tv-focus-match-live' : '') + '" style="--tv-focus-count:' + columns.length + '">' +
-        '<div class="tv-focus-match-head"><b class="tv-focus-game-number">JOGO ' + esc(game.number) + '</b>' + (time ? '<time>' + esc(time) + '</time>' : '') + '</div>' +
+        '<div class="tv-focus-match-head"><b class="tv-focus-game-number">JOGO ' + esc(shownNumber(game)) + '</b>' + (time ? '<time>' + esc(time) + '</time>' : '') + '</div>' +
         '<div class="tv-focus-set-line"><span>' + esc(game.headline || '') + '</span>' + setHeader.replace('</div>', (game.livePoints ? '<b class="tv-focus-live-label">PONTOS</b>' : '') + '</div>') + '</div>' +
         side(game.a, game.winnerSide === 1, 1) + '<div class="tv-focus-vs">VS</div>' +
         side(game.b, game.winnerSide === 2, 2) + '</div></section>';
