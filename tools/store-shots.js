@@ -1,22 +1,65 @@
 // Gera screenshots de loja (telas do app) com usuário/dados FAKE genéricos.
 // Headless Chromium (Playwright, mesmo do prerender) → PNGs em store-assets/.
-// Sem nomes reais: o bracket carrega um torneio real e ANONIMIZA os nomes.
+// Sem dados reais: todas as telas usam uma sessão e um torneio de demonstração locais.
 // Uso: node tools/store-shots.js   (JAVA/ANDROID não necessários)
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
-const { chromium, devices } = require('@playwright/test');
+const { chromium } = require('@playwright/test');
 
 const ROOT = path.resolve(__dirname, '..');
 // DEVICE=play (default, Google Play) | apple (iPhone 6.9" 1290x2796) | ipad (13" 2064x2752)
 const DEV = process.env.DEVICE || 'play';
 const CFG = ({
-  play:  { ctx: null, dir: '' },
+  play:  { ctx: { viewport: { width: 360, height: 640 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, colorScheme: 'dark', userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' }, dir: '' },
   apple: { ctx: { viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, colorScheme: 'dark', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' }, dir: 'apple' },
   ipad:  { ctx: { viewport: { width: 1032, height: 1376 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'dark', userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' }, dir: 'ipad' },
 })[DEV];
 const OUT = path.join(ROOT, 'store-assets', CFG.dir);
 fs.mkdirSync(OUT, { recursive: true });
+const DEMO_TOURNAMENT = (() => {
+  const source = require(path.join(ROOT, 'tests/fixtures/prod-tournaments.json'))
+    .find(t => t.id === 'tour_1787057094560');
+  if (!source) throw new Error('Torneio de demonstração não encontrado');
+  const t = JSON.parse(JSON.stringify(source));
+  const names = new Set();
+  const collect = value => {
+    if (typeof value === 'string') value.split('/').forEach(part => {
+      const name = part.trim();
+      if (name && !/^(bye|a definir|aguardando|vencedor|—|-|–|\?)$/i.test(name)) names.add(name);
+    });
+  };
+  t.matches.forEach(m => [m.p1, m.p2, m.winner].forEach(collect));
+  t.participants.forEach(p => [p.name, p.displayName, p.p1Name, p.p2Name].forEach(collect));
+  const replacements = [...names].sort((a,b) => b.length - a.length)
+    .map((name,i) => [name, 'Demo ' + String(i + 1).padStart(2,'0')]);
+  const scrub = value => {
+    if (typeof value === 'string') {
+      for (const [name, demo] of replacements) value = value.split(name).join(demo);
+      return value;
+    }
+    if (Array.isArray(value)) return value.map(scrub);
+    if (value && typeof value === 'object') {
+      for (const key of Object.keys(value)) value[key] = scrub(value[key]);
+    }
+    return value;
+  };
+  scrub(t);
+  t.id = 'tour_1700000000000_00000000000000000000000000000000';
+  t.name = 'Copa Demonstração';
+  t.organizerName = 'Equipe Demonstração';
+  t.organizerEmail = 'demo@scoreplace.app';
+  t.creatorUid = 'demo-uid';
+  t.organizerId = 'demo-uid';
+  t.venue = 'Arena Demonstração';
+  t.venuePlaceId = '';
+  t.venueLat = null;
+  t.venueLon = null;
+  t.coverPhotoData = null;
+  t.venuePhotoUrl = null;
+  t.isPublic = false;
+  return t;
+})();
 const PORT = 9878;
 const MIME = { '.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.ico':'image/x-icon','.woff2':'font/woff2' };
 
@@ -35,10 +78,10 @@ function serve() {
 }
 
 // injeta sessão fake (usuário genérico) + flag nativa + esconde "instalar app"
-const FAKE_SESSION = () => {
-  window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' };
+const FAKE_SESSION = (platform) => {
+  window.Capacitor = { isNativePlatform: () => true, getPlatform: () => platform };
   const AS = window.AppStore;
-  AS.currentUser = { uid: 'demo-uid', email: 'demo@scoreplace.app', displayName: 'Bruno Costa',
+  AS.currentUser = { uid: 'demo-uid', email: 'demo@scoreplace.app', displayName: 'Bruno Demo',
     photoURL: '', plan: 'free', friends: ['a','b','c','d','e'], preferredSports: ['Beach Tennis','Padel'],
     notifyLevel: 'todas', gender: 'masculino', city: 'São Paulo',
     preferredLocations: [ { label: 'Arena Beach Sports', lat: -23.561, lng: -46.656 }, { label: 'Clube de Tênis Central', lat: -23.588, lng: -46.632 } ] };
@@ -68,17 +111,18 @@ async function shot(page, name) {
 async function main() {
   const server = serve();
   const browser = await chromium.launch();
-  const ctx = await browser.newContext(CFG.ctx || Object.assign({}, devices['iPhone 13 Pro'], { deviceScaleFactor: 3, colorScheme: 'dark' }));
+  const ctx = await browser.newContext(CFG.ctx);
   const page = await ctx.newPage();
   page.on('pageerror', e => console.log('  [pageerror]', String(e).slice(0, 120)));
 
   console.log('carregando app…');
   await page.goto(`http://localhost:${PORT}/`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.AppStore && window._t && window.renderBracket, null, { timeout: 20000 });
-  // deixa o discovery público carregar (usado só pra pegar estrutura do bracket)
-  await page.evaluate(async () => { try { if (window.AppStore.loadPublicDiscovery) await window.AppStore.loadPublicDiscovery(); } catch (e) {} });
-  await page.waitForTimeout(1500);
-  await page.evaluate(FAKE_SESSION);
+  await page.evaluate(FAKE_SESSION, DEV === 'play' ? 'android' : 'ios');
+  await page.evaluate(t => {
+    window.AppStore.tournaments = [t];
+    window.AppStore.publicDiscovery = [];
+  }, DEMO_TOURNAMENT);
 
   // ---- 1. INÍCIO (dashboard) ----
   console.log('01 dashboard');
@@ -90,7 +134,7 @@ async function main() {
   await goHash(page, '#novo-torneio');
   await shot(page, 'phone-02-novo-torneio.png');
 
-  // ---- 3. CHAVEAMENTO (torneio real anonimizado) ----
+  // ---- 3. CHAVEAMENTO (torneio local fictício) ----
   console.log('03 chaveamento');
   const brId = await page.evaluate(() => {
     const AS = window.AppStore;
@@ -100,35 +144,14 @@ async function main() {
     const elim = pools.filter(t => hasBr(t) && /elimina/i.test(t.format || '') && !/grupo/i.test(t.format || '')).sort((a, b) => (b.matches ? b.matches.length : 0) - (a.matches ? a.matches.length : 0));
     const t = (elim[0] || pools.filter(hasBr)[0]);
     if (!t) return null;
-    // ANONIMIZA nomes → "Jogador 01".. e me torna organizador
-    const all = window._collectAllMatches ? window._collectAllMatches(t) : (t.matches || []);
-    const names = [];
-    const SKIP = /^(bye|a definir|aguardando|vencedor|—|-|–|\?|)$/i;
-    const collect = s => { if (typeof s === 'string') s.split('/').forEach(x => { x = x.trim(); if (x && !SKIP.test(x) && names.indexOf(x) < 0) names.push(x); }); };
-    // coleta TODOS os nomes visíveis: dos jogos, dos participantes e do campeão
-    all.forEach(m => { [m.p1, m.p2, m.p1Name, m.p2Name, m.winner, m.p1Display, m.p2Display].forEach(collect); (m.team1 || []).forEach(collect); (m.team2 || []).forEach(collect); });
-    (t.participants || []).forEach(p => { [p.name, p.displayName, p.p1Name, p.p2Name].forEach(collect); });
-    collect(t.champion);
-    const map = {}; names.forEach((nm, i) => { map[nm] = 'Jogador ' + String(i + 1).padStart(2, '0'); });
-    const rep = s => (typeof s === 'string') ? s.split('/').map(x => { const k = x.trim(); return map[k] !== undefined ? map[k] : x.trim(); }).join(' / ') : s;
-    all.forEach(m => { ['p1','p2','p1Name','p2Name','winner','p1Display','p2Display'].forEach(f => { if (m[f]) m[f] = rep(m[f]); }); if (Array.isArray(m.team1)) m.team1 = m.team1.map(rep); if (Array.isArray(m.team2)) m.team2 = m.team2.map(rep); });
-    (t.participants || []).forEach(p => { ['name','displayName','p1Name','p2Name'].forEach(f => { if (p[f]) p[f] = rep(p[f]); }); });
-    if (t.champion) t.champion = rep(t.champion);
-    t.name = 'Copa de Verão — Beach Tennis'; // nome de evento genérico
-    t.coverPhotoData = null; t.venuePhotoUrl = null; // tira foto do local (genérico)
-    t.creatorUid = 'demo-uid'; t.organizerEmail = 'demo@scoreplace.app';
     return t.id;
   });
   if (brId) {
     await page.evaluate((id) => { const vc = document.getElementById('view-container'); window.renderBracket(vc, id); }, brId);
     await page.waitForTimeout(1200);
-    // rola até a árvore de confrontos (cabeçalho de rodada), não o topo/toolbar
     await page.evaluate(() => {
-      const vc = document.getElementById('view-container');
-      const els = Array.from(vc.querySelectorAll('*'));
-      const anchor = els.find(e => /SEMIFINA|RODADA|OITAVAS|QUARTAS|\bFINAL\b/i.test((e.textContent || '').slice(0, 40)) && e.children.length < 6);
-      if (anchor) anchor.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 800);
-      window.scrollBy(0, -16);
+      const firstRound = document.querySelector('.bracket-scroll-container');
+      window.scrollTo(0, firstRound ? firstRound.getBoundingClientRect().top + window.scrollY - 225 : 0);
     });
     await shot(page, 'phone-03-chaveamento.png');
   } else { console.log('  (sem torneio com bracket)'); }
@@ -167,7 +190,7 @@ async function main() {
   await goHash(page, '#dashboard');
   await page.evaluate(() => {
     const AS = window.AppStore;
-    const you = AS.currentUser.displayName; // 'Bruno Costa'
+    const you = AS.currentUser.displayName;
     // registros no schema do matchHistory persistente (players[].uid === uid)
     const rec = (i, type, win, myP, oP, myG, oG, myS, oS) => ({
       matchType: type, winnerTeam: win ? 1 : 2, sport: (i % 3 === 0 ? 'Padel' : 'Beach Tennis'),

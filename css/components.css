@@ -3857,6 +3857,16 @@ dialog.sp-native-update::backdrop { background: var(--bg-overlay, rgba(0,0,0,0.6
 .sp-moveer-finals-card .sp-tournament-date-actions #sp-tournament-detail-date :is(.sp-date-card--one-day,.sp-date-card--start-only) .sp-date-month {
   font-size:calc(39px * var(--sp-date-month-scale, 1));
 }
+@media (min-width:1200px) {
+  /* A identidade já reserva a altura do logo; encaixa ações e data nesse espaço. */
+  .sp-moveer-finals-card .sp-tournament-date-actions--logo {
+    box-sizing:border-box; padding-left:278px; margin-top:-170px;
+    flex-wrap:nowrap;
+  }
+  .sp-moveer-finals-card .sp-tournament-date-actions--logo .sp-tournament-actions {
+    min-width:0;
+  }
+}
 @media (max-width:767px) {
   .sp-moveer-finals-card .sp-tournament-identity-row .sp-moveer-finals-mark {
     flex-basis:clamp(112px,36vw,170px); width:clamp(112px,36vw,170px);
