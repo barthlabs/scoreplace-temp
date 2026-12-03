@@ -1,3 +1,4 @@
+// 2.7.119 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.118 — No detalhe do MOVEER FINALS, telas largas encaixam botões e data ao lado do logo, aproximando a contagem de inscritos e reduzindo a altura vazia do card. O corte atualiza a versão e o cache do site; as capturas das lojas foram renovadas com dados fictícios.
 // 2.7.117 — O MOVEER FINALS usa a primeira versão colorida do logo oficial nos cards do torneio e na tela No ar, sem recortar a arte. Na TV, Próximos jogos ganha largura e o QR com “Abra no Scoreplace” fica alinhado à direita.
 // 2.7.116 — A TV do MOVEER FINALS usa o mesmo tamanho de título em Classificação e nos demais painéis. Quadra e fase ficam acima da moldura do jogo. A troca de um jogo em andamento aceita os nomes gerados a partir da quantidade de quadras quando o torneio não tem nomes personalizados; destino livre move o jogo, e destino ocupado permite a inversão confirmada.
