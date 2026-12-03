@@ -13,7 +13,8 @@ const official = require('../functions-autodraw/external-official-draw-core');
 const draw = require('../functions-autodraw/draw-core');
 const ID = 'tour_1795032904592_b767e74d477070775d1086045c6bfe12';
 const UID = require('../functions-autodraw/tournament-rehearsal').OWNER_UID;
-const API_KEY = 'AIzaSyB7AyOojV_Pm50Kr7bovVY4jVTTNbKOK0A';
+// Chave pública do app Web, fornecida apenas no ambiente da operação.
+const API_KEY = process.env.SP_FIREBASE_WEB_API_KEY || '';
 const arg = key => (process.argv.find(item => item.startsWith('--' + key + '=')) || '').slice(key.length + 3);
 const file = arg('file'), aliasesFile = arg('aliases'), target = arg('tournament') || ID;
 const apply = process.argv.includes('--apply'), expected = arg('expected');
@@ -68,6 +69,7 @@ async function preview() {
 }
 
 async function signIn() {
+  if (!API_KEY) fail('SP_FIREBASE_WEB_API_KEY não configurada para autenticar o proprietário');
   const customToken = await admin.auth().createCustomToken(UID);
   const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${API_KEY}`, {
     method:'POST', headers:{ 'Content-Type':'application/json', Referer:'https://scoreplace.app/' },

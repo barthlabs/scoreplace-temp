@@ -1,4 +1,4 @@
-// 2.7.122 — Prepara o MOVEER FINALS para importar o sorteio oficial externo: confrontos, grupos e números da planilha permanecem fiéis, enquanto o ScorePlace distribui horários e quadras. A chave, a súmula e a TV mostram o número oficial sem alterar a identidade interna dos jogos.
+// 2.7.122 — Prepara o MOVEER FINALS para importar o sorteio oficial externo: confrontos, grupos e números da planilha permanecem fiéis, enquanto o ScorePlace distribui horários e quadras. A chave, a súmula e a TV mostram o número oficial sem alterar a identidade interna dos jogos. A importação e sua reversão foram conferidas com a função real em um emulador antes da operação.
 // 2.7.121 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.120 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.119 — Atualização consolidada de produção com as correções validadas desde a última publicação.

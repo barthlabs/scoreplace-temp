@@ -12,7 +12,10 @@ const ID = 'tour_1795032904592_b767e74d477070775d1086045c6bfe12';
 const arg = key => (process.argv.find(value => value.startsWith('--' + key + '=')) || '').slice(key.length + 3);
 const receiptPath = arg('receipt'), apply = process.argv.includes('--apply');
 if (!receiptPath) throw new Error('use --receipt=<arquivo> [--apply]');
-if (process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Emulador ativo; use um teste isolado.');
+const emulatorTest = process.env.SP_OFFICIAL_REHEARSAL_EMULATOR === '1' &&
+  process.env.FIRESTORE_EMULATOR_HOST && process.env.GCLOUD_PROJECT === 'demo-scoreplace';
+if (process.env.FIRESTORE_EMULATOR_HOST && !emulatorTest)
+  throw new Error('Emulador ativo fora do ensaio explícito.');
 const receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8'));
 const backupBytes = fs.readFileSync(receipt.backupPath);
 if (receipt.schema !== 1 || receipt.project !== 'scoreplace-app' || receipt.tournamentId !== ID ||
@@ -37,8 +40,11 @@ const digestDocs = snapshot => snapshot.docs.map(doc => [doc.id, stamp(doc)]).so
 const hash = (root, collections) => fingerprint({ root:stamp(root),
   collections:Object.fromEntries(Object.entries(collections).sort(([a],[b]) => a.localeCompare(b))
     .map(([name, snapshot]) => [name, digestDocs(snapshot)])) });
-const creds = JSON.parse(fs.readFileSync(credentialPath(process.env), 'utf8'));
-admin.initializeApp({ credential:admin.credential.cert(creds), projectId:'scoreplace-app' });
+if (emulatorTest) admin.initializeApp({ projectId:'demo-scoreplace' });
+else {
+  const creds = JSON.parse(fs.readFileSync(credentialPath(process.env), 'utf8'));
+  admin.initializeApp({ credential:admin.credential.cert(creds), projectId:'scoreplace-app' });
+}
 const db = admin.firestore(), ref = db.collection('tournaments').doc(ID);
 
 (async () => {
