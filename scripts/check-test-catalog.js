@@ -30,6 +30,10 @@ const ler = (p) => fs.readFileSync(path.join(RAIZ, p), 'utf8');
  * as `rules-*` disputam as portas 8098/8099 e TODAS usam o projeto `demo-scoreplace`, ou
  * seja, os dados se misturariam. Rodadas em série, como aqui, não colidem. */
 const EMULADOR_MANUAL = {
+  'tests/external-official-draw-firestore.test.js':
+    'node scripts/rodar-emulador.js --only firestore --config firebase.emulator.json --project demo-scoreplace "node tests/external-official-draw-firestore.test.js"',
+  'functions-autodraw/test-external-official-draw-emu.js':
+    'cd functions-autodraw && SP_TEST_OFFICIAL_BACKUP=/caminho/backup.json SP_TEST_OFFICIAL_XLSX=/caminho/jogos.xlsx SP_TEST_OFFICIAL_ALIASES=/caminho/aliases.json firebase emulators:exec --only functions,firestore,auth --config firebase.emulator.json --project demo-scoreplace "node test-external-official-draw-emu.js"',
   'tests/tournament-rehearsal-emulator.test.js':
     'node scripts/rodar-emulador.js --only firestore --config firebase.emulator.json --project demo-scoreplace "node tests/tournament-rehearsal-emulator.test.js"',
   'functions/test-team-role-invite-emu.js':
