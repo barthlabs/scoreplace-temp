@@ -84,4 +84,7 @@ jobs:
           # reprova tudo — foi o que aconteceu da 1.6.5 à 1.6.9. Local passava porque o
           # Chromium já estava na máquina. Mesmo conserto da CI de staging (1.1.17).
           npx playwright install --with-deps chromium
+          # O regulamento do CULT é conferido com pdftotext e pdfinfo.
+          sudo apt-get update -qq
+          sudo apt-get install -y poppler-utils
           npm test
