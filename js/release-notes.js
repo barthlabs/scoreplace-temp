@@ -1,3 +1,4 @@
+// 2.7.121 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.120 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.119 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.118 — No detalhe do MOVEER FINALS, telas largas encaixam botões e data ao lado do logo, aproximando a contagem de inscritos e reduzindo a altura vazia do card. O corte atualiza a versão e o cache do site; as capturas das lojas foram renovadas com dados fictícios.
