@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/hooks/scoreplace-prompt-context.js\"",
+            "timeout": 5,
+            "additionalContextLimit": 2000,
+            "statusMessage": "Lendo skills do Scoreplace"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,8 +1,8 @@
 .DS_Store
 .claude/
-# Config de OUTRO agente na mesma árvore — simétrico ao .claude/ acima. Não é código
-# do produto; ignorar evita que o gate de árvore limpa do deploy trave por causa dela.
-.codex/
+# Config local do Codex é ignorada; só o hook próprio e versionado é compartilhado.
+.codex/*
+!.codex/hooks.json
 # AGENTS.md é um symlink versionado para CLAUDE.md: uma única fonte para agentes.
 *.backup
 *.bak

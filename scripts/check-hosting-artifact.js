@@ -14,7 +14,7 @@ const required = ['index.html', 'open.html', 'js/lojas-config.js', 'js/domain/ne
   'sw.js', 'manifest.json', 'version.txt', 'ext-version.txt', 'operation-regions.json', 'operation-regions-v3.json',
   'native-update-policy.json', 'favicon.ico', '.vite/manifest.json', '.scoreplace-build.json'];
 const forbidden = ['tests', 'scripts', 'tools', 'functions', 'functions-autodraw',
-  'functions-stripe', 'android', 'ios', 'docs', 'infra', 'node_modules'];
+  'functions-stripe', 'android', 'ios', 'docs', 'infra', 'node_modules', '.agents', '.codex'];
 let checks = 0;
 const must = (value, message) => { assert.ok(value, message); checks++; console.log('  ✓ ' + message); };
 

@@ -21,6 +21,8 @@
       "**/node_modules/**",
       ".git/**",
       ".claude/**",
+      ".agents/**",
+      ".codex/**",
       ".github/**",
       ".vscode/**",
       "*.backup",
