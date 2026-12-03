@@ -1,0 +1,12 @@
+---
+name: scoreplace-elenco-planilhas
+description: Importar ou reconciliar planilhas oficiais de inscritos em torneios Scoreplace, preservando categorias, números, placeholders, identidades e jogos já sorteados. Use em correções de elencos como CULT e MOVEER.
+---
+
+# Elenco a partir de planilhas
+
+Trate a planilha indicada pela organização como fonte para os campos que ela controla. Mostre uma prévia por categoria com inclusões, substituições, correções de nome, ausências e duplicidades antes de aplicar. Distingua pessoa, inscrição, dupla, placeholder e conta vinculada; nome igual não prova que duas entradas têm o mesmo UID.
+
+Ao importar uma versão atualizada, preserve a categoria e o número de inscrição de quem já existia, substitua placeholders sem criar outra pessoa, e mantenha partidas, placares e classificação histórica quando o sorteio já ocorreu. Não exponha IDs internos como tarefa para o organizador: a interface pode indicar vínculo de conta de forma simples, enquanto a correspondência por UID é trabalho interno.
+
+Verifique contagens e categorias antes/depois, ausência de duplicatas e o destino de cada substituição. Em torneio sorteado, confira o efeito nos jogos futuros e nos já concluídos separadamente. Não aplique uma planilha a produção nem altere identidades reais sem o escopo e a autorização da tarefa.

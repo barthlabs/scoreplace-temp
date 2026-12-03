@@ -1,0 +1,12 @@
+---
+name: scoreplace-pontuacao-classificacao
+description: Implementar ou corrigir regras de placar por fase, desempates, classificação, avanço e pódio em torneios Scoreplace, garantindo que jogo, tela de regras, operação e resultado final usem a configuração do organizador.
+---
+
+# Pontuação e classificação
+
+Resolva a regra de cada partida pela sua fase. Classificatória e eliminatória podem ter formatos diferentes: quantidade de games ou pontos, vantagem de dois, tie-break e formato de sets são escolhas independentes quando o esporte e o formato as permitem. Confira que o formulário grava a escolha, que a fase persiste e que a validação do resultado, inclusive no servidor, lê a regra efetiva daquela partida.
+
+Classificação e título seguem o regulamento configurado. Não invente desempate para pessoas de grupos distintos nem aplique confronto direto onde não houve confronto. Quando uma posição se tornar definitiva, apresente-a de modo consistente no torneio, na operação, na TV e nos materiais aplicáveis. Ao encerrar, mostre o pódio e a classificação completa de cada categoria; só os campeões não bastam.
+
+Verifique com placares válidos e inválidos, correção de resultado, avanço e encerramento. Use um segundo formato além do evento de origem para mostrar que a regra é do produto. Consulte `js/views/format2-ui.js`, `js/views/format2.js` e os testes de formato por fase conforme o trabalho.

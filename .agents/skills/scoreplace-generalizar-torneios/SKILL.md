@@ -1,17 +1,18 @@
 ---
 name: scoreplace-generalizar-torneios
-description: Transformar um comportamento de torneio aprovado no Scoreplace em configuração reutilizável. Use quando o usuário disser que um ajuste ficou bom e deve valer em outros torneios, pedir “como naquele torneio”, ou propor uma nova opção para o organizador.
+description: Aplicar a direção permanente do Scoreplace em qualquer mudança de criação, sorteio, pontuação, agenda, operação, classificação ou apresentação de torneios. Transforme o ajuste pedido para um evento em comportamento configurável e reutilizável no produto.
 ---
 
-# Generalizar torneios no Scoreplace
+# Direção de produto para torneios
 
-O objetivo do produto é permitir que a organização reproduza formatos e apresentações por configuração, sem pedir a um agente que adapte o código para cada evento. Esta skill orienta a evolução do produto; não torna o aplicativo configurável por si só.
+O proprietário está desenhando o Scoreplace por meio de torneios reais. Em toda tarefa que altera comportamento de torneio, trate o evento citado como caso de uso e prova. A entrega deve funcionar em outros torneios com a mesma configuração, mesmo quando o pedido não disser novamente “generalize”. Dados próprios do evento, como elenco, placares, artes e regulamento, continuam específicos.
 
-1. Identifique no exemplo o comportamento aprovado, a entrada necessária, a saída observável e o que é específico daquele evento. Consulte o código e o regulamento/configuração pertinentes. Não trate um detalhe observado uma vez como decisão geral se ele não foi aprovado como padrão.
-2. Verifique se a capacidade já existe no modelo, no editor do organizador e no motor ou apresentação. Quando já existir, configure o novo torneio por esse caminho e corrija qualquer falha de reutilização encontrada.
-3. Quando faltar capacidade, implemente a opção no esquema/configuração, na interface do organizador, na validação e no comportamento compartilhado que a consome. Não selecione regra de competição, agenda ou layout por nome ou ID do torneio. Identidade visual, artes, regulamento e dados próprios podem continuar por evento, configurados como dados.
-4. Preserve torneios publicados e versões de regras. Se a mudança afetar documentos existentes, examine migração e compatibilidade conforme as instruções do repositório antes de alterar dados; não reinterprete resultados históricos silenciosamente.
-5. Verifique o comportamento no torneio que originou o ajuste e em pelo menos um segundo cenário com outro nome e outra configuração relevante. Inclua testes que mostrem a escolha do organizador até o resultado, quando o risco ou a implementação justificar testes. Verifique também que uma configuração existente não foi alterada indevidamente.
-6. Ao concluir, diga qual opção o organizador usa, onde ela é persistida, como o mesmo resultado foi reproduzido em outro torneio e quais partes ainda exigem código. Se o organizador ainda depende de uma edição específica por evento para repetir o comportamento, não declare a generalização concluída.
+Antes de editar, localize a fonte atual da decisão no configurador, no modelo persistido, nos consumidores web/servidor e nos templates. Reaproveite uma capacidade existente quando ela já cobrir o pedido. Se faltar, adicione a opção que o organizador precisa escolher, valide combinações impossíveis e conecte a escolha ao comportamento real. Não introduza seleção de regras por nome ou ID de torneio; uma exceção histórica necessária deve ter escopo e caminho de saída explícitos.
 
-Um pedido de “usar como no torneio X” não autoriza copiar placares, inscritos, IDs, artes ou dados reais para outro torneio. Extraia a regra ou apresentação aprovada e aplique-a à configuração do destino.
+Quando o usuário disser que um ajuste ficou certo, registre o padrão no código ou no componente compartilhado e nos testes relevantes durante o mesmo trabalho. Ao criar ou copiar um template, confira que ele preserva as novas opções e deixa o organizador revisá-las antes de salvar. Não copie participantes, resultados, IDs ou dados reais do evento modelo.
+
+Verifique o caminho completo no exemplo original e em outro torneio com nome e configuração próprios. Para decisões de jogo, prove configuração → sorteio → partida/placar → classificação → avanço/encerramento, conforme o trecho afetado. Preserve torneios publicados e regras históricas segundo `CLAUDE.md`; não altere dados de produção por inferência.
+
+Só declare o ajuste concluído quando puder mostrar onde o organizador o configura e demonstrar que um novo torneio reproduz o comportamento sem edição específica de código. Se houver trabalho de produto ainda pendente, identifique exatamente a opção ou o consumidor que falta.
+
+Pendência conhecida em dezembro de 2026: a tabela `moveer-2026` ainda é selecionada pelo ID do torneio em `js/views/tournaments-draw.js`. Os testes de rodízio validam o motor e o limite de encontros, mas não provam que outro organizador pode escolher essa tabela no editor ou salvá-la em um template. Não trate a generalização do MOVEER como concluída até eliminar essa dependência.

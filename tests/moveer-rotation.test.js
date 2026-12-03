@@ -19,6 +19,8 @@ for(const rounds of [5,7]){
  letters.forEach(a=>{
   assert.equal(partners[a].size,rounds);
   assert.equal(Object.keys(opponents[a]).length,7);
+  assert(Math.max(...Object.values(opponents[a]))<=2,
+   'cada atleta enfrenta a mesma pessoa no máximo duas vezes em '+rounds+' rodadas');
   if(rounds===7) assert(Object.values(opponents[a]).every(n=>n===2));
  });
 }
@@ -34,5 +36,12 @@ for(const rounds of [5,7]){
  const actual=Array.from({length:rounds},(_,index)=>generated.matches.filter(match=>match.round===index+1)
   .map(match=>match.team1.map(name=>byName[name]).join('')+'/'+match.team2.map(name=>byName[name]).join('')));
  assert.deepEqual(actual,annex.slice(0,rounds),'o motor de fases deve materializar o Anexo I na ordem correta');
+ const encounters=new Map();
+ for(const match of generated.matches) for(const a of match.team1Uids) for(const b of match.team2Uids){
+  const pair=[a,b].sort().join('|');
+  encounters.set(pair,(encounters.get(pair)||0)+1);
+ }
+ assert(Math.max(...encounters.values())<=2,
+  'o sorteio materializado respeita o máximo de dois encontros por adversário');
 }
 console.log('PASS MOVEER rodízio: Anexo I exato, 5/7 parceiros distintos e adversários.');
