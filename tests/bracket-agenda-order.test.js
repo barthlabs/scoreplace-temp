@@ -37,6 +37,12 @@ const officialEntries = [
 officialEntries.sort(context._bracketOfficialCallCompare);
 assert.deepStrictEqual(officialEntries.map(e => e.num), [1, 2, 3],
   'a agenda oficial mantém o jogo 2 antes do 3 mesmo se começar depois');
+assert.deepStrictEqual([
+  {at:1000,num:0,court:'Quadra 1'},
+  {at:2000,num:2,court:'Quadra 2'},
+  {at:3000,num:1,court:'Quadra 3'}
+].sort(context._bracketOfficialCallCompare).map(e=>e.num),[1,2,0],
+  'jogo sem número não intercala a fila oficial');
 
 const split = require(path.join(root, 'js/views/tournament-split-core.js'));
 const matches = Array.from({ length: 96 }, (_, i) => ({
@@ -57,7 +63,7 @@ partial._nJogos = 96;
 assert.strictEqual(context._bracketAgendaExpected(partial, '2026-10-22', '', 'America/Sao_Paulo').complete, false,
   'subcoleção parcial não passa por foto completa');
 assert(source.includes('entries.sort(_bracketAgendaCompare)') &&
-  source.includes('groups[key].sort(officialCallPolicy ? _bracketOfficialCallCompare : _bracketAgendaCompare)') &&
+  source.includes('groups[key].sort(isCallGroup ? _bracketOfficialCallCompare : _bracketAgendaCompare)') &&
   !source.includes('waitingEntries.sort(_bracketAgendaCompare)'), 'a fila única e as colunas usam o mesmo comparador');
 assert(source.includes('data-scheduled-game-number="${_plannedGameNumber > 0 ? _plannedGameNumber : \'\'}"'),
   'o DOM diferencia o número canônico do contador legado');

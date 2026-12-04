@@ -1315,6 +1315,8 @@ function _bracketAgendaCompare(a, b) {
 function _bracketOfficialCallCompare(a, b) {
   var an = Number(a.num), bn = Number(b.num);
   if (an > 0 && bn > 0 && an !== bn) return an - bn;
+  if (an > 0 && !(bn > 0)) return -1;
+  if (bn > 0 && !(an > 0)) return 1;
   return _bracketAgendaCompare(a, b);
 }
 
@@ -3886,8 +3888,11 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
     if (daySlots[day].indexOf(hour) === -1) daySlots[day].push(hour);
   });
   var officialCallPolicy = window._currentBracketTournament?.scheduleWindow?.officialCallPolicy?.schema === 1;
-  var callBatchSize = 2 * Math.max(1, Number(window._currentBracketTournament?.courtCount) ||
-    window._currentBracketTournament?.courtNames?.length || 1);
+  // O lote por grupo (policy.batchSize) é distinto da largura da agenda:
+  // esta mostra duas próximas posições por quadra, salvo configuração explícita.
+  var agendaColumnSize = Number(window._currentBracketTournament?.scheduleWindow?.officialCallPolicy?.agendaColumnSize) ||
+    2 * Math.max(1, Number(window._currentBracketTournament?.courtCount) ||
+      window._currentBracketTournament?.courtNames?.length || 1);
   var lastOfficialCall = Math.max.apply(null, entries.map(function (entry) { return entry.num || 0; }));
   entries.forEach(function (entry) {
     var parts = {};
@@ -3895,7 +3900,7 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
     var day = parts.year + '-' + parts.month + '-' + parts.day;
     var hour = parts.hour + ':' + parts.minute;
     var key = officialCallPolicy && entry.num > 0
-      ? 'call|' + String(Math.ceil(entry.num / callBatchSize)).padStart(3, '0')
+      ? 'call|' + String(Math.ceil(entry.num / agendaColumnSize)).padStart(3, '0')
       : day + '|' + hour;
     if (!groups[key]) groups[key] = [];
     groups[key].push(entry);
@@ -3905,7 +3910,8 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
   roundsTrack.className = 'bracket-general-rounds-track';
   roundsTrack.style.cssText = 'display:flex;align-items:flex-start;gap:20px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:clip;padding:0 0 14px;scroll-snap-type:x proximity;';
   Object.keys(groups).sort().forEach(function (key) {
-    groups[key].sort(officialCallPolicy ? _bracketOfficialCallCompare : _bracketAgendaCompare);
+    var isCallGroup = officialCallPolicy && key.indexOf('call|') === 0;
+    groups[key].sort(isCallGroup ? _bracketOfficialCallCompare : _bracketAgendaCompare);
     var group = document.createElement('section');
     // Usa o mesmo contrato das colunas canônicas: assim o cabeçalho de cada
     // rodada da Geral é fixado pelo portal enquanto seus cards rolam.
@@ -3913,11 +3919,11 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
     group.style.cssText = 'flex:0 0 min(380px,88vw);min-width:280px;scroll-snap-align:start;';
     var slotParts = key.split('|');
     var dateParts = slotParts[0].split('-');
-    var slotRound = officialCallPolicy ? Number(slotParts[1]) : daySlots[slotParts[0]].indexOf(slotParts[1]) + 1;
+    var slotRound = isCallGroup ? Number(slotParts[1]) : daySlots[slotParts[0]].indexOf(slotParts[1]) + 1;
     var agendaTournament = window._currentBracketTournament;
     var singleDay = agendaTournament && typeof window._isConcentratedTournament === 'function' && window._isConcentratedTournament(agendaTournament) &&
       agendaTournament.scheduleWindow && Array.isArray(agendaTournament.scheduleWindow.days) && agendaTournament.scheduleWindow.days.length === 1;
-    var heading = officialCallPolicy ? 'Jogos ' + ((slotRound - 1) * callBatchSize + 1) + '–' + Math.min(slotRound * callBatchSize, lastOfficialCall)
+    var heading = isCallGroup ? 'Jogos ' + ((slotRound - 1) * agendaColumnSize + 1) + '–' + Math.min(slotRound * agendaColumnSize, lastOfficialCall)
       : 'Rodada ' + slotRound + ' · ' + (singleDay ? '' : dateParts[2] + '/' + dateParts[1] + ' · ') + slotParts[1];
     group.innerHTML = '<h4 class="bracket-round-heading" style="margin:0 0 10px;padding:0 0 9px 10px;border-left:4px solid var(--sp-c-fbbf24,#fbbf24);border-bottom:1px solid rgba(255,255,255,.10);color:var(--sp-c-fde68a,#fde68a);font-size:.82rem;letter-spacing:1px;text-transform:uppercase;">' + heading + '</h4>';
     var grid = document.createElement('div');
