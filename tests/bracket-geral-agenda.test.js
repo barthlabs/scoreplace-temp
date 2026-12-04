@@ -735,6 +735,40 @@ function trecho(inicio, fim) {
   ok(failedPaint.tabs === 1 && failedPaint.oldKey && failedPaint.noPartialProgress,
     'falha de pintura preserva as abas e a última chave completa');
 
+  const projectedFinal=await page.evaluate(()=>{
+    const at=Date.parse('2026-12-05T09:00:00-03:00');
+    const later=Date.parse('2026-12-05T16:00:00-03:00');
+    const card=n=>'<article id="card-g'+n+'" class="sp-match-card" data-bracket-tab-category="Fem B" data-bracket-scheduled-at="'+(at+n*60000)+'" data-bracket-court="Quadra '+n+'" data-scheduled-game-number="'+n+'">Jogo '+n+'</article>';
+    document.body.innerHTML='<main id="view-container"><nav data-bracket-tabs-root="1" data-tournament-id="future-finals"></nav>'+
+      '<section id="source">'+card(1)+card(2)+'</section><section id="tourn-grid-container">Torneio</section></main>';
+    const root=document.querySelector('nav');root._bracketTabsScope=document.getElementById('view-container');
+    window._currentBracketTournament={id:'future-finals',courtNames:['Quadra 1','Quadra 2'],matches:[]};
+    window._collectAllMatches=t=>t.matches;
+    window.ScoreplaceScheduledEliminationPreview={build:()=>[{category:'Fem B',stage:'Final',officialNumber:3,number:99,
+      a:'Vencedor do Grupo G1',b:'Vencedor do Grupo G2',court:1,scheduledAt:later,day:'2026-12-05'}]};
+    _bracketGeneralView(root,true,'fem',true,false,'');
+    const view=root._bracketGeneralView;
+    const first={count:view.querySelectorAll('.sp-match-card').length,projected:view.querySelectorAll('[data-bracket-projection]').length,
+      text:view.textContent,buttons:view.querySelectorAll('[data-bracket-projection] button,[data-bracket-projection] select').length};
+    _bracketGeneralView(root,false,'fem');
+    const restored=document.getElementById('source').querySelectorAll('.sp-match-card').length;
+    _bracketGeneralView(root,true,'fem',true,false,'');
+    const after=view.querySelectorAll('[data-bracket-projection]').length;
+    _bracketGeneralView(root,false,'fem');
+    root.setAttribute('data-bracket-date-tabs','1');
+    _bracketGeneralView(root,true,'2026-12-05',true,false,'');
+    const onDay=view.querySelectorAll('[data-bracket-projection]').length;
+    _bracketGeneralView(root,false,'2026-12-05');
+    _bracketGeneralView(root,true,'2026-12-06',true,false,'');
+    return {first,restored,after,onDay,otherDay:view.querySelectorAll('[data-bracket-projection]').length};
+  });
+  ok(projectedFinal.first.count===3&&projectedFinal.first.projected===1&&
+    projectedFinal.first.text.includes('JOGO 3 · Fem B · Final')&&
+    projectedFinal.first.text.includes('Vencedor do Grupo G1 × Vencedor do Grupo G2')&&
+    projectedFinal.first.buttons===0&&projectedFinal.restored===2&&projectedFinal.after===1&&
+    projectedFinal.onDay===1&&projectedFinal.otherDay===0,
+    'Próximos jogos inclui a final futura sem comandos, sem duplicar e apenas no dia correto');
+
   const capture=path.join(require('os').tmpdir(),'sp-eight-bracket-'+process.pid+'.json');
   let eight;
   try {

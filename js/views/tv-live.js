@@ -292,62 +292,6 @@
     }
     return completed;
   }
-  function scheduledEliminationPreview(t, matches, announced) {
-    var model = window.ScoreplacePhaseGridPlan, plan = t.scheduleWindow?.interleavedPlan;
-    if (plan?.schema !== 2 || !model || typeof model.describeProjectedTiles !== 'function' ||
-        typeof model.matchupSides !== 'function') return [];
-    try {
-      var tiles = model.describeProjectedTiles(t, model.expand(plan, t), window);
-      var numbers = model.numbered(tiles, plan), stages = model.eliminationLabels(tiles);
-      var knownNumbers = new Set((matches || []).concat(announced || []).map(function (m) {
-        return Number(m.scheduledGameNumber || m._gameNum || m.number) || 0;
-      }));
-      var sourceGroups = window._phasesEngine && typeof window._phasesEngine.prevPhaseGroups === 'function'
-        ? window._phasesEngine.prevPhaseGroups(t) : [];
-      var finished = window.ScoreplaceCourtOccupancy && window.ScoreplaceCourtOccupancy.isFinished ||
-        function (game) { return !!(game && (game.winner || game.resultAt || game.wo)); };
-      function resolvedSide(tile, source, fallback) {
-        if (!source || !source.groupNumber) return fallback;
-        var group = sourceGroups.find(function (item) {
-          return String(item.category || '') === String(tile.category || '') &&
-            Number(item.groupIdx) + 1 === Number(source.groupNumber);
-        });
-        if (!group || !Array.isArray(group.matches) || !group.matches.length ||
-            !group.matches.every(finished) || typeof window._computeMonarchStandings !== 'function') return fallback;
-        if (t.phaseTieAutoError && Number(t.phaseTieAutoError.phaseIndex) === Number(tile.phaseIndex) - 1) return fallback;
-        var tieBook = t.phaseTieDecisions && t.phaseTieDecisions[String(Number(tile.phaseIndex) - 1)] || {};
-        var tiePrefix = 'group-' + sourceGroups.indexOf(group) + ':';
-        if (Object.keys(tieBook).some(function (key) {
-          return key.indexOf(tiePrefix) === 0 && tieBook[key] && tieBook[key].status !== 'complete';
-        })) return fallback;
-        var rows = window._computeMonarchStandings(group, t, tile.category) || [];
-        var names = (source.ranks || []).map(function (rank) { return rows[Number(rank) - 1] && rows[Number(rank) - 1].name; });
-        return names.length && names.every(Boolean) ? names.join(' / ') : fallback;
-      }
-      return tiles.filter(function (tile) {
-        return tile.kind === 'elimination' && Number(tile.phaseIndex || 0) > Number(t.currentPhaseIndex || 0) &&
-          Number(numbers[tile.id]) > 0 && !knownNumbers.has(Number(numbers[tile.id]));
-      }).map(function (tile) {
-        var matchup = model.matchupSides(tile, tiles, plan).map(function(side) {
-          return side.replace(/\bgrupo\b/gi, 'Grupo');
-        });
-        if (matchup.length !== 2 || !matchup[0] || !matchup[1]) return null;
-        var officialFinal = String(stages[tile.id] || '').toLowerCase() === 'final' &&
-          (t.externalOfficialDraw?.finalReservations || []).find(function (item) {
-            return item.category === String(tile.category || '');
-          });
-        return { number:numbers[tile.id], officialNumber:officialFinal?.officialGameNumber,
-          category:String(tile.category || ''), blocked:true,
-          stage:String(stages[tile.id] || 'Eliminatória').replace(/^Semifinais$/, 'Semifinal'),
-          a:resolvedSide(tile,tile.display.sources[0],matchup[0]),
-          b:resolvedSide(tile,tile.display.sources[1],matchup[1]),
-          ta:{name:'',color:'#94a3b8'}, tb:{name:'',color:'#94a3b8'} };
-      }).filter(Boolean).sort(function (a, b) { return Number(a.number) - Number(b.number); });
-    } catch (error) {
-      if (window._warn) window._warn('Prévia da próxima fase indisponível', error);
-      return [];
-    }
-  }
   function eventDayLayout(core) {
     var layout = core.defaults();
     var positions = {
@@ -870,7 +814,7 @@
     var moveerQueue = groupVariant;
     var showElimination = moveerQueue || !hasFollowingElimination || classificationToCall < 12;
     var eliminationPreview = showElimination && !tieOverride && !(nextSelection && nextSelection.waitingForTie)
-      ? scheduledEliminationPreview(t, matches, nextGames) : [];
+      ? window.ScoreplaceScheduledEliminationPreview?.build(t, matches, nextGames) || [] : [];
     // A chave só ocupa vagas livres depois das próximas chamadas classificatórias.
     // O primeiro fixado e as séries agrupadas também consomem o mesmo limite.
     var isEliminationGame = function (game) {
@@ -882,12 +826,25 @@
     var eliminationGames = showElimination ? nextGames.filter(isEliminationGame).concat(eliminationPreview) : [];
     eliminationGames.sort(function (a, b) { return Number(a.number || 0) - Number(b.number || 0); });
     if (moveerQueue) {
-      // A grade intercalada já numera classificação e finais na ordem de chamada.
-      // A final entra só quando seu número alcança a janela dos 12 próximos.
+      // A grade intercalada ordena classificação e finais pela hora/quadra.
+      // A final entra somente na janela de duas posições por quadra.
       var pinned = nextGame && nextGames.find(function (game) { return game === nextGame; });
       nextGames = nextGames.concat(eliminationPreview).filter(function (game, index, list) {
-        return game && list.findIndex(function (other) { return other && String(other.number) === String(game.number); }) === index;
-      }).sort(function (a, b) { return Number(a.number || Infinity) - Number(b.number || Infinity); });
+        return game && list.findIndex(function (other) {
+          return other && String(other.category || '') === String(game.category || '') &&
+            Number(other.officialNumber || other.number) === Number(game.officialNumber || game.number);
+        }) === index;
+      }).sort(function (a, b) {
+        var aa=timestamp(a.source?.scheduledAt || a.scheduledAt) || Infinity;
+        var bb=timestamp(b.source?.scheduledAt || b.scheduledAt) || Infinity;
+        var courtOrder = function (game) {
+          var court = game.source?.court || game.court || '';
+          var named = courtNames.indexOf(String(court));
+          return named >= 0 ? named : Number(String(court).match(/\d+/)?.[0]) || 0;
+        };
+        return aa-bb || courtOrder(a)-courtOrder(b) ||
+          Number(a.officialNumber || a.number || Infinity)-Number(b.officialNumber || b.number || Infinity);
+      });
       if (pinned) nextGames = [pinned].concat(nextGames.filter(function (game) { return game !== pinned; }));
     } else nextGames = classificationGames.concat(eliminationGames);
     var upcomingSlots = 2 * Math.max(1, courtNames.length);

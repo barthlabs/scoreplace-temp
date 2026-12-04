@@ -3668,14 +3668,14 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
     var expected = _bracketAgendaExpected(model, day, categoryFilter, zone);
     var present = new Set();
     _bracketOperationalCards(root, scope).concat(entries.map(function (entry) { return entry.card; })).forEach(function (card) {
-      if (!card || !card.id || Number(card.getAttribute('data-bracket-scheduled-at')) <= 0) return;
+      if (!card || card.hasAttribute('data-bracket-projection') || !card.id || Number(card.getAttribute('data-bracket-scheduled-at')) <= 0) return;
       if (day && card.getAttribute('data-bracket-tab-day') !== day) return;
       if (categoryFilter && card.getAttribute('data-bracket-tab-category') !== categoryFilter) return;
       present.add(card.id);
     });
     // Um eco incompleto não substitui uma agenda já montada. Na primeira
     // abertura, sem visão anterior, os cards disponíveis continuam visíveis.
-    var oldGamesStillScheduled = expected && entries.every(function (entry) {
+    var oldGamesStillScheduled = expected && entries.filter(function (entry) { return !entry.virtual; }).every(function (entry) {
       return entry.card && expected.ids.has(String(entry.card.id || '').replace(/^card-/, ''));
     });
     if (expected && (!expected.complete || (oldGamesStillScheduled && expected.count > present.size))) {
@@ -3703,7 +3703,7 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
   }
   if (!entries.length) {
     var cards = _bracketOperationalCards(root, scope).filter(function (card) {
-      return card.hasAttribute('data-bracket-scheduled-at');
+      return card.hasAttribute('data-bracket-scheduled-at') && !card.hasAttribute('data-bracket-projection');
     });
     // A agenda operacional é do torneio inteiro. Filtrar pelo primeiro dia
     // encontrado deixava os jogos seguintes (e, em alguns eventos, TODOS os
@@ -3756,6 +3756,34 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
       card.hidden = false;
       entries.push({ card: card, wrapper: wrapper, placeholder: placeholder, at: at, actualAt: at, court: card.getAttribute('data-bracket-court') || '', num: Number(card.getAttribute('data-scheduled-game-number')) || Number(card.getAttribute('data-match-num')) || 0, position: position, round: Number(card.getAttribute('data-bracket-tab-round')) || 1, justScored: isJustScored });
     });
+    // A fase futura já ocupa posições da grade. Sua prévia existe só nesta
+    // agenda: não é partida, não entra no banco nem oferece comandos de chamada.
+    var tournament = window._currentBracketTournament;
+    var projected = window.ScoreplaceScheduledEliminationPreview?.build(tournament,
+      window._collectAllMatches?.(tournament) || tournament?.matches || [], []) || [];
+    projected.forEach(function (game) {
+      if (categoryFilter && game.category !== categoryFilter || !Number.isFinite(game.scheduledAt)) return;
+      if (root.getAttribute('data-bracket-date-tabs') === '1' && game.day !== gender) return;
+      var card = document.createElement('article');
+      card.className = 'sp-match-card sp-match-card--projected';
+      card.setAttribute('data-bracket-projection', '1');
+      card.setAttribute('data-bracket-tab-category', game.category);
+      card.setAttribute('data-bracket-scheduled-at', String(game.scheduledAt));
+      card.setAttribute('data-bracket-court', String(tournament.courtNames?.[game.court - 1] || 'Quadra ' + game.court));
+      card.setAttribute('data-match-num', String(game.officialNumber || game.number));
+      card.style.cssText = 'border:2px dashed rgba(148,163,184,.55);border-radius:12px;padding:14px;background:var(--bg-card,#18283b);color:var(--text-primary,#fff);display:grid;gap:8px;';
+      var heading = document.createElement('strong');
+      heading.textContent = 'JOGO ' + (game.officialNumber || game.number) + ' · ' + game.category + ' · ' + game.stage;
+      var sides = document.createElement('div');
+      sides.textContent = game.a + ' × ' + game.b;
+      var note = document.createElement('small');
+      note.textContent = 'Confronto a definir · ' + (tournament.courtNames?.[game.court - 1] || 'Quadra ' + game.court);
+      card.append(heading, sides, note);
+      entries.push({ card:card, wrapper:card, virtual:true, at:game.scheduledAt, actualAt:game.scheduledAt,
+        court:card.getAttribute('data-bracket-court'), num:Number(game.officialNumber || game.number),
+        position:scheduledCards.length + entries.length, round:1 });
+      root._bracketGeneralSlotTimes.push(game.scheduledAt);
+    });
     // Rei/Rainha é uma única chamada por quarteto. Na Geral os três placares
     // ficam juntos; quadra e horário continuam nos controles do próprio card.
     // Próximos jogos continua sendo uma fila cronológica de partidas avulsas.
@@ -3800,7 +3828,7 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
     entries.sort(_bracketAgendaCompare);
     var sources = [];
     entries.forEach(function (entry) {
-      var source = entry.placeholder.parentElement && entry.placeholder.parentElement.closest
+      var source = entry.placeholder?.parentElement && entry.placeholder.parentElement.closest
         ? entry.placeholder.parentElement.closest('.bracket-scroll-container, .bracket-sticky-scroll-wrapper') : null;
       if (source && sources.indexOf(source) === -1) sources.push(source);
     });
@@ -3937,7 +3965,7 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
   // [[regression_operational_tabs_open_on_next_game]]
   if (focusNextGame) {
     var nextEntry = entries.find(function (entry) {
-      return entry && entry.card &&
+      return entry && !entry.virtual && entry.card &&
         Number(entry.card.getAttribute('data-bracket-result-at')) <= 0 &&
         entry.card.getAttribute('data-bracket-complete') !== '1';
     });

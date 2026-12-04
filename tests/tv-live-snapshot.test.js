@@ -30,6 +30,7 @@ vm.runInContext(directBracketSource.slice(directBracketSource.indexOf('window._d
 const dashSource = fs.readFileSync(path.join(root, 'js/views/dashboard.js'), 'utf8');
 vm.runInContext(dashSource.slice(dashSource.indexOf('window._dashboardNextMatchCompare = function'), dashSource.indexOf('// A tela só solicita o fecho')), context);
 vm.runInContext(fs.readFileSync(path.join(root, 'js/views/super-eight-core.js'), 'utf8'), context);
+vm.runInContext(fs.readFileSync(path.join(root, 'js/domain/scheduled-elimination-preview.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(root, 'js/views/tv-live.js'), 'utf8'), context);
 window._isNeonTournament = tournament => tournament.id === 'tour_1790628592058_c342a1e8f5068424887f1702a1633a44';
 
@@ -1109,6 +1110,25 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
     assert.equal(board.nextGames.length,12,'seis quadras anunciam doze jogos, incluindo o fixado');
     assert.equal(board.nextGames[0].number,board.nextGame.number);
     assert.equal(new Set(board.nextGames.map(g=>g.number)).size,12,'sem repetição na janela');
+    const beforePreview=window.ScoreplaceScheduledEliminationPreview.build;
+    const boundary=JSON.parse(JSON.stringify(fast));
+    boundary.matches.forEach((game,index)=>{
+      delete game.court;delete game.courtCalledAt;delete game.startedAt;
+      if(index<73)Object.assign(game,{winner:game.p1,scoreP1:7,scoreP2:0,resultAt:'2026-10-22T21:04:00Z'});
+      else for(const key of ['winner','scoreP1','scoreP2','resultAt'])delete game[key];
+    });
+    window.ScoreplaceScheduledEliminationPreview.build=()=>[{number:85,officialNumber:85,category:'Categoria B',
+      phaseIndex:1,stage:'Final',a:'Vencedor do Grupo G1',b:'Vencedor do Grupo G2',blocked:true,
+      scheduledAt:Date.parse('2026-10-22T23:00:00Z'),court:1}];
+    const atBoundary=window._tvLiveBuildSnapshot(boundary,Date.parse('2026-10-22T21:06:00Z'));
+    assert.equal(atBoundary.nextGames.length,12,'seis quadras mantêm a janela de doze posições');
+    assert.equal(atBoundary.nextGames[11].number,85,'a final entra exatamente na última vaga da janela');
+    const outside=JSON.parse(JSON.stringify(boundary));
+    const earlier=outside.matches[72];
+    for(const key of ['winner','scoreP1','scoreP2','resultAt'])delete earlier[key];
+    const beforeBoundary=window._tvLiveBuildSnapshot(outside,Date.parse('2026-10-22T21:06:00Z'));
+    assert(!beforeBoundary.nextGames.some(game=>game.number===85),'a final não aparece antes da janela');
+    window.ScoreplaceScheduledEliminationPreview.build=beforePreview;
     const two=JSON.parse(JSON.stringify(fast));two.id='two-court-fast8';two.courtCount=2;two.courtNames=two.courtNames.slice(0,2);
     two.matches=two.matches.filter(m=>m.category==='Categoria B');
     two.scheduleWindow.interleavedPlan.groupAssignments=two.scheduleWindow.interleavedPlan.groupAssignments.filter(g=>g.category==='Categoria B');

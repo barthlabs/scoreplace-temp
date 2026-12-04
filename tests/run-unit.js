@@ -1039,6 +1039,7 @@ const SUITES = [
   'tests/universal-phase-grid-browser.test.js',
   'tests/universal-phase-grid.test.js',
   'tests/phase-grid-plan.test.js',
+  'tests/scheduled-elimination-preview.test.js',
   'tests/monarch-predraw-grid.test.js',
   'tests/phase-call-order.test.js',
   'tests/camis-category-advance.test.js',
