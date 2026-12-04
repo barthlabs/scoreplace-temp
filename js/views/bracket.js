@@ -1312,6 +1312,12 @@ function _bracketAgendaCompare(a, b) {
   return byCourt || (Number(a.position) || 0) - (Number(b.position) || 0);
 }
 
+function _bracketOfficialCallCompare(a, b) {
+  var an = Number(a.num), bn = Number(b.num);
+  if (an > 0 && bn > 0 && an !== bn) return an - bn;
+  return _bracketAgendaCompare(a, b);
+}
+
 // Atalhos de operação da chave. A seleção é calculada sempre do torneio
 // completo; abas, busca e dia visível não podem fazer um jogo sumir daqui.
 window._bracketCourtReleaseCache = window._bracketCourtReleaseCache || {};
@@ -3880,7 +3886,9 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
     if (daySlots[day].indexOf(hour) === -1) daySlots[day].push(hour);
   });
   var officialCallPolicy = window._currentBracketTournament?.scheduleWindow?.officialCallPolicy?.schema === 1;
-  var callBatchSize = 2 * Math.max(1, Number(window._currentBracketTournament?.courtCount) || 1);
+  var callBatchSize = 2 * Math.max(1, Number(window._currentBracketTournament?.courtCount) ||
+    window._currentBracketTournament?.courtNames?.length || 1);
+  var lastOfficialCall = Math.max.apply(null, entries.map(function (entry) { return entry.num || 0; }));
   entries.forEach(function (entry) {
     var parts = {};
     slotFormatter.formatToParts(new Date(entry.at)).forEach(function (part) { parts[part.type] = part.value; });
@@ -3897,7 +3905,7 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
   roundsTrack.className = 'bracket-general-rounds-track';
   roundsTrack.style.cssText = 'display:flex;align-items:flex-start;gap:20px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:clip;padding:0 0 14px;scroll-snap-type:x proximity;';
   Object.keys(groups).sort().forEach(function (key) {
-    groups[key].sort(officialCallPolicy ? function (a,b) { return a.num-b.num || _bracketAgendaCompare(a,b); } : _bracketAgendaCompare);
+    groups[key].sort(officialCallPolicy ? _bracketOfficialCallCompare : _bracketAgendaCompare);
     var group = document.createElement('section');
     // Usa o mesmo contrato das colunas canônicas: assim o cabeçalho de cada
     // rodada da Geral é fixado pelo portal enquanto seus cards rolam.
@@ -3909,7 +3917,7 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
     var agendaTournament = window._currentBracketTournament;
     var singleDay = agendaTournament && typeof window._isConcentratedTournament === 'function' && window._isConcentratedTournament(agendaTournament) &&
       agendaTournament.scheduleWindow && Array.isArray(agendaTournament.scheduleWindow.days) && agendaTournament.scheduleWindow.days.length === 1;
-    var heading = officialCallPolicy ? 'Chamada ' + slotRound
+    var heading = officialCallPolicy ? 'Jogos ' + ((slotRound - 1) * callBatchSize + 1) + '–' + Math.min(slotRound * callBatchSize, lastOfficialCall)
       : 'Rodada ' + slotRound + ' · ' + (singleDay ? '' : dateParts[2] + '/' + dateParts[1] + ' · ') + slotParts[1];
     group.innerHTML = '<h4 class="bracket-round-heading" style="margin:0 0 10px;padding:0 0 9px 10px;border-left:4px solid var(--sp-c-fbbf24,#fbbf24);border-bottom:1px solid rgba(255,255,255,.10);color:var(--sp-c-fde68a,#fde68a);font-size:.82rem;letter-spacing:1px;text-transform:uppercase;">' + heading + '</h4>';
     var grid = document.createElement('div');

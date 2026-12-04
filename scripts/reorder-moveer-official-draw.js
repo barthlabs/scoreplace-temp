@@ -4,6 +4,7 @@
 // Prévia por padrão. Aplicação exige o hash da prévia aprovada, backup e CAS.
 const fs=require('node:fs');
 const crypto=require('node:crypto');
+const {isDeepStrictEqual}=require('node:util');
 const {spawnSync}=require('node:child_process');
 const admin=require('../functions/node_modules/firebase-admin');
 const {credentialPath}=require('./firebase-service-account-token');
@@ -95,23 +96,29 @@ async function main() {
   const backupSha=String(backup.stdout).match(/^  SHA-256: ([a-f0-9]{64})$/m)?.[1];
   if (!backupPath || !backupSha || hash(fs.readFileSync(backupPath))!==backupSha)
     throw Error('backup não verificado');
+  let appliedCandidate;
   await db.runTransaction(async tx=>{
     const [freshRoot,freshMatches]=await Promise.all([tx.get(ref),tx.get(ref.collection('matches'))]);
     if (stateHash(freshRoot,freshMatches)!==result.stateHash)
       throw Error('estado mudou desde a prévia; abortado sem escrita');
-    candidate(freshRoot,freshMatches);
+    const fresh=candidate(freshRoot,freshMatches);
+    if (fresh.manifest!==expected) throw Error('prévia mudou durante a transação');
+    appliedCandidate=fresh;
     const now=new Date().toISOString();
-    tx.update(ref,{scheduleWindow:result.t.scheduleWindow,
+    tx.update(ref,{scheduleWindow:fresh.t.scheduleWindow,
       externalOfficialDraw:{...freshRoot.data().externalOfficialDraw,
-        finalReservations:result.finals,callOrderManifest:result.manifest,callOrderAppliedAt:now},
+        finalReservations:fresh.finals,callOrderManifest:fresh.manifest,callOrderAppliedAt:now},
       history:(freshRoot.data().history||[]).concat({date:now,message:'Ordem oficial de chamada e grade MOVEER revisadas.'})});
-    const byId=new Map(result.games.map(game=>[String(game.id),game]));
+    const byId=new Map(fresh.games.map(game=>[String(game.id),game]));
     freshMatches.docs.forEach(doc=>tx.update(doc.ref,{jogo:byId.get(doc.id)}));
   },{maxAttempts:1});
   const [after,afterMatches]=await Promise.all([ref.get(),ref.collection('matches').get()]);
-  if (after.data().externalOfficialDraw?.callOrderManifest!==result.manifest ||
+  const expectedGames=new Map(appliedCandidate.games.map(game=>[String(game.id),game]));
+  if (after.data().externalOfficialDraw?.callOrderManifest!==appliedCandidate.manifest ||
+      !isDeepStrictEqual(after.data().scheduleWindow,appliedCandidate.t.scheduleWindow) ||
+      !isDeepStrictEqual(after.data().externalOfficialDraw.finalReservations,appliedCandidate.finals) ||
       afterMatches.size!==116 || afterMatches.docs.some(doc=>
-        doc.data().jogo?.officialGameNumber!==result.games.find(game=>String(game.id)===doc.id)?.officialGameNumber))
+        !isDeepStrictEqual(doc.data().jogo,expectedGames.get(doc.id))))
     throw Error('pós-verificação divergiu; preservar backup e não repetir automaticamente');
   const receipt=backupPath.replace(/\.json$/,'.call-order-receipt.json');
   fs.writeFileSync(receipt,JSON.stringify({schema:1,tournamentId:ID,manifest:result.manifest,
