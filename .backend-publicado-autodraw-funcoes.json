@@ -710,8 +710,8 @@
       "mode": "only"
     },
     "importExternalOfficialDraw": {
-      "backendCommit": "488171ef6cccfa13eaa52146bdd5d62ae1a45c6b",
-      "deployedAt": "2026-12-04T06:40:32.753Z",
+      "backendCommit": "8a1a2afe011542b7b037a83c1dfc55518cb69e4f",
+      "deployedAt": "2026-12-04T07:10:36.586Z",
       "result": "success",
       "mode": "only"
     }
