@@ -45,6 +45,12 @@ const readyNoDate = entry({ id: 'ready', round: 2, _gameNum: 40,
   p1: 'Dupla A', p2: 'Dupla D' });
 const estimated = entry({ id: 'estimate', round: 1, _gameNum: 10,
   p1: 'Dupla A', p2: 'Dupla E', scheduledAt: '2026-10-22T18:00:00-03:00', scheduledKind: 'estimate' });
+const officialFirst = entry({ id:'pdf-31', round:2, _gameNum:31, scheduledGameNumber:1,
+  p1:'Dupla A', p2:'Dupla B', scheduledAt:'2026-12-06T09:00:00-03:00' },'moveer');
+const officialSecond = entry({ id:'pdf-53', round:1, _gameNum:1, scheduledGameNumber:2,
+  p1:'Dupla C', p2:'Dupla D', scheduledAt:'2026-12-06T09:00:00-03:00' },'moveer');
+assert.equal([officialSecond,officialFirst].sort(compare)[0],officialFirst,
+  'na mesma onda, a reserva de chamada precede rodada e número técnico anterior');
 
 assert.equal([confra, friday].sort(compare)[0], friday,
   'sexta marcada vence J195 sem adversário, mesmo com prazo em novembro');

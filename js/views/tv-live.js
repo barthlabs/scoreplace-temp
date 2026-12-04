@@ -918,8 +918,13 @@
     var publicId = /^tour_[0-9]{13}_[a-f0-9]{32}$/.test(String(t.id || '')) ? String(t.id) : '';
     var qrUrl = site + '/open.html' + (publicId ? '?t=' + encodeURIComponent(publicId) : '');
     var matchChoices = matches.filter(function (m) { return m && m.id && !m.isBye && !m.isSitOut; }).map(function (m) {
-      return { id: String(m.id), label: 'JOGO ' + (m.officialGameNumber ?? m._gameNum ?? m.scheduledGameNumber ?? m.matchNumber ?? '') +
-        ' · ' + String(m.bracket || m.category || '') + (m.isThirdPlace ? ' · 3º lugar' : '') };
+      var label = m.officialGameNumber != null
+        ? ['JOGO ' + m.officialGameNumber, String(m.category || m.bracket || ''),
+          String(m.officialGroupLabel || m.scheduledGroupLabel || ''),
+          m.isThirdPlace ? '3º lugar' : ''].filter(Boolean).join(' · ')
+        : 'JOGO ' + (m._gameNum ?? m.scheduledGameNumber ?? m.matchNumber ?? '') +
+          ' · ' + String(m.bracket || m.category || '') + (m.isThirdPlace ? ' · 3º lugar' : '');
+      return { id: String(m.id), label: label };
     });
     var selectedMatches = {};
     if (tvLayout) ['live1', 'live2', 'live3', 'live4'].forEach(function (id) {

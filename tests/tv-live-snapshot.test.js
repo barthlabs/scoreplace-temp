@@ -63,6 +63,22 @@ assert.equal(officialTv.courts[0].officialNumber, 1, 'o número oficial é separ
 assert.equal(officialTv.courts[1].officialNumber, 2, 'o número cronológico não se repete entre categorias');
 assert.match(window._tvLiveBodyHtml(officialTv), /JOGO 1[\s\S]*Fem A[\s\S]*JOGO 2[\s\S]*Masc A/,
   'a TV apresenta o número cronológico e a categoria');
+const officialChoices = window._tvLiveBuildSnapshot({ ...t, teamCompetition:{ enabled:false }, matches:[
+  match('official-fem-c-g1-030', 'Quadra 1', 'VORTEX', 'BLAST',
+    {category:'Fem C', officialGameNumber:53, officialGroupLabel:'G1'}),
+  match('other-category-030', 'Quadra 2', 'ECLIPSE', 'VENOM',
+    {category:'Fem B', officialGameNumber:53, scheduledGroupLabel:'G2'}),
+  match('third-place', 'Quadra 3', 'PANIC', 'PHANTOM',
+    {category:'Fem A', officialGameNumber:119, isThirdPlace:true})
+] }, Date.parse('2026-10-22T21:02:10Z')).matchChoices;
+assert.equal(officialChoices[0].label,'JOGO 53 · Fem C · G1',
+  'o número original é independente do ID técnico');
+assert.equal(officialChoices[1].label,'JOGO 53 · Fem B · G2',
+  'categoria e grupo distinguem números repetidos');
+assert.equal(officialChoices[2].label,'JOGO 119 · Fem A · 3º lugar',
+  'final sem grupo mantém o sufixo de colocação');
+assert.equal(snapshot.matchChoices[0].label,'JOGO 1 · Fem Light',
+  'torneios sem número oficial conservam o rótulo anterior');
 window._categoryFinalPlacements = () => [{ category:'Fem Light', lineLabel:'Ouro', entries:[
   { pos:5, name:'JOGADORA DEFINIDA' }, { pos:5, name:'PARCEIRA DEFINIDA' }, { pos:6, name:'OUTRA DEFINIDA' }
 ], displayEntries:[
