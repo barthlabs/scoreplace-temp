@@ -166,7 +166,8 @@ sandbox.window._bracketTabsRevealSearch=()=>{ automaticTabChanges++; };
 
 // O filtro não pode depender só deste DOM de mentira: o renderizador real do
 // card precisa expor o número operacional que a busca consulta.
-ok(/class="sp-match-card"[\s\S]{0,1200}data-match-num="\$\{matchNum != null \? matchNum : ''\}"/.test(src),
+const realCardStart=src.indexOf('<div id="card-${m.id}" class="sp-match-card"');
+ok(realCardStart>=0 && src.slice(realCardStart,realCardStart+3500).includes('data-match-num="${matchNum != null ? matchNum : \'\'}"'),
   'o card real escreve data-match-num com o número do jogo');
 
 function vis(){return cards.map(c=>c.style.display!=='none');}
