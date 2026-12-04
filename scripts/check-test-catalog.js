@@ -34,6 +34,8 @@ const EMULADOR_MANUAL = {
     'node scripts/rodar-emulador.js --only firestore --config firebase.emulator.json --project demo-scoreplace "node tests/external-official-draw-firestore.test.js"',
   'functions-autodraw/test-external-official-draw-emu.js':
     'cd functions-autodraw && SP_TEST_OFFICIAL_BACKUP=/caminho/backup.json SP_TEST_OFFICIAL_XLSX=/caminho/jogos.xlsx SP_TEST_OFFICIAL_ALIASES=/caminho/aliases.json firebase emulators:exec --only functions,firestore,auth --config firebase.emulator.json --project demo-scoreplace "node test-external-official-draw-emu.js"',
+  'functions-autodraw/test-reconcile-external-official-schedule-emu.js':
+    'firebase emulators:exec --only firestore --config functions-autodraw/firebase.emulator.json --project demo-scoreplace "node functions-autodraw/test-reconcile-external-official-schedule-emu.js"',
   'tests/tournament-rehearsal-emulator.test.js':
     'node scripts/rodar-emulador.js --only firestore --config firebase.emulator.json --project demo-scoreplace "node tests/tournament-rehearsal-emulator.test.js"',
   'functions/test-team-role-invite-emu.js':
