@@ -51,6 +51,11 @@ const officialSecond = entry({ id:'pdf-53', round:1, _gameNum:1, scheduledGameNu
   p1:'Dupla C', p2:'Dupla D', scheduledAt:'2026-12-06T09:00:00-03:00' },'moveer');
 assert.equal([officialSecond,officialFirst].sort(compare)[0],officialFirst,
   'na mesma onda, a reserva de chamada precede rodada e número técnico anterior');
+const unreserved = entry({ id:'sem-reserva', round:1, _gameNum:1,
+  p1:'Dupla E', p2:'Dupla F', scheduledAt:'2026-12-06T09:00:00-03:00' },'moveer');
+assert.deepEqual([unreserved,officialSecond,officialFirst].sort(compare),
+  [officialFirst,officialSecond,unreserved],
+  'uma onda mista tem ordem total estável, com reservas antes dos jogos sem posição');
 
 assert.equal([confra, friday].sort(compare)[0], friday,
   'sexta marcada vence J195 sem adversário, mesmo com prazo em novembro');

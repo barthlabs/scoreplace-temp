@@ -110,7 +110,7 @@ async function main() {
     throw Error('pós-verificação divergiu; preservar backup e não repetir automaticamente');
   const receipt=backup.file.replace(/\.json$/,'.reconcile-receipt.json');
   fs.writeFileSync(receipt,JSON.stringify({schema:1,tournamentId,manifest:result.manifest,
-    authorization:'Aí você fez a planilha, mas não botou ela no sistema funcionando',
+    authorization:'Pedido de 2026-12-04 para instalar no aplicativo a sequência dos PDFs finais da organização.',
     organizationNotice:'O dono informou em 2026-12-04 que os PDFs finais vieram da própria organização.',
     backupPath:backup.file,backupSha256:backup.sha,
     beforeRegistrationStamps:before.registrations.docs.map(doc=>[doc.id,doc.updateTime.seconds,doc.updateTime.nanoseconds]),

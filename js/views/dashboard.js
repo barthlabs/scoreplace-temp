@@ -41,7 +41,8 @@ window._dashboardNextMatchCompare = function(a, b) {
   var x = info(a), y = info(b);
   if (x.tier !== y.tier) return x.tier - y.tier;
   if (x.at !== y.at) return x.at - y.at;
-  if (x.reserved && y.reserved && x.reserved !== y.reserved) return x.reserved - y.reserved;
+  var xr = x.reserved || Number.MAX_SAFE_INTEGER, yr = y.reserved || Number.MAX_SAFE_INTEGER;
+  if (xr !== yr) return xr - yr;
   if (x.round !== y.round) return x.round - y.round;
   if (x.game !== y.game) return x.game - y.game;
   return x.id.localeCompare(y.id);
