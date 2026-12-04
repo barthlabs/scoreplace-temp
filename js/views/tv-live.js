@@ -826,8 +826,8 @@
     var eliminationGames = showElimination ? nextGames.filter(isEliminationGame).concat(eliminationPreview) : [];
     eliminationGames.sort(function (a, b) { return Number(a.number || 0) - Number(b.number || 0); });
     if (moveerQueue) {
-      // A grade intercalada ordena classificação e finais pela hora/quadra.
-      // A final entra somente na janela de duas posições por quadra.
+      // A política de chamada pode divergir da ordem temporal da grade. A
+      // final entra somente na janela de duas posições por quadra.
       var pinned = nextGame && nextGames.find(function (game) { return game === nextGame; });
       nextGames = nextGames.concat(eliminationPreview).filter(function (game, index, list) {
         return game && list.findIndex(function (other) {
@@ -847,6 +847,14 @@
       });
       if (pinned) nextGames = [pinned].concat(nextGames.filter(function (game) { return game !== pinned; }));
     } else nextGames = classificationGames.concat(eliminationGames);
+    if (moveerQueue && t.scheduleWindow?.officialCallPolicy?.schema === 1) {
+      // A janela da TV contém as próximas chamadas oficiais, mesmo quando
+      // uma partida posterior já tem horário anterior por conflito de atleta.
+      var fixed=nextGame && nextGames.find(function (game) { return game === nextGame; });
+      nextGames.sort(function (a,b) { return Number(a.officialNumber || a.number || Infinity) -
+        Number(b.officialNumber || b.number || Infinity); });
+      if (fixed) nextGames=[fixed].concat(nextGames.filter(function (game) { return game !== fixed; }));
+    }
     var upcomingSlots = 2 * Math.max(1, courtNames.length);
     nextGames = nextGames.reduce(function (visible, game) {
       if (upcomingSlots <= 0) return visible;

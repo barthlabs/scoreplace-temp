@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "batchSize": 2,
+  "tiers": [
+    { "groups": [
+      { "category": "Fem C", "group": "G1" },
+      { "category": "Fem C", "group": "G2" },
+      { "category": "Masc C", "group": "G1", "skipCycle": 2 },
+      { "category": "Fem B", "group": "G1" },
+      { "category": "Fem B", "group": "G2" }
+    ] },
+    { "groups": [{ "category": "Masc PROFESSORES", "group": "G1" }] },
+    { "groups": [
+      { "category": "Fem A", "group": "G1" },
+      { "category": "Fem A", "group": "G2" }
+    ] },
+    { "groups": [{ "category": "Masc B", "group": "G1" }] },
+    { "groups": [{ "category": "Masc A", "group": "G1" }] }
+  ],
+  "categoryStarts": {
+    "Fem C": "09:00",
+    "Fem B": "09:00",
+    "Masc C": "09:00",
+    "Masc PROFESSORES": "12:30",
+    "Fem A": "14:00",
+    "Masc B": "14:30",
+    "Masc A": "15:30"
+  },
+  "earlyCategories": ["Fem C", "Fem B", "Masc C"],
+  "singleGroupPauseCycles": { "Masc C": 1 },
+  "fixedWaves": [{ "category": "Masc C", "batchIndex": 1, "startTime": "10:00" }]
+}

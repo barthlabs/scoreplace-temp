@@ -49,7 +49,8 @@ partial._nJogos = 96;
 assert.strictEqual(context._bracketAgendaExpected(partial, '2026-10-22', '', 'America/Sao_Paulo').complete, false,
   'subcoleção parcial não passa por foto completa');
 assert(source.includes('entries.sort(_bracketAgendaCompare)') &&
-  source.includes('groups[key].sort(_bracketAgendaCompare)') &&
+  source.includes('groups[key].sort(officialCallPolicy ?') &&
+  source.includes(': _bracketAgendaCompare)') &&
   !source.includes('waitingEntries.sort(_bracketAgendaCompare)'), 'a fila única e as colunas usam o mesmo comparador');
 assert(source.includes('data-scheduled-game-number="${_plannedGameNumber > 0 ? _plannedGameNumber : \'\'}"'),
   'o DOM diferencia o número canônico do contador legado');

@@ -41,6 +41,14 @@ scheduled[3].iso='2026-12-06T13:30:00.000Z';
 scheduled[5].iso='2026-12-06T13:30:00.000Z';
 assert.equal(core.assertNoManualConflicts(matches,scheduled,16),true);
 assert.throws(()=>core.parseExport(rows.concat(rows[0]),Object.keys(rows[0])),/número repetido/);
+const policy={schema:1,batchSize:2,tiers:[{groups:[
+  {category:'Fem C',group:'G1'}, {category:'Masc C',group:'G1'}
+]}]};
+const callOrder=core.officialCallSequence({},matches,policy);
+assert.deepEqual(callOrder.map(match=>[match.category,match.sourceGameNumber]),[
+  ['Fem C',1],['Fem C',2],['Masc C',1],['Masc C',2],['Fem C',3],['Fem C',4]
+]);
+assert.throws(()=>core.officialCallSequence({},matches,null),/configure a ordem/);
 const tiles = Array.from({length:119},(_,index)=>({id:'tile-'+index,kind:[58,59,118].includes(index)?'elimination':'groups',
   category:index===58?'Fem A':index===59?'Fem B':index===118?'Fem C':'Fem A',
   day:'2026-12-06',startTime:String(9+Math.floor(index/6)).padStart(2,'0')+':00',
@@ -50,16 +58,19 @@ tiles[1].court=1;
 tiles[6].startTime='08:00';
 const model = {expand:()=>tiles,numbered:()=>Object.fromEntries(tiles.map((tile,index)=>[tile.id,index+1])),
   gameStarts:tile=>[Number(tile.startTime.slice(0,2))*60]};
-const allMatches = tiles.filter(tile=>tile.kind==='groups').map(tile=>({id:tile.id}));
+const allMatches = tiles.filter(tile=>tile.kind==='groups').map(tile=>({id:tile.id,category:tile.category}));
 const allSlots = tiles.filter(tile=>tile.kind==='groups').map((tile,index)=>({matchId:tile.id,
   iso:new Date(Date.parse(tile.day+'T00:00:00-03:00')+Number(tile.startTime.slice(0,2))*3600000).toISOString(),
   court:'Quadra '+tile.court,scheduledGameNumber:tiles.indexOf(tile)+1}));
-const allFinals = core.chronologicalNumbers({scheduleWindow:{interleavedPlan:{schema:2,totalGames:119}},
-  courtNames:Array.from({length:6},(_,i)=>'Quadra '+(i+1))},allMatches,allSlots,model);
+const numberOrder=tiles.map(tile=>tile.kind==='groups'?{matchId:tile.id}:{finalCategory:tile.category});
+numberOrder.splice(0,2,numberOrder[1],numberOrder[0]);
+const allFinals = core.callOrderNumbers({scheduleWindow:{interleavedPlan:{schema:2,totalGames:119}},
+  courtNames:Array.from({length:6},(_,i)=>'Quadra '+(i+1))},allMatches,allSlots,model,numberOrder);
 assert.deepEqual(allMatches.map(m=>m.officialGameNumber).concat(allFinals.map(f=>f.officialGameNumber))
   .sort((a,b)=>a-b),Array.from({length:119},(_,i)=>i+1));
-assert.equal(allMatches.find(match=>match.id==='tile-6').officialGameNumber,1,'horário define o primeiro jogo');
-assert.ok(allMatches.find(match=>match.id==='tile-1').officialGameNumber <
-  allMatches.find(match=>match.id==='tile-0').officialGameNumber,'quadra desempata horário igual');
+assert.equal(allMatches.find(match=>match.id==='tile-6').officialGameNumber,7,
+  'a prioridade oficial independe do horário da quadra');
+assert.equal(allMatches.find(match=>match.id==='tile-1').officialGameNumber,1,
+  'a ordem explícita de chamada prevalece sobre a quadra');
 assert.equal(new Set(allFinals.map(f=>f.category)).size,3);
 console.log('PASS external official draw: group/category identity, repeated pairing, manual schedule conflicts');

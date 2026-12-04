@@ -9492,7 +9492,8 @@ exports.importExternalOfficialDraw = onCall({ invoker: 'public' }, async (reques
       registrations.docs.map(doc => doc.data()), input.aliases);
     const before = _antesDoMotor(t);
     t.matches = _externalOfficialDraw.buildMatches(parsed, roster.byName);
-    _externalOfficialDraw.moveerScheduleSwap(t.scheduleWindow?.interleavedPlan);
+    const officialCallOrder = _externalOfficialDraw.scheduleOfficialCallOrder(t, t.matches,
+      drawWindow.ScoreplacePhaseGridPlan, drawWindow, t.scheduleWindow?.officialCallPolicy);
     const estimate = drawWindow && drawWindow._schGradeEstimada(t);
     if (!estimate?.interleaved || !estimate.complete || estimate.slots?.length !== 116 ||
         !_externalOfficialDraw.assertNoManualConflicts(t.matches, estimate.slots, 80))
@@ -9501,8 +9502,8 @@ exports.importExternalOfficialDraw = onCall({ invoker: 'public' }, async (reques
         t.matches.some(match => !match.scheduledAt || !match.court ||
           !Number.isSafeInteger(match.scheduledGameNumber)))
       throw new HttpsError('failed-precondition', 'A agenda não cobriu todos os jogos.');
-    const finalReservations = _externalOfficialDraw.chronologicalNumbers(t, t.matches,
-      estimate.slots, drawWindow.ScoreplacePhaseGridPlan);
+    const finalReservations = _externalOfficialDraw.callOrderNumbers(t, t.matches,
+      estimate.slots, drawWindow.ScoreplacePhaseGridPlan, officialCallOrder);
     t._canonicalDraw = true;
     t._phaseMaterialized = 0;
     t.currentPhaseIndex = 0;

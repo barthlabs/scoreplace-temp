@@ -3754,7 +3754,7 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
       // card. O container de origem é ocultado separadamente logo abaixo.
       // [[regression_general_agenda_moves_visible_cards]]
       card.hidden = false;
-      entries.push({ card: card, wrapper: wrapper, placeholder: placeholder, at: at, actualAt: at, court: card.getAttribute('data-bracket-court') || '', num: Number(card.getAttribute('data-scheduled-game-number')) || Number(card.getAttribute('data-match-num')) || 0, position: position, round: Number(card.getAttribute('data-bracket-tab-round')) || 1, justScored: isJustScored });
+      entries.push({ card: card, wrapper: wrapper, placeholder: placeholder, at: at, actualAt: at, court: card.getAttribute('data-bracket-court') || '', num: Number(card.getAttribute('data-official-call-order')) || Number(card.getAttribute('data-scheduled-game-number')) || Number(card.getAttribute('data-match-num')) || 0, position: position, round: Number(card.getAttribute('data-bracket-tab-round')) || 1, justScored: isJustScored });
     });
     // A fase futura já ocupa posições da grade. Sua prévia existe só nesta
     // agenda: não é partida, não entra no banco nem oferece comandos de chamada.
@@ -3786,7 +3786,8 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
     });
     // Rei/Rainha é uma única chamada por quarteto. Na Geral os três placares
     // ficam juntos; quadra e horário continuam nos controles do próprio card.
-    // Próximos jogos continua sendo uma fila cronológica de partidas avulsas.
+    // Próximos jogos conserva os cards individuais; torneios com política de
+    // chamada os apresentam pelo ordinal oficial, mesmo com horários distintos.
     if (!onlyReady) {
       var monarchSets = new Map();
       entries.forEach(function (entry) {
@@ -3878,12 +3879,16 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
     if (!daySlots[day]) daySlots[day] = [];
     if (daySlots[day].indexOf(hour) === -1) daySlots[day].push(hour);
   });
+  var officialCallPolicy = window._currentBracketTournament?.scheduleWindow?.officialCallPolicy?.schema === 1;
+  var callBatchSize = 2 * Math.max(1, Number(window._currentBracketTournament?.courtCount) || 1);
   entries.forEach(function (entry) {
     var parts = {};
     slotFormatter.formatToParts(new Date(entry.at)).forEach(function (part) { parts[part.type] = part.value; });
     var day = parts.year + '-' + parts.month + '-' + parts.day;
     var hour = parts.hour + ':' + parts.minute;
-    var key = day + '|' + hour;
+    var key = officialCallPolicy && entry.num > 0
+      ? 'call|' + String(Math.ceil(entry.num / callBatchSize)).padStart(3, '0')
+      : day + '|' + hour;
     if (!groups[key]) groups[key] = [];
     groups[key].push(entry);
   });
@@ -3892,7 +3897,7 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
   roundsTrack.className = 'bracket-general-rounds-track';
   roundsTrack.style.cssText = 'display:flex;align-items:flex-start;gap:20px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:clip;padding:0 0 14px;scroll-snap-type:x proximity;';
   Object.keys(groups).sort().forEach(function (key) {
-    groups[key].sort(_bracketAgendaCompare);
+    groups[key].sort(officialCallPolicy ? function (a,b) { return a.num-b.num || _bracketAgendaCompare(a,b); } : _bracketAgendaCompare);
     var group = document.createElement('section');
     // Usa o mesmo contrato das colunas canônicas: assim o cabeçalho de cada
     // rodada da Geral é fixado pelo portal enquanto seus cards rolam.
@@ -3900,11 +3905,12 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
     group.style.cssText = 'flex:0 0 min(380px,88vw);min-width:280px;scroll-snap-align:start;';
     var slotParts = key.split('|');
     var dateParts = slotParts[0].split('-');
-    var slotRound = daySlots[slotParts[0]].indexOf(slotParts[1]) + 1;
+    var slotRound = officialCallPolicy ? Number(slotParts[1]) : daySlots[slotParts[0]].indexOf(slotParts[1]) + 1;
     var agendaTournament = window._currentBracketTournament;
     var singleDay = agendaTournament && typeof window._isConcentratedTournament === 'function' && window._isConcentratedTournament(agendaTournament) &&
       agendaTournament.scheduleWindow && Array.isArray(agendaTournament.scheduleWindow.days) && agendaTournament.scheduleWindow.days.length === 1;
-    var heading = 'Rodada ' + slotRound + ' · ' + (singleDay ? '' : dateParts[2] + '/' + dateParts[1] + ' · ') + slotParts[1];
+    var heading = officialCallPolicy ? 'Chamada ' + slotRound
+      : 'Rodada ' + slotRound + ' · ' + (singleDay ? '' : dateParts[2] + '/' + dateParts[1] + ' · ') + slotParts[1];
     group.innerHTML = '<h4 class="bracket-round-heading" style="margin:0 0 10px;padding:0 0 9px 10px;border-left:4px solid var(--sp-c-fbbf24,#fbbf24);border-bottom:1px solid rgba(255,255,255,.10);color:var(--sp-c-fde68a,#fde68a);font-size:.82rem;letter-spacing:1px;text-transform:uppercase;">' + heading + '</h4>';
     var grid = document.createElement('div');
     grid.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start;';
@@ -12092,7 +12098,7 @@ function renderMatchCard(m, canEnterResult, tId, matchNum, compactDone, pendingS
   var _operationalPresence = _isConcentratedEvent && !isDecided && !isByeMatch
     ? (matchReady ? 'complete' : (matchPartial ? 'partial' : 'none')) : '';
   var _matchHtml = `
-    <div id="card-${m.id}" class="sp-match-card" data-match-player-id="${window._safeHtml(String(m.id))}" data-match-player-busy="${_playerInAnotherCourt ? '1' : '0'}" data-match-courts-full="${_cardCourtsFull ? '1' : '0'}" data-players="${_searchNames}" data-team-names="${window._safeHtml(_searchTeamNames)}" data-player-uids="${_searchUids}" data-bracket-tab-category="${window._safeHtml(_tabCategory)}" data-bracket-tab-gender="${_tabGender}" data-bracket-tab-source="${_tabSource}" data-bracket-tab-round="${m.round != null ? window._safeHtml(String(m.round)) : ''}" data-bracket-phase-label="${window._safeHtml(_phaseAgendaLabel)}" data-bracket-scheduled-at="${_scheduledMs || ''}" data-bracket-result-at="${_playedMs || ''}" data-bracket-complete="${isDecided || m.wo ? '1' : '0'}" data-bracket-pending-match="${_isPendingMatch ? '1' : '0'}" data-bracket-court="${window._safeHtml(String(m.court || ''))}" data-bracket-upcoming="${_isConcentratedEvent && matchReady ? '1' : '0'}" data-bracket-presence="${_operationalPresence}" data-my-match="${_isMyMatch ? '1' : '0'}" data-my-pending="${_isMyMatch && !isDecided && !isByeMatch ? '1' : '0'}" data-scheduled-game-number="${_plannedGameNumber > 0 ? _plannedGameNumber : ''}" data-match-num="${matchNum != null ? matchNum : ''}" style="scroll-margin-top:var(--scroll-anchor,120px);background:${window._spCor(_isMyMatch ? 'rgba(99,102,241,0.06)' : 'var(--bg-card)', 'background')};border:${_cardBorderStyle};${_courtActive ? '' : _lineLeftBorder}border-radius:12px;padding:14px;${_cardMax}box-shadow:${_isMyMatch ? '0 0 20px rgba(99,102,241,0.25),0 0 8px rgba(99,102,241,0.12),0 4px 12px rgba(0,0,0,0.15)' : hasPending && _pr && _pr.disputed ? '0 0 14px rgba(239,68,68,0.2),0 4px 12px rgba(0,0,0,0.15)' : hasPending ? '0 0 14px rgba(251,191,36,0.18),0 4px 12px rgba(0,0,0,0.15)' : matchReady ? '0 0 16px rgba(16,185,129,0.15),0 4px 12px rgba(0,0,0,0.15)' : matchPartial ? '0 0 10px rgba(245,158,11,0.1),0 4px 12px rgba(0,0,0,0.15)' : '0 4px 12px rgba(0,0,0,0.15)'};">
+    <div id="card-${m.id}" class="sp-match-card" data-match-player-id="${window._safeHtml(String(m.id))}" data-match-player-busy="${_playerInAnotherCourt ? '1' : '0'}" data-match-courts-full="${_cardCourtsFull ? '1' : '0'}" data-players="${_searchNames}" data-team-names="${window._safeHtml(_searchTeamNames)}" data-player-uids="${_searchUids}" data-bracket-tab-category="${window._safeHtml(_tabCategory)}" data-bracket-tab-gender="${_tabGender}" data-bracket-tab-source="${_tabSource}" data-bracket-tab-round="${m.round != null ? window._safeHtml(String(m.round)) : ''}" data-bracket-phase-label="${window._safeHtml(_phaseAgendaLabel)}" data-bracket-scheduled-at="${_scheduledMs || ''}" data-bracket-result-at="${_playedMs || ''}" data-bracket-complete="${isDecided || m.wo ? '1' : '0'}" data-bracket-pending-match="${_isPendingMatch ? '1' : '0'}" data-bracket-court="${window._safeHtml(String(m.court || ''))}" data-bracket-upcoming="${_isConcentratedEvent && matchReady ? '1' : '0'}" data-bracket-presence="${_operationalPresence}" data-my-match="${_isMyMatch ? '1' : '0'}" data-my-pending="${_isMyMatch && !isDecided && !isByeMatch ? '1' : '0'}" data-scheduled-game-number="${_plannedGameNumber > 0 ? _plannedGameNumber : ''}" data-official-call-order="${Number.isSafeInteger(officialDisplayNumber) && officialDisplayNumber > 0 ? officialDisplayNumber : ''}" data-match-num="${matchNum != null ? matchNum : ''}" style="scroll-margin-top:var(--scroll-anchor,120px);background:${window._spCor(_isMyMatch ? 'rgba(99,102,241,0.06)' : 'var(--bg-card)', 'background')};border:${_cardBorderStyle};${_courtActive ? '' : _lineLeftBorder}border-radius:12px;padding:14px;${_cardMax}box-shadow:${_isMyMatch ? '0 0 20px rgba(99,102,241,0.25),0 0 8px rgba(99,102,241,0.12),0 4px 12px rgba(0,0,0,0.15)' : hasPending && _pr && _pr.disputed ? '0 0 14px rgba(239,68,68,0.2),0 4px 12px rgba(0,0,0,0.15)' : hasPending ? '0 0 14px rgba(251,191,36,0.18),0 4px 12px rgba(0,0,0,0.15)' : matchReady ? '0 0 16px rgba(16,185,129,0.15),0 4px 12px rgba(0,0,0,0.15)' : matchPartial ? '0 0 10px rgba(245,158,11,0.1),0 4px 12px rgba(0,0,0,0.15)' : '0 4px 12px rgba(0,0,0,0.15)'};">
       ${_headerHtml}
       ${_pendingBtnsRow}
       ${pendingBanner}

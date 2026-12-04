@@ -56,13 +56,14 @@ async function preview() {
   const roster = official.assignRoster(parsed, t.categoryDefinitions || [],
     state.registrations.docs.map(doc => doc.data()), aliases);
   t.matches = official.buildMatches(parsed, roster.byName);
-  official.moveerScheduleSwap(t.scheduleWindow?.interleavedPlan);
+  const officialCallOrder = official.scheduleOfficialCallOrder(t, t.matches,
+    draw._window.ScoreplacePhaseGridPlan, draw._window, t.scheduleWindow?.officialCallPolicy);
   const schedule = draw._window._schGradeEstimada(t);
   if (!schedule?.complete || schedule.slots?.length !== 116 ||
       !official.assertNoManualConflicts(t.matches, schedule.slots, 80)) fail('grade inválida');
   if (Number(draw._window._schAplicarGrade(t)) !== 116) fail('agenda não aplicada integralmente');
-  const finalReservations = official.chronologicalNumbers(t, t.matches, schedule.slots,
-    draw._window.ScoreplacePhaseGridPlan);
+  const finalReservations = official.callOrderNumbers(t, t.matches, schedule.slots,
+    draw._window.ScoreplacePhaseGridPlan, officialCallOrder);
   const manifestHash = fingerprint({ importSchemaVersion:2, tournamentId:target, sourceHash, stateHash:state.stateHash,
     rows, aliases });
   const changes = roster.allocations.filter(item => item.before !== item.after)
