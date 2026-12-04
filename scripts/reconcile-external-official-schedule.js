@@ -81,6 +81,7 @@ async function main() {
   if (!apply) return;
   if (result.manifest!==expected) throw Error('prévia mudou; abortado');
   const backup=backupAndCheck();
+  console.log(JSON.stringify({backup:backup.file,backupSha256:backup.sha}));
   let applied,now,rootFields;
   await db.runTransaction(async tx=>{
     const fresh=await read(tx);
