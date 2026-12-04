@@ -1298,6 +1298,7 @@ const SUITES = [
   'tests/bracket-sem-painel-presenca.test.js',
   'tests/tv-live-snapshot.test.js',
   'tests/reconcile-external-official-schedule.test.js',
+  'tests/external-schedule-queue.test.js',
   'tests/classificacao-final-categorias.test.js',
   'tests/tv-live-monitor-picker.test.js',
   'tests/tv-sponsor-rotation.test.js',

@@ -32,17 +32,13 @@ window._dashboardNextMatchCompare = function(a, b) {
     var scheduled = Number.isFinite(at) && at > 0;
     var tier = ready ? (scheduled ? 0 : 1) : (scheduled ? 2 : 3);
     var labelNum = String(m.label || '').match(/Jogo\s*(\d+)/i);
-    var reserved = Number(m.scheduledGameNumber);
     return { tier: tier, at: scheduled ? at : 0, round: Number(m.round || 0),
-      reserved: Number.isSafeInteger(reserved) && reserved > 0 ? reserved : 0,
       game: m._gameNum != null ? Number(m._gameNum) : (labelNum ? Number(labelNum[1]) : 0),
       id: String(m.id || '') };
   }
   var x = info(a), y = info(b);
   if (x.tier !== y.tier) return x.tier - y.tier;
   if (x.at !== y.at) return x.at - y.at;
-  var xr = x.reserved || Number.MAX_SAFE_INTEGER, yr = y.reserved || Number.MAX_SAFE_INTEGER;
-  if (xr !== yr) return xr - yr;
   if (x.round !== y.round) return x.round - y.round;
   if (x.game !== y.game) return x.game - y.game;
   return x.id.localeCompare(y.id);

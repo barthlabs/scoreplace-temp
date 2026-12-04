@@ -655,7 +655,10 @@
         var b = m.p2 || (Array.isArray(m.team2) ? m.team2.join(' / ') : '');
         return knownSide(a) && knownSide(b);
       }).map(function (m) { return { item: { m: m, tId: t.id } }; });
-      nextCandidates.sort(window._dashboardNextMatchCompare);
+      var officialCompare = t.externalOfficialDraw && window.ScoreplaceGroupAlternation?.compareQueue;
+      nextCandidates.sort(officialCompare ? function (a, b) {
+        return officialCompare(a.item.m, b.item.m);
+      } : window._dashboardNextMatchCompare);
       nextQueue = nextCandidates.map(function (entry) { return entry.item.m; });
       nextMatch = window.ScoreplaceNextMatch.firstPresentAvailable(nextQueue, matches, released, t);
       if (nextMatch) nextQueue = [nextMatch].concat(nextQueue.filter(function (m) { return String(m.id) !== String(nextMatch.id); }));

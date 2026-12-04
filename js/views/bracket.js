@@ -1500,7 +1500,10 @@ window._bracketOperationsSelect = function (t) {
     var b = m.p2 || (Array.isArray(m.team2) ? m.team2.join(' / ') : '');
     return known(a) && known(b);
   }).map(function (m) { return { item: { m: m, tId: t.id } }; });
-  upcoming.sort(window._dashboardNextMatchCompare || function (a, b) {
+  var officialQueueCompare = t.externalOfficialDraw && window.ScoreplaceGroupAlternation?.compareQueue;
+  upcoming.sort(officialQueueCompare ? function (a, b) {
+    return officialQueueCompare(a.item.m, b.item.m);
+  } : window._dashboardNextMatchCompare || function (a, b) {
     return _bracketAgendaCompare({ at: _matchCardTimestamp(a.item.m.scheduledAt), num: a.item.m._gameNum },
       { at: _matchCardTimestamp(b.item.m.scheduledAt), num: b.item.m._gameNum });
   });
@@ -1582,7 +1585,7 @@ window._bracketOperationsSelect = function (t) {
   }).filter(function (m) {
     var group = _bracketOperationsGroup(t, m, matches);
     return !group || String((group.matches.find(function (item) { return !released[String(item.id)] && !occupancy.isFinished(item); }) || {}).id) === String(m.id);
-  }).sort(function (a, b) {
+  }).sort(officialQueueCompare || function (a, b) {
     return _matchCardTimestamp(a.scheduledAt) - _matchCardTimestamp(b.scheduledAt) ||
       Number(a._gameNum || a.scheduledGameNumber || 0) - Number(b._gameNum || b.scheduledGameNumber || 0);
   });

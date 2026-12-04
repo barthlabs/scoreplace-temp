@@ -31,6 +31,7 @@ const dashSource = fs.readFileSync(path.join(root, 'js/views/dashboard.js'), 'ut
 vm.runInContext(dashSource.slice(dashSource.indexOf('window._dashboardNextMatchCompare = function'), dashSource.indexOf('// A tela só solicita o fecho')), context);
 vm.runInContext(fs.readFileSync(path.join(root, 'js/views/super-eight-core.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(root, 'js/domain/scheduled-elimination-preview.js'), 'utf8'), context);
+vm.runInContext(fs.readFileSync(path.join(root, 'js/domain/group-alternation.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(root, 'js/views/tv-live.js'), 'utf8'), context);
 window._isNeonTournament = tournament => tournament.id === 'tour_1790628592058_c342a1e8f5068424887f1702a1633a44';
 
@@ -77,6 +78,15 @@ assert.equal(officialChoices[1].label,'JOGO 53 · Fem B · G2',
   'categoria e grupo distinguem números repetidos');
 assert.equal(officialChoices[2].label,'JOGO 119 · Fem A · 3º lugar',
   'final sem grupo mantém o sufixo de colocação');
+const officialQueue=window._tvLiveBuildSnapshot({...t,teamCompetition:{enabled:false},
+  externalOfficialDraw:{schema:2},matches:[
+    match(53,'Quadra 5','VORTEX','BLAST',{_gameNum:1,scheduledGameNumber:2,
+      officialGameNumber:53,scheduledAt:'2026-12-06T12:00:00Z'}),
+    match(31,'Quadra 4','ECLIPSE','VENOM',{_gameNum:30,scheduledGameNumber:1,
+      officialGameNumber:31,scheduledAt:'2026-12-06T12:00:00Z'})
+  ]},Date.parse('2026-12-06T11:59:00Z'));
+assert.equal(officialQueue.nextGame.officialNumber,31,
+  'a TV anuncia primeiro a reserva oficial, mesmo se o número técnico anterior diverge');
 assert.equal(snapshot.matchChoices[0].label,'JOGO 1 · Fem Light',
   'torneios sem número oficial conservam o rótulo anterior');
 window._categoryFinalPlacements = () => [{ category:'Fem Light', lineLabel:'Ouro', entries:[
