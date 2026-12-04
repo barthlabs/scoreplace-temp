@@ -75,7 +75,8 @@ async function snapshotAll() {
   const built = buildOperationalBackup(before.root, oldCollections, new Date().toISOString(), 'scoreplace-app');
   const oldPath = path.join(localDir, 'before.json');
   fs.writeFileSync(oldPath, built.body, { mode:0o600 });
-  const manifestHash = fingerprint({ tournamentId:ID, sourceHash, stateHash:before.stateHash, rows, aliases });
+  const manifestHash = fingerprint({ importSchemaVersion:2, tournamentId:ID, sourceHash,
+    stateHash:before.stateHash, rows, aliases });
   await admin.auth().createUser({ uid:OWNER_UID });
   const customToken = await admin.auth().createCustomToken(OWNER_UID);
   const authResponse = await fetch('http://' + process.env.FIREBASE_AUTH_EMULATOR_HOST +
@@ -85,9 +86,16 @@ async function snapshotAll() {
   });
   const auth = await authResponse.json();
   assert.ok(authResponse.ok && auth.idToken, JSON.stringify(auth));
+  const oldManifest = await fetch('http://127.0.0.1:5001/demo-scoreplace/us-central1/importExternalOfficialDraw', {
+    method:'POST', headers:{'Content-Type':'application/json',Authorization:'Bearer ' + auth.idToken},
+    body:JSON.stringify({ data:{ importSchemaVersion:1, tournamentId:ID, sourceHash,
+      stateHash:before.stateHash, manifestHash, rows, aliases } }), signal:AbortSignal.timeout(180000)
+  });
+  assert.equal(oldManifest.status, 400, 'manifesto da versão anterior deve ser recusado');
+  assert.equal((await readState()).stateHash, before.stateHash);
   const callResponse = await fetch('http://127.0.0.1:5001/demo-scoreplace/us-central1/importExternalOfficialDraw', {
     method:'POST', headers:{'Content-Type':'application/json',Authorization:'Bearer ' + auth.idToken},
-    body:JSON.stringify({ data:{ tournamentId:ID, sourceHash, stateHash:before.stateHash,
+    body:JSON.stringify({ data:{ importSchemaVersion:2, tournamentId:ID, sourceHash, stateHash:before.stateHash,
       manifestHash, rows, aliases } }), signal:AbortSignal.timeout(180000)
   });
   const result = await callResponse.json();
@@ -97,6 +105,9 @@ async function snapshotAll() {
   assert.equal(after.matches.size, 116);
   assert.equal(after.regs.size, 80);
   assert.equal(after.root.data().externalOfficialDraw.manifestHash, manifestHash);
+  const numbered = after.matches.docs.map(doc => doc.data().jogo || doc.data()).map(game => game.officialGameNumber);
+  const finalNumbers = after.root.data().externalOfficialDraw.finalReservations.map(item => item.officialGameNumber);
+  assert.deepEqual(numbered.concat(finalNumbers).sort((a,b) => a-b), Array.from({length:119},(_,i)=>i+1));
   assert.equal(Object.hasOwn(after.root.data(), 'nextDrawAt'), false);
   const postCollections = {};
   for (const [name, snapshot] of Object.entries(await snapshotAll())) postCollections[name] = digest(snapshot);

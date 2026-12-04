@@ -9458,7 +9458,7 @@ exports.importExternalOfficialDraw = onCall({ invoker: 'public' }, async (reques
       !/^tour_(\d{13})_([a-f0-9]{32})$/.test(tId))
     throw new HttpsError('permission-denied', 'Importação externa não autorizada para este alvo.');
   if (!Array.isArray(input.rows) || !input.aliases || !/^[a-f0-9]{64}$/.test(input.sourceHash || '') ||
-      !/^[a-f0-9]{64}$/.test(input.manifestHash || '') ||
+      !/^[a-f0-9]{64}$/.test(input.manifestHash || '') || input.importSchemaVersion !== 2 ||
       Buffer.byteLength(JSON.stringify(input), 'utf8') > 512 * 1024)
     throw new HttpsError('invalid-argument', 'Arquivo ou manifesto inválido.');
   const parsed = _externalOfficialDraw.parseExport(input.rows, Object.keys(input.rows[0] || {}),
@@ -9479,7 +9479,7 @@ exports.importExternalOfficialDraw = onCall({ invoker: 'public' }, async (reques
       throw new HttpsError('failed-precondition', 'Torneio ou inscrições mudaram desde a prévia.');
     const stateHash = _rehearsal.fingerprint({ root:stamp(root), registrations:digestDocs(registrations),
       matches:digestDocs(matches), groups:digestDocs(groups) });
-    const manifestHash = _rehearsal.fingerprint({ tournamentId:tId, sourceHash:input.sourceHash,
+    const manifestHash = _rehearsal.fingerprint({ importSchemaVersion:2, tournamentId:tId, sourceHash:input.sourceHash,
       stateHash, rows:input.rows, aliases:input.aliases });
     if (stateHash !== input.stateHash || manifestHash !== input.manifestHash)
       throw new HttpsError('failed-precondition', 'Manifesto mudou; gere outra prévia.');
@@ -9501,6 +9501,8 @@ exports.importExternalOfficialDraw = onCall({ invoker: 'public' }, async (reques
         t.matches.some(match => !match.scheduledAt || !match.court ||
           !Number.isSafeInteger(match.scheduledGameNumber)))
       throw new HttpsError('failed-precondition', 'A agenda não cobriu todos os jogos.');
+    const finalReservations = _externalOfficialDraw.chronologicalNumbers(t, t.matches,
+      estimate.slots, drawWindow.ScoreplacePhaseGridPlan);
     t._canonicalDraw = true;
     t._phaseMaterialized = 0;
     t.currentPhaseIndex = 0;
@@ -9508,10 +9510,9 @@ exports.importExternalOfficialDraw = onCall({ invoker: 'public' }, async (reques
     if (t.phases?.[0]) t.phases[0].drawManual = true;
     t.phaseStartedAt = { ...(t.phaseStartedAt || {}), 0:nowIso };
     t.drawVisibility = 'private';
-    t.externalOfficialDraw = { schema:1, sourceSha256:input.sourceHash, manifestHash,
+    t.externalOfficialDraw = { schema:2, sourceSha256:input.sourceHash, manifestHash,
       importedAt:nowIso, operatorUid:uid, games:116, athletes:80,
-      finalReservations:parsed.finals.map(final => ({ category:final.category,
-        officialGameNumber:final.number })) };
+      finalReservations };
     delete t.nextDrawAt;
     t.history = Array.isArray(t.history) ? t.history : [];
     t.history.push({ date:nowIso, message:'Sorteio oficial externo importado da planilha da organização.' });

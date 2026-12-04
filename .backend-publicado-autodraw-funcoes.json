@@ -708,6 +708,12 @@
       "deployedAt": "2026-11-26T20:33:55.871Z",
       "result": "success",
       "mode": "only"
+    },
+    "importExternalOfficialDraw": {
+      "backendCommit": "488171ef6cccfa13eaa52146bdd5d62ae1a45c6b",
+      "deployedAt": "2026-12-04T06:40:32.753Z",
+      "result": "success",
+      "mode": "only"
     }
   }
 }

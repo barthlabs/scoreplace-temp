@@ -61,11 +61,13 @@ async function preview() {
   if (!schedule?.complete || schedule.slots?.length !== 116 ||
       !official.assertNoManualConflicts(t.matches, schedule.slots, 80)) fail('grade inválida');
   if (Number(draw._window._schAplicarGrade(t)) !== 116) fail('agenda não aplicada integralmente');
-  const manifestHash = fingerprint({ tournamentId:target, sourceHash, stateHash:state.stateHash,
+  const finalReservations = official.chronologicalNumbers(t, t.matches, schedule.slots,
+    draw._window.ScoreplacePhaseGridPlan);
+  const manifestHash = fingerprint({ importSchemaVersion:2, tournamentId:target, sourceHash, stateHash:state.stateHash,
     rows, aliases });
   const changes = roster.allocations.filter(item => item.before !== item.after)
     .map(({ category, before, after }) => ({ category, before, after }));
-  return { state, manifestHash, changes, matches:t.matches };
+  return { state, manifestHash, changes, matches:t.matches, finalReservations };
 }
 
 async function signIn() {
@@ -83,10 +85,13 @@ async function signIn() {
 
 (async () => {
   const result = await preview();
-  console.log(JSON.stringify({ mode:apply?'apply':'dry-run', tournamentId:target,
+  console.log(JSON.stringify({ mode:apply?'apply':'dry-run', importSchemaVersion:2, tournamentId:target,
     sourceHash, stateHash:result.state.stateHash, manifestHash:result.manifestHash,
     athletes:80, groups:10, groupGames:116, futureFinals:3, scheduleSlots:116,
     rehearsalState:result.state.root.data().rehearsal?.state || null,
+    visibleNumbers:{ first:1, last:119, unique:119,
+      groupGames:result.matches.map(match => match.officialGameNumber).sort((a,b)=>a-b),
+      finals:result.finalReservations },
     changes:result.changes }, null, 2));
   if (!apply) return;
   if (result.manifestHash !== expected) fail('manifesto divergiu da prévia autorizada');
@@ -103,7 +108,7 @@ async function signIn() {
   const token = await signIn();
   const response = await fetch('https://us-central1-scoreplace-app.cloudfunctions.net/importExternalOfficialDraw', {
     method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + token },
-    body:JSON.stringify({ data:{ tournamentId:target, sourceHash,
+    body:JSON.stringify({ data:{ importSchemaVersion:2, tournamentId:target, sourceHash,
       stateHash:result.state.stateHash, manifestHash:expected, rows, aliases } }),
     signal:AbortSignal.timeout(600000)
   });

@@ -54,14 +54,14 @@ const officialTv = window._tvLiveBuildSnapshot({ ...t, teamCompetition:{ enabled
   matches:[
     match(77, 'Quadra 4', 'VORTEX', 'BLAST', { category:'Fem A', officialGameNumber:1,
       officialGroupLabel:'G1', courtCalledAt:'2026-10-22T21:00:00Z' }),
-    match(78, 'Quadra 5', 'ECLIPSE', 'VENOM', { category:'Masc A', officialGameNumber:1,
+    match(78, 'Quadra 5', 'ECLIPSE', 'VENOM', { category:'Masc A', officialGameNumber:2,
       officialGroupLabel:'G1', courtCalledAt:'2026-10-22T21:00:00Z' })
   ] }, Date.parse('2026-10-22T21:02:10Z'));
 assert.equal(officialTv.courts[0].number, 77, 'o identificador global continua na TV');
 assert.equal(officialTv.courts[0].officialNumber, 1, 'o número oficial é separado');
-assert.equal(officialTv.courts[1].officialNumber, 1, 'o número pode repetir em outra categoria');
-assert.match(window._tvLiveBodyHtml(officialTv), /JOGO 1[\s\S]*Fem A[\s\S]*JOGO 1[\s\S]*Masc A/,
-  'a TV apresenta número oficial repetido com categoria');
+assert.equal(officialTv.courts[1].officialNumber, 2, 'o número cronológico não se repete entre categorias');
+assert.match(window._tvLiveBodyHtml(officialTv), /JOGO 1[\s\S]*Fem A[\s\S]*JOGO 2[\s\S]*Masc A/,
+  'a TV apresenta o número cronológico e a categoria');
 window._categoryFinalPlacements = () => [{ category:'Fem Light', lineLabel:'Ouro', entries:[
   { pos:5, name:'JOGADORA DEFINIDA' }, { pos:5, name:'PARCEIRA DEFINIDA' }, { pos:6, name:'OUTRA DEFINIDA' }
 ], displayEntries:[

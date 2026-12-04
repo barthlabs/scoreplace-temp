@@ -29,7 +29,8 @@ const registrations = 'ABCDEFGHIJKLMNOP'.split('').map((letter,index) => ({
 const roster = core.assignRoster(parsed,definitions,registrations);
 const matches = core.buildMatches(parsed,roster.byName);
 assert.equal(new Set(matches.map(match=>match.id)).size,6);
-assert.equal(matches.filter(match=>match.officialGameNumber===1).length,2);
+assert.equal(matches.filter(match=>match.sourceGameNumber===1).length,2);
+assert.equal(matches.some(match=>match.officialGameNumber != null),false);
 assert.equal(matches[0].team1SlotIds[0],'manual:p-A');
 const slot = (match, time, court) => ({matchId:match.id,iso:time,court,durationMs:30*60000});
 const scheduled = matches.map((match,index)=>slot(match,
@@ -40,4 +41,25 @@ scheduled[3].iso='2026-12-06T13:30:00.000Z';
 scheduled[5].iso='2026-12-06T13:30:00.000Z';
 assert.equal(core.assertNoManualConflicts(matches,scheduled,16),true);
 assert.throws(()=>core.parseExport(rows.concat(rows[0]),Object.keys(rows[0])),/número repetido/);
+const tiles = Array.from({length:119},(_,index)=>({id:'tile-'+index,kind:[58,59,118].includes(index)?'elimination':'groups',
+  category:index===58?'Fem A':index===59?'Fem B':index===118?'Fem C':'Fem A',
+  day:'2026-12-06',startTime:String(9+Math.floor(index/6)).padStart(2,'0')+':00',
+  court:index%6+1,games:1}));
+tiles[0].court=2;
+tiles[1].court=1;
+tiles[6].startTime='08:00';
+const model = {expand:()=>tiles,numbered:()=>Object.fromEntries(tiles.map((tile,index)=>[tile.id,index+1])),
+  gameStarts:tile=>[Number(tile.startTime.slice(0,2))*60]};
+const allMatches = tiles.filter(tile=>tile.kind==='groups').map(tile=>({id:tile.id}));
+const allSlots = tiles.filter(tile=>tile.kind==='groups').map((tile,index)=>({matchId:tile.id,
+  iso:new Date(Date.parse(tile.day+'T00:00:00-03:00')+Number(tile.startTime.slice(0,2))*3600000).toISOString(),
+  court:'Quadra '+tile.court,scheduledGameNumber:tiles.indexOf(tile)+1}));
+const allFinals = core.chronologicalNumbers({scheduleWindow:{interleavedPlan:{schema:2,totalGames:119}},
+  courtNames:Array.from({length:6},(_,i)=>'Quadra '+(i+1))},allMatches,allSlots,model);
+assert.deepEqual(allMatches.map(m=>m.officialGameNumber).concat(allFinals.map(f=>f.officialGameNumber))
+  .sort((a,b)=>a-b),Array.from({length:119},(_,i)=>i+1));
+assert.equal(allMatches.find(match=>match.id==='tile-6').officialGameNumber,1,'horário define o primeiro jogo');
+assert.ok(allMatches.find(match=>match.id==='tile-1').officialGameNumber <
+  allMatches.find(match=>match.id==='tile-0').officialGameNumber,'quadra desempata horário igual');
+assert.equal(new Set(allFinals.map(f=>f.category)).size,3);
 console.log('PASS external official draw: group/category identity, repeated pairing, manual schedule conflicts');

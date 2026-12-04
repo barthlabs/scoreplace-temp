@@ -141,7 +141,7 @@ function buildMatches(parsed, byName) {
         team2SlotIds: athletes[1].map(person => 'manual:' + person.manualParticipantId),
         winner: null, scoreP1: null, scoreP2: null, isMonarch: true, monarchGroup: groupIdx,
         label: game.group + ' • Rodada ' + (Math.floor(index / 2) + 1) + ' • Jogo ' + ((index % 2) + 1),
-        officialGameNumber: game.number, officialGroupLabel: game.group
+        sourceGameNumber: game.number, officialGroupLabel: game.group
       });
     }
   }
@@ -187,5 +187,57 @@ function assertNoManualConflicts(matches, slots, expectedAthletes) {
   return true;
 }
 
+// The phase plan reserves future finals among group games. Number every position,
+// including those reservations, by actual start time and court. Keep the plan's
+// scheduledGameNumber untouched: it is an internal reference used by the engine.
+function chronologicalNumbers(tournament, matches, slots, model) {
+  const plan = tournament.scheduleWindow?.interleavedPlan;
+  if (plan?.schema !== 2 || !model?.expand || !model?.numbered || !model?.gameStarts)
+    fail('plano de posições indisponível para numerar');
+  const tiles = model.expand(plan, tournament);
+  const internal = model.numbered(tiles, plan);
+  const positions = [];
+  for (const tile of tiles) {
+    const starts = model.gameStarts(tile, tournament);
+    const base = internal[tile.id];
+    if (!Number.isSafeInteger(base) || starts.length !== tile.games || !Number.isSafeInteger(tile.court))
+      fail('posição sem horário ou número interno');
+    const midnight = Date.parse(String(tile.day) + 'T00:00:00-03:00');
+    if (!Number.isFinite(midnight)) fail('dia da posição inválido');
+    starts.forEach((minute, index) => {
+      if (!Number.isFinite(minute)) fail('horário da posição inválido');
+      positions.push({ internal:base + index, time:midnight + minute * 60000,
+        court:tile.court, tileId:tile.id, index, kind:tile.kind, category:tile.category });
+    });
+  }
+  if (positions.length !== 119 || plan.totalGames !== 119 || matches.length !== 116 || slots.length !== 116)
+    fail('contagem de posições da grade divergente');
+  positions.sort((a,b) => a.time-b.time || a.court-b.court ||
+    a.tileId.localeCompare(b.tileId) || a.index-b.index);
+  const byInternal = new Map();
+  positions.forEach((position,index) => {
+    if (byInternal.has(position.internal)) fail('posição interna repetida');
+    position.display = index + 1;
+    byInternal.set(position.internal, position);
+  });
+  const byMatch = new Map(matches.map(match => [String(match.id), match]));
+  const used = new Set();
+  for (const slot of slots) {
+    const match = byMatch.get(String(slot.matchId));
+    const position = byInternal.get(Number(slot.scheduledGameNumber));
+    if (!match || !position || position.kind !== 'groups' || used.has(match.id) ||
+        Date.parse(slot.iso) !== position.time ||
+        slot.court !== String(tournament.courtNames?.[position.court-1] || 'Quadra ' + position.court))
+      fail('jogo não corresponde à posição cronológica');
+    match.officialGameNumber = position.display;
+    used.add(match.id);
+  }
+  if (used.size !== 116) fail('jogos sem número cronológico');
+  const finals = positions.filter(position => position.kind === 'elimination');
+  if (finals.length !== 3 || new Set(finals.map(item => item.category)).size !== 3)
+    fail('reservas das finais divergentes');
+  return finals.map(position => ({ category:position.category, officialGameNumber:position.display }));
+}
+
 module.exports = { parseExport, assignRoster, buildMatches, moveerScheduleSwap,
-  assertNoManualConflicts, CATEGORY_LABELS, CAPACITIES };
+  assertNoManualConflicts, chronologicalNumbers, CATEGORY_LABELS, CAPACITIES };
