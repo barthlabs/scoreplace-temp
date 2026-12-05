@@ -1,3 +1,9 @@
+## 2.7.132 — 05/dez/2026 (primeira ocorrência nas buscas)
+
+- A busca na dashboard alinha o primeiro card correspondente abaixo da barra, deixando os demais resultados para rolagem. Resultado único também fica visível no topo útil.
+- Atualizações automáticas e mudanças de ordenação ou filtro com busca ativa preservam a posição escolhida pela pessoa.
+- Em qualquer torneio, clicar numa aba principal de gênero ou dia limpa o texto da busca antes de mostrar a aba.
+
 ## 2.7.131 — 05/dez/2026 (busca nas chaves)
 
 - Ao digitar o nome de um participante, a busca mostra os jogos correspondentes e alinha o primeiro na ordem da agenda. Os seguintes permanecem disponíveis para rolagem manual.

@@ -4965,7 +4965,7 @@ window._bracketCategoryTabsMount = function () {
       var firstCategory = dateMode && generalAgendaByGender[gender] ? '__general' : byGender[gender][0];
       var title = dateMode ? gender.slice(8, 10) + '/' + gender.slice(5, 7) : (titles[gender] || gender);
       var action = compact ? 'window._bracketCompactSelectGender(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\')' :
-        'window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'' + String(firstCategory).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')';
+        'window._bracketManualSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'' + String(firstCategory).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')';
       return '<button type="button" data-bracket-primary-tab="' + gender + '" onclick="' + action + '" style="border:1px solid;border-radius:12px 12px 0 0;padding:10px 24px;min-width:132px;font-size:.94rem;font-weight:850;cursor:pointer;box-shadow:none;">' + title + '</button>';
     }).join(''));
   var scheduledCategoryRank = {};

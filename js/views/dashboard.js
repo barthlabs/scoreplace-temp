@@ -1561,8 +1561,9 @@ function renderDashboard(container) {
   // v2.8.46: busca IN-PLACE (sem re-render) — não pula a tela nem perde o foco.
   // Casa nome/local/participante/organizador via data-search-blob de cada card.
   window._setDashSearch = function(val) {
+    var typed = !!String(val || '').trim() && String(val || '') !== String(window._dashSearch || '');
     window._dashSearch = val || '';
-    if (typeof window._applyDashSearchInPlace === 'function') window._applyDashSearchInPlace();
+    if (typeof window._applyDashSearchInPlace === 'function') window._applyDashSearchInPlace(typed);
     if (typeof window._buscaNoServidor === 'function') window._buscaNoServidor(window._dashSearch);
   };
 
@@ -1597,7 +1598,7 @@ function renderDashboard(container) {
         A.publicDiscovery = A.publicDiscovery.concat(novos);
         window._log('[busca] servidor trouxe', novos.length, 'torneio(s) que não estavam na tela');
         if (typeof window._dashRerender === 'function') window._dashRerender({ compact: true });
-        if (typeof window._applyDashSearchInPlace === 'function') window._applyDashSearchInPlace();
+        if (typeof window._applyDashSearchInPlace === 'function') window._applyDashSearchInPlace(false);
       }).catch(function (e) {
         window._warn('[busca] servidor falhou:', e && e.message);
         // Permite repetir o mesmo termo e deixa claro que o resultado pode
@@ -1635,6 +1636,7 @@ function renderDashboard(container) {
     var q  = gv('dash-search-input') || '';
     var prev = window._dashCanonLast || {};
     var nonSearchChanged = (g !== prev.gender) || (sp !== prev.sport) || (so !== prev.sort);
+    var typed = !nonSearchChanged && !!q.trim() && q !== prev.search;
     window._dashCanonLast = { gender: g, sport: sp, sort: so, search: q };
     window._dashGender = g;
     window._dashSort = so;
@@ -1644,7 +1646,7 @@ function renderDashboard(container) {
       window._dashPage = 1;
       window._dashRerender();
     } else if (typeof window._applyDashSearchInPlace === 'function') {
-      window._applyDashSearchInPlace();
+      window._applyDashSearchInPlace(typed);
     }
     // a barra canônica também vai ao servidor — senão buscar por ela acharia menos
     // que buscar pelo outro caminho, e "menos" aqui quer dizer "não achou".
@@ -4670,7 +4672,7 @@ function renderDashboard(container) {
   // v2.8.46: re-aplica a busca in-place após qualquer re-render (ex.: trocar
   // modalidade com busca ativa) — sem isso a busca "sumiria" no re-render.
   if (window._dashSearch && typeof window._applyDashSearchInPlace === 'function') {
-    try { window._applyDashSearchInPlace(); } catch (e) {}
+    try { window._applyDashSearchInPlace(false); } catch (e) {}
   }
 
   // Regra "sempre usar foto do perfil para usuário cadastrado": o dashboard
@@ -5116,8 +5118,8 @@ window._dashRerender = function(opts) {
   try { window.scrollTo(0, y); } catch (e) {}
   // v3.0.97: mantém o documento alto o bastante pra NÃO pular a tela / a barra sticky
   // sair do lugar quando o filtro/sort encurta (ou zera) a lista.
-  try { if (window._stickyFilterKeepRoom) window._stickyFilterKeepRoom(y); } catch (e4) {}
-  try { requestAnimationFrame(function(){ try { window.scrollTo(0, y); if (window._stickyFilterKeepRoom) window._stickyFilterKeepRoom(y); } catch (e2) {} }); } catch (e3) {}
+  try { if (window._stickyFilterKeepRoom) window._stickyFilterKeepRoom(y, false); } catch (e4) {}
+  try { requestAnimationFrame(function(){ try { window.scrollTo(0, y); if (window._stickyFilterKeepRoom) window._stickyFilterKeepRoom(y, false); } catch (e2) {} }); } catch (e3) {}
 };
 
 // v2.8.46: busca da dashboard = filtro IN-PLACE (esconde/mostra cards sem re-render)
@@ -5183,7 +5185,7 @@ function _buscaAbreTudo(abrir) {
   } catch (e) { if (window._warn) window._warn('[busca abre tudo]', e); }
 }
 
-window._applyDashSearchInPlace = function() {
+window._applyDashSearchInPlace = function(typed) {
   var docEl = document.scrollingElement || document.documentElement;
   var keepY = docEl.scrollTop;
   var q = (window._dashSearch || '').trim().toLowerCase();
@@ -5200,8 +5202,19 @@ window._applyDashSearchInPlace = function() {
     var any = Array.prototype.some.call(grid.querySelectorAll('[data-search-blob]'), function(c){ return c.style.display !== 'none'; });
     grid.style.display = any ? '' : 'none';
   });
-  // v3.0.97: não deixa a tela pular nem a barra sair do lugar quando a busca esvazia.
-  try { if (window._stickyFilterKeepRoom) window._stickyFilterKeepRoom(keepY); } catch (e) {}
+  var firstVisible = null;
+  if (typed && q) {
+    var matches = root.querySelectorAll('[data-search-blob]');
+    for (var i = 0; i < matches.length; i++) {
+      var card = matches[i];
+      if (card.style.display === 'none' || (card.closest && card.closest('details:not([open])')) ||
+          !card.getClientRects || !card.getClientRects().length) continue;
+      firstVisible = card;
+      break;
+    }
+  }
+  // Digitação alinha o primeiro resultado; atualização automática mantém a posição.
+  try { if (window._stickyFilterKeepRoom) window._stickyFilterKeepRoom(keepY, !!typed && !!q, firstVisible); } catch (e) {}
 };
 
 // ── PRÉVIA DAS SEÇÕES FECHADAS: PREENCHE A LINHA ──────────────────────────────

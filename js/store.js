@@ -9322,7 +9322,7 @@ window._inscritosBar = function (t, show, layout) {
 // (altura 0) quando os resultados voltam e o conteúdo cresce de novo. Pedido do dono:
 // "quando não há nada a mostrar não deve pular a tela e a barra sair de onde estava".
 // TODO consumidor de filtro/busca in-place ou re-render deve chamar isto após aplicar.
-window._stickyFilterKeepRoom = function (keepY, bringToTop) {
+window._stickyFilterKeepRoom = function (keepY, bringToTop, alvo) {
     var doc = document.scrollingElement || document.documentElement;
     if (keepY == null) keepY = doc.scrollTop;
     // CRÍTICO: position:sticky só gruda ENQUANTO o bloco-pai (containing block) está na
@@ -9357,6 +9357,26 @@ window._stickyFilterKeepRoom = function (keepY, bringToTop) {
     // pra ver os resultados. Zera o spacer e sobe pro topo da seção (só sobe, nunca desce).
     if (bringToTop) {
         if (spacer) spacer.style.height = '0px';
+        // A busca digitada no dashboard fornece o primeiro card visível.
+        // Reservar espaço antes de rolar evita o clamp quando resta um só hit.
+        if (alvo && alvo.style && alvo.style.display !== 'none' && alvo.getClientRects && alvo.getClientRects().length) {
+            if (!spacer) {
+                spacer = document.createElement('div');
+                spacer.id = 'sp-sticky-spacer';
+                spacer.setAttribute('aria-hidden', 'true');
+                spacer.style.cssText = 'width:1px;flex:none;pointer-events:none;margin:0;padding:0;';
+            }
+            if (spacer.parentNode !== host || host.lastElementChild !== spacer) host.appendChild(spacer);
+            spacer.style.height = '0px';
+            alvo.style.scrollMarginTop = 'var(--scroll-anchor,120px)';
+            var anchor = parseFloat(getComputedStyle(alvo).scrollMarginTop) || 120;
+            var targetY = Math.max(0, Math.round(alvo.getBoundingClientRect().top + doc.scrollTop - anchor));
+            var hostBottom = host.getBoundingClientRect().bottom + doc.scrollTop;
+            var missing = targetY + window.innerHeight - hostBottom;
+            spacer.style.height = (missing > 0 ? Math.ceil(missing) : 0) + 'px';
+            doc.scrollTop = targetY;
+            return;
+        }
         var _bh = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--backheader-h')) || 0;
         var _hostTopDoc = host.getBoundingClientRect().top + doc.scrollTop;
         var _tgt = Math.max(0, Math.round(_hostTopDoc - _bh - 4));

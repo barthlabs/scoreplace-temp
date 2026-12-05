@@ -229,6 +229,53 @@ const { chromium } = require('@playwright/test');
     assert.equal(stripePaint.cardBackground,'none','conteúdo do jogo tem fundo sólido');
     assert(stripePaint.stripe.includes('repeating-linear-gradient') && stripePaint.stripeInset==='0px' &&
       stripePaint.mask==='none' && stripePaint.hit,JSON.stringify(stripePaint));
+    // As abas principais não compactas também são cliques manuais.
+    await page.evaluate(() => {
+      const t=window._currentBracketTournament;
+      t.matches=[
+        {id:'gender-fem',category:'Fem Ouro',p1:'Time F',p2:'Time F2',court:'Quadra 1',_gameNum:1,scheduledAt:'2026-11-14T16:00:00Z'},
+        {id:'gender-masc',category:'Masc Elite',p1:'Time M',p2:'Time M2',court:'Quadra 2',_gameNum:2,scheduledAt:'2026-11-14T16:00:00Z'}
+      ];
+      window.__paint();
+      window._filterBarState={chaves:{search:'Time'}};
+      window.__input.value='Time';
+      document.querySelector('#bracket-search-clear').style.display='';
+    });
+    const genderTab=page.locator('[data-bracket-primary-tab="masc"]');
+    assert.equal(await genderTab.count(),1,'fixture gera aba principal não compacta de gênero');
+    assert(!String(await genderTab.getAttribute('onclick')).includes('_bracketCompactSelectGender'));
+    await genderTab.click();
+    assert.deepEqual(await page.evaluate(() => ({
+      input:window.__input.value,state:window._filterBarState.chaves.search,
+      clear:document.querySelector('#bracket-search-clear').style.display,
+      selected:document.querySelector('[data-bracket-primary-tab="masc"]').getAttribute('aria-selected'),
+      visible:document.getElementById('card-gender-masc').getClientRects().length>0
+    })),{input:'',state:'',clear:'none',selected:'true',visible:true},
+    'clique na aba principal de gênero limpa a busca e revela seus jogos');
+
+    await page.evaluate(() => {
+      const t=window._currentBracketTournament;
+      t.matches=[
+        {id:'day-one',category:'Fem Ouro',p1:'Dia um',p2:'Outro',court:'Quadra 1',_gameNum:1,scheduledAt:'2026-11-14T16:00:00Z'},
+        {id:'day-two',category:'Masc Elite',p1:'Dia dois',p2:'Outro',court:'Quadra 2',_gameNum:2,scheduledAt:'2026-11-15T16:00:00Z'}
+      ];
+      window.__paint();
+      window._filterBarState={chaves:{search:'Dia'}};
+      window.__input.value='Dia';
+      document.querySelector('#bracket-search-clear').style.display='';
+    });
+    const dayTab=page.locator('[data-bracket-primary-tab="2026-11-15"]');
+    assert.equal(await dayTab.count(),1,'fixture gera abas principais por dia');
+    assert.equal(await page.locator('[data-bracket-date-tabs="1"] [data-bracket-subtab="__general"]').count(),2,
+      'cada dia abre sua agenda geral');
+    await dayTab.click();
+    assert.deepEqual(await page.evaluate(() => ({
+      input:window.__input.value,state:window._filterBarState.chaves.search,
+      clear:document.querySelector('#bracket-search-clear').style.display,
+      selected:document.querySelector('[data-bracket-primary-tab="2026-11-15"]').getAttribute('aria-selected'),
+      visible:document.getElementById('card-day-two').getClientRects().length>0
+    })),{input:'',state:'',clear:'none',selected:'true',visible:true},
+    'clique no dia limpa a busca e mostra o jogo da agenda geral');
     console.log('✓ toolbar, operação e abas em ordem; clique limpa a busca, sticky e foco seguem corretos');
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

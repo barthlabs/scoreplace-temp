@@ -181,8 +181,6 @@ manualInput.value='Tanaka'; manualTabSandbox.window._filterBarState.chaves.searc
 manualTabSandbox.window._bracketCompactSelectCode('torneio','C');
 ok(manualInput.value==='' && manualTabSandbox.window._filterBarState.chaves.search==='' && manualClear.style.display==='none',
   'clique na aba compacta de categoria também limpa a busca');
-ok(!/onclick="window\._bracketSelectCategoryTab/.test(src),
-  'todos os botões de aba gerados usam o caminho de clique que limpa a busca');
 const i=src.indexOf('window._bracketNorm = function');
 vm.runInContext(src.slice(i),sandbox,{filename:'bracket-filter'});
 const F=sandbox.window._bracketApplyFilter;
