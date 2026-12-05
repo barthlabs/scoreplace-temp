@@ -646,6 +646,11 @@ ou `/model` no Codex) ou executa por subagente com `model:` correspondente. Perf
    Repita até APROVADO. ⛔ Nenhuma edição de código antes disso. Na faixa crítica, um pedido
    `ESCALAR: SIM` do Claude bloqueia a mudança para investigação concreta; não dispara outra
    chamada automaticamente.
+   **Autorização para a mesma tarefa persiste:** ajustes técnicos pedidos no parecer e a
+   ressubmissão do mesmo plano ou diff não exigem nova confirmação do dono. Se ele já
+   autorizou a publicação dessa tarefa, conclua a revisão, rode o preflight e publique.
+   Peça nova autorização apenas quando mudar o escopo, o destinatário dos dados ou a ação
+   externa; não transforme cada versão do documento em um novo pedido ao dono.
 3. **Diff antes de publicar.** O `deploy-hosting.sh` roda `revisar.sh diff` (auto) no passo
    1.8 (origin/main..HEAD + sujo). `APROVADO` e `RESSALVAS` sem defeito bloqueante deixam
    seguir; as ressalvas ficam registradas e não exigem ressubmissão. Um ajuste obrigatório

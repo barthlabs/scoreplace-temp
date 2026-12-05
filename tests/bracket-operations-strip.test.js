@@ -75,6 +75,16 @@ const plannedEnd = source.indexOf('function _matchAllCourtsOccupiedLabel(', plan
 assert(plannedStart > 0 && plannedEnd > plannedStart);
 const plannedWindow = {
   _safeHtml: value => String(value),
+  _tournamentGamesPlan: () => ({ totalPlanned: 12 }),
+  renderMatchCard: (match, _canEnter, _tid, number, _compact, _pending, options) => {
+    assert.equal(options.planned, true);
+    assert.equal(options.readOnly, true);
+    assert.equal(match.scheduledGameNumber, undefined);
+    return '<article class="sp-match-card sp-match-card--planned"><div class="sp-mc-head">JOGO ' + number +
+      '<button disabled>Aplicar W.O.</button><button disabled>Ao Vivo</button></div>' +
+      '<div class="sp-mc-team-row">' + match.p1 + '</div><div class="sp-mc-team-row">' + match.p2 + '</div>' +
+      '<div class="sp-match-operational"><select disabled></select><button disabled>OK</button></div></article>';
+  },
   _sumulaUpcomingBracket: () => ({ source:'geometry', categories:['Categoria B','Categoria C'].map(category => ({
     category, matches:[1,2,3].map((number) => ({ id:category + number, round:number === 3 ? 2 : 1, bracket:'main',
       nextMatchId:number<3?category+'3':undefined, nextSlot:number===1?'p1':'p2',
@@ -88,14 +98,18 @@ const plannedTournament = { currentPhaseIndex:0, phases:[{kind:'classification'}
 assert.equal(plannedHelpers.preview(plannedTournament, []).length, 6,
   'duas semifinais e uma final por categoria entram na linha de controle antes da materialização');
 const plannedHtml = plannedHelpers.html(plannedTournament, []);
-assert.equal((plannedHtml.match(/sp-operations-stage">Semifinal/g) || []).length, 4);
-assert.equal((plannedHtml.match(/sp-operations-stage">Final/g) || []).length, 2);
+assert.equal((plannedHtml.match(/<small class="sp-operations-stage">Semifinal/g) || []).length, 4);
+assert.equal((plannedHtml.match(/<small class="sp-operations-stage">Final/g) || []).length, 2);
 assert.match(plannedHtml,/1º e 2º do Grupo C[\s\S]*1º e 2º do Grupo F/,
   'a operação mostra os grupos de origem de cada confronto antes da classificação');
 assert.match(plannedHtml,/Vencedor da semifinal 1[\s\S]*Vencedor da semifinal 2/,
   'a final permanece na linha de controle com suas duas origens');
-assert.doesNotMatch(plannedHtml, /<button|data-operations-match=/,
-  'jogo planejado não oferece chamada nem ação sobre um ID ainda não materializado');
+assert.match(plannedHtml,/PRÓXIMO JOGO · 1\/12[\s\S]*PRÓXIMO JOGO · 6\/12/,
+  'a prévia recebe numeração estável e o total do plano');
+assert.equal((plannedHtml.match(/<button disabled/g) || []).length, 18,
+  'os controles do card previsto aparecem desabilitados');
+assert.doesNotMatch(plannedHtml, /data-operations-match=/,
+  'jogo planejado não é reconhecido como uma partida materializada');
 assert.equal(plannedHelpers.preview(plannedTournament, [{phaseIndex:1,category:'Categoria B'}]).length, 3,
   'categoria materializada usa seus jogos reais, sem duplicar a projeção');
 assert.equal(plannedHelpers.preview(plannedTournament, [
@@ -142,7 +156,12 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
       window._isUserOrgOrCoHost = (t, u) => !!u && u.uid === t.creatorUid;
       window._souOrganizador = () => window.AppStore.currentUser.uid === 'org';
       window._resultEntryIncludes = () => true;
-      window.renderMatchCard = (m, canEnter, tid, num, compact, pending, opts) => _bracketScopeReplicaHtml(
+      window.renderMatchCard = (m, canEnter, tid, num, compact, pending, opts) => opts && opts.planned
+        ? '<article class="sp-match-card sp-match-card--planned"><div class="sp-mc-head">JOGO ' + num +
+          '<span class="sp-mc-acts"><button disabled>Aplicar W.O.</button><button disabled>Ao Vivo</button></span></div>' +
+          '<div class="sp-mc-team-row">' + m.p1 + '</div><div class="sp-mc-team-row">' + m.p2 + '</div>' +
+          '<div class="sp-match-operational"><select disabled></select><button disabled>OK</button></div></article>'
+        : _bracketScopeReplicaHtml(
         '<article class="sp-match-card" id="card-' + m.id + '"><div class="sp-mc-head">JOGO ' + num +
         (m.courtCalledAt ? '<div class="sp-mc-acts"><button class="cancel-x-btn" onclick="window._cancelCourtAction()">Cancelar</button>' +
         '<button class="sp-match-end-court" onclick="window._endMatchOnCourt()">Encerra</button></div>' : '') +
@@ -407,7 +426,9 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
       window._bracketOperationsRefresh(t, root);
       const plannedCards = [...root._bracketOperationsStrip.querySelectorAll('.sp-operations-next-scroll .sp-operations-planned')];
       const plannedInControl = plannedCards.length === 6 && plannedCards.every(card =>
-        !card.querySelector('button, select, input') && card.textContent.includes('AGUARDANDO CLASSIFICAÇÃO'));
+        card.textContent.includes('AGUARDANDO CLASSIFICAÇÃO') &&
+        !card.hasAttribute('data-operations-match') &&
+        [...card.querySelectorAll('button, select, input')].every(control => control.disabled));
       delete t.phases;
       delete window._sumulaUpcomingBracket;
       return { initial, afterCall, refereeView, simulateHiddenWhenTestOff, selectFocusRestored, selectorDoesNotOpenBracket,
@@ -881,6 +902,41 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
           clean: !b.querySelector('[onclick],[oninput],[onchange]') };
       }, names);
       assert.deepEqual(rendered, { sameTeams: true, sameStructure: true, operational: true, scoped: true, clean: true });
+      const plannedRenderer = await real.evaluate(() => {
+        const originals = { _t:window._t, _endMatchOnCourt:window._endMatchOnCourt,
+          _saveResultInline:window._saveResultInline, _callCF:window._callCF, fetch:window.fetch };
+        window._t = (key, values) => key === 'bracket.matchNum' ? 'JOGO ' + values.n : key;
+        const match = { id:'preview-final', p1:'1º e 2º do Grupo G1', p2:'1º e 2º do Grupo G2',
+          category:'Fem A', scheduledAt:'2026-12-06T18:00:00Z' };
+        const tournament = { id:'sb_real', matches:[], courtNames:['Quadra 1'], format:'Liga',
+          scoring:{ type:'simple' }, scheduleWindow:{ days:[{ day:'2026-12-06' }] } };
+        window._findTournamentById = () => tournament;
+        const host = document.createElement('div');
+        host.innerHTML = window.renderMatchCard(match, false, tournament.id, 117, false, null,
+          { readOnly:true, planned:true, idScope:'planned-final' });
+        document.body.appendChild(host);
+        const card = host.querySelector('.sp-match-card');
+        const controls = [...card.querySelectorAll('button, select, input, textarea')];
+        const calls = [];
+        window._endMatchOnCourt = () => calls.push('end');
+        window._saveResultInline = () => calls.push('save');
+        window._callCF = () => calls.push('network');
+        window.fetch = () => calls.push('fetch');
+        controls.forEach(control => control.click());
+        const result = { canonical:card.querySelectorAll('.sp-mc-team-row').length === 2 &&
+            card.querySelectorAll('.sp-mc-sc').length === 2 && !!card.querySelector('.sp-mc-head') &&
+            !!card.querySelector('.sp-match-operational'),
+          number:card.textContent.includes('JOGO 117'),
+          sides:card.textContent.includes('Grupo G1') && card.textContent.includes('Grupo G2'),
+          controls:controls.length === 4 && controls.every(control => control.disabled),
+          safe:!card.querySelector('[id], [onclick], [onchange], [oninput], [data-players], [data-team-names], [data-player-uids], [data-my-match], [data-match-id]'),
+          calls };
+        Object.assign(window, originals);
+        host.remove();
+        return result;
+      });
+      assert.deepEqual(plannedRenderer, { canonical:true, number:true, sides:true, controls:true, safe:true, calls:[] },
+        'a final prevista reaproveita o card completo sem ações nem identidade de jogo real');
       const courtState = await real.evaluate(async () => {
         const target = { id: 'court-target', p1: 'A / B', p2: 'C / D', category: 'Fem Light',
           court: 'Quadra 4', scheduledAt: new Date().toISOString() };

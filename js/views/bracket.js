@@ -2104,17 +2104,39 @@ function _bracketOperationsPlannedPreview(t, matches) {
   var materialized = new Set((matches || []).filter(function (m) {
     return m && Number(m.phaseIndex || 0) === phaseIndex;
   }).map(function (m) { return String(m.category || ''); }));
-  return plan.categories.flatMap(function (bucket) {
+  var all = plan.categories.flatMap(function (bucket) {
     var category = String(bucket && bucket.category || '');
-    if (!bucket || materialized.has(category) || !Array.isArray(bucket.matches)) return [];
+    if (!bucket || !Array.isArray(bucket.matches)) return [];
     return bucket.matches.filter(function (m) { return m && !m.isBye && !m.isSitOut; })
       .map(function (m) { return Object.assign({}, m, { category:category, phaseIndex:phaseIndex }); });
   });
+  return all.map(function (m, index) {
+    return Object.assign(m, { _plannedOrder:index + 1, _plannedTotal:all.length });
+  }).filter(function (m) { return !materialized.has(String(m.category || '')); });
 }
 
 function _bracketOperationsPlannedHtml(t, matches) {
   var safe = window._safeHtml || function (value) { return String(value); };
   var planned = _bracketOperationsPlannedPreview(t, matches);
+  if (!planned.length || typeof window.renderMatchCard !== 'function') return '';
+  var phaseIndex = Number(t.currentPhaseIndex || 0) + 1;
+  var previous = (matches || []).filter(function (m) {
+    return m && !m.isBye && !m.isSitOut && Number(m.phaseIndex || 0) < phaseIndex;
+  });
+  var base = Math.max(previous.length, previous.reduce(function (max, m) {
+    return Math.max(max, Number(m.scheduledGameNumber || m._gameNum) || 0);
+  }, 0));
+  var gamePlan = typeof window._tournamentGamesPlan === 'function' ? window._tournamentGamesPlan(t) : null;
+  var total = Math.max(Number(gamePlan && gamePlan.totalPlanned) || 0,
+    Number(t._nJogos) || 0, base + Number(planned[0]._plannedTotal || planned.length));
+  var timing = window.ScoreplaceMatchTiming && window.ScoreplaceMatchTiming.config(t) || {};
+  var duration = Math.max(10, Number(timing.game) || 40) * 60000;
+  var lastScheduled = previous.reduce(function (max, m) {
+    var at = Date.parse(m.scheduledAt || '');
+    return Number.isFinite(at) ? Math.max(max, at) : max;
+  }, 0);
+  var firstEstimate = lastScheduled ? lastScheduled + duration : Date.now();
+  var courtCount = Math.max(1, Number(t.courtCount) || 1);
   function side(m, slot) {
     var number = slot === 'p2' ? 2 : 1;
     if (m[slot]) return String(m[slot]);
@@ -2154,17 +2176,26 @@ function _bracketOperationsPlannedHtml(t, matches) {
   }
   return planned.map(function (m) {
     var stage = _bracketOperationsStageLabel(m, t, planned);
+    var number = base + Number(m._plannedOrder || 0);
+    var estimateAt = Math.max(Date.now(), firstEstimate +
+      Math.floor((Number(m._plannedOrder || 1) - 1) / courtCount) * duration);
+    var estimate = new Date(estimateAt).toLocaleTimeString('pt-BR', {
+      hour:'2-digit', minute:'2-digit', hour12:false,
+      timeZone:typeof _matchCardTimeZone === 'function' ? _matchCardTimeZone(t) : 'America/Sao_Paulo'
+    });
+    var display = Object.assign({}, m, {
+      id:'preview-' + String(m.id || number), p1:side(m, 'p1'), p2:side(m, 'p2'),
+      scheduledAt:new Date(estimateAt).toISOString(), scheduledKind:'estimate'
+    });
+    delete display.scheduledGameNumber;
+    delete display.officialGameNumber;
+    delete display._gameNum;
     return '<div class="sp-operations-replica sp-operations-planned" data-operations-planned-match="' +
-      safe(String(m.id || '')) + '"><span class="sp-operations-label">PRÓXIMO JOGO · PREVISTO' +
+      safe(String(m.id || '')) + '"><span class="sp-operations-label">PRÓXIMO JOGO · ' + number + '/' + total +
       '<small class="sp-operations-stage">' + safe(stage) + '</small></span>' +
-      '<div class="sp-operations-availability"><span>AGUARDANDO CLASSIFICAÇÃO</span></div>' +
-      '<article class="sp-match-card"><div class="sp-mc-head"><strong>' + safe(stage) + '</strong></div>' +
-      '<div class="sp-operations-planned-category">' + safe(m.category || '') + '</div>' +
-      '<div class="sp-operations-planned-side">' + safe(side(m, 'p1')) + '</div>' +
-      '<div class="sp-operations-planned-versus">×</div>' +
-      '<div class="sp-operations-planned-side">' + safe(side(m, 'p2')) + '</div>' +
-      '<div class="sp-operations-planned-note">A chamada será liberada quando as duplas forem definidas.</div>' +
-      '</article></div>';
+      '<div class="sp-operations-availability"><span>🕒 ≈ ' + safe(estimate) + ' · AGUARDANDO CLASSIFICAÇÃO</span></div>' +
+      window.renderMatchCard(display, false, t.id, number, false, null,
+        { readOnly:true, planned:true }) + '</div>';
   }).join('');
 }
 
@@ -10900,6 +10931,51 @@ window._bracketPaintLiveMatchScores = function (scores, root) {
 function renderMatchCard(m, canEnterResult, tId, matchNum, compactDone, pendingSub, opts) {
   var _t = window._t || function(k) { return k; };
   if (!m) return '';
+  if (opts && opts.planned) {
+    // A prévia usa a geometria do jogo real, mas não herda sua identidade nem
+    // qualquer porta de operação. O confronto só se torna chamável ao materializar.
+    var previewHtml = renderMatchCard(m, false, tId, matchNum, compactDone, pendingSub,
+      { readOnly:true });
+    var previewHost = document.createElement('template');
+    previewHost.innerHTML = previewHtml;
+    var previewCard = previewHost.content.firstElementChild;
+    if (!previewCard) return '';
+    previewCard.classList.add('sp-match-card--planned');
+    // Os rótulos de origem não são atletas nem UIDs: o resolvedor do card real
+    // pode convertê-los em "A definir". Preencher os dois boxes explicitamente.
+    var previewSides = previewCard.querySelectorAll('.sp-mc-team-row');
+    [m.p1, m.p2].forEach(function (label, index) {
+      var teamBox = previewSides[index] && previewSides[index].firstElementChild;
+      if (teamBox) teamBox.textContent = String(label || 'A definir');
+    });
+    var previewActions = previewCard.querySelector('.sp-mc-acts');
+    if (previewActions) previewActions.innerHTML =
+      '<button type="button" class="btn btn-danger btn-micro" disabled>Aplicar<br>W.O.</button>' +
+      '<button type="button" class="btn btn-live btn-micro" disabled>📡 Ao Vivo</button>';
+    var previewCourt = previewCard.querySelector('.sp-match-operational');
+    if (!previewCourt) {
+      previewCourt = document.createElement('div');
+      previewCourt.className = 'sp-match-operational';
+      previewCard.appendChild(previewCourt);
+    }
+    var previewTime = previewCourt.querySelector('.sp-match-estimated-time');
+    previewCourt.innerHTML =
+      '<label class="sp-match-court"><select aria-label="Quadra" disabled><option>Quadra a definir</option></select></label>' +
+      '<button type="button" class="sp-match-confirm" disabled aria-label="Confirmar chamada para a quadra">OK</button>' +
+      (previewTime ? previewTime.outerHTML : '');
+    Array.prototype.forEach.call(previewCard.querySelectorAll('*'), function (node) {
+      Array.from(node.attributes || []).forEach(function (attribute) {
+        var name = attribute.name;
+        if (name === 'id' || name === 'href' || name === 'tabindex' || /^on/i.test(name) ||
+            name.indexOf('data-') === 0) node.removeAttribute(name);
+      });
+      if (node.matches('button, select, input, textarea')) node.disabled = true;
+    });
+    Array.from(previewCard.attributes || []).forEach(function (attribute) {
+      if (attribute.name === 'id' || attribute.name.indexOf('data-') === 0) previewCard.removeAttribute(attribute.name);
+    });
+    return previewCard.outerHTML;
+  }
 
   // A prévia publicada decide a numeração do evento concentrado: seis quadras
   // às 18h são Jogos 1–6, e o primeiro Light pode ser corretamente o Jogo 2.

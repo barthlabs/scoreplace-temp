@@ -172,11 +172,9 @@ mark[data-bracket-search-highlight] { background:rgba(34,197,94,.25);color:#86ef
 .sp-operations-end-button:disabled { opacity:.55;cursor:not-allowed; }
 .sp-operations-replica .sp-match-court-clock { margin-top:2px; }
 .sp-operations-next .sp-operations-replica > .sp-match-card { border:3px solid var(--sp-c-fbbf24,#fbbf24)!important; }
-.sp-operations-planned > .sp-match-card { color:var(--text-bright);overflow:hidden; }
-.sp-operations-planned-category { color:var(--text-muted);font-size:.75rem;font-weight:700;overflow-wrap:anywhere; }
-.sp-operations-planned-side { margin-top:7px;font-size:.92rem;font-weight:800; }
-.sp-operations-planned-versus { color:var(--text-muted);font-size:.8rem;line-height:1; }
-.sp-operations-planned-note { margin-top:9px;color:var(--text-muted);font-size:.7rem;line-height:1.25; }
+.sp-operations-next .sp-operations-planned > .sp-match-card--planned { color:var(--text-bright);border:1px solid var(--border-color)!important;overflow:hidden; }
+.sp-operations-planned .sp-mc-team-row > div:first-child { overflow-wrap:anywhere; }
+.sp-operations-planned .sp-match-card--planned :disabled { cursor:not-allowed; }
 .sp-match-card[data-match-player-busy="1"] { border:3px solid var(--sp-c-ef4444,#ef4444)!important; }
 .sp-operations-next .sp-operations-replica > .sp-match-card[data-match-player-busy="1"] { border-color:var(--sp-c-ef4444,#ef4444)!important; }
 .sp-operations-availability--player-busy { color:var(--sp-c-f87171,#f87171); }
