@@ -1138,6 +1138,54 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
     Object.assign(fast.matches.find(m=>m.id==='B2-1-0'),{court:'Areia E',courtCalledAt:'2026-10-22T21:05:00Z'});
     const board=window._tvLiveBuildSnapshot(fast,Date.parse('2026-10-22T21:06:00Z'));
     assert(!board.courts.some(c=>c.super8Group || c.super8GroupMember));
+    const externalFast=JSON.parse(JSON.stringify(fast));
+    externalFast.id='external-fast8-board';
+    externalFast.externalOfficialDraw={schema:2};
+    externalFast.tvLayout=window.ScoreplaceTvLayout.groupVariantPreset();
+    externalFast.scheduleWindow.officialCallPolicy={schema:1};
+    externalFast.matches.forEach(game=>{
+      delete game.court;delete game.courtCalledAt;delete game.startedAt;
+      delete game.winner;delete game.resultAt;delete game.scoreP1;delete game.scoreP2;
+      game.scheduledAt='2026-10-22T23:00:00Z';
+    });
+    const externalCandidates=[externalFast.matches.find(m=>m.id==='B1-1-0'),
+      externalFast.matches.find(m=>m.id==='C1-1-0'),externalFast.matches.find(m=>m.id==='B2-1-0')];
+    externalCandidates.forEach((game,index)=>Object.assign(game,{
+      scheduledAt:'2026-10-22T21:00:00Z',scheduledCourt:index===0?'Areia A':index===1?'Areia C':'Areia B',
+      scheduledGameNumber:index===0?90:index===1?1:2,officialGameNumber:index===0?30:index===1?1:2}));
+    externalCandidates[2].court='Areia F';
+    const previousSelection=window._bracketOperationsSelect;
+    window._bracketOperationsSelect=()=>({next:externalCandidates[0],queue:externalCandidates.slice().reverse(),active:[],pending:[]});
+    const externalBoard=window._tvLiveBuildSnapshot(externalFast,Date.parse('2026-10-22T20:59:00Z'));
+    window._bracketOperationsSelect=previousSelection;
+    assert.equal(externalBoard.groupVariant,true,'layout salvo mantém os grupos na TV externa');
+    assert(externalBoard.courts[0].fast8Groups?.length,'painel de grupos permanece no sorteio externo');
+    assert(!externalBoard.courts.some(card=>card.super8GroupMember),'grupo não aparece duplicado nas quadras');
+    assert.equal(externalBoard.nextGames[0].number,externalCandidates[0].scheduledGameNumber,'primeira chamada do painel fica fixada');
+    assert.equal(externalBoard.nextGames[0].fast8,undefined,'fila externa não recebe o selo Fast 8');
+    assert.deepEqual(Array.from(externalBoard.nextGames.slice(1,3),game=>game.number),
+      [externalCandidates[2].scheduledGameNumber,externalCandidates[1].scheduledGameNumber],
+      'após o jogo fixado, horário e quadra prevalecem sobre número oficial e técnico');
+    const previousPreview=window.ScoreplaceScheduledEliminationPreview.build;
+    window.ScoreplaceScheduledEliminationPreview.build=()=>[{
+      tileId:'future-final',number:119,officialNumber:119,category:'Categoria B',phaseIndex:1,stage:'Final',
+      a:'Vencedor G1',b:'Vencedor G2',blocked:true,court:2,scheduledAt:Date.parse('2026-10-22T21:30:00Z')
+    }];
+    const previewBoard=window._tvLiveBuildSnapshot(externalFast,Date.parse('2026-10-22T20:59:00Z'));
+    window.ScoreplaceScheduledEliminationPreview.build=previousPreview;
+    assert.equal(previewBoard.nextGames[0].number,externalCandidates[0].scheduledGameNumber,
+      'chamada operacional fica na frente mesmo com final prevista');
+    assert.equal(previewBoard.nextGames[3].number,119,
+      'final com horário numérico entra entre classificatórias pelo horário');
+    assert.equal(previewBoard.nextGames[3].blocked,true,'final prevista permanece sem chamada');
+    const externalPlain={...externalFast,id:'external-fast8-plain',tvLayout:null};
+    const externalPlainBoard=window._tvLiveBuildSnapshot(externalPlain,Date.parse('2026-10-22T20:59:00Z'));
+    assert.equal(externalPlainBoard.groupVariant,false,'Fast 8 externo sem layout de grupo mantém o quadro comum');
+    assert(!externalPlainBoard.courts[0].fast8Groups,'quadro comum não muda apenas por existir Fast 8');
+    assert(!window._tvLiveBodyHtml(externalPlainBoard).includes('tv-fast8-board'),
+      'HTML das quadras externas comuns não troca para o painel Fast 8');
+    assert.deepEqual(Array.from(externalPlainBoard.nextGames.slice(0,3),game=>game.number),[90,2,1],
+      'sem layout de grupo, a TV também ordena após a primeira chamada por horário e quadra');
     assert.equal(board.nextGames.length,12,'seis quadras anunciam doze jogos, incluindo o fixado');
     assert.equal(board.nextGames[0].number,board.nextGame.number);
     assert.equal(new Set(board.nextGames.map(g=>g.number)).size,12,'sem repetição na janela');

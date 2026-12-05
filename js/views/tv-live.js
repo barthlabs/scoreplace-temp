@@ -440,8 +440,9 @@
     });
     // Keep physical courts in the snapshot; only the presentation spans two lanes.
     var super8Rows=super8GroupRows(t,matches);
-    var fast8=!t.externalOfficialDraw && window.ScoreplaceGroupAlternation && window.ScoreplaceGroupAlternation.enabled(t)
+    var fast8=window.ScoreplaceGroupAlternation && window.ScoreplaceGroupAlternation.enabled(t)
       ? window.ScoreplaceGroupAlternation.selection(t,matches,released,{lastReleasedByCourt:(window._bracketCourtReleaseCache?.[String(t.id)] || {}).lastReleasedByCourt}) : null;
+    var fast8Queue=!t.externalOfficialDraw && fast8;
     var tvLayout = null;
     if (window.ScoreplaceTvLayout) {
       var layoutCore = window.ScoreplaceTvLayout;
@@ -454,13 +455,14 @@
       } else tvLayout = layoutCore.forPhase(screens, t.currentPhaseIndex || 0, fallbackLayout);
       // O painel aprovado para classificatória Rei/Rainha seguida de duplas
       // eliminatórias é um padrão do formato. Um layout salvo sempre prevalece.
-      if (!tvLayout && (isMonarchPairElimination(t) || super8Rows.length || fast8)) tvLayout = layoutCore.eventDayPreset();
+      if (!tvLayout && (isMonarchPairElimination(t) || super8Rows.length || (!t.externalOfficialDraw && fast8))) tvLayout = layoutCore.eventDayPreset();
     }
     if (String(t.id) === MOVEER_FINALS_ID && options.moveerOnAir &&
         !(window.ScoreplaceTvLayout && window.ScoreplaceTvLayout.isGroupVariant(tvLayout)))
       tvLayout = window.ScoreplaceTvLayout ? window.ScoreplaceTvLayout.groupVariantPreset() : moveerOnAirLayout(null);
     var groupVariant = !!((window.ScoreplaceTvLayout ? window.ScoreplaceTvLayout.isGroupVariant(tvLayout) :
-      String(t.id) === MOVEER_FINALS_ID && options.moveerOnAir) && (super8Rows.length || fast8 || hasEightGroupRule(t)));
+      String(t.id) === MOVEER_FINALS_ID && options.moveerOnAir) && (super8Rows.length || (!t.externalOfficialDraw && fast8) || hasEightGroupRule(t)));
+    var fast8Visual=fast8 && (!t.externalOfficialDraw || groupVariant);
     var activePlayers = occupancy.activeMatches ? occupancy.activeMatches(matches,released,t) : allActive;
     var plannedCourts = {};
     if (super8Rows.length && typeof window._operationalSchedulePlan === 'function') {
@@ -477,7 +479,7 @@
       if(entry.games.some(game=>!occupancy.isFinished(game))) return 1;
       return entry.games.length ? 3 : 2;
     }
-    super8Rows.filter(entry=>!fast8 && Number(entry.row.phaseIndex)===Number(t.currentPhaseIndex || 0)).sort(function(a,b) {
+    super8Rows.filter(entry=>!fast8Visual && Number(entry.row.phaseIndex)===Number(t.currentPhaseIndex || 0)).sort(function(a,b) {
       var priority=rowPriority(a)-rowPriority(b);
       var entryOrder=(Number(a.row.entry || 0)-Number(b.row.entry || 0))*(rowPriority(a)===3?-1:1);
       return priority || entryOrder || Number(a.row.phaseIndex)-Number(b.row.phaseIndex) ||
@@ -539,7 +541,7 @@
         })};
       cards[1].super8GroupMember=key;
     });
-    if (fast8 && courtCards.length) {
+    if (fast8Visual && courtCards.length) {
       var boardGroups=super8Rows.map(entry=>Object.assign({},entry.row,{key:window.ScoreplaceGroupAlternation.groupKey(entry.row)}));
       var boardGroupFor=game=>window.ScoreplaceGroupAlternation.groupFor(game,boardGroups);
       courtCards.forEach(function(card) {
@@ -665,7 +667,7 @@
       nextMatch = window.ScoreplaceNextMatch.firstPresentAvailable(nextQueue, matches, released, t);
       if (nextMatch) nextQueue = [nextMatch].concat(nextQueue.filter(function (m) { return String(m.id) !== String(nextMatch.id); }));
     }
-    if (fast8) {
+    if (fast8Queue) {
       if (!(nextSelection && nextSelection.fast8)) {
         var fastPresent = fast8.eligible && !fast8.incomplete && window.ScoreplaceNextMatch.fullyPresent
           ? (fast8.available.length ? fast8.available : fast8.batch).find(function (m) {
@@ -752,7 +754,7 @@
     // A previsão pública continua depois da âncora do controle, sem voltar
     // ao início da fila de outra quadra nem reanunciar jogos já chamados.
     var forwardCompare = window.ScoreplaceGroupAlternation && window.ScoreplaceGroupAlternation.compareQueue;
-    if (fast8 && nextMatch && !nextMatch.isTieBreak && !tieOverride && typeof forwardCompare === 'function') {
+    if (fast8Queue && nextMatch && !nextMatch.isTieBreak && !tieOverride && typeof forwardCompare === 'function') {
       var operationalIssued = new Set([].concat(nextSelection && nextSelection.active || [], nextSelection && nextSelection.pending || [])
         .filter(Boolean).map(function (m) { return String(m.id); }));
       nextQueue = [nextMatch].concat(nextQueue.filter(function (m) {
@@ -761,9 +763,9 @@
           !m.courtCalledAt && !m.startedAt && !(occupancy.occupiesCourt && occupancy.occupiesCourt(m)) &&
           forwardCompare(m,nextMatch)>0;
       }).sort(forwardCompare));
-    } else if (fast8 && !nextMatch && !tieOverride) nextQueue = publishedElimination.slice();
+    } else if (fast8Queue && !nextMatch && !tieOverride) nextQueue = publishedElimination.slice();
     var nextGames = nextQueue.filter(function (m) {
-      if (fast8) return m && (!nextMatch || String(m.id)!==String(nextMatch.id));
+      if (fast8Queue) return m && (!nextMatch || String(m.id)!==String(nextMatch.id));
       if (!m || (!tieOverride && nextMatch && String(m.id) === String(nextMatch.id))) return false;
       if (m.isMonarch && !independentRotation(t,m) && m.monarchGroup != null && !futureGroups.some(function (game) { return String(game.id) === String(m.id); })) return false;
       if (publishedElimination.indexOf(m) !== -1) return true;
@@ -777,7 +779,7 @@
     if (nextGame) nextGames.unshift(nextGame);
     var announcedGroups = new Set();
     nextGames = nextGames.filter(function (game) {
-      if (fast8) return true;
+      if (fast8Queue) return true;
       var source = game.source || (nextMatch && String(game.number) === String(nextGame && nextGame.number) ? nextMatch : null);
       if (!source || !source.isMonarch || source.monarchGroup == null || independentRotation(t,source)) return true;
       var groupKey = [source.category, source.phaseIndex || 0, source.round, source.monarchGroup].join('|');
@@ -788,7 +790,7 @@
     // Enriquecer a fila antes de limitar a previsão pública às próximas chamadas.
     nextGames.forEach(function (game) {
       var source = game.source || (nextMatch && String(game.number) === String(nextGame && nextGame.number) ? nextMatch : null);
-      if (fast8 && source) {
+      if (fast8Queue && source) {
         var group=fast8.groupFor(source);
         game.fast8=true;game.plannedCourt=fast8.plannedCourt(source);game.groupName=source.officialGroupLabel || group && group.label || source.scheduledGroupLabel || '';
         game.round=Number(source.round || 1);
@@ -829,17 +831,34 @@
     };
     var classificationGames = nextGames.filter(function (game) { return !isEliminationGame(game); });
     var eliminationGames = showElimination ? nextGames.filter(isEliminationGame).concat(eliminationPreview) : [];
-    eliminationGames.sort(function (a, b) { return Number(a.number || 0) - Number(b.number || 0); });
+    var officialQueueCompare = t.externalOfficialDraw && window.ScoreplaceGroupAlternation?.compareOfficialQueue
+      ? function (a, b) {
+        function key(game) {
+          var source=game.source || game;
+          var rawCourt=source.scheduledCourt || source.court;
+          var court=typeof rawCourt === 'number' || /^\d+$/.test(String(rawCourt || ''))
+            ? (courtNames[Number(rawCourt)-1] || 'Quadra ' + Number(rawCourt)) : rawCourt;
+          var rawTime=source.scheduledAt;
+          return {scheduledAt:typeof rawTime === 'number' && Number.isFinite(rawTime)
+              ? new Date(rawTime).toISOString() : rawTime,
+            scheduledCourt:court,
+            scheduledGameNumber:source.scheduledGameNumber || source._gameNum || game.officialNumber || game.number,
+            id:source.id || source.tileId || game.tileId || ''};
+        }
+        return window.ScoreplaceGroupAlternation.compareOfficialQueue(t,key(a),key(b));
+      } : null;
+    eliminationGames.sort(officialQueueCompare || function (a, b) { return Number(a.number || 0) - Number(b.number || 0); });
     if (moveerQueue) {
       // A política de chamada pode divergir da ordem temporal da grade. A
       // final entra somente na janela de duas posições por quadra.
-      var pinned = nextGame && nextGames.find(function (game) { return game === nextGame; });
+      var pinned = nextGame && nextGames.find(function (game) { return game === nextGame || game.source === nextMatch; });
       nextGames = nextGames.concat(eliminationPreview).filter(function (game, index, list) {
         return game && list.findIndex(function (other) {
           return other && String(other.category || '') === String(game.category || '') &&
             Number(other.officialNumber || other.number) === Number(game.officialNumber || game.number);
         }) === index;
       }).sort(function (a, b) {
+        if (officialQueueCompare) return officialQueueCompare(a,b);
         var aa=timestamp(a.source?.scheduledAt || a.scheduledAt) || Infinity;
         var bb=timestamp(b.source?.scheduledAt || b.scheduledAt) || Infinity;
         var courtOrder = function (game) {
@@ -851,8 +870,13 @@
           Number(a.officialNumber || a.number || Infinity)-Number(b.officialNumber || b.number || Infinity);
       });
       if (pinned) nextGames = [pinned].concat(nextGames.filter(function (game) { return game !== pinned; }));
-    } else nextGames = classificationGames.concat(eliminationGames);
-    if (moveerQueue && t.scheduleWindow?.officialCallPolicy?.schema === 1) {
+    } else {
+      var pinnedOutside = nextGame && nextGames.find(function (game) { return game === nextGame || game.source === nextMatch; });
+      nextGames = classificationGames.concat(eliminationGames);
+      if (officialQueueCompare) nextGames.sort(officialQueueCompare);
+      if (pinnedOutside) nextGames = [pinnedOutside].concat(nextGames.filter(function (game) { return game !== pinnedOutside; }));
+    }
+    if (moveerQueue && !t.externalOfficialDraw && t.scheduleWindow?.officialCallPolicy?.schema === 1) {
       // A janela da TV contém as próximas chamadas oficiais, mesmo quando
       // uma partida posterior já tem horário anterior por conflito de atleta.
       var fixed=nextGame && nextGames.find(function (game) { return game === nextGame; });
@@ -1030,7 +1054,7 @@
       logoShape: t.logoShape === 'circle' ? 'circle' : 'square',
       logoRadius: typeof window._tournamentLogoRadius === 'function'
         ? window._tournamentLogoRadius(t) : (t.logoShape === 'circle' ? '50%' : '14%'),
-      tvLayout: tvLayout, eventBoard: isMonarchPairElimination(t) || super8Rows.length > 0 || !!fast8 || groupVariant, theme: theme,
+      tvLayout: tvLayout, eventBoard: isMonarchPairElimination(t) || super8Rows.length > 0 || (!t.externalOfficialDraw && !!fast8) || groupVariant, theme: theme,
       qrUrl: qrUrl, qrImage: typeof window._qrCodeUrl === 'function' ? window._qrCodeUrl(qrUrl, 320, false) :
         'https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=' + encodeURIComponent(qrUrl) + '&bgcolor=ffffff&color=1a1e2e&margin=10',
       courts: courtCards, nextGame: nextGame, nextGames: nextGames, tournamentComplete:tournamentComplete, waitingForTie:!!(nextSelection && nextSelection.waitingForTie),
