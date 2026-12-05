@@ -1255,12 +1255,36 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
         const list=root._bracketOperationsStrip.querySelector('.sp-operations-next-scroll');list.dispatchEvent(new WheelEvent('wheel',{deltaY:130}));list.scrollTop=130;await ticks();const manual=list.scrollTop;
         await refresh();const preserved=Math.abs(read().top-manual)<1;
         root._bracketOperationsStrip.querySelector('.sp-operations-next-scroll').scrollTop=0;await ticks();states.push(await refresh());
-        return{states,fullDisabled,blockedWrites,calls,preserved};
+        // O sorteio externo usa a grade completa como ordem sugerida: a
+        // primeira partida de Professores não salta sobre rodadas anteriores.
+        t.externalOfficialDraw={manifestHash:'teste'};
+        t.matches.push({id:'prof-47',isMonarch:true,phaseIndex:0,category:'Professores',groupIdx:0,round:1,
+          scheduledAt:'2026-11-26T16:30:00Z',scheduledGameNumber:47,scheduledCourt:'Quadra 6',
+          p1:'Professor A / Professor B',p2:'Professor C / Professor D',
+          team1Uids:['prof-a','prof-b'],team2Uids:['prof-c','prof-d']});
+        for(const game of t.matches) { delete game.courtCalledAt; delete game.startedAt; }
+        cache.released={};cache.lastReleasedByCourt={};
+        await refresh();
+        const externalList=root._bracketOperationsStrip.querySelector('.sp-operations-next-scroll');
+        const externalIds=[...externalList.querySelectorAll('[data-operations-base-match]')]
+          .map(node=>node.getAttribute('data-operations-base-match'));
+        const externalReplica=externalList.querySelector('[data-operations-base-match="A-2-0"]');
+        externalList.scrollTop=130;await ticks();
+        window._bracketFocusOperationsControls(t.id,'instant');
+        const external={first:externalIds[0],laterSeries:!!externalReplica,
+          professorAfterRounds:externalIds.indexOf('prof-47')>externalIds.indexOf('A-2-0'),
+          marked:externalReplica?.getAttribute('data-external-official-draw'),
+          resetScroll:externalList.scrollTop};
+        return{states,fullDisabled,blockedWrites,calls,preserved,external};
       });
       assert(gradeQueue.states.every(s=>s.top===0),'sem gesto manual, topo precisa permanecer zero: '+JSON.stringify(gradeQueue));
       assert.deepEqual(gradeQueue.states.map(s=>s.head),['B-1-0','B-1-0','B-1-0','B-1-1','B-1-1','E-1-0','E-1-0','E-1-0']);
       assert(gradeQueue.fullDisabled&&gradeQueue.blockedWrites===0,'quadra ocupada bloqueia mesmo chamada forçada');
       assert.equal(gradeQueue.calls,2);assert(gradeQueue.preserved,'posição manual continua preservada');
+      assert(gradeQueue.external.first==='A-1-0' && gradeQueue.external.laterSeries &&
+        gradeQueue.external.professorAfterRounds && gradeQueue.external.marked==='1' &&
+        gradeQueue.external.resetScroll===0,
+        'sorteio externo exibe todas as rodadas antes de Professores e o atalho volta ao topo: '+JSON.stringify(gradeQueue.external));
       console.log('✓ AA CC DD → B B → E mantém grade, topo zero e bloqueios reais');
     } finally { await real.close(); }
     const scoringPage = await browser.newPage();
@@ -2002,6 +2026,16 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
     });
     assert(controls.found && controls.x === 0 && Math.abs(controls.progressTop - 178) <= 1 && controls.stripTop > controls.progressTop,
       'atalho restaura as barras abaixo dos filtros, a faixa de comando e a rolagem horizontal: ' + JSON.stringify(controls));
+    await controlsPage.setContent('<div class="sp-operations-next">' +
+      '<div class="sp-operations-replica" data-external-official-draw="1"><div class="sp-match-card" data-match-courts-full="1" data-match-player-busy="0"></div></div>' +
+      '<div class="sp-operations-replica" data-external-official-draw="1" data-presence-incomplete="1"><div class="sp-match-card" data-match-courts-full="1" data-match-player-busy="0"></div></div>' +
+      '<div class="sp-operations-replica" data-external-official-draw="1" data-presence-incomplete="1"><div class="sp-match-card" data-match-courts-full="1" data-match-player-busy="1"></div></div></div>');
+    await controlsPage.addStyleTag({path:'css/bracket.css'});
+    const stripeStates=await controlsPage.evaluate(()=>[...document.querySelectorAll('.sp-match-card')]
+      .map(card=>({content:getComputedStyle(card,'::after').content,background:getComputedStyle(card,'::after').backgroundImage})));
+    assert.equal(stripeStates[0].content,'none','quadra cheia, sem atleta ocupada, fica sem listras');
+    assert.match(stripeStates[1].background,/234, 179, 8/,'ausente mostra amarelo e cinza');
+    assert.match(stripeStates[2].background,/239, 68, 68/,'atleta em quadra prevalece em vermelho e cinza');
     const tournamentSource = fs.readFileSync('js/views/tournaments.js', 'utf8');
     await controlsPage.setContent('<button data-tournament-control-fullscreen onclick="window._toggleTournamentControlFullscreen()" aria-pressed="false">Tela cheia</button>');
     await controlsPage.addScriptTag({ content:tournamentSource.slice(

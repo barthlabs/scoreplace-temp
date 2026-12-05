@@ -5023,7 +5023,7 @@ exports.assignMatchCourt = onCall({ invoker: 'public' }, async (request) => {
       if (!Array.isArray(all)) throw _drawFail('internal', 'Não foi possível conferir a ocupação das quadras.', { tId, matchId });
       const activeTies = _courtOccupancy.activeMatches([], released, t);
       const activeCandidates = all.filter(item => item && !released[String(item.id)]).concat(activeTies);
-      if (confirmCall && drawWindow.ScoreplaceGroupAlternation?.enabled(t) && m.isMonarch === true && !m.isTieBreak) {
+      if (confirmCall && !t.externalOfficialDraw && drawWindow.ScoreplaceGroupAlternation?.enabled(t) && m.isMonarch === true && !m.isTieBreak) {
         const fast = drawWindow.ScoreplaceGroupAlternation;
         if (!fast) throw _drawFail('failed-precondition','Atualize o aplicativo para usar o Fast 8.',{reason:'fast8-incomplete-draw'});
         if (m.courtCalledAt && court !== atual) throw _drawFail('failed-precondition','Este jogo já foi chamado em outra quadra. Atualize a ficha.',{reason:'fast8-turn'});
@@ -5039,7 +5039,7 @@ exports.assignMatchCourt = onCall({ invoker: 'public' }, async (request) => {
              !drawWindow.ScoreplaceNextMatch.knownSide(m.p2))) {
           throw _drawFail('failed-precondition', 'Esta eliminatória depende da definição das duplas classificadas.', { tId, matchId });
         }
-        if (m.isMonarch === true && !m.isTieBreak && Array.isArray(t.scheduleWindow?.days) &&
+        if (m.isMonarch === true && !m.isTieBreak && !t.externalOfficialDraw && Array.isArray(t.scheduleWindow?.days) &&
             t.scheduleWindow.days.length === 1 && m.monarchGroup != null && m.round != null && (m.category || m.rotationSeries)) {
           const series = all.filter(item => item && item.isMonarch === true && !item.isTieBreak &&
             String(item.category || '') === String(m.category) &&

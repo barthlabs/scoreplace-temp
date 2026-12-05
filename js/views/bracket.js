@@ -960,6 +960,13 @@ window._bracketFocusOperationsControls = function(tId, behavior) {
     return node.getAttribute('data-operations-tournament-id') === String(tId);
   });
   var anchor = progress && progress.isConnected && !progress.hidden ? progress : strip;
+  var nextScroll = strip.querySelector('.sp-operations-next-scroll');
+  // A lista começa pelo próximo jogo sugerido. O atalho deve desfazer uma
+  // rolagem manual antiga antes de devolver a página aos controles.
+  var scrollMemory = window._spOperationsNextScrollByTournament ||
+    (window._spOperationsNextScrollByTournament = {});
+  scrollMemory[String(tId)] = 0;
+  if (nextScroll) nextScroll.scrollTop = 0;
   try { if (typeof window._reflowChrome === 'function') window._reflowChrome(); } catch (eChrome) {}
   var top = Math.max(0, (window.scrollY || window.pageYOffset || 0) + anchor.getBoundingClientRect().top -
     Math.max(12, _bracketPinnedChromeBottom(root, false) + 8));
@@ -1514,6 +1521,7 @@ window._bracketOperationsSelect = function (t) {
   // Os três jogos do quarteto são uma série: só o primeiro ainda sem resultado
   // pode entrar na fila. Pular o primeiro nunca libera o segundo ou o terceiro.
   var seriesCandidates = upcoming.map(function (entry) { return entry.item.m; }).filter(function (m) {
+    if (t.externalOfficialDraw && Number(m.scheduledGameNumber) > 0) return true;
     var group = _bracketOperationsGroup(t, m, matches);
     return !group || String((group.matches.find(function (item) { return !released[String(item.id)] && !occupancy.isFinished(item); }) || {}).id) === String(m.id);
   });
@@ -1524,7 +1532,10 @@ window._bracketOperationsSelect = function (t) {
   // Com duplas definidas, a organização pode usar uma quadra livre mesmo
   // quando placares de outra etapa ainda estão pendentes.
   var preferredIds = new Set(preferred.map(function (m) { return String(m.id); }));
-  var candidates = preferred.concat(seriesCandidates.filter(function (m) { return !preferredIds.has(String(m.id)); }));
+  // No sorteio externo, a grade já traz a sugestão completa. Priorizar
+  // `allowed` aqui lançaria Professores à frente das rodadas ainda previstas.
+  var candidates = t.externalOfficialDraw ? seriesCandidates :
+    preferred.concat(seriesCandidates.filter(function (m) { return !preferredIds.has(String(m.id)); }));
   var postponed = window._bracketCourtPostponed(t.id);
   var ready = window._bracketCourtPostponedReady(t.id);
   // Estados anteriores a esta versão não tinham a fila de retorno. Se um jogo
@@ -1536,7 +1547,7 @@ window._bracketOperationsSelect = function (t) {
     ready = old ? [old] : [];
   }
   var ordered = window._bracketPostponedOrder(candidates, postponed, ready);
-  var fast8 = window.ScoreplaceGroupAlternation && window.ScoreplaceGroupAlternation.enabled(t)
+  var fast8 = !t.externalOfficialDraw && window.ScoreplaceGroupAlternation && window.ScoreplaceGroupAlternation.enabled(t)
     ? window.ScoreplaceGroupAlternation.selection(t, matches, released,{lastReleasedByCourt:(window._bracketCourtReleaseCache[String(t.id)] || {}).lastReleasedByCourt}) : null;
   // A recomendação de quadra não altera a ordem global da grade.
   var fast8Next = fast8 && (fast8.eligible && !fast8.incomplete ? fast8.waiting[0] || null : fast8.next);
@@ -1583,6 +1594,7 @@ window._bracketOperationsSelect = function (t) {
       !m.courtCalledAt && !m.startedAt && !occupancy.occupiesCourt(m) &&
       (Number(m.scheduledGameNumber || m._gameNum || m.matchNumber) > 0 || known(m.p1) && known(m.p2));
   }).filter(function (m) {
+    if (t.externalOfficialDraw && Number(m.scheduledGameNumber) > 0) return true;
     var group = _bracketOperationsGroup(t, m, matches);
     return !group || String((group.matches.find(function (item) { return !released[String(item.id)] && !occupancy.isFinished(item); }) || {}).id) === String(m.id);
   }).sort(officialQueueCompare || function (a, b) {
@@ -2514,6 +2526,7 @@ function _bracketOperationsReplica(m, t, role, label, availability, root, allMat
     if (tieBase && tieBase.category) tabCategory = String(tieBase.category);
   }
   return '<div class="sp-operations-replica' + (role.active ? ' sp-operations-court-card' : '') + '"' +
+    (t.externalOfficialDraw && Number(selected.scheduledGameNumber) > 0 ? ' data-external-official-draw="1"' : '') +
     (role.presenceIncomplete ? ' data-presence-incomplete="1"' : '') + ' data-operations-match="' +
     safe(String(selected.id || '')) + '" data-operations-base-match="' + safe(String(m.id || '')) + '" data-bracket-tab-category="' + safe(tabCategory) + '"><span class="sp-operations-label">' + safe(label) + stage + '</span>' + (availability || '') + html + '</div>';
 }
@@ -6898,7 +6911,7 @@ window._cancelCourtAction = function (tId, matchId, action, button) {
   });
 };
 function _fast8MatchCheck(t, m, matches, court) {
-  if (!t || !window.ScoreplaceGroupAlternation || !window.ScoreplaceGroupAlternation.enabled(t) || !m || !m.isMonarch || m.isTieBreak || m.courtCalledAt) return {ok:true};
+  if (!t || t.externalOfficialDraw || !window.ScoreplaceGroupAlternation || !window.ScoreplaceGroupAlternation.enabled(t) || !m || !m.isMonarch || m.isTieBreak || m.courtCalledAt) return {ok:true};
   var core = window.ScoreplaceGroupAlternation;
   if (!core) return {ok:false,reason:'fast8-incomplete-draw',message:'Atualize o aplicativo para usar o Fast 8.'};
   return core.selection(t,matches,window._bracketCourtReleased(t.id)).check(m,court);

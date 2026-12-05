@@ -226,6 +226,24 @@ async function run() {
   assert(['Quadra 1','Quadra 6'].includes(persisted.court));
   assert.equal((await fc('B-1-1',persisted.court)).ok,true,'replay na mesma quadra é idempotente');
   await assert.rejects(fc('A-2-0',persisted.court==='Quadra 1'?'Quadra 6':'Quadra 1'),/rodada anterior/,'rodada seguinte aguarda os dois jogos do próprio grupo');
+  const externalRef=db.collection('tournaments').doc('tour_external_'+randomUUID());
+  const externalParts=backend('./vendor/tournament-split-core.js').dividir({matches:fastGames},['matches']);
+  const externalBatch=db.batch();
+  externalBatch.set(externalRef,{creatorUid:'owner',name:'External synthetic',status:'active',externalOfficialDraw:{manifestHash:'test'},
+    courtCount:6,courtNames:Array.from({length:6},(_,i)=>'Quadra '+(i+1)),currentPhaseIndex:0,
+    _nJogos:fastGames.length,_nPartes:{matches:fastGames.length},matches:[],participants:[],
+    phases:[{kind:'classification',classification:{partnerRotation:'groups',rotationCategoryRules:['B','C'].map(category=>({category,rounds:2,groupFormation:{mode:'size',value:8},groupAlternation:true}))}}],
+    scheduleWindow:{days:[{date:'2026-11-26'}],interleavedPlan:{schema:2,groupAssignments:rows}}});
+  externalParts.matches.forEach(record=>externalBatch.set(externalRef.collection('matches').doc(record._chave),record));
+  await externalBatch.commit();
+  const externalCall=(matchId,court)=>functions.assignMatchCourt.run({auth:{uid:'owner',token:{uid:'owner'}},
+    data:{tournamentId:externalRef.id,matchId,court,confirmCall:true,operationId:randomUUID()},rawRequest:{headers:{}}});
+  assert.equal((await externalCall('A-2-0','Quadra 1')).ok,true,
+    'sorteio externo permite chamar rodada posterior antes da primeira');
+  await assert.rejects(externalCall('A-1-0','Quadra 2'),/já está em quadra/,
+    'chamada livre ainda impede atleta simultânea em duas quadras');
+  await assert.rejects(externalCall('B-1-0','Quadra 1'),/Quadra ocupada/,
+    'chamada livre ainda impede dois jogos na mesma quadra');
   const wo=await functions.applyTournamentWO.run({auth:{uid:'owner',token:{uid:'owner'}},data:{tournamentId:fastRef.id,
     matchId:'B-1-1',forceTeamWO:true,teamUids:fastGames.find(m=>m.id==='B-1-1').team1Uids},rawRequest:{headers:{}}});
   assert.equal(wo.ok,true);

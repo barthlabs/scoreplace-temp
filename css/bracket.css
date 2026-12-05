@@ -982,5 +982,18 @@ summary::-webkit-details-marker { display: none; }
 .sp-operations-next .sp-operations-replica > .sp-match-card[data-match-courts-full="1"]::after {
   background:repeating-linear-gradient(45deg,rgba(239,68,68,.28) 0 24px,rgba(148,163,184,.12) 24px 48px);
 }
+/* No sorteio externo, quadra cheia não indica atleta ocupada. */
+.sp-operations-next .sp-operations-replica[data-external-official-draw="1"] > .sp-match-card[data-match-courts-full="1"]:not([data-match-player-busy="1"]) {
+  border:1px solid var(--border-color)!important;
+  background:var(--bg-card)!important;
+}
+.sp-operations-next .sp-operations-replica[data-external-official-draw="1"] > .sp-match-card[data-match-courts-full="1"]:not([data-match-player-busy="1"])::after {
+  content:none;
+  background:none;
+}
+.sp-operations-next .sp-operations-replica[data-external-official-draw="1"][data-presence-incomplete="1"] > .sp-match-card:not([data-match-player-busy="1"])::after {
+  content:'';
+  background:repeating-linear-gradient(45deg,rgba(234,179,8,.25) 0 24px,rgba(148,163,184,.12) 24px 48px);
+}
 .sp-operations-active-court-picker { display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--text-main);font-size:.85rem;font-weight:700; }
 .sp-operations-active-court-picker select { min-height:38px;max-width:100%;padding:5px 8px;border:1px solid var(--sp-c-38bdf8,#38bdf8);border-radius:8px;background:var(--bg-card);color:var(--text-main);font:inherit; }
