@@ -1319,6 +1319,18 @@ function _bracketAgendaCompare(a, b) {
   return byCourt || (Number(a.position) || 0) - (Number(b.position) || 0);
 }
 
+function _bracketCourtAgendaCompare(a, b) {
+  function courtOrder(value) {
+    var label = String(value || '').trim();
+    var numbered = label.match(/^(?:quadra\s*)?0*(\d+)$/i);
+    if (numbered) return Number(numbered[1]);
+    var names = window._currentBracketTournament?.courtNames || [];
+    var index = names.findIndex(function (name) { return String(name).toLocaleLowerCase('pt-BR') === label.toLocaleLowerCase('pt-BR'); });
+    return index < 0 ? Infinity : index + 1;
+  }
+  return courtOrder(a.court) - courtOrder(b.court) || _bracketAgendaCompare(a, b);
+}
+
 // Uma rodada é a enésima ocupação de cada quadra no mesmo dia. O número
 // impresso no confronto identifica o jogo, mas não define a rodada.
 function _bracketCourtRoundOrdinals(tournament, entries, zone) {
@@ -3985,7 +3997,7 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
   roundsTrack.className = 'bracket-general-rounds-track';
   roundsTrack.style.cssText = 'display:flex;align-items:flex-start;gap:20px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:clip;padding:0 0 14px;scroll-snap-type:x proximity;';
   Object.keys(groups).sort().forEach(function (key) {
-    groups[key].sort(_bracketAgendaCompare);
+    groups[key].sort(_bracketCourtAgendaCompare);
     var group = document.createElement('section');
     // Usa o mesmo contrato das colunas canônicas: assim o cabeçalho de cada
     // rodada da Geral é fixado pelo portal enquanto seus cards rolam.

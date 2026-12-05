@@ -360,7 +360,7 @@ function trecho(inicio, fim) {
   console.log('\n📋 Voltar para categoria restaura a chave canônica');
   ok(result.restored.sourceVisible && result.restored.agendaHidden, 'Light fecha a agenda e restaura a fonte');
   ok(result.restored.originalOrder.join(',') === 'fem-court-5,masc-same-day,fem-round-2,fem-waiting,tomorrow,played-old,played-mid,played-new', 'cada wrapper volta exatamente ao seu placeholder');
-  ok(result.generalReentry.order.join(',') === 'masc-same-day,fem-court-5,fem-waiting,fem-round-2,played-old,played-new,played-mid,tomorrow' && result.generalReentry.visible,
+  ok(result.generalReentry.order.join(',') === 'masc-same-day,fem-court-5,fem-waiting,played-old,fem-round-2,played-new,played-mid,tomorrow' && result.generalReentry.visible,
     'voltar para Geral reconstrói os cards reais, sem colunas vazias');
   console.log('\n📋 Novo render limpa Geral aberta antes de substituir a chave');
   ok(result.cleanup.rootGone && result.cleanup.agendaGone && result.cleanup.stripGone && result.cleanup.progressGone,
@@ -515,12 +515,12 @@ function trecho(inicio, fim) {
     const afterReschedule = order();
     return { initial, afterCourt, afterPartial, afterReschedule };
   });
-  ok(stableAgenda.initial.join(',') === 'card-m1,card-m2,card-m3' &&
+  ok(stableAgenda.initial.join(',') === 'card-m3,card-m2,card-m1' &&
     stableAgenda.afterCourt.join(',') === stableAgenda.initial.join(','),
-    'Geral ordena pelo JOGO canônico e não muda ao redesignar quadra');
+    'Geral ordena pela quadra e não muda uma fotografia já montada');
   ok(stableAgenda.afterPartial.join(',') === stableAgenda.initial.join(','),
     'eco parcial não apaga jogos já exibidos na Geral');
-  ok(stableAgenda.afterReschedule.join(',') === 'card-m2,card-m3',
+  ok(stableAgenda.afterReschedule.join(',') === 'card-m3,card-m2',
     'reagendamento completo retira o jogo do dia antigo sem congelar a Geral');
 
   // Na chave real, vários cards dividem o mesmo pai. Mover esse pai uma vez

@@ -22,6 +22,17 @@ const entries = [
 ];
 entries.sort(context._bracketAgendaCompare);
 assert.deepStrictEqual(entries.map(e => e.num), [1, 2, 3]);
+const firstRound=[
+  {at:1000,num:1,court:'Quadra 5'},
+  {at:1000,num:31,court:'Quadra 1'},
+  {at:1000,num:53,court:'Quadra 2'},
+  {at:1000,num:2,court:'Quadra 6'},
+  {at:1000,num:41,court:'Quadra 4'},
+  {at:1000,num:30,court:'Quadra 3'}
+];
+firstRound.sort(context._bracketCourtAgendaCompare);
+assert.deepStrictEqual(firstRound.map(e=>e.court),['Quadra 1','Quadra 2','Quadra 3','Quadra 4','Quadra 5','Quadra 6'],
+  'a primeira rodada aparece na ordem das seis quadras mesmo com números PDF embaralhados');
 entries[0].court = 'Quadra 9';
 entries.sort(context._bracketAgendaCompare);
 assert.deepStrictEqual(entries.map(e => e.num), [1, 2, 3], 'redesignar quadra não move o jogo');
@@ -78,7 +89,7 @@ partial._nJogos = 96;
 assert.strictEqual(context._bracketAgendaExpected(partial, '2026-10-22', '', 'America/Sao_Paulo').complete, false,
   'subcoleção parcial não passa por foto completa');
 assert(source.includes('entries.sort(_bracketAgendaCompare)') &&
-  source.includes('groups[key].sort(_bracketAgendaCompare)') &&
+  source.includes('groups[key].sort(_bracketCourtAgendaCompare)') &&
   !source.includes('waitingEntries.sort(_bracketAgendaCompare)'), 'a fila única e as colunas usam o mesmo comparador');
 assert(source.includes('data-scheduled-game-number="${_plannedGameNumber > 0 ? _plannedGameNumber : \'\'}"'),
   'o DOM diferencia o número canônico do contador legado');
