@@ -699,7 +699,10 @@ const tvTimer = { start:Date.now() - 15000, getAttribute() { return String(this.
 t.callTime = 1;
 t.warmupTime = 1;
 t.gameDuration = 1;
-const fakePopup = { name:'scoreplace-live-tv-neon-test', closed: false, navigator: { wakeLock: { request: type => {
+window.screenX = 0; window.screenY = 0; window.outerWidth = 1440; window.outerHeight = 900;
+const fakePopup = { name:'scoreplace-live-tv-neon-test', closed: false,
+  screenX:64, screenY:64, outerWidth:1024, outerHeight:640,
+  navigator: { wakeLock: { request: type => {
   assert.equal(type, 'screen'); wakeRequests++; return Promise.resolve({ addEventListener() {}, release: () => Promise.resolve() });
 } } }, document: {
   open() {}, write(html) { popupHtml = html; }, close() {},
@@ -732,9 +735,11 @@ window.FirestoreDB = { db: { collection() { return { doc() { return { collection
 window._tvLiveToggle();
 assert.match(tvRoot.innerHTML, /<h1>NEON NIGHTMARE<\/h1><button id="tv-fullscreen-action"[^>]*>⛶ Tela cheia<\/button><time id="tv-now">/,
   'ação de tela cheia fica entre o título e o relógio');
-assert.equal(fullscreenRequests, 1, 'a abertura tenta tela cheia automaticamente na janela da TV');
+assert.equal(fullscreenRequests, 0, 'a abertura não solicita tela cheia antes de confirmar a janela destacada');
 fullscreenHandlers.click[0]({ target:{ closest: () => fullscreenButton } });
-assert.equal(fullscreenRequests, 2, 'o botão de fallback solicita tela cheia na janela da TV');
+assert.equal(fullscreenRequests, 1, 'o botão solicita tela cheia na janela da TV');
+fullscreenHandlers.click[0]({ target:{ closest: () => fullscreenButton } });
+assert.equal(fullscreenRequests, 2, 'um novo gesto permite tentar novamente após recusa do navegador');
 assert.equal(fullscreenButton.hidden, true, 'o botão some depois que a TV ocupa a tela');
 fakePopup.document.fullscreenElement = null;
 fullscreenHandlers.fullscreenchange.forEach(fn => fn());
@@ -970,7 +975,7 @@ assert.equal(liveButton.attributes['aria-pressed'], 'false', 'heartbeat vencido 
 assert.equal(window._tvLiveWindow, null, 're-render da chave também verá estado inativo');
 window._tvLiveToggle();
 const staleRecoveryGeneration = Number(popupHtml.match(/,gen=(\d+),origin=/)[1]);
-assert.equal(openCalls, 2, 'clique sem heartbeat recupera a referência da janela desacoplada sem abrir outra');
+assert.equal(openCalls, 3, 'clique sem heartbeat abre uma nova janela destacada');
 assert(staleRecoveryGeneration > reopenedGeneration, 'recuperação substitui a geração anterior');
 assert.equal(liveButton.attributes['aria-pressed'], 'false', 'recuperação aguarda o novo heartbeat');
 assert.equal(parentActiveIntervals.size, 2, 'só o monitor global e o refresh novo ficam ativos');
@@ -1526,9 +1531,10 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   const upcomingBox=html.match(/class="tv-custom-box tv-custom-upcoming" style="left:([\d.]+)%;top:([\d.]+)%;width:([\d.]+)%/);
   const qrBox=html.match(/class="tv-custom-box tv-custom-qr" style="left:([\d.]+)%;top:([\d.]+)%;width:([\d.]+)%/);
   assert(upcomingBox && qrBox,'próximos jogos e QR são renderizados');
-  assert(Math.abs(Number(upcomingBox[1])-68.02)<.1 && Number(upcomingBox[3])>25.8,
-    'Próximos jogos ganham largura sem alterar o layout salvo');
-  assert(Math.abs(Number(qrBox[1])-93.9)<.1,'QR fica à direita dos próximos jogos');
+  assert(Math.abs(Number(upcomingBox[1])-68.02)<.1 && Number(upcomingBox[3])>21,
+    'Próximos jogos preservam largura legível sem alterar o layout salvo');
+  assert(Number(qrBox[1])>Number(upcomingBox[1])+Number(upcomingBox[3]),
+    'QR tem um vão próprio à direita dos próximos jogos');
   assert(board.tvLayout.sections.results.y<board.tvLayout.sections.upcoming.y,'resultados ficam acima de próximos jogos');
   const editorDraft=window.ScoreplaceTvLayout.defaults();
   editorDraft.sections.live1.visible=true;
@@ -1562,13 +1568,13 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
     'janela No ar usa o QR do modelo CULT');
   const savedBoard=window._tvLiveBuildSnapshot({...moveer,tvLayout:editorDraft},Date.parse('2026-10-22T21:02:10Z'),{moveerOnAir:true});
   assert.equal(savedBoard.tvLayout.sections.live1.visible,false,'No ar usa seis quadras mesmo com layout salvo');
-  assert.equal(savedBoard.tvLayout.sections.rankings.x,33.5,'No ar coloca classificação no centro mesmo com layout salvo');
+  assert.equal(savedBoard.tvLayout.sections.rankings.x,33.5,'No ar conserva a configuração salva para edição');
   assert.equal(Object.hasOwn(moveer,'_tvMoveerOnAir'),false,'opção de apresentação não altera o torneio');
   const layoutCore=window.ScoreplaceTvLayout;
   window.ScoreplaceTvLayout=null;
   const fallbackBoard=window._tvLiveBuildSnapshot(moveer,Date.parse('2026-10-22T21:02:10Z'),{moveerOnAir:true});
   window.ScoreplaceTvLayout=layoutCore;
-  assert.equal(fallbackBoard.tvLayout.sections.rankings.x,33.5,'No ar conserva geometria sem módulo de layout');
+  assert.equal(fallbackBoard.tvLayout.sections.rankings.x,33.6,'No ar usa a geometria padrão sem módulo de layout');
   assert.equal(fallbackBoard.tvLayout.sections.qr.visible,true);
   assert.match(html,/<header class="tv-header"><h1>Moveer FINALS<\/h1>/,
     'cabeçalho apresenta o nome do torneio sem marca espremida');
@@ -1661,7 +1667,7 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   const noGroupsOnAir=window._tvLiveBuildSnapshot({...moveer,scheduleWindow:{}},Date.parse('2026-10-22T21:02:10Z'),{moveerOnAir:true});
   assert.equal(noGroupsOnAir.moveerRows.length,5,'uma chamada mostra a classificação mesmo sem plano de quadras');
   assert.equal(noGroupsOnAir.groupVariant,true,'template MOVEER mantém seis quadras e espaço de marca antes de montar os grupos');
-  assert.equal(noGroupsOnAir.tvLayout.sections.rankings.x,33.5,'MOVEER sem grupos mantém coluna central');
+  assert.equal(noGroupsOnAir.tvLayout.sections.rankings.x,33.5,'MOVEER sem grupos mantém coluna central salva');
   assert.match(window._tvLiveBodyHtml(noGroupsOnAir),/tv-moveer-standing-brand/);
   assert.match(window._tvLiveBodyHtml(noGroupsOnAir),/Grupo 1/,'classificação usa os grupos dos jogos canônicos');
   const otherBeforeDraw=window._tvLiveBuildSnapshot({...moveer,id:'tour-outro',logo:'logo.png',scheduleWindow:{},

@@ -1319,12 +1319,48 @@ function _bracketAgendaCompare(a, b) {
   return byCourt || (Number(a.position) || 0) - (Number(b.position) || 0);
 }
 
-function _bracketOfficialCallCompare(a, b) {
-  var an = Number(a.num), bn = Number(b.num);
-  if (an > 0 && bn > 0 && an !== bn) return an - bn;
-  if (an > 0 && !(bn > 0)) return -1;
-  if (bn > 0 && !(an > 0)) return 1;
-  return _bracketAgendaCompare(a, b);
+// Uma rodada é a enésima ocupação de cada quadra no mesmo dia. O número
+// impresso no confronto identifica o jogo, mas não define a rodada.
+function _bracketCourtRoundOrdinals(tournament, entries, zone) {
+  var all = [];
+  var seen = new Set();
+  var names = tournament?.courtNames || [];
+  function add(id, at, court, num) {
+    at = Number(at);
+    court = String(court || '').trim();
+    id = String(id || '');
+    if (!id || !Number.isFinite(at) || !court || seen.has(id)) return;
+    var numbered = court.match(/^(?:quadra\s*)?0*(\d+)$/i);
+    var courtKey = numbered ? 'quadra:' + Number(numbered[1]) : court.toLocaleLowerCase('pt-BR');
+    seen.add(id);
+    var dateParts = {};
+    new Intl.DateTimeFormat('en-GB', { timeZone:zone, year:'numeric', month:'2-digit', day:'2-digit' })
+      .formatToParts(new Date(at)).forEach(function (part) { dateParts[part.type] = part.value; });
+    var day = dateParts.year + '-' + dateParts.month + '-' + dateParts.day;
+    all.push({ id:id, at:at, court:courtKey, num:Number(num) || 0, day:day });
+  }
+  var matches = window._collectAllMatches?.(tournament) || tournament?.matches || [];
+  matches.forEach(function (m) {
+    var at = typeof _matchCardTimestamp === 'function' ? _matchCardTimestamp(m.scheduledAt) : Date.parse(m.scheduledAt);
+    add(m.id, at, m.court, m.officialCallOrder || m.scheduledGameNumber || m.number);
+  });
+  var projections = window.ScoreplaceScheduledEliminationPreview?.build(tournament, matches, []) || [];
+  projections.forEach(function (game) {
+    add('projection:' + String(game.id || (game.category + ':' + (game.officialNumber || game.number))), game.scheduledAt,
+      names[game.court - 1] || 'Quadra ' + game.court, game.officialNumber || game.number);
+  });
+  entries.forEach(function (entry) { add(entry.id, entry.actualAt, entry.court, entry.num); });
+  var byCourt = {};
+  all.forEach(function (game) {
+    var key = game.day + '|' + game.court;
+    (byCourt[key] ||= []).push(game);
+  });
+  var ordinals = {};
+  Object.keys(byCourt).forEach(function (key) {
+    byCourt[key].sort(function (a, b) { return a.at - b.at || a.num - b.num || a.id.localeCompare(b.id); });
+    byCourt[key].forEach(function (game, index) { ordinals[game.id] = index + 1; });
+  });
+  return ordinals;
 }
 
 // Atalhos de operação da chave. A seleção é calculada sempre do torneio
@@ -3809,7 +3845,7 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
       // card. O container de origem é ocultado separadamente logo abaixo.
       // [[regression_general_agenda_moves_visible_cards]]
       card.hidden = false;
-      entries.push({ card: card, wrapper: wrapper, placeholder: placeholder, at: at, actualAt: at, court: card.getAttribute('data-bracket-court') || '', num: Number(card.getAttribute('data-official-call-order')) || Number(card.getAttribute('data-scheduled-game-number')) || Number(card.getAttribute('data-match-num')) || 0, position: position, round: Number(card.getAttribute('data-bracket-tab-round')) || 1, justScored: isJustScored });
+      entries.push({ id:card.id.replace(/^card-/, ''), card: card, wrapper: wrapper, placeholder: placeholder, at: at, actualAt: at, court: card.getAttribute('data-bracket-court') || '', num: Number(card.getAttribute('data-official-call-order')) || Number(card.getAttribute('data-scheduled-game-number')) || Number(card.getAttribute('data-match-num')) || 0, position: position, round: Number(card.getAttribute('data-bracket-tab-round')) || 1, justScored: isJustScored });
     });
     // A fase futura já ocupa posições da grade. Sua prévia existe só nesta
     // agenda: não é partida, não entra no banco nem oferece comandos de chamada.
@@ -3834,7 +3870,7 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
       var note = document.createElement('small');
       note.textContent = 'Confronto a definir · ' + (tournament.courtNames?.[game.court - 1] || 'Quadra ' + game.court);
       card.append(heading, sides, note);
-      entries.push({ card:card, wrapper:card, virtual:true, at:game.scheduledAt, actualAt:game.scheduledAt,
+      entries.push({ id:'projection:' + String(game.id || (game.category + ':' + (game.officialNumber || game.number))), card:card, wrapper:card, virtual:true, at:game.scheduledAt, actualAt:game.scheduledAt,
         court:card.getAttribute('data-bracket-court'), num:Number(game.officialNumber || game.number),
         position:scheduledCards.length + entries.length, round:1 });
       root._bracketGeneralSlotTimes.push(game.scheduledAt);
@@ -3914,9 +3950,8 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
   });
   _bracketToggleEmptySourceRounds(root, true);
   view.innerHTML = '';
-  // Na grade publicada, "rodada" é o horário de jogo de CADA dia. m.round é a
-  // rodada interna do sorteio e pode misturar 18:00 e 18:35 (ou dois dias).
-  // Preservar m.round no banco: só a apresentação da agenda usa scheduledAt.
+  // A rodada da agenda é a enésima ocupação de cada quadra no mesmo dia.
+  // A rodada interna do sorteio e o número impresso permanecem intactos.
   // [[regression_general_round_columns]]
   var groups = {};
   var daySlots = {};
@@ -3934,21 +3969,14 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
     if (!daySlots[day]) daySlots[day] = [];
     if (daySlots[day].indexOf(hour) === -1) daySlots[day].push(hour);
   });
-  var officialCallPolicy = window._currentBracketTournament?.scheduleWindow?.officialCallPolicy?.schema === 1;
-  // O lote por grupo (policy.batchSize) é distinto da largura da agenda:
-  // esta mostra duas próximas posições por quadra, salvo configuração explícita.
-  var agendaColumnSize = Number(window._currentBracketTournament?.scheduleWindow?.officialCallPolicy?.agendaColumnSize) ||
-    2 * Math.max(1, Number(window._currentBracketTournament?.courtCount) ||
-      window._currentBracketTournament?.courtNames?.length || 1);
-  var lastOfficialCall = Math.max.apply(null, entries.map(function (entry) { return entry.num || 0; }));
+  var ordinals = _bracketCourtRoundOrdinals(window._currentBracketTournament, entries, zone);
   entries.forEach(function (entry) {
     var parts = {};
     slotFormatter.formatToParts(new Date(entry.at)).forEach(function (part) { parts[part.type] = part.value; });
     var day = parts.year + '-' + parts.month + '-' + parts.day;
     var hour = parts.hour + ':' + parts.minute;
-    var key = officialCallPolicy && entry.num > 0
-      ? 'call|' + String(Math.ceil(entry.num / agendaColumnSize)).padStart(3, '0')
-      : day + '|' + hour;
+    var roundId = entry.monarchAnchor?.id || entry.id;
+    var key = day + '|' + (ordinals[roundId] ? 'round:' + String(ordinals[roundId]).padStart(3, '0') : 'hour:' + hour);
     if (!groups[key]) groups[key] = [];
     groups[key].push(entry);
   });
@@ -3957,8 +3985,7 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
   roundsTrack.className = 'bracket-general-rounds-track';
   roundsTrack.style.cssText = 'display:flex;align-items:flex-start;gap:20px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:clip;padding:0 0 14px;scroll-snap-type:x proximity;';
   Object.keys(groups).sort().forEach(function (key) {
-    var isCallGroup = officialCallPolicy && key.indexOf('call|') === 0;
-    groups[key].sort(isCallGroup ? _bracketOfficialCallCompare : _bracketAgendaCompare);
+    groups[key].sort(_bracketAgendaCompare);
     var group = document.createElement('section');
     // Usa o mesmo contrato das colunas canônicas: assim o cabeçalho de cada
     // rodada da Geral é fixado pelo portal enquanto seus cards rolam.
@@ -3966,12 +3993,13 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
     group.style.cssText = 'flex:0 0 min(380px,88vw);min-width:280px;scroll-snap-align:start;';
     var slotParts = key.split('|');
     var dateParts = slotParts[0].split('-');
-    var slotRound = isCallGroup ? Number(slotParts[1]) : daySlots[slotParts[0]].indexOf(slotParts[1]) + 1;
+    var byCourtRound = slotParts[1].indexOf('round:') === 0;
+    var slotRound = byCourtRound ? Number(slotParts[1].slice(6)) : daySlots[slotParts[0]].indexOf(slotParts[1].slice(5)) + 1;
     var agendaTournament = window._currentBracketTournament;
     var singleDay = agendaTournament && typeof window._isConcentratedTournament === 'function' && window._isConcentratedTournament(agendaTournament) &&
       agendaTournament.scheduleWindow && Array.isArray(agendaTournament.scheduleWindow.days) && agendaTournament.scheduleWindow.days.length === 1;
-    var heading = isCallGroup ? 'Jogos ' + ((slotRound - 1) * agendaColumnSize + 1) + '–' + Math.min(slotRound * agendaColumnSize, lastOfficialCall)
-      : 'Rodada ' + slotRound + ' · ' + (singleDay ? '' : dateParts[2] + '/' + dateParts[1] + ' · ') + slotParts[1];
+    var heading = 'Rodada ' + slotRound + (singleDay ? '' : ' · ' + dateParts[2] + '/' + dateParts[1]) +
+      (byCourtRound ? '' : ' · ' + slotParts[1].slice(5));
     group.innerHTML = '<h4 class="bracket-round-heading" style="margin:0 0 10px;padding:0 0 9px 10px;border-left:4px solid var(--sp-c-fbbf24,#fbbf24);border-bottom:1px solid rgba(255,255,255,.10);color:var(--sp-c-fde68a,#fde68a);font-size:.82rem;letter-spacing:1px;text-transform:uppercase;">' + heading + '</h4>';
     var grid = document.createElement('div');
     grid.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start;';
@@ -4579,6 +4607,7 @@ function _bracketTabsPlaceSearch(root, searchWrap, force) {
     inlineSlot.hidden = stackSlot.hidden = true;
     root.removeAttribute('data-bracket-search-layout');
     root.style.setProperty('--bracket-detail-toolbar-height', searchWrap.offsetHeight + 'px');
+    if (typeof window._fitInscritosBarToViewport === 'function') window._fitInscritosBarToViewport();
     return 'external';
   }
   // 2 abas primárias (264px), busca mínima (220px), margens/gaps e folga de
@@ -4596,6 +4625,7 @@ function _bracketTabsPlaceSearch(root, searchWrap, force) {
   searchWrap.setAttribute('data-sp-sticky-surface', 'search');
   searchWrap.style.cssText = 'position:static;top:auto;z-index:auto;background:#111114;margin:0;padding:0;width:100%;max-width:100%;min-width:0;box-sizing:border-box;isolation:isolate;';
   target.appendChild(searchWrap);
+  if (typeof window._fitInscritosBarToViewport === 'function') window._fitInscritosBarToViewport();
   other.hidden = true;
   root.setAttribute('data-bracket-search-layout', mode);
   return mode;

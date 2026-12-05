@@ -309,8 +309,8 @@
   function moveerOnAirLayout(core) {
     var layout = core ? eventDayLayout(core) : { version:1, background:'#0f172a', backgroundMode:'tournament',
       card:{court:true,number:true,category:true,teams:true,players:true,score:true,timer:true}, bracketBoxes:[], sections:{} };
-    var positions = {header:[0,0,98.5,6.5],courts:[0,7,33.5,89.5],rankings:[33.5,7,33.5,89.5],
-      results:[67,7,31.5,44],upcoming:[67,52,25.5,44.5],qr:[92.5,64,6,32.5]};
+    var positions = {header:[0,0,98.5,6.5],courts:[0,7,33,89.5],rankings:[33.6,7,32.8,89.5],
+      results:[67,7,31.5,44],upcoming:[67,52,22.5,44.5],qr:[90.1,64,8.4,32.5]};
     ['header','courts','upcoming','rankings','results','qr','logo','live1','live2','live3','live4',
       'standing1','standing2','standing3','standing4'].forEach(function(id) {
       var p=positions[id];
@@ -1391,12 +1391,15 @@
     if (eventBoard && snapshot.moveerEvent && layout.sections.upcoming && layout.sections.qr &&
         layout.sections.upcoming.visible && layout.sections.qr.visible &&
         Math.abs(layout.sections.upcoming.x - 67) < .1 &&
-        Math.abs(layout.sections.upcoming.w - 23.5) < .1 &&
-        Math.abs(layout.sections.qr.x - 90.5) < .1 &&
-        Math.abs(layout.sections.qr.w - 8) < .1) {
+        ((Math.abs(layout.sections.upcoming.w - 23.5) < .1 &&
+          Math.abs(layout.sections.qr.x - 90.5) < .1 && Math.abs(layout.sections.qr.w - 8) < .1) ||
+         (Math.abs(layout.sections.upcoming.w - 25.5) < .1 &&
+          Math.abs(layout.sections.qr.x - 92.5) < .1 && Math.abs(layout.sections.qr.w - 6) < .1))) {
       layout = Object.assign({}, layout, { sections:Object.assign({}, layout.sections, {
-        upcoming:Object.assign({}, layout.sections.upcoming, { w:25.5 }),
-        qr:Object.assign({}, layout.sections.qr, { x:92.5, w:6 })
+        upcoming:Object.assign({}, layout.sections.upcoming, { w:22.5 }),
+        qr:Object.assign({}, layout.sections.qr, { x:90.1, w:8.4 }),
+        courts:Object.assign({}, layout.sections.courts, { w:33 }),
+        rankings:Object.assign({}, layout.sections.rankings, { x:33.6, w:32.8 })
       }) });
     }
     var visibleBoxes = Object.keys(layout.sections).map(function (id) { return layout.sections[id]; }).filter(function (b) { return b && b.visible; });
@@ -2102,8 +2105,27 @@
       (screens.length < 2 ? '<button type="button" data-tv-monitor="retry">Detectar novamente</button>' : '') + '</div>' +
       '<button type="button" class="tv-monitor-cancel" data-tv-monitor="cancel">Cancelar</button></div>';
   }
+  function isDetachedTvWindow(tv) {
+    try {
+      var values = [tv.screenX, tv.screenY, tv.outerWidth, tv.outerHeight,
+        window.screenX, window.screenY, window.outerWidth, window.outerHeight];
+      if (!values.every(Number.isFinite) || tv.outerWidth <= 0 || tv.outerHeight <= 0 ||
+          window.outerWidth <= 0 || window.outerHeight <= 0) return false;
+      return Math.abs(tv.screenX - window.screenX) > 2 ||
+        Math.abs(tv.screenY - window.screenY) > 2 ||
+        Math.abs(tv.outerWidth - window.outerWidth) > 2 ||
+        Math.abs(tv.outerHeight - window.outerHeight) > 2;
+    } catch (error) { return false; }
+  }
   function chooseMonitor(tv, enterFullscreen) {
     var doc = tv.document;
+    var panelWindow = window;
+    function closeAttached() {
+      try { tv.close(); } catch (error) {}
+      stop();
+      if (typeof panelWindow.showToast === 'function')
+        panelWindow.showToast('Abra a TV em uma janela destacada do painel de controle e tente novamente.');
+    }
     dismissScreenPicker();
     var request = screenPickerRequest;
     // O clique que escolhe o monitor precisa pertencer ao documento apresentado.
@@ -2124,6 +2146,7 @@
       if (value === 'retry') { loadScreens(); return; }
       var screen = value === 'manual' ? null : picker._screens[Number(value)];
       if (value !== 'manual' && !screen) return;
+      if (!isDetachedTvWindow(tv)) { closeAttached(); return; }
       selectedMonitor = screen || null;
       if (screen) {
         try { tv.moveTo(screen.availLeft, screen.availTop); tv.resizeTo(screen.availWidth, screen.availHeight); } catch (error) { /* fullscreen targets the same screen */ }
@@ -2180,8 +2203,12 @@
     var id = String(tournament.id || ''), nextPopup;
     selectedMonitor = null;
     try {
-      nextPopup = popup && !popup.closed && popupTournamentId === id && popup.__tvDetachedWindow === true ? popup :
-        window.open('', '_blank', 'popup=yes,width=1024,height=640,resizable=yes,scrollbars=no');
+      var width = window.outerWidth === 1024 && window.outerHeight === 640 ? 900 : 1024;
+      var height = width === 900 ? 600 : 640;
+      var left = Math.max(0, Number(window.screenX || 0) + 64);
+      var top = Math.max(0, Number(window.screenY || 0) + 64);
+      nextPopup = window.open('', '_blank', 'popup=yes,left=' + left + ',top=' + top +
+        ',width=' + width + ',height=' + height + ',resizable=yes,scrollbars=no');
     }
     catch (e) { nextPopup = null; }
     if (!nextPopup) {
@@ -2190,8 +2217,6 @@
       return;
     }
     nextPopup.name = 'scoreplace-live-tv-' + id;
-    nextPopup.__tvDetachedWindow = true;
-    // A named target can reuse an attached tab. Only our live window reference is reusable.
     if (popup && popup !== nextPopup && !popup.closed) { try { popup.close(); } catch (error) {} }
     // O controle continua no documento original durante a apresentação.
     if (rotationPlayer) rotationPlayer.stop();
@@ -2219,6 +2244,11 @@
       doc.addEventListener('click', function (event) {
         var button = event.target.closest && event.target.closest('#tv-fullscreen-action');
         if (!button) return;
+        if (!isDetachedTvWindow(tv)) {
+          tv.close(); stop();
+          if (typeof window.showToast === 'function') window.showToast('Abra a TV em uma janela destacada do painel de controle.');
+          return;
+        }
         enterFullscreen().catch(function (error) {
           button.textContent = 'Tela cheia bloqueada — clique novamente';
           button.title = error.message;
@@ -2230,15 +2260,12 @@
       });
       function showMonitorPicker() {
         if (popup !== tv || tv.closed) return;
-        if (doc.body) chooseMonitor(tv, enterFullscreen);
-        else doc.addEventListener('DOMContentLoaded', function () {
-          if (popup === tv && !tv.closed) chooseMonitor(tv, enterFullscreen);
+        if (doc.readyState === 'complete' && doc.body) chooseMonitor(tv, enterFullscreen);
+        else if (typeof tv.addEventListener === 'function') tv.addEventListener('load', function () {
+          if (popup === tv && !tv.closed && doc.body) chooseMonitor(tv, enterFullscreen);
         }, { once:true });
       }
-      if (typeof tv.getScreenDetails === 'function') showMonitorPicker();
-      else enterFullscreen().catch(function () {
-        if (doc.createElement) showMonitorPicker();
-      });
+      showMonitorPicker();
       try { popup.history.replaceState(null, '', window.location.origin + '/#tv-live/' + encodeURIComponent(id)); }
       catch (urlError) { /* O navegador pode manter about:blank ao bloquear alteração da URL. */ }
     } catch (e) {

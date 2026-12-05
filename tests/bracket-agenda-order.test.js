@@ -29,20 +29,35 @@ assert.deepStrictEqual([
   { at: 1000, num: 0, court: 'Quadra 6' },
   { at: 1000, num: 0, court: 'Quadra 4' }
 ].sort(context._bracketAgendaCompare).map(e => e.court), ['Quadra 4', 'Quadra 6'], 'legado usa quadra');
-const officialEntries = [
-  { at: 2000, num: 2, court: 'Quadra 1' },
-  { at: 1000, num: 3, court: 'Quadra 2' },
-  { at: 1000, num: 1, court: 'Quadra 3' }
+const start = Date.parse('2026-10-22T18:00:00-03:00');
+const courtGames = [
+  { id:'a', scheduledAt:new Date(start).toISOString(), court:'2', scheduledGameNumber:31 },
+  { id:'b', scheduledAt:new Date(start).toISOString(), court:'4', scheduledGameNumber:53 },
+  { id:'c', scheduledAt:new Date(start+30*60000).toISOString(), court:'2', scheduledGameNumber:2 },
+  { id:'d', scheduledAt:new Date(start+30*60000).toISOString(), court:'4', scheduledGameNumber:1 }
 ];
-officialEntries.sort(context._bracketOfficialCallCompare);
-assert.deepStrictEqual(officialEntries.map(e => e.num), [1, 2, 3],
-  'a agenda oficial mantém o jogo 2 antes do 3 mesmo se começar depois');
-assert.deepStrictEqual([
-  {at:1000,num:0,court:'Quadra 1'},
-  {at:2000,num:2,court:'Quadra 2'},
-  {at:3000,num:1,court:'Quadra 3'}
-].sort(context._bracketOfficialCallCompare).map(e=>e.num),[1,2,0],
-  'jogo sem número não intercala a fila oficial');
+const courtTournament={courtNames:['2','4'],matches:courtGames};
+const visible=[{id:'c',actualAt:start+30*60000,court:'2',num:2}];
+const courtRounds=context._bracketCourtRoundOrdinals(courtTournament,visible,'America/Sao_Paulo');
+assert.deepStrictEqual([courtRounds.a,courtRounds.b,courtRounds.c,courtRounds.d],[1,1,2,2],
+  'a rodada conta a ocupação de cada quadra, sem usar o número original');
+assert.strictEqual(courtRounds.c,2,'filtro de categoria não renumera a segunda ocupação');
+const mixedCourt=context._bracketCourtRoundOrdinals({matches:[
+  {id:'n1',scheduledAt:new Date(start).toISOString(),court:'2',scheduledGameNumber:1},
+  {id:'n2',scheduledAt:new Date(start+30*60000).toISOString(),court:'Quadra 2',scheduledGameNumber:2}
+]},[],'America/Sao_Paulo');
+assert.equal(mixedCourt.n2,2,'quadra numérica e rótulo Quadra N formam uma só sequência');
+const sixCourts=[];
+const morning=Date.parse('2026-10-22T09:00:00-03:00');
+for(let round=0;round<20;round++) for(let court=1;court<=6;court++) {
+  if(round===19 && court>2) continue;
+  sixCourts.push({id:'r'+round+'c'+court,scheduledAt:new Date(morning+round*30*60000).toISOString(),
+    court:'Quadra '+court,scheduledGameNumber:119-round*6-court});
+}
+const whole=context._bracketCourtRoundOrdinals({matches:sixCourts},[], 'America/Sao_Paulo');
+assert.equal(sixCourts.length,116);
+assert.deepStrictEqual([whole.r0c1,whole.r0c6,whole.r1c1,whole.r1c6,whole.r19c1,whole.r19c2],
+  [1,1,2,2,20,20],'os 116 confrontos ocupam 20 rodadas independentemente dos números impressos');
 
 const split = require(path.join(root, 'js/views/tournament-split-core.js'));
 const matches = Array.from({ length: 96 }, (_, i) => ({
@@ -63,8 +78,8 @@ partial._nJogos = 96;
 assert.strictEqual(context._bracketAgendaExpected(partial, '2026-10-22', '', 'America/Sao_Paulo').complete, false,
   'subcoleção parcial não passa por foto completa');
 assert(source.includes('entries.sort(_bracketAgendaCompare)') &&
-  source.includes('groups[key].sort(isCallGroup ? _bracketOfficialCallCompare : _bracketAgendaCompare)') &&
+  source.includes('groups[key].sort(_bracketAgendaCompare)') &&
   !source.includes('waitingEntries.sort(_bracketAgendaCompare)'), 'a fila única e as colunas usam o mesmo comparador');
 assert(source.includes('data-scheduled-game-number="${_plannedGameNumber > 0 ? _plannedGameNumber : \'\'}"'),
   'o DOM diferencia o número canônico do contador legado');
-console.log('✓ agenda por número canônico e contagem de torneio dividido');
+console.log('✓ agenda por ocupação da quadra e contagem de torneio dividido');

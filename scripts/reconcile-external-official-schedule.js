@@ -16,11 +16,14 @@ const arg=name=>{
 };
 const tournamentId=arg('tournament'),manifestPath=arg('manifest'),policyPath=arg('policy');
 const previewDir=arg('preview-dir'),apply=process.argv.includes('--apply'),expected=arg('expected');
+const approvedManifestSha=arg('manifest-sha256');
 if (!tournamentId || !manifestPath || !policyPath || !previewDir ||
-    apply && !/^[a-f0-9]{64}$/.test(expected))
-  throw Error('use --tournament= --manifest= --policy= --preview-dir= [--apply --expected=<hash>]');
+    apply && (!/^[a-f0-9]{64}$/.test(expected) || !/^[a-f0-9]{64}$/.test(approvedManifestSha)))
+  throw Error('use --tournament= --manifest= --policy= --preview-dir= [--apply --expected=<hash> --manifest-sha256=<hash>]');
 if (process.env.FIRESTORE_EMULATOR_HOST) throw Error('emulador ativo; recusei a operação real');
 const manifestBytes=fs.readFileSync(manifestPath),policyBytes=fs.readFileSync(policyPath);
+const manifestSha=core.digest(manifestBytes);
+if (apply && manifestSha!==approvedManifestSha) throw Error('manifesto difere do arquivo aprovado');
 const manifest=JSON.parse(manifestBytes),policy=JSON.parse(policyBytes);
 if (manifest.schema!==1 || policy.schema!==1 || !Array.isArray(policy.tiers))
   throw Error('manifesto ou política inválidos');
@@ -72,6 +75,7 @@ function backupAndCheck() {
 async function main() {
   const before=await read(),result=core.candidate(before.root,before.matches,before.registrations,
     manifest,draw._window,sourceHash);
+  core.assertAllowedGameChanges(before.matches,result.games,manifest);
   // A prévia também comprova que os mesmos objetos passam pela serialização usada na escrita.
   core.norm(result.games);core.norm(result.t.scheduleWindow);core.norm(result.nextExternal);
   core.norm(before.root.data().history||[]);
@@ -82,12 +86,16 @@ async function main() {
   if (result.manifest!==expected) throw Error('prévia mudou; abortado');
   const backup=backupAndCheck();
   console.log(JSON.stringify({backup:backup.file,backupSha256:backup.sha}));
+  const frozenManifest=backup.file.replace(/\.json$/,'.approved-manifest.json');
+  fs.writeFileSync(frozenManifest,manifestBytes,{mode:0o600,flag:'wx'});
+  if (core.digest(fs.readFileSync(frozenManifest))!==manifestSha) throw Error('cópia do manifesto divergiu');
   let applied,now,rootFields;
   await db.runTransaction(async tx=>{
     const fresh=await read(tx);
     if (core.stateHash(fresh.root,fresh.matches,fresh.registrations)!==result.stateHash)
       throw Error('estado mudou desde a prévia; abortado sem escrita');
     applied=core.candidate(fresh.root,fresh.matches,fresh.registrations,manifest,draw._window,sourceHash);
+    core.assertAllowedGameChanges(fresh.matches,applied.games,manifest);
     if (applied.manifest!==expected) throw Error('manifesto mudou durante a transação');
     now=new Date().toISOString();
     rootFields={scheduleWindow:core.norm(applied.t.scheduleWindow),
@@ -111,9 +119,10 @@ async function main() {
     throw Error('pós-verificação divergiu; preservar backup e não repetir automaticamente');
   const receipt=backup.file.replace(/\.json$/,'.reconcile-receipt.json');
   fs.writeFileSync(receipt,JSON.stringify({schema:1,tournamentId,manifest:result.manifest,
-    authorization:'Pedido de 2026-12-04 para instalar no aplicativo a sequência dos PDFs finais da organização.',
+    authorization:'Aceite de 2026-12-05 da prévia completa dos 116 jogos após publicação do código.',
     organizationNotice:'O dono informou em 2026-12-04 que os PDFs finais vieram da própria organização.',
     backupPath:backup.file,backupSha256:backup.sha,
+    approvedManifestPath:frozenManifest,approvedManifestSha256:manifestSha,
     beforeRegistrationStamps:before.registrations.docs.map(doc=>[doc.id,doc.updateTime.seconds,doc.updateTime.nanoseconds]),
     afterRegistrationStamps:after.registrations.docs.map(doc=>[doc.id,doc.updateTime.seconds,doc.updateTime.nanoseconds]),
     afterStateHash:core.stateHash(after.root,after.matches,after.registrations),appliedAt:now,

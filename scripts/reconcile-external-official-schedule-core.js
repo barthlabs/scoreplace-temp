@@ -38,6 +38,23 @@ function assertSerializable(value, inArray=false, seen=new Set()) {
 }
 function norm(value) { assertSerializable(value); return JSON.parse(JSON.stringify(value)); }
 function same(value,other) { return isDeepStrictEqual(norm(value),norm(other)); }
+function assertAllowedGameChanges(matches,games,manifest) {
+  const ordinary=new Set(['sourceGameNumber','officialGameNumber','officialGroupLabel',
+    'scheduledAt','court','scheduledCourt','scheduledGameNumber']);
+  const replacementIds=new Set((manifest.replacements||[]).map(entry=>String(entry.from.technicalId)));
+  const roster=new Set(['team1','team2','team1SlotIds','team2SlotIds','team1Uids','team2Uids','p1','p2']);
+  const byId=new Map(games.map(game=>[String(game.id),game]));
+  for(const doc of matches.docs) {
+    const before=doc.data().jogo,after=byId.get(doc.id);
+    if (!after) throw Error('jogo ausente na conferência de campos');
+    const allowed=replacementIds.has(doc.id) ? new Set([...ordinary,...roster]) : ordinary;
+    for(const key of new Set([...Object.keys(before),...Object.keys(after)])) {
+      if (!allowed.has(key) && !isDeepStrictEqual(before[key],after[key]))
+        throw Error('campo esportivo fora da agenda: '+key);
+    }
+  }
+  return true;
+}
 function slotsValid(matches,slots,athleteCount) {
   if (!Array.isArray(slots) || slots.length !== matches.length) throw Error('grade incompleta');
   const byId=new Map(matches.map(m=>[String(m.id),m]));
@@ -178,4 +195,4 @@ function candidate(root,matches,registrations,manifest,engine,manifestHash) {
       games:schedule.map(({game})=>[game.id,game.officialGameNumber,game.scheduledAt,game.court]),reservations})};
   return result;
 }
-module.exports={candidate,stateHash,norm,same,slotsValid,digest,nameKey,gameKey};
+module.exports={candidate,stateHash,norm,same,slotsValid,assertAllowedGameChanges,digest,nameKey,gameKey};

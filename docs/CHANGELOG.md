@@ -1,3 +1,10 @@
+## 2.7.128 — 05/dez/2026 (grade completa, rodadas e TV)
+
+- A agenda de torneios com data, horário e quadra designados agrupa a enésima partida de cada quadra como Rodada N, sem usar faixas de números de jogos. Filtros não renumeram as rodadas.
+- A TV No Ar abre em janela independente do painel de controle, com verificação antes de mover para outro monitor ou entrar em tela cheia. O modelo MOVEER amplia o QR e separa os painéis com folgas uniformes.
+- A busca da operação cobre toda a largura útil, inclusive após alternar as abas da chave.
+- A reconciliação administrativa da grade oficial confere os campos alterados, exige o SHA-256 do manifesto aprovado, preserva uma cópia dele com o backup e registra o hash no recibo.
+
 ## 2.7.105 — 30/nov/2026 (sorteio e isenção pontual)
 
 - Na revisão da grade, o indicador “Sorteando…” aparece ao clicar, inclusive durante a consulta financeira, e cede lugar ao indicador global quando o sorteio começa. O botão conserva o texto original e volta ao estado normal se houver bloqueio ou erro.

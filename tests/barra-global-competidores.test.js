@@ -37,7 +37,7 @@ vm.runInContext(extract(store, 'window._bracketBar = function'), context);
 const a = { id: 'A', skillCategories: ['Light', 'Power'] };
 const b = { id: 'B', skillCategories: ['Extreme'] };
 let html = context._bracketBar(a, true);
-ok(optsSeen[0].sticky && !optsSeen[0].searchOnly && optsSeen[0].sortId === 'bracket-sort' && optsSeen[0].genderId === 'bracket-gender' && optsSeen[0].skillId === 'bracket-skill', 'chave recebe barra canônica completa');
+ok(optsSeen[0].sticky && optsSeen[0].fullBleed && !optsSeen[0].searchOnly && optsSeen[0].sortId === 'bracket-sort' && optsSeen[0].genderId === 'bracket-gender' && optsSeen[0].skillId === 'bracket-skill', 'chave recebe barra canônica completa');
 ok(html.includes('bracket-competitor-index') && html.includes('bracket-search-empty'), 'índice e vazio são irmãos da barra');
 ok(context._filterBarState.chaves.sort === 'order-asc', 'primeiro torneio inicia pela ordem de inscrição');
 context._filterBarState.chaves.sort = 'name-desc';
@@ -50,12 +50,12 @@ bars.push(element('A', '1', true), element('B', '3', true), element('B', '4', fa
 indices.push(element('A', '1', true), element('B', '3', true), element('B', '4', false));
 empties.push(element('A', '1', true), element('B', '3', true), element('B', '4', false));
 callbacks[0](); callbacks[2](); callbacks[1](); // ordem invertida: render antigo chega depois
-ok(bars.filter(e => e.parentNode).length === 1 && bars[1].parentNode, 'só a barra B externa sobrevive a callbacks atrasados');
-ok(indices.filter(e => e.parentNode).length === 1 && indices[1].parentNode, 'índice segue a instância da barra');
-ok(empties.filter(e => e.parentNode).length === 1 && empties[1].parentNode, 'vazio segue a instância da barra');
+ok(bars.filter(e => e.parentNode).length === 2 && bars[0].parentNode && bars[1].parentNode && !bars[2].parentNode, 'a barra B atual substitui só instâncias B, preservando outro torneio');
+ok(indices.filter(e => e.parentNode).length === 2 && indices[0].parentNode && indices[1].parentNode, 'índice segue a instância do mesmo torneio');
+ok(empties.filter(e => e.parentNode).length === 2 && empties[0].parentNode && empties[1].parentNode, 'vazio segue a instância do mesmo torneio');
 context._bracketBar({ id: 'C' }, true);
 callbacks[3]();
-ok(bars[1].parentNode && bars.filter(e => e.parentNode).length === 1, 'callback sem DOM do torneio novo não remove a barra anterior');
+ok(bars[1].parentNode && bars.filter(e => e.parentNode).length === 2, 'callback sem DOM do torneio novo não remove as barras anteriores');
 ok(/_bracketBar\(visible\[0\], true\)/.test(tournaments) && /_bracketBar\(t, true\)/.test(bracket), 'ficha inline e fallback passam o torneio correto');
 ok(/data-er-gender="/.test(report) && /data-er-skill="/.test(report) && /er-mx-competitor-index/.test(report), 'matriz expõe metadados e índice sem mover chips');
 ok(/\[data-bracket-tab-category\]\[hidden\]/.test(fs.readFileSync(path.join(root, 'css/bracket.css'), 'utf8')), 'aba estrutural oculta prevalece sobre display inline');

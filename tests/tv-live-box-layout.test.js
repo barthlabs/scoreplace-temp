@@ -160,13 +160,14 @@ const { chromium } = require('@playwright/test');
           idleLogoCount:document.querySelectorAll('.tv-moveer-idle-court .tv-moveer-brand').length,
           headerLogoCount:document.querySelectorAll('.tv-custom-header .tv-moveer-event-logo').length};
       });
-      assert(Math.abs(moveerBoxes.courtsRight-moveerBoxes.rankingsLeft)<2 &&
-        Math.abs(moveerBoxes.rankingsRight-moveerBoxes.resultsLeft)<2,
-        'quadras, classificação e coluna direita MOVEER ficam lado a lado');
+      const leftGap=moveerBoxes.rankingsLeft-moveerBoxes.courtsRight;
+      const rightGap=moveerBoxes.resultsLeft-moveerBoxes.rankingsRight;
+      const qrGap=moveerBoxes.qrLeft-moveerBoxes.upcomingRight;
+      assert(leftGap>8 && Math.abs(leftGap-rightGap)<1 && Math.abs(rightGap-qrGap)<1,
+        'quadras, classificação, coluna direita e QR têm folgas iguais');
       assert(moveerBoxes.resultsBottom<moveerBoxes.upcomingTop &&
-        Math.abs(moveerBoxes.upcomingRight-moveerBoxes.qrLeft)<2,
-        'resultados ficam acima de próximos jogos e QR fica ao lado');
-      assert(moveerBoxes.upcomingWidth>480 && moveerBoxes.qrImageWidth>90 &&
+        qrGap>8,'resultados ficam acima de próximos jogos e QR tem vão próprio');
+      assert(moveerBoxes.upcomingWidth>400 && moveerBoxes.qrImageWidth>150 &&
         Math.abs(moveerBoxes.qrImageRight-moveerBoxes.qrRight)<10 &&
         Math.abs(moveerBoxes.qrBrandRight-moveerBoxes.qrRight)<10,
         'próximos jogos ganha largura e QR com convite fica alinhado à direita');

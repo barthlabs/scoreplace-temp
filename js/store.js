@@ -9154,7 +9154,12 @@ window._inscritosFilterBar = function (opts) {
 // A ficha está dentro de um card com padding. Mede o espaço real até as bordas
 // do documento para a barra alcançar toda a largura, inclusive sob o zoom do body.
 window._fitInscritosBarToViewport = function () {
-    document.querySelectorAll('#fbwrap-inscritos[data-full-bleed="1"], #fbwrap-dashTourn[data-full-bleed="1"]').forEach(function (bar) {
+    document.querySelectorAll('#fbwrap-inscritos[data-full-bleed="1"], #fbwrap-dashTourn[data-full-bleed="1"], #fbwrap-chaves[data-full-bleed="1"]').forEach(function (bar) {
+        if (bar.id === 'fbwrap-chaves' && bar.closest('#inline-bracket-container')) {
+            bar.style.width = '100%';
+            bar.style.marginLeft = '0';
+            return;
+        }
         bar.style.width = '100%';
         bar.style.marginLeft = '0';
         var rect = bar.getBoundingClientRect();
@@ -9192,33 +9197,36 @@ window._bracketBar = function (t, show) {
     var instance = String(window._bracketBarSerial = (window._bracketBarSerial || 0) + 1);
     window._bracketBarTournament = t;
     var bar = window._inscritosFilterBar({
-        stateKey: 'chaves', sticky: true, tournamentId: tid, instanceId: instance,
+        stateKey: 'chaves', sticky: true, fullBleed: true, tournamentId: tid, instanceId: instance,
         searchId: 'bracket-search', sortId: 'bracket-sort', genderId: 'bracket-gender', skillId: 'bracket-skill',
         skillCategories: (t && t.skillCategories) || [], onChange: 'window._bracketApplyFilter()',
         onSearchInput: 'window._bracketApplyFilter("input")'
     });
     // O texto digitado sobrevive ao re-render (estado da barra), mas os CARDS voltam sem
-    // filtro. Reaplica assim que o DOM novo aterrissa — daqui, e não de cada render site do
-    // bracket (são 7). setTimeout(0) porque este HTML ainda é string quando esta função roda.
-    setTimeout(function () {
+    // filtro. O frame seguinte encontra a barra já realocada pelo render síncrono.
+    (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : setTimeout)(function () {
       // Um render antigo nunca remove os controles do torneio que o substituiu.
       if (window._bracketBarCurrentTid !== tid) return;
       try {
         var wraps = Array.prototype.slice.call(document.querySelectorAll('#fbwrap-chaves'));
         var eligible = wraps.filter(function (w) { return w.getAttribute('data-bracket-bar-tid') === tid; });
-        var external = eligible.filter(function (w) { return !w.closest || !w.closest('#inline-bracket-container'); });
-        var chosen = external.length ? external[0] : eligible[eligible.length - 1];
-        if (!chosen) return;
-        var chosenInstance = chosen && chosen.getAttribute('data-bracket-bar-instance');
-        wraps.forEach(function (w) { if (w !== chosen && w.parentNode) w.parentNode.removeChild(w); });
+        var chosen = eligible.find(function (w) { return w.getAttribute('data-bracket-bar-instance') === String(window._bracketBarSerial); });
+        if (!chosen) { console.warn('Barra atual das chaves ainda não está no DOM'); return; }
+        var chosenInstance = chosen.getAttribute('data-bracket-bar-instance');
+        eligible.forEach(function (w) {
+          if (w !== chosen && w.getAttribute('data-bracket-bar-instance') !== chosenInstance && w.parentNode)
+            w.parentNode.removeChild(w);
+        });
         ['bracket-competitor-index', 'bracket-search-empty'].forEach(function (id) {
           Array.prototype.slice.call(document.querySelectorAll('#' + id)).forEach(function (el) {
-            if (el.getAttribute('data-bracket-bar-instance') !== chosenInstance && el.parentNode) el.parentNode.removeChild(el);
+            if (el.getAttribute('data-bracket-bar-tid') === tid &&
+                el.getAttribute('data-bracket-bar-instance') !== chosenInstance && el.parentNode) el.parentNode.removeChild(el);
           });
         });
-      } catch (e) {}
+        if (typeof window._fitInscritosBarToViewport === 'function') window._fitInscritosBarToViewport();
+      } catch (e) { console.warn('Falha ao atualizar barra das chaves', e); }
       if (typeof window._bracketApplyFilter === 'function') window._bracketApplyFilter();
-    }, 0);
+    });
     var attrs = ' data-bracket-bar-tid="' + (window._safeHtml || String)(tid) + '" data-bracket-bar-instance="' + instance + '"';
     return bar + '<details id="bracket-competitor-index"' + attrs + ' style="margin:0 10px 6px;color:var(--text-bright);"><summary style="cursor:pointer;padding:5px 8px;">' + (window._t ? window._t('bracket.competitorIndex') : 'Índice de competidores') + '</summary><div data-bracket-index-list style="display:flex;flex-wrap:wrap;gap:6px;padding:8px;"></div></details>'
       + '<div id="bracket-search-empty"' + attrs + ' style="display:none;text-align:center;color:var(--text-muted);padding:14px;font-size:0.85rem;">' + (window._t ? window._t('bracket.filterNoMatches') : 'Nenhum jogo encontrado.') + '</div>';

@@ -35,7 +35,8 @@ must(/removeItem\('sp_scrollToGroup'\); sessionStorage\.removeItem\('sp_scrollTo
 // ② a barra de busca não duplica
 must(/querySelectorAll\('#fbwrap-chaves'\)/.test(store), 'o DOM é varrido atrás de barras repetidas');
 must(/'bracket-competitor-index', 'bracket-search-empty'/.test(store), 'e do índice/aviso repetidos');
-must(/wraps\.forEach\(function \(w\)/.test(store) && /w !== chosen/.test(store),
-  '⛔ só a barra escolhida sobrevive — IDs repetidos quebrariam o getElementById');
+must(/eligible\.forEach\(function \(w\)/.test(store) && /w !== chosen/.test(store) &&
+  /data-bracket-bar-instance'\) === String\(window\._bracketBarSerial\)/.test(store),
+  '⛔ só a instância atual do mesmo torneio sobrevive — IDs repetidos quebrariam o getElementById');
 
 console.log('✅ ' + ok + ' asserções — o botão leva ao jogo e a barra de busca é uma só');

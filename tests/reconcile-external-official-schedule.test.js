@@ -38,6 +38,11 @@ assert.equal(result.schedule[1].game.officialGameNumber,53);
 assert.equal(result.schedule[1].game.id,game30.id,'número PDF não muda o ID técnico');
 assert.equal(result.schedule[1].game.scheduledGameNumber,2);
 assert.equal(result.schedule[1].game.scheduledAt,'2026-12-06T12:30:00.000Z');
+assert.equal(core.assertAllowedGameChanges(matches(),result.games,manifest),true,
+  'somente agenda e substituição declarada mudam');
+const illicit=result.games.map(game=>structuredClone(game));
+illicit[0].scoreP1=7;
+assert.throws(()=>core.assertAllowedGameChanges(matches(),illicit,manifest),/campo esportivo fora da agenda: scoreP1/);
 const changed=registrations();changed.docs[0].updateTime.nanoseconds++;
 assert.notEqual(core.stateHash(root(),matches(),changed),core.stateHash(root(),matches(),registrations()));
 const bad=matches();bad.docs[0].data().jogo.id='outro';

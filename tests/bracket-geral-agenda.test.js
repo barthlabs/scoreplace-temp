@@ -345,13 +345,13 @@ function trecho(inicio, fim) {
   ok(result.generalState.order.join(',') === 'masc-same-day,fem-court-5,fem-waiting,fem-round-2,tomorrow', 'inclui a agenda completa, inclusive os jogos dos dias seguintes, nas colunas corretas');
   ok(result.generalState.noClone, 'os cards reais são movidos: não há id nem input duplicado');
   ok(result.generalState.visibleCards, 'os cards movidos para Geral são visíveis, não herdam o hidden do filtro de categoria');
-  ok(result.generalState.roundColumns.join(',') === 'Rodada 1 · 22/10 · 18:00,Rodada 2 · 22/10 · 18:35,Rodada 1 · 23/10 · 18:00', 'Geral agrupa pelo horário da grade em cada dia, mesmo quando m.round diverge');
-  ok(result.singleDayHeading === 'Rodada 1 · 18:00', 'torneio concentrado de um dia mostra só a hora no cabeçalho');
+  ok(result.generalState.roundColumns.join(',') === 'Rodada 1 · 22/10,Rodada 2 · 22/10,Rodada 1 · 23/10', 'Geral agrupa pela ocupação de cada quadra em cada dia');
+  ok(result.singleDayHeading === 'Rodada 1', 'torneio concentrado de um dia mostra o número da rodada');
   ok(result.generalState.followsDetails, 'Geral fica depois do card de detalhes do torneio, mesmo quando o detalhe é irmão da chave');
   console.log('\n📋 Próximos jogos mostra todos os jogos sem placar');
   ok(result.upcomingState.sourceHidden, 'Próximos jogos também troca a chave canônica por uma única visão operacional');
   ok(result.upcomingState.order.join(',') === 'masc-same-day,fem-court-5,fem-waiting,fem-round-2,tomorrow', 'a fila inclui jogos parciais na ordem cronológica e de quadra');
-  ok(!result.upcomingState.separatePresenceSection && result.upcomingState.partialRoundHeading === 'Rodada 1 · 22/10 · 18:00', 'presença parcial fica na rodada correta, sem seção separada');
+  ok(!result.upcomingState.separatePresenceSection && result.upcomingState.partialRoundHeading === 'Rodada 1 · 22/10', 'presença parcial fica na rodada correta, sem seção separada');
   ok(result.upcomingState.visibleCards, 'o card pronto continua visível depois de mover entre Geral e Próximos jogos');
   ok(result.freshUpcomingResults.indexOf('played-new') === -1 && result.freshUpcomingResults.indexOf('played-mid') === -1 && result.freshUpcomingResults.indexOf('played-old') === -1,
     'Próximos jogos não reintroduz resultados persistidos após uma abertura nova');
@@ -360,7 +360,7 @@ function trecho(inicio, fim) {
   console.log('\n📋 Voltar para categoria restaura a chave canônica');
   ok(result.restored.sourceVisible && result.restored.agendaHidden, 'Light fecha a agenda e restaura a fonte');
   ok(result.restored.originalOrder.join(',') === 'fem-court-5,masc-same-day,fem-round-2,fem-waiting,tomorrow,played-old,played-mid,played-new', 'cada wrapper volta exatamente ao seu placeholder');
-  ok(result.generalReentry.order.join(',') === 'masc-same-day,fem-court-5,fem-waiting,fem-round-2,played-old,played-mid,played-new,tomorrow' && result.generalReentry.visible,
+  ok(result.generalReentry.order.join(',') === 'masc-same-day,fem-court-5,fem-waiting,fem-round-2,played-old,played-new,played-mid,tomorrow' && result.generalReentry.visible,
     'voltar para Geral reconstrói os cards reais, sem colunas vazias');
   console.log('\n📋 Novo render limpa Geral aberta antes de substituir a chave');
   ok(result.cleanup.rootGone && result.cleanup.agendaGone && result.cleanup.stripGone && result.cleanup.progressGone,
@@ -382,7 +382,7 @@ function trecho(inicio, fim) {
   ok(result.nextFocus.top === 120,
     'o foco reserva a régua fixa da Rodada (50px de abas + 40px de título + 30px), sem cortar o topo do card');
   ok(result.externalSource.emptyHeadingHidden, 'Geral remove cabeçalho de rodada sem jogo da chave inline');
-  ok(result.categorySchedule.headings.join(',') === 'Rodada 1 · 22/10 · 18:00,Rodada 2 · 22/10 · 18:35,Rodada 1 · 23/10 · 18:00', 'a categoria usa as faixas da grade, não m.round');
+  ok(result.categorySchedule.headings.join(',') === 'Rodada 1 · 22/10,Rodada 1 · 23/10', 'a categoria usa a ocupação da quadra, não m.round');
   ok(result.categorySchedule.games.join(',') === 'light-r2-early,light-r1-late,light-day2', 'a categoria conserva só seus jogos reais em ordem cronológica');
   ok(result.categorySchedule.stickyContract, 'cabeçalhos da categoria usam o mesmo contrato sticky da Geral');
   ok(result.categorySchedule.generalAfterCategory === 4 && result.categorySchedule.powerAfterGeneral === 1, 'alternar categoria → Geral → outra categoria conserva todos os cards');
