@@ -1,3 +1,9 @@
+## 2.7.133 — 05/dez/2026 (fila oficial e janela da TV)
+
+- Em sorteios externos, o próximo jogo sugerido segue horário e quadra sem promover um confronto posterior só porque seus atletas já confirmaram presença. Conflitos de atleta em quadra continuam impedindo a sugestão simultânea; a organização mantém chamada livre.
+- A TV usa a mesma seleção mesmo quando o painel não fornece a fila. Se a ocupação das quadras estiver indisponível, a TV não sugere jogos externos.
+- A abertura da TV recusa abas anexadas ao painel. Mover para outro monitor e entrar em tela cheia exigem janela destacada confirmada pelo navegador.
+
 ## 2.7.132 — 05/dez/2026 (primeira ocorrência nas buscas)
 
 - A busca na dashboard alinha o primeiro card correspondente abaixo da barra, deixando os demais resultados para rolagem. Resultado único também fica visível no topo útil.

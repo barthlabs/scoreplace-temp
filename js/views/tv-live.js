@@ -664,7 +664,13 @@
         return officialCompare(a.item.m, b.item.m);
       } : window._dashboardNextMatchCompare);
       nextQueue = nextCandidates.map(function (entry) { return entry.item.m; });
-      nextMatch = window.ScoreplaceNextMatch.firstPresentAvailable(nextQueue, matches, released, t);
+      if (t.externalOfficialDraw && !(window.ScoreplaceCourtOccupancy &&
+          typeof window.ScoreplaceCourtOccupancy.occupiesCourt === 'function')) {
+        nextMatch = null;
+        nextQueue = [];
+      } else nextMatch = t.externalOfficialDraw
+        ? window.ScoreplaceNextMatch.firstAvailable(nextQueue, matches, released, t)
+        : window.ScoreplaceNextMatch.firstPresentAvailable(nextQueue, matches, released, t);
       if (nextMatch) nextQueue = [nextMatch].concat(nextQueue.filter(function (m) { return String(m.id) !== String(nextMatch.id); }));
     }
     if (fast8Queue) {
@@ -765,6 +771,8 @@
       }).sort(forwardCompare));
     } else if (fast8Queue && !nextMatch && !tieOverride) nextQueue = publishedElimination.slice();
     var nextGames = nextQueue.filter(function (m) {
+      if (t.externalOfficialDraw && !(window.ScoreplaceCourtOccupancy &&
+          typeof window.ScoreplaceCourtOccupancy.occupiesCourt === 'function')) return false;
       if (fast8Queue) return m && (!nextMatch || String(m.id)!==String(nextMatch.id));
       if (!m || (!tieOverride && nextMatch && String(m.id) === String(nextMatch.id))) return false;
       if (m.isMonarch && !independentRotation(t,m) && m.monarchGroup != null && !futureGroups.some(function (game) { return String(game.id) === String(m.id); })) return false;
@@ -2133,6 +2141,9 @@
   }
   function isDetachedTvWindow(tv) {
     try {
+      // A geometria de uma aba pode divergir da do controle. Só popup real
+      // pode ser movido ou ampliado sem levar o painel para outro monitor.
+      if (!tv.locationbar || tv.locationbar.visible !== false) return false;
       var values = [tv.screenX, tv.screenY, tv.outerWidth, tv.outerHeight,
         window.screenX, window.screenY, window.outerWidth, window.outerHeight];
       if (!values.every(Number.isFinite) || tv.outerWidth <= 0 || tv.outerHeight <= 0 ||
@@ -2240,6 +2251,15 @@
     if (!nextPopup) {
       syncButton();
       if (typeof window.showToast === 'function') window.showToast('Permita abrir uma janela para a TV e clique em No ar novamente.');
+      return;
+    }
+    // Logo após window.open a geometria do popup ainda pode ser zero.
+    // A prova do chrome da janela já distingue uma aba anexada nessa etapa.
+    if (!nextPopup.locationbar || nextPopup.locationbar.visible !== false) {
+      try { nextPopup.close(); } catch (error) {}
+      syncButton();
+      if (typeof window.showToast === 'function')
+        window.showToast('Abra a TV em uma janela destacada do painel de controle e tente novamente.');
       return;
     }
     nextPopup.name = 'scoreplace-live-tv-' + id;

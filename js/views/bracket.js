@@ -1617,9 +1617,14 @@ window._bracketOperationsSelect = function (t) {
   var readyFast = fast8 && fast8.eligible && !fast8.incomplete && nextCore && nextCore.fullyPresent
     ? (fast8.available.length ? fast8.available : !freeCourts.length ? fast8.batch : [])
       .find(function (m) { return fast8.check(m).ok && nextCore.fullyPresent(t, m); }) : null;
-  var next = fast8 && fast8.waiting.length ? readyFast || fast8Next : nextCore && typeof nextCore.firstPresentAvailable === 'function'
-    ? nextCore.firstPresentAvailable(ordered, matches, released, t) :
-      nextCore && typeof nextCore.firstAvailable === 'function' ? nextCore.firstAvailable(ordered, matches, released, t) : null;
+  var next = null;
+  if (fast8 && fast8.waiting.length) next = readyFast || fast8Next;
+  else if (t.externalOfficialDraw && nextCore && typeof nextCore.firstAvailable === 'function')
+    next = nextCore.firstAvailable(ordered, matches, released, t);
+  else if (nextCore && typeof nextCore.firstPresentAvailable === 'function')
+    next = nextCore.firstPresentAvailable(ordered, matches, released, t);
+  else if (nextCore && typeof nextCore.firstAvailable === 'function')
+    next = nextCore.firstAvailable(ordered, matches, released, t);
   var explicitQueue = ordered.some(function (item) {
     return postponed.includes(String(item.id)) || ready.includes(String(item.id));
   });

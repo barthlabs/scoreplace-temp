@@ -78,6 +78,8 @@ assert.equal(officialChoices[1].label,'JOGO 53 · Fem B · G2',
   'categoria e grupo distinguem números repetidos');
 assert.equal(officialChoices[2].label,'JOGO 119 · Fem A · 3º lugar',
   'final sem grupo mantém o sufixo de colocação');
+const priorOccupancy=window.ScoreplaceCourtOccupancy;
+vm.runInContext(fs.readFileSync(path.join(root, 'js/domain/court-occupancy.js'), 'utf8'), context);
 const officialQueue=window._tvLiveBuildSnapshot({...t,teamCompetition:{enabled:false},
   externalOfficialDraw:{schema:2},matches:[
     match(53,'Quadra 5','VORTEX','BLAST',{_gameNum:1,scheduledGameNumber:2,
@@ -87,6 +89,24 @@ const officialQueue=window._tvLiveBuildSnapshot({...t,teamCompetition:{enabled:f
   ]},Date.parse('2026-12-06T11:59:00Z'));
 assert.equal(officialQueue.nextGame.officialNumber,31,
   'a TV anuncia primeiro a reserva oficial, mesmo se o número técnico anterior diverge');
+const savedIdMap=window._idMapGet;
+const presentNames=Object.fromEntries(['ECLIPSE 1','VENOM 1','Parceira'].map(name=>[name,true]));
+window._idMapGet=(_t,checkedIn,person)=>checkedIn[String(typeof person==='string'?person:person.name)];
+const presenceQueue={...t,teamCompetition:{enabled:false},externalOfficialDraw:{schema:2},
+  checkedIn:presentNames,matches:[
+    match(31,'Quadra 1','VORTEX','BLAST',{scheduledGameNumber:1,officialGameNumber:31,
+      scheduledAt:'2026-12-06T12:00:00Z'}),
+    match(30,'Quadra 2','ECLIPSE','VENOM',{scheduledGameNumber:2,officialGameNumber:30,
+      scheduledAt:'2026-12-06T12:00:00Z'})
+  ]};
+assert.equal(window._tvLiveBuildSnapshot(presenceQueue,Date.parse('2026-12-06T11:59:00Z')).nextGame.officialNumber,31,
+  'fallback da TV conserva a primeira quadra, mesmo com presença completa só na segunda');
+delete window.ScoreplaceCourtOccupancy;
+const withoutOccupancy=window._tvLiveBuildSnapshot(presenceQueue,Date.parse('2026-12-06T11:59:00Z'));
+assert.equal(withoutOccupancy.nextGame,null,'sem ocupação a TV não recomenda confronto externo');
+assert.equal(withoutOccupancy.nextGames.length,0,'sem ocupação a lista da TV não sugere partidas externas');
+if(priorOccupancy===undefined)delete window.ScoreplaceCourtOccupancy;else window.ScoreplaceCourtOccupancy=priorOccupancy;
+if(savedIdMap===undefined)delete window._idMapGet;else window._idMapGet=savedIdMap;
 assert.equal(snapshot.matchChoices[0].label,'JOGO 1 · Fem Light',
   'torneios sem número oficial conservam o rótulo anterior');
 window._categoryFinalPlacements = () => [{ category:'Fem Light', lineLabel:'Ouro', entries:[
@@ -701,6 +721,7 @@ t.warmupTime = 1;
 t.gameDuration = 1;
 window.screenX = 0; window.screenY = 0; window.outerWidth = 1440; window.outerHeight = 900;
 const fakePopup = { name:'scoreplace-live-tv-neon-test', closed: false,
+  locationbar:{visible:false},
   screenX:64, screenY:64, outerWidth:1024, outerHeight:640,
   navigator: { wakeLock: { request: type => {
   assert.equal(type, 'screen'); wakeRequests++; return Promise.resolve({ addEventListener() {}, release: () => Promise.resolve() });
@@ -1011,7 +1032,11 @@ assert.equal(!!reloadWindow._tvLiveWindow, false, 'após reload ignora heartbeat
 reloadHandlers.message({origin:'https://scoreplace.app',source:fakePopup,
   data:{type:'scoreplace-tv-heartbeat',id:t.id,gen:reopenedGeneration,visible:true}});
 assert.equal(reloadButton.attributes['aria-pressed'], 'true', 'após reload recupera a TV nomeada viva');
-fakePopup.closed = true;
+const fullscreenBeforeMissingBar=fullscreenRequests;
+delete fakePopup.locationbar;
+fullscreenHandlers.click[0]({ target:{ closest: () => fullscreenButton } });
+assert.equal(fakePopup.closed,true,'botão de tela cheia fecha janela sem prova de separação');
+assert.equal(fullscreenRequests,fullscreenBeforeMissingBar,'janela sem prova de separação não solicita fullscreen');
 reloadIntervals[0]();
 assert.equal(reloadButton.attributes['aria-pressed'], 'false', 'após reload fechar a TV apaga o botão');
 const liveSource = fs.readFileSync(path.join(root, 'js/views/tv-live.js'), 'utf8');

@@ -1,6 +1,22 @@
 'use strict';
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 const { chromium } = require('@playwright/test');
+
+const tvSource=fs.readFileSync(path.join(__dirname,'../js/views/tv-live.js'),'utf8');
+const guardStart=tvSource.indexOf('  function isDetachedTvWindow(tv) {');
+const guardEnd=tvSource.indexOf('  function chooseMonitor(tv, enterFullscreen) {',guardStart);
+assert(guardStart>=0 && guardEnd>guardStart);
+const guardContext={window:{screenX:0,screenY:0,outerWidth:1280,outerHeight:720}};
+vm.runInNewContext(tvSource.slice(guardStart,guardEnd)+'\nwindow.isDetachedTvWindow=isDetachedTvWindow;',guardContext);
+const geometry={screenX:100,screenY:100,outerWidth:700,outerHeight:500};
+for(const locationbar of [undefined,{}, {visible:undefined}, {visible:true}])
+  assert.equal(guardContext.window.isDetachedTvWindow({...geometry,locationbar}),false,
+    'aba ou janela sem prova de separação não pode mover o painel');
+assert.equal(guardContext.window.isDetachedTvWindow({...geometry,locationbar:{visible:false}}),true,
+  'popup destacado com geometria própria pode ir ao monitor escolhido');
 
 (async () => {
   const browser = await chromium.launch({ channel:'chromium' });
@@ -36,6 +52,21 @@ const { chromium } = require('@playwright/test');
     const oldTab=await oldTabEvent;
     const oldCdp=await context.newCDPSession(oldTab);
     assert.equal((await oldCdp.send('Browser.getWindowForTarget')).windowId,originalWindow.windowId);
+    await page.evaluate(()=>{
+      window.__realOpen=window.open;
+      window.open=(url,name)=>window.__realOpen(url,name,'');
+      window.showToast=message=>{window.__tvLastToast=message;};
+    });
+    const attachedEvent=page.waitForEvent('popup');
+    await page.locator('#tv').click();
+    const attached=await attachedEvent;
+    if (!attached.isClosed()) await attached.waitForEvent('close',{timeout:5000});
+    assert.equal(attached.isClosed(),true,'TV aberta como aba anexada é recusada imediatamente');
+    assert.match(await page.evaluate(()=>window.__tvLastToast),/janela destacada/);
+    assert.deepEqual((await cdp.send('Browser.getWindowForTarget')).bounds,originalWindow.bounds,
+      'a tentativa em aba não move o painel de controle');
+    assert.equal(await page.evaluate(()=>!!document.fullscreenElement),false);
+    await page.evaluate(()=>{window.open=window.__realOpen;});
     const tv = await openTv();
     const tvCdp=await context.newCDPSession(tv);
     assert.notEqual((await tvCdp.send('Browser.getWindowForTarget')).windowId,originalWindow.windowId,'TV is a separate browser window, not an attached tab');
