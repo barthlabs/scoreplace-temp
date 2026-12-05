@@ -1561,7 +1561,9 @@ window._bracketOperationsSelect = function (t) {
     var b = m.p2 || (Array.isArray(m.team2) ? m.team2.join(' / ') : '');
     return known(a) && known(b);
   }).map(function (m) { return { item: { m: m, tId: t.id } }; });
-  var officialQueueCompare = t.externalOfficialDraw && window.ScoreplaceGroupAlternation?.compareQueue;
+  var officialQueueCompare = t.externalOfficialDraw && window.ScoreplaceGroupAlternation?.compareOfficialQueue
+    ? function (a, b) { return window.ScoreplaceGroupAlternation.compareOfficialQueue(t, a, b); }
+    : t.externalOfficialDraw && window.ScoreplaceGroupAlternation?.compareQueue;
   upcoming.sort(officialQueueCompare ? function (a, b) {
     return officialQueueCompare(a.item.m, b.item.m);
   } : window._dashboardNextMatchCompare || function (a, b) {
@@ -7053,9 +7055,16 @@ function _syncMatchCourtCopies(tId, matchId, value, persisted) {
       if (isCard) empty.textContent = courtsFull ? _matchAllCourtsOccupiedLabel() : storedBusy ? stored + ' · ocupada' : (!free ? 'Quadras ocupadas' : 'Sem quadra');
       empty.classList.toggle('sp-court-placeholder-busy', storedBusy || !free);
     }
-    var requestedFree = value && courtOptions.some(function (option) { return option.value === value && !option.disabled; });
-    var preferred = courtOptions.find(function (option) { return option.value === stored && !option.disabled; });
-    node.value = requestedFree ? value : (preferred ? preferred.value : ((courtOptions.find(function (option) { return !option.disabled; }) || {}).value || ''));
+    if (m && m.courtCalledAt) {
+      stored = String(m.court || '');
+      node.setAttribute('data-persisted-court', stored);
+      node.value = stored;
+      node.disabled = node.disabled || !stored;
+    } else {
+      var requestedFree = value && courtOptions.some(function (option) { return option.value === value && !option.disabled; });
+      var preferred = courtOptions.find(function (option) { return option.value === stored && !option.disabled; });
+      node.value = requestedFree ? value : (preferred ? preferred.value : ((courtOptions.find(function (option) { return !option.disabled; }) || {}).value || ''));
+    }
     var selectedBusy = !!(node.value && occupancy && occupancy.occupant(active, node.value, matchId));
     node.classList.toggle('sp-court-placeholder-busy', !node.value && (storedBusy || !free || selectedBusy));
     var row = node.closest('.sp-match-operational');
@@ -11577,7 +11586,7 @@ function renderMatchCard(m, canEnterResult, tId, matchNum, compactDone, pendingS
     var _gameOrder = Number(matchNum);
     var _orderedCourt = Number.isInteger(_gameOrder) && _gameOrder > 0 && _cardCourts.length
       ? _cardCourts[(_gameOrder - 1) % _cardCourts.length] : '';
-    var _displayCourt = _preferredCourt ||
+    var _displayCourt = m.courtCalledAt ? _persistedCourt : _preferredCourt ||
       (!_persistedBusy && _freeCourts.includes(_persistedCourt) ? _persistedCourt : '') ||
       (_orderedCourt && _freeCourts.includes(_orderedCourt) ? _orderedCourt : '') ||
       (opts && opts.preferFirstFreeCourt && !m.courtCalledAt ? _freeCourts[0] : '') ||
@@ -11588,9 +11597,10 @@ function renderMatchCard(m, canEnterResult, tId, matchNum, compactDone, pendingS
     var _courtOpts = '<option value=""' + (!_displayCourt ? ' selected' : '') + (_emptyCourtDisabled ? ' disabled' : '') +
       (_busyPlaceholder ? ' class="sp-court-placeholder-busy"' : '') + '>' + window._safeHtml(_emptyCourtLabel) + '</option>' + _cardCourts.map(function (court) {
       var busy = _occupancy && _occupancy.occupant(_allForCourts, court, m.id) || _fast8CardGate && !_fast8MatchCheck(t,m,window._collectAllMatches(t),court).ok;
-      return '<option value="' + window._safeHtml(court) + '"' + (_displayCourt === court && !busy ? ' selected' : '') + (busy ? ' disabled class="sp-court-occupied"' : '') + '>' + window._safeHtml(court) + (busy ? ' · ocupada' : ' · livre') + '</option>';
+      return '<option value="' + window._safeHtml(court) + '"' + (_displayCourt === court && (!busy || m.courtCalledAt) ? ' selected' : '') + (busy ? ' disabled class="sp-court-occupied"' : '') + '>' + window._safeHtml(court) + (busy ? ' · ocupada' : ' · livre') + '</option>';
     }).join('');
     _courtCardHtml = '<div class="sp-match-operational" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><label class="sp-match-court"><select aria-label="Quadra" data-match-id="' + window._safeHtml(String(m.id)) + '" data-persisted-court="' + window._safeHtml(_persistedCourt) + '" class="' + (_busyPlaceholder && !_displayCourt ? 'sp-court-placeholder-busy' : '') + '" onclick="event.stopPropagation()" onchange="window._assignMatchCourtFromSelect(this,\'' + _esc(tId) + '\',\'' + _esc(m.id) + '\').catch(function(){})">' + _courtOpts + '</select></label><button type="button" class="sp-match-confirm" data-call-allowed-today="' + (_callAllowedToday ? '1' : '0') + '" aria-label="Confirmar chamada para a quadra"' + ((!_callAllowedToday || !_displayCourt || (_occupancy && _occupancy.occupant(_allForCourts, _displayCourt, m.id))) ? ' disabled' : '') + (!_callAllowedToday ? ' title="' + window._safeHtml(_callDayMessage) + '"' : '') + ' onclick="event.stopPropagation();window._confirmMatchCourtCall(this,\'' + _esc(tId) + '\',\'' + _esc(m.id) + '\')" style="padding:4px 9px;border-radius:7px;border:1px solid #22c55e;background:#166534;color:#fff;font-weight:800;cursor:pointer;">' + (m.courtCalledAt ? '✓ OK' : 'OK') + '</button>' + (!_callAllowedToday ? '<span class="sp-match-call-day-hint">' + window._safeHtml(_callDayMessage) + '</span>' : '') + _estimatedTimeHtml + '</div>';
+    if (m.courtCalledAt && !_persistedCourt) _courtCardHtml = _courtCardHtml.replace('aria-label="Quadra"', 'aria-label="Quadra" disabled');
     if (_cardCourtsFull && !_playerInAnotherCourt) _courtCardHtml = _courtCardHtml.replace('aria-label="Quadra"', 'aria-label="Quadra" disabled');
     if (_playerInAnotherCourt) {
       _courtCardHtml = _courtCardHtml.replace('aria-label="Quadra"', 'aria-label="Quadra" disabled title="' + (_cardCourtsFull ? window._safeHtml(_matchAllCourtsOccupiedLabel()) : 'Atleta já está em outra quadra') + '"')

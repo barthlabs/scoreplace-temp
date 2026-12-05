@@ -440,7 +440,7 @@
     });
     // Keep physical courts in the snapshot; only the presentation spans two lanes.
     var super8Rows=super8GroupRows(t,matches);
-    var fast8=window.ScoreplaceGroupAlternation && window.ScoreplaceGroupAlternation.enabled(t)
+    var fast8=!t.externalOfficialDraw && window.ScoreplaceGroupAlternation && window.ScoreplaceGroupAlternation.enabled(t)
       ? window.ScoreplaceGroupAlternation.selection(t,matches,released,{lastReleasedByCourt:(window._bracketCourtReleaseCache?.[String(t.id)] || {}).lastReleasedByCourt}) : null;
     var tvLayout = null;
     if (window.ScoreplaceTvLayout) {
@@ -655,7 +655,9 @@
         var b = m.p2 || (Array.isArray(m.team2) ? m.team2.join(' / ') : '');
         return knownSide(a) && knownSide(b);
       }).map(function (m) { return { item: { m: m, tId: t.id } }; });
-      var officialCompare = t.externalOfficialDraw && window.ScoreplaceGroupAlternation?.compareQueue;
+      var officialCompare = t.externalOfficialDraw && window.ScoreplaceGroupAlternation?.compareOfficialQueue
+        ? function (a, b) { return window.ScoreplaceGroupAlternation.compareOfficialQueue(t, a, b); }
+        : t.externalOfficialDraw && window.ScoreplaceGroupAlternation?.compareQueue;
       nextCandidates.sort(officialCompare ? function (a, b) {
         return officialCompare(a.item.m, b.item.m);
       } : window._dashboardNextMatchCompare);

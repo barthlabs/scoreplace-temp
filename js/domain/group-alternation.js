@@ -80,6 +80,20 @@
     for (var i=0;i<left.length;i++) if (left[i]!==right[i]) return left[i]<right[i]?-1:1;
     return 0;
   }
+  function compareOfficialQueue(t,a,b) {
+    var names = Array.isArray(t && t.courtNames) ? t.courtNames.map(String) :
+      typeof (t && t.courtNames) === 'string' ? t.courtNames.split(',').map(function (name) { return name.trim(); }).filter(Boolean) : [];
+    if (!names.length) for (var i=1, count=Number(t && t.courtCount) || 0; i<=count; i++) names.push('Quadra ' + i);
+    function at(m) { var time=Date.parse(m && m.scheduledAt || ''); return Number.isFinite(time) ? time : Infinity; }
+    function court(m) {
+      var name=String(m && (m.scheduledCourt || m.court) || '');
+      var index=names.indexOf(name);
+      return index<0 ? Infinity : index;
+    }
+    function order(m) { var n=Number(m && (m.scheduledGameNumber || m._gameNum)); return Number.isFinite(n) && n>0 ? n : Infinity; }
+    return at(a)-at(b) || court(a)-court(b) || order(a)-order(b) ||
+      (String(a && a.id || '')<String(b && b.id || '') ? -1 : String(a && a.id || '')>String(b && b.id || '') ? 1 : 0);
+  }
   function config(t) {
     var schedule = t && t.scheduleWindow || {}, plan = schedule.interleavedPlan;
     var names = Array.isArray(t && t.courtNames) ? t.courtNames.map(String) : [];
@@ -224,7 +238,7 @@
       freeCourts:free, active:active, groupFor:function (m) { return groupFor(m, settings.groups); }, allowedCourts:courts, check:check };
   }
   var api = { thirdPlace:thirdPlace, enabled:enabled, categoryRules:categoryRules,categoryEnabled:categoryEnabled,
-    categoryEligibility:categoryEligibility,legacyPending:legacyPending,compareQueue:compareQueue,
+    categoryEligibility:categoryEligibility,legacyPending:legacyPending,compareQueue:compareQueue,compareOfficialQueue:compareOfficialQueue,
     config:config, population:population, phaseEight:phaseEight, eightConfig:eightConfig, groupKey:groupKey, groupFor:groupFor, sequence:sequence, selection:selection };
   root.ScoreplaceGroupAlternation = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -965,6 +965,28 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
       assert.deepEqual(courtState.rollback, [['Quadra 5', 'Quadra 4'], ['Quadra 5', 'Quadra 4']]);
       assert.deepEqual(courtState.saved, [['Quadra 5', 'Quadra 5'], ['Quadra 5', 'Quadra 5']]);
       assert.equal(courtState.modelCourt, 'Quadra 5');
+      const calledCourt = await real.evaluate(() => {
+        const match = { id:'called-five', p1:'A / B', p2:'C / D', category:'Fem Light',
+          court:'Quadra 5', courtCalledAt:new Date().toISOString() };
+        const tournament = { id:'sb_called_five', matches:[match], courtNames:Array.from({length:6},(_,i)=>'Quadra '+(i+1)), callTime:5,
+          format:'Liga', scoring:{type:'simple'} };
+        window._findTournamentById = () => tournament;
+        document.body.innerHTML = window.renderMatchCard(match, true, tournament.id, 11, false, null,
+          { preferredCourt:'Quadra 1' });
+        const select = document.querySelector('select[data-match-id="called-five"]');
+        const rendered = select.value;
+        _syncMatchCourtCopies(tournament.id, match.id, 'Quadra 1');
+        const refreshed = select.value;
+        const other = { id:'other-five', p1:'E / F', p2:'G / H', court:'Quadra 5', courtCalledAt:new Date().toISOString() };
+        tournament.matches.push(other);
+        _syncMatchCourtCopies(tournament.id, match.id, 'Quadra 1');
+        const occupied = { value:select.value, option:select.querySelector('option[value="Quadra 5"]').disabled,
+          selected:select.querySelector('option[value="Quadra 5"]').selected };
+        return {rendered, refreshed, occupied};
+      });
+      assert.deepEqual(calledCourt, {rendered:'Quadra 5',refreshed:'Quadra 5',
+        occupied:{value:'Quadra 5',option:true,selected:true}},
+        'jogo chamado mantém a quadra real no seletor mesmo após refresh e conflito de dados');
       const races = await real.evaluate(async () => {
         const tick = () => new Promise(resolve => setTimeout(resolve, 0));
         async function scenario(mode) {
