@@ -61,8 +61,8 @@ const { chromium } = require('@playwright/test');
       window.__paint();
     });
     assert.deepEqual(await labels(), ['Fem Ouro','Fem Prata'], 'a categoria que passa a abrir a programação sobe');
-    async function order(expectedOperations) {
-      const result = await page.evaluate(() => {
+    async function order(expectedOperations, expectedSearch='Raquel') {
+      const result = await page.evaluate((expected) => {
         const detail = document.querySelector('#view-container');
         const nav = detail.querySelector('[data-bracket-tabs-root]');
         const selectors=['.sticky-back-header','#fbwrap-chaves','#tourn-grid-container','[data-bracket-operations-progress]',
@@ -70,9 +70,9 @@ const { chromium } = require('@playwright/test');
         const nodes = selectors.map(s=>Array.from(detail.querySelectorAll(s)));
         const indices = nodes.filter(a=>a.length).map(([n])=>Array.from(detail.children).indexOf(n));
         return { ordered:indices.every((v,i)=>v>=0 && (!i || v>indices[i-1])), counts:nodes.map(a=>a.length),
-          canonical:document.querySelector('#bracket-search')===window.__input && window.__input.value==='Raquel',
+          canonical:document.querySelector('#bracket-search')===window.__input && window.__input.value===expected,
           slotsHidden:[...nav.querySelectorAll('[data-bracket-search-slot]')].every(s=>s.hidden && !s.children.length) };
-      });
+      }, expectedSearch);
       assert(result.ordered && result.canonical && result.slotsHidden, JSON.stringify(result));
       assert.deepEqual(result.counts,[1,1,1,+expectedOperations,+expectedOperations,1,1,1]);
     }
@@ -149,7 +149,7 @@ const { chromium } = require('@playwright/test');
       settle();
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     });
-    await order(true);
+    await order(true, '');
     assert(await page.locator('#bracket-search').evaluate(el=>el===document.activeElement));
     await page.evaluate(()=>{
       window._bracketFocusOperationsStrip('fixture-detail','instant');
@@ -161,7 +161,7 @@ const { chromium } = require('@playwright/test');
       window.AppStore.currentUser.uid='viewer';
       window._bracketOperationsRefresh(window._currentBracketTournament);
     });
-    await order(false);
+    await order(false, '');
     const barBounds = await page.evaluate(() => {
       const view=document.querySelector('#view-container').getBoundingClientRect();
       const bar=document.querySelector('#fbwrap-chaves').getBoundingClientRect();
@@ -229,6 +229,6 @@ const { chromium } = require('@playwright/test');
     assert.equal(stripePaint.cardBackground,'none','conteúdo do jogo tem fundo sólido');
     assert(stripePaint.stripe.includes('repeating-linear-gradient') && stripePaint.stripeInset==='0px' &&
       stripePaint.mask==='none' && stripePaint.hit,JSON.stringify(stripePaint));
-    console.log('✓ toolbar, operação e abas em ordem; busca, sticky e foco preservados após dez remontagens');
+    console.log('✓ toolbar, operação e abas em ordem; clique limpa a busca, sticky e foco seguem corretos');
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

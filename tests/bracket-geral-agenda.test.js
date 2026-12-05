@@ -35,6 +35,8 @@ function trecho(inicio, fim) {
   await page.addScriptTag({ content: trecho('_bracketToggleEmptySourceRounds', '_bracketGeneralView') });
   await page.addScriptTag({ content: trecho('_bracketFocusOperationalCard', '_bracketGeneralView') });
   await page.addScriptTag({ content: trecho('_bracketGeneralView', '_bracketTabsApply') });
+  await page.addScriptTag({ content: src.slice(src.indexOf('function _bracketClearSearchForHeaderFilter()'),
+    src.indexOf('window._togglePendingMatches = function')) });
   await page.addScriptTag({ content: trecho('_bracketTabsApply', '_bracketSyncRoundHeadingOffsets') });
 
   const result = await page.evaluate(async () => {

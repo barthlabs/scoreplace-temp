@@ -1,3 +1,8 @@
+## 2.7.131 — 05/dez/2026 (busca nas chaves)
+
+- Ao digitar o nome de um participante, a busca mostra os jogos correspondentes e alinha o primeiro na ordem da agenda. Os seguintes permanecem disponíveis para rolagem manual.
+- Clicar numa aba principal, categoria ou rodada limpa a busca textual. A troca automática de aba feita pela própria busca conserva o nome pesquisado e o alinhamento do jogo.
+
 ## 2.7.130 — 05/dez/2026 (cards das finais previstas)
 
 - Finais e eliminatórias previstas na agenda Geral usam o mesmo card visual dos jogos definidos, com dois lados, VS, número, horário estimado e quadra reservada. Os controles permanecem inativos até a partida real existir.

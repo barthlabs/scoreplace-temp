@@ -4387,12 +4387,17 @@ window._bracketSelectCategoryTab = function (tid, gender, category, round) {
   _bracketTabsApply(String(tid), String(gender), String(category), round == null ? '' : String(round));
   if (typeof window._bracketApplyFilter === 'function') window._bracketApplyFilter();
 };
+window._bracketManualSelectCategoryTab = function (tid, gender, category, round) {
+  _bracketClearSearchForHeaderFilter();
+  window._bracketSelectCategoryTab(tid, gender, category, round);
+};
 function _bracketCompactCode(category) {
   var match = /^(?:Fem|Masc)\s+(A|B|C|PROFESSORES)$/i.exec(String(category || ''));
   return match ? (match[1].toUpperCase() === 'PROFESSORES' ? 'Professores' : match[1].toUpperCase()) :
     (/^Professores$/i.test(String(category || '')) ? 'Professores' : '');
 }
 window._bracketCompactSelectGender = function (tid, gender) {
+  _bracketClearSearchForHeaderFilter();
   var root = Array.prototype.find.call(document.querySelectorAll('[data-bracket-tabs-root]'), function (node) {
     return node.getAttribute('data-tournament-id') === String(tid);
   });
@@ -4408,6 +4413,7 @@ window._bracketCompactSelectGender = function (tid, gender) {
   window._bracketSelectCategoryTab(tid, gender, wanted || categories[0]);
 };
 window._bracketCompactSelectCode = function (tid, code) {
+  _bracketClearSearchForHeaderFilter();
   var root = Array.prototype.find.call(document.querySelectorAll('[data-bracket-tabs-root]'), function (node) {
     return node.getAttribute('data-tournament-id') === String(tid);
   });
@@ -4950,10 +4956,10 @@ window._bracketCategoryTabsMount = function () {
     Object.keys(generalAgendaByGender).some(function (gender) { return generalAgendaByGender[gender]; });
   root.setAttribute('data-bracket-all-category-tabs', allScheduledCategoryTabs ? '1' : '0');
   var genderHtml = (isOnlyLines
-    ? (allCats > 1 ? '<button type="button" data-bracket-primary-tab="__all_categories" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'__all__\',\'__all_categories\')" style="border:1px solid;border-radius:12px 12px 0 0;padding:10px 24px;min-width:106px;font-size:.94rem;font-weight:850;cursor:pointer;box-shadow:none;">Geral</button>' : '')
+    ? (allCats > 1 ? '<button type="button" data-bracket-primary-tab="__all_categories" onclick="window._bracketManualSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'__all__\',\'__all_categories\')" style="border:1px solid;border-radius:12px 12px 0 0;padding:10px 24px;min-width:106px;font-size:.94rem;font-weight:850;cursor:pointer;box-shadow:none;">Geral</button>' : '')
       + (showCategoryLabels ? byGender.linhas : []).map(function (cat) {
       var escaped = String(cat).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-      return '<button type="button" data-bracket-primary-tab="' + String(cat).replace(/"/g, '&quot;') + '" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'linhas\',\'' + escaped + '\')" style="border:1px solid;border-radius:12px 12px 0 0;padding:10px 24px;min-width:106px;font-size:.94rem;font-weight:850;cursor:pointer;box-shadow:none;">' + (window._safeHtml ? window._safeHtml(_bracketTabLabel(cat, 'linhas')) : _bracketTabLabel(cat, 'linhas')) + '</button>';
+      return '<button type="button" data-bracket-primary-tab="' + String(cat).replace(/"/g, '&quot;') + '" onclick="window._bracketManualSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'linhas\',\'' + escaped + '\')" style="border:1px solid;border-radius:12px 12px 0 0;padding:10px 24px;min-width:106px;font-size:.94rem;font-weight:850;cursor:pointer;box-shadow:none;">' + (window._safeHtml ? window._safeHtml(_bracketTabLabel(cat, 'linhas')) : _bracketTabLabel(cat, 'linhas')) + '</button>';
     }).join('')
     : (order.length === 1 && !dateMode ? [] : order.filter(function (gender) { return gender !== 'linhas'; })).map(function (gender) {
       var firstCategory = dateMode && generalAgendaByGender[gender] ? '__general' : byGender[gender][0];
@@ -4981,18 +4987,18 @@ window._bracketCategoryTabsMount = function () {
       (global ? '' : ' data-bracket-compact-code="' + code + '"') + ' onclick="' + action +
       '" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;">' + label + '</button>';
   }).join('') : (allCats > 1 && !allScheduledCategoryTabs
-    ? '<button type="button" data-bracket-tab-gender="__all__" data-bracket-subtab="__all_categories" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'__all__\',\'__all_categories\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;">Geral</button>'
+    ? '<button type="button" data-bracket-tab-gender="__all__" data-bracket-subtab="__all_categories" onclick="window._bracketManualSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'__all__\',\'__all_categories\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;">Geral</button>'
     : '') + order.map(function (gender) {
     var generalSubtab = isTeamSchedule && gender !== 'linhas' && generalAgendaByGender[gender]
-      ? '<button type="button" data-bracket-tab-gender="' + gender + '" data-bracket-subtab="__general" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'__general\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;' + (allScheduledCategoryTabs ? 'order:-2;' : '') + '">Geral</button>'
+      ? '<button type="button" data-bracket-tab-gender="' + gender + '" data-bracket-subtab="__general" onclick="window._bracketManualSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'__general\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;' + (allScheduledCategoryTabs ? 'order:-2;' : '') + '">Geral</button>'
       : '';
     var upcomingSubtab = isTeamSchedule && gender !== 'linhas' && generalAgendaByGender[gender]
-      ? '<button type="button" data-bracket-tab-gender="' + gender + '" data-bracket-subtab="__upcoming" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'__upcoming\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;' + (allScheduledCategoryTabs ? 'order:-1;' : '') + '">Próximos jogos</button>'
+      ? '<button type="button" data-bracket-tab-gender="' + gender + '" data-bracket-subtab="__upcoming" onclick="window._bracketManualSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'__upcoming\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;' + (allScheduledCategoryTabs ? 'order:-1;' : '') + '">Próximos jogos</button>'
       : '';
     return generalSubtab + upcomingSubtab + ((!showCategoryLabels && !dateMode) ? [] : byGender[gender]).map(function (cat) {
       var safe = String(cat).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
       var label = dateMode ? cat : (allScheduledCategoryTabs ? fullCategoryLabel(cat) : _bracketTabLabel(cat, gender));
-      return '<button type="button" data-bracket-tab-gender="' + gender + '" data-bracket-subtab="' + String(cat).replace(/"/g, '&quot;') + '" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'' + safe + '\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;' + (allScheduledCategoryTabs ? 'order:' + (scheduledCategoryRank[cat] === undefined ? Object.keys(scheduledCategoryRank).length : scheduledCategoryRank[cat]) + ';' : '') + '">' + (window._safeHtml ? window._safeHtml(label) : label) + '</button>';
+      return '<button type="button" data-bracket-tab-gender="' + gender + '" data-bracket-subtab="' + String(cat).replace(/"/g, '&quot;') + '" onclick="window._bracketManualSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'' + safe + '\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.78rem;font-weight:750;cursor:pointer;' + (allScheduledCategoryTabs ? 'order:' + (scheduledCategoryRank[cat] === undefined ? Object.keys(scheduledCategoryRank).length : scheduledCategoryRank[cat]) + ';' : '') + '">' + (window._safeHtml ? window._safeHtml(label) : label) + '</button>';
     }).join('');
   }).join('');
   var roundHtml = '';
@@ -5008,7 +5014,7 @@ window._bracketCategoryTabsMount = function () {
         rounds.sort(function (a, b) { return Number(a) - Number(b); });
         return rounds.map(function (round) {
           var escaped = String(round).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-          return '<button type="button" data-bracket-tab-gender="' + gender + '" data-bracket-tab-category="' + String(cat).replace(/"/g, '&quot;') + '" data-bracket-round-tab="' + String(round).replace(/"/g, '&quot;') + '" onclick="window._bracketSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'' + String(cat).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + escaped + '\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.76rem;font-weight:750;cursor:pointer;">Rodada ' + (window._safeHtml ? window._safeHtml(round) : round) + '</button>';
+          return '<button type="button" data-bracket-tab-gender="' + gender + '" data-bracket-tab-category="' + String(cat).replace(/"/g, '&quot;') + '" data-bracket-round-tab="' + String(round).replace(/"/g, '&quot;') + '" onclick="window._bracketManualSelectCategoryTab(\'' + String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + gender + '\',\'' + String(cat).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + escaped + '\')" style="border:1px solid;border-radius:8px;padding:6px 10px;font-size:.76rem;font-weight:750;cursor:pointer;">Rodada ' + (window._safeHtml ? window._safeHtml(round) : round) + '</button>';
         }).join('');
       }).join('');
     }).join('');
@@ -15395,14 +15401,6 @@ window._bracketSearchTarget = function (cards, visibleOnly, root) {
   }
   return null;
 };
-window._bracketVisualSearchOrder = function (cards) {
-  return cards.map(function (card, index) {
-    var rect = card.getBoundingClientRect();
-    return { card:card, index:index, top:rect.top, left:rect.left };
-  }).sort(function (a, b) {
-    return (a.top - b.top) || (a.left - b.left) || (a.index - b.index);
-  }).map(function (entry) { return entry.card; });
-};
 window._bracketApplyFilter = function (origin) {
   /* ⭐ ANTES de mexer em qualquer `display`: é esta posição que tem que sobreviver ao filtro.
    * ⛔ E LENDO COM REDE. Esta linha nasceu como `(document.scrollingElement ||
@@ -15849,14 +15847,11 @@ window._bracketApplyFilter = function (origin) {
               (_tabRoot.getAttribute('data-bracket-round-tabs') === '1' && _state.round !== _tabRound) ||
               !_searchCardVisible(_target)) {
             var _hadFocus = document.activeElement === inp;
-            var _beforeTabY = window.scrollY;
             window._bracketAutoTabBusy = true;
             try {
               _bracketTabsApply(_tabTid, _tabGender, _tabCategory, _tabRound, true);
               window._bracketApplyFilter('after-tab');
               if (_hadFocus && inp && inp.isConnected && inp.focus) inp.focus({ preventScroll: true });
-              if (Number.isFinite(_beforeTabY) && typeof window.scrollTo === 'function' &&
-                  Math.abs(window.scrollY - _beforeTabY) > 2) window.scrollTo(window.scrollX, _beforeTabY);
             } finally { window._bracketAutoTabBusy = false; }
             return;
           }
@@ -16023,8 +16018,7 @@ window._bracketApplyFilter = function (origin) {
    * Sem consulta, nada muda — `keepY` continua mandando. */
   if (q && _hitsDiag.length && (origin === 'input' || origin === 'after-tab') && typeof window.getComputedStyle === 'function') {
     try {
-      var _orderedHits = window._bracketVisualSearchOrder(_hitsDiag);
-      var _alvoBusca = window._bracketSearchTarget(_orderedHits, true, root);
+      var _alvoBusca = window._bracketSearchTarget(_hitsDiag, true, root);
       if (_groupCodeQuery && _alvoBusca && _alvoBusca.closest) {
         _alvoBusca = _alvoBusca.closest('[data-group-code]') || _alvoBusca;
       }

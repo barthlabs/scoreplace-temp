@@ -147,6 +147,42 @@ hasRoundTabs='0';
 tabSandbox.window._bracketTabState.torneio={gender:'',category:'Prata',round:''};
 tabSandbox.window._bracketTabsRevealFilteredMatch('mine');
 ok(tabCalls.length===1,'sem abas de rodada, round do card não remonta a categoria já selecionada');
+// Clique em aba limpa a busca; navegação programática do painel conserva a
+// consulta até que seu próprio fluxo decida limpá-la.
+const manualInput={value:'Tanaka'}, manualClear={style:{display:''}};
+const manualTabRoot={_bracketCompactByGender:{fem:['Fem C'],masc:['Masc C']},
+  getAttribute:(key)=>key==='data-tournament-id'?'torneio':null};
+const manualTabCalls=[];
+let manualFilterCalls=0;
+const manualTabSandbox={window:null,document:{
+  getElementById:(id)=>id==='bracket-search'?manualInput:id==='bracket-search-clear'?manualClear:null,
+  querySelectorAll:(selector)=>selector==='[data-bracket-tabs-root]'?[manualTabRoot]:[]
+},_bracketTabsApply:(...args)=>manualTabCalls.push(args)};
+manualTabSandbox.window=manualTabSandbox;
+manualTabSandbox.window._filterBarState={chaves:{search:'Tanaka'}};
+manualTabSandbox.window._bracketTabState={torneio:{gender:'fem',category:'Fem C'}};
+manualTabSandbox.window._bracketApplyFilter=()=>{manualFilterCalls++;};
+vm.createContext(manualTabSandbox);
+vm.runInContext(src.slice(clearStart,toggleStart),manualTabSandbox,{filename:'bracket-clear-search'});
+const manualSelectStart=src.indexOf('window._bracketSelectCategoryTab = function');
+const manualSelectEnd=src.indexOf('// A faixa de abas pode existir',manualSelectStart);
+vm.runInContext(src.slice(manualSelectStart,manualSelectEnd),manualTabSandbox,{filename:'bracket-manual-tabs'});
+manualTabSandbox.window._bracketSelectCategoryTab('torneio','fem','Fem C');
+ok(manualInput.value==='Tanaka' && manualTabSandbox.window._filterBarState.chaves.search==='Tanaka',
+  'seleção programática de aba preserva a consulta');
+manualTabSandbox.window._bracketManualSelectCategoryTab('torneio','fem','Fem C');
+ok(manualInput.value==='' && manualTabSandbox.window._filterBarState.chaves.search==='' && manualClear.style.display==='none' && manualFilterCalls===2,
+  'clique manual na aba limpa input, estado e botão antes de reaplicar o filtro');
+manualInput.value='Tanaka'; manualTabSandbox.window._filterBarState.chaves.search='Tanaka'; manualClear.style.display='';
+manualTabSandbox.window._bracketCompactSelectGender('torneio','masc');
+ok(manualInput.value==='' && manualTabCalls.at(-1)[1]==='masc',
+  'clique na aba principal compacta limpa a busca e abre o gênero escolhido');
+manualInput.value='Tanaka'; manualTabSandbox.window._filterBarState.chaves.search='Tanaka'; manualClear.style.display='';
+manualTabSandbox.window._bracketCompactSelectCode('torneio','C');
+ok(manualInput.value==='' && manualTabSandbox.window._filterBarState.chaves.search==='' && manualClear.style.display==='none',
+  'clique na aba compacta de categoria também limpa a busca');
+ok(!/onclick="window\._bracketSelectCategoryTab/.test(src),
+  'todos os botões de aba gerados usam o caminho de clique que limpa a busca');
 const i=src.indexOf('window._bracketNorm = function');
 vm.runInContext(src.slice(i),sandbox,{filename:'bracket-filter'});
 const F=sandbox.window._bracketApplyFilter;
@@ -248,8 +284,8 @@ cards.forEach((c,i)=>{
   c.getBoundingClientRect=()=>({top:[700,300,0][i],left:[100,20,0][i],bottom:[820,420,120][i]});
 });
 cards[2].hidden=true;
-ok(sandbox.window._bracketSearchTarget(sandbox.window._bracketVisualSearchOrder(cards),true,null)===cards[1],
-  'ordem visual escolhe o primeiro resultado exibido, ignorando o card oculto em top=0');
+ok(sandbox.window._bracketSearchTarget(cards,true,null)===cards[0],
+  'busca escolhe o primeiro jogo na ordem da agenda, mesmo se outro card está mais alto na tela');
 sandbox.document.documentElement={clientHeight:800};
 sandbox.window.getComputedStyle=()=>({getPropertyValue:()=> '120px'});
 sandbox.window.innerHeight=800;
@@ -257,8 +293,9 @@ sandbox.window.scrollY=0;
 const searchScrolls=[];
 sandbox.window.scrollTo=(opts)=>searchScrolls.push(opts);
 input.value='ana'; F('input');
-ok(searchScrolls.length===1 && searchScrolls[0].top===172,
-  'busca alinha a primeira ocorrência visual abaixo da barra fixa, mesmo fora da ordem DOM');
+ok(searchScrolls.length===1 && searchScrolls[0].top===572,
+  'busca alinha a primeira ocorrência da agenda abaixo da barra fixa');
+ok(vis().every(Boolean), 'todos os jogos correspondentes continuam disponíveis para rolagem manual');
 searchScrolls.length=0; F();
 ok(searchScrolls.length===0,'refiltro automático não desloca a tela após lançar placar');
 searchAttrs[2]['data-bracket-complete']='1'; searchAttrs[2]['data-bracket-pending-match']='0';
@@ -266,8 +303,8 @@ ok(sandbox.window._bracketSearchTarget(cards,false,null)===cards[0],
   'a primeira ocorrência continua sendo o alvo mesmo após resultados');
 cards[0].getBoundingClientRect=()=>({top:300,left:200});
 cards[1].getBoundingClientRect=()=>({top:300,left:20});
-ok(sandbox.window._bracketVisualSearchOrder(cards)[1]===cards[1],
-  'no mesmo topo, a coluna mais à esquerda vem antes da direita');
+ok(sandbox.window._bracketSearchTarget(cards,true,null)===cards[0],
+  'mesmo com colunas em posições visuais diferentes, prevalece a primeira ocorrência da agenda');
 cards[2].hidden=false;
 cards.forEach((c,i)=>{c.getAttribute=originalAttributes[i];});
 delete sandbox.window.getComputedStyle;
