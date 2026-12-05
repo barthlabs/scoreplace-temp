@@ -1,6 +1,6 @@
 ## 2.7.128 — 05/dez/2026 (grade completa, rodadas e TV)
 
-- A agenda de torneios com data, horário e quadra designados agrupa a enésima partida de cada quadra como Rodada N, sem usar faixas de números de jogos. Filtros não renumeram as rodadas.
+- A agenda de torneios com data, horário e quadra designados agrupa a enésima partida de cada quadra como Rodada N e mostra os cards em ordem de quadra, sem usar faixas de números de jogos. Filtros não renumeram as rodadas.
 - A TV No Ar abre em janela independente do painel de controle, com verificação antes de mover para outro monitor ou entrar em tela cheia. O modelo MOVEER amplia o QR e separa os painéis com folgas uniformes.
 - A busca da operação cobre toda a largura útil, inclusive após alternar as abas da chave.
 - A reconciliação administrativa da grade oficial confere os campos alterados, exige o SHA-256 do manifesto aprovado, preserva uma cópia dele com o backup e registra o hash no recibo.
