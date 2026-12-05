@@ -257,8 +257,8 @@ assert.equal(window._tvLiveBuildSnapshot(emptyQueue).nextGame, null, 'sem jogo e
       matches:[{winner:'p1'}],players:['Primeira','Segunda','Terceira','Quarta']} ]};
     window._computeMonarchStandings=group=>group.players.map(name=>({name}));
     const partiallyResolved=window._tvLiveBuildSnapshot(projected);
-    assert.equal(partiallyResolved.nextGames[6].a,'Primeira / Segunda',
-      'grupo encerrado preenche seu lado da semifinal antes dos demais grupos');
+    assert.equal(partiallyResolved.nextGames[6].a,'Vencedor do Grupo B1',
+      'semifinal ainda prevista conserva a origem mesmo com classificação calculável');
     assert.equal(partiallyResolved.nextGames[6].b,'3º/4º do Grupo B2',
       'grupo ainda aberto conserva a origem da vaga');
     delete window._phasesEngine;delete window._computeMonarchStandings;
@@ -1178,6 +1178,10 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
     assert.equal(previewBoard.nextGames[3].number,119,
       'final com horário numérico entra entre classificatórias pelo horário');
     assert.equal(previewBoard.nextGames[3].blocked,true,'final prevista permanece sem chamada');
+    assert.equal(previewBoard.nextGames[3].a,'Vencedor G1',
+      'TV conserva a origem do primeiro lado enquanto a final é prevista');
+    assert.equal(previewBoard.nextGames[3].b,'Vencedor G2',
+      'TV conserva a origem do segundo lado enquanto a final é prevista');
     const externalPlain={...externalFast,id:'external-fast8-plain',tvLayout:null};
     const externalPlainBoard=window._tvLiveBuildSnapshot(externalPlain,Date.parse('2026-10-22T20:59:00Z'));
     assert.equal(externalPlainBoard.groupVariant,false,'Fast 8 externo sem layout de grupo mantém o quadro comum');

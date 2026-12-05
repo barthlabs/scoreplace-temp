@@ -27,10 +27,16 @@ const tournament={currentPhaseIndex:0,courtNames:Array.from({length:6},(_,i)=>'Q
     {category:'Fem A',officialGameNumber:119}]}};
 const matches=groups.map((tile,index)=>({id:tile.id,category:tile.category,phaseIndex:0,
   scheduledGameNumber:index+1,officialGameNumber:index+1}));
+global._phasesEngine={prevPhaseGroups:()=>[{category:'Fem B',groupIdx:0,
+  matches:[{id:'played',winner:'Dupla vencedora'}]}]};
+global._computeMonarchStandings=()=>[{name:'Dupla calculada 1'},{name:'Dupla calculada 2'}];
+global.ScoreplaceCourtOccupancy={isFinished:game=>!!game.winner};
 const projected=preview.build(tournament,matches,[]);
 assert.equal(matches.length+projected.length,119,'116 partidas e três finais visíveis na agenda');
 assert.deepEqual(projected.map(game=>game.officialNumber),[59,60,119]);
 assert(projected.every(game=>game.blocked && game.a==='Vencedor do Grupo G1' && game.b==='Vencedor do Grupo G2'));
+assert(!projected.some(game=>/Dupla calculada/.test(game.a+' '+game.b)),
+  'sem partida materializada, a origem estrutural prevalece sobre classificação calculável');
 assert(projected.every(game=>Number.isFinite(game.scheduledAt) && game.court>=1 && game.court<=6));
 assert.equal(preview.build({scheduleWindow:{}},matches,[]).length,0,'sem plano v2 não cria prévias');
 const materialized=matches.concat({id:'final-b-real',category:'Fem B',phaseIndex:1,

@@ -906,14 +906,17 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
         const originals = { _t:window._t, _endMatchOnCourt:window._endMatchOnCourt,
           _saveResultInline:window._saveResultInline, _callCF:window._callCF, fetch:window.fetch };
         window._t = (key, values) => key === 'bracket.matchNum' ? 'JOGO ' + values.n : key;
-        const match = { id:'preview-final', p1:'1º e 2º do Grupo G1', p2:'1º e 2º do Grupo G2',
-          category:'Fem A', scheduledAt:'2026-12-06T18:00:00Z' };
+        const match = { id:'preview-final', p1:'TBD', p2:'TBD',
+          category:'Fem A', scheduledAt:'2026-12-06T18:00:00Z', court:'Quadra 1' };
         const tournament = { id:'sb_real', matches:[], courtNames:['Quadra 1'], format:'Liga',
           scoring:{ type:'simple' }, scheduleWindow:{ days:[{ day:'2026-12-06' }] } };
         window._findTournamentById = () => tournament;
         const host = document.createElement('div');
         host.innerHTML = window.renderMatchCard(match, false, tournament.id, 117, false, null,
-          { readOnly:true, planned:true, idScope:'planned-final' });
+          { readOnly:true, planned:true, plannedLabels:['Vencedor do Grupo G1','Vencedor do Grupo G2'], idScope:'planned-final' });
+        const fallbackHost = document.createElement('div');
+        fallbackHost.innerHTML = window.renderMatchCard({...match,p1:'Origem 1',p2:'Origem 2',court:''}, false,
+          tournament.id, 118, false, null, {readOnly:true,planned:true});
         document.body.appendChild(host);
         const card = host.querySelector('.sp-match-card');
         const controls = [...card.querySelectorAll('button, select, input, textarea')];
@@ -928,6 +931,9 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
             !!card.querySelector('.sp-match-operational'),
           number:card.textContent.includes('JOGO 117'),
           sides:card.textContent.includes('Grupo G1') && card.textContent.includes('Grupo G2'),
+          fallback:fallbackHost.textContent.includes('Origem 1') && fallbackHost.textContent.includes('Origem 2') &&
+            fallbackHost.querySelector('select')?.textContent==='Quadra a definir',
+          court:card.querySelector('select')?.textContent==='Quadra 1',
           controls:controls.length === 4 && controls.every(control => control.disabled),
           safe:!card.querySelector('[id], [onclick], [onchange], [oninput], [data-players], [data-team-names], [data-player-uids], [data-my-match], [data-match-id]'),
           calls };
@@ -935,7 +941,7 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
         host.remove();
         return result;
       });
-      assert.deepEqual(plannedRenderer, { canonical:true, number:true, sides:true, controls:true, safe:true, calls:[] },
+      assert.deepEqual(plannedRenderer, { canonical:true, number:true, sides:true, fallback:true, court:true, controls:true, safe:true, calls:[] },
         'a final prevista reaproveita o card completo sem ações nem identidade de jogo real');
       const courtState = await real.evaluate(async () => {
         const target = { id: 'court-target', p1: 'A / B', p2: 'C / D', category: 'Fem Light',

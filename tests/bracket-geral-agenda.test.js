@@ -746,10 +746,26 @@ function trecho(inicio, fim) {
     window._collectAllMatches=t=>t.matches;
     window.ScoreplaceScheduledEliminationPreview={build:()=>[{category:'Fem B',stage:'Final',officialNumber:3,number:99,
       a:'Vencedor do Grupo G1',b:'Vencedor do Grupo G2',court:1,scheduledAt:later,day:'2026-12-05'}]};
+    window.renderMatchCard=(m, _canEnter, _tid, number, _compact, _sub, opts)=>{
+      if (!opts?.planned || !opts?.readOnly || m.p1!=='TBD' || m.p2!=='TBD') return '';
+      return '<article class="sp-match-card sp-match-card--planned"><div class="sp-mc-head">JOGO '+number+' · '+m.category+' · '+m.roundName+'</div>'+
+        '<div class="sp-mc-team-row"><div>'+opts.plannedLabels[0]+'</div><div class="sp-mc-sc"></div></div>'+
+        '<div class="sp-mc-vs">VS</div><div class="sp-mc-team-row"><div>'+opts.plannedLabels[1]+'</div><div class="sp-mc-sc"></div></div>'+
+        '<div class="sp-match-operational"><select disabled><option>'+opts.plannedCourt+'</option></select><button disabled>OK</button><span>≈ 16:00</span></div></article>';
+    };
     _bracketGeneralView(root,true,'fem',true,false,'');
     const view=root._bracketGeneralView;
+    const preview=view.querySelector('[data-bracket-projection]');
     const first={count:view.querySelectorAll('.sp-match-card').length,projected:view.querySelectorAll('[data-bracket-projection]').length,
-      text:view.textContent,buttons:view.querySelectorAll('[data-bracket-projection] button,[data-bracket-projection] select').length};
+      text:view.textContent,buttons:preview?.querySelectorAll('button,select').length,
+      disabled:[...(preview?.querySelectorAll('button,select')||[])].every(item=>item.disabled),
+      structure:!!preview?.querySelector('.sp-mc-head') && preview.querySelectorAll('.sp-mc-team-row').length===2 &&
+        preview.querySelectorAll('.sp-mc-sc').length===2 && !!preview.querySelector('.sp-mc-vs') && !!preview.querySelector('.sp-match-operational'),
+      metadata:preview?.getAttribute('data-bracket-tab-category')==='Fem B' &&
+        preview?.getAttribute('data-bracket-scheduled-at')===String(later) &&
+        preview?.getAttribute('data-bracket-court')==='Quadra 1' &&
+        preview?.getAttribute('data-match-num')==='3',
+      safe:!!preview && !preview.querySelector('[id],[onclick],[onchange],[data-match-id]') && !preview.id};
     _bracketGeneralView(root,false,'fem');
     const restored=document.getElementById('source').querySelectorAll('.sp-match-card').length;
     _bracketGeneralView(root,true,'fem',true,false,'');
@@ -764,8 +780,10 @@ function trecho(inicio, fim) {
   });
   ok(projectedFinal.first.count===3&&projectedFinal.first.projected===1&&
     projectedFinal.first.text.includes('JOGO 3 · Fem B · Final')&&
-    projectedFinal.first.text.includes('Vencedor do Grupo G1 × Vencedor do Grupo G2')&&
-    projectedFinal.first.buttons===0&&projectedFinal.restored===2&&projectedFinal.after===1&&
+    projectedFinal.first.text.includes('Vencedor do Grupo G1')&&projectedFinal.first.text.includes('Vencedor do Grupo G2')&&
+    projectedFinal.first.structure&&projectedFinal.first.metadata&&projectedFinal.first.safe&&
+    projectedFinal.first.buttons===2&&projectedFinal.first.disabled&&
+    projectedFinal.restored===2&&projectedFinal.after===1&&
     projectedFinal.onDay===1&&projectedFinal.otherDay===0,
     'Próximos jogos inclui a final futura sem comandos, sem duplicar e apenas no dia correto');
 

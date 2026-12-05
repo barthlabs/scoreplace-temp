@@ -1,3 +1,8 @@
+## 2.7.130 — 05/dez/2026 (cards das finais previstas)
+
+- Finais e eliminatórias previstas na agenda Geral usam o mesmo card visual dos jogos definidos, com dois lados, VS, número, horário estimado e quadra reservada. Os controles permanecem inativos até a partida real existir.
+- Enquanto o confronto ainda é previsto, a agenda e a TV mostram a origem dos lados, como “Vencedor do Grupo G1”, mesmo quando uma classificação parcial já permite calcular nomes. A prévia desaparece quando o jogo real é materializado.
+
 ## 2.7.128 — 05/dez/2026 (grade completa, rodadas e TV)
 
 - A agenda de torneios com data, horário e quadra designados agrupa a enésima partida de cada quadra como Rodada N e mostra os cards em ordem de quadra, sem usar faixas de números de jogos. Filtros não renumeram as rodadas.

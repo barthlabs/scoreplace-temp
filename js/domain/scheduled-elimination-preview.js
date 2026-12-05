@@ -8,26 +8,6 @@
       var tiles = model.describeProjectedTiles(t, model.expand(plan, t), root);
       var numbers = model.numbered(tiles, plan), stages = model.eliminationLabels(tiles);
       var actual = (matches || []).concat(announced || []);
-      var sourceGroups = root._phasesEngine?.prevPhaseGroups ? root._phasesEngine.prevPhaseGroups(t) : [];
-      var finished = root.ScoreplaceCourtOccupancy?.isFinished ||
-        function (game) { return !!(game && (game.winner || game.resultAt || game.wo)); };
-      function resolvedSide(tile, source, fallback) {
-        if (!source?.groupNumber) return fallback;
-        var group = sourceGroups.find(function (item) {
-          return String(item.category || '') === String(tile.category || '') &&
-            Number(item.groupIdx) + 1 === Number(source.groupNumber);
-        });
-        if (!group?.matches?.length || !group.matches.every(finished) || !root._computeMonarchStandings ||
-            t.phaseTieAutoError && Number(t.phaseTieAutoError.phaseIndex) === Number(tile.phaseIndex) - 1) return fallback;
-        var tieBook = t.phaseTieDecisions?.[String(Number(tile.phaseIndex) - 1)] || {};
-        var prefix = 'group-' + sourceGroups.indexOf(group) + ':';
-        if (Object.keys(tieBook).some(function (key) {
-          return key.indexOf(prefix) === 0 && tieBook[key] && tieBook[key].status !== 'complete';
-        })) return fallback;
-        var rows = root._computeMonarchStandings(group, t, tile.category) || [];
-        var names = (source.ranks || []).map(function (rank) { return rows[Number(rank) - 1]?.name; });
-        return names.length && names.every(Boolean) ? names.join(' / ') : fallback;
-      }
       return tiles.filter(function (tile) {
         return tile.kind === 'elimination' && Number(tile.phaseIndex || 0) > Number(t.currentPhaseIndex || 0) &&
           Number(numbers[tile.id]) > 0;
@@ -58,8 +38,8 @@
         return { tileId:tile.id, number:number, officialNumber:officialNumber, category:category,
           phaseIndex:phaseIndex, stage:stage, blocked:true, day:tile.day, startTime:tile.startTime,
           court:Number(tile.court), scheduledAt:scheduledAt,
-          a:resolvedSide(tile,tile.display?.sources?.[0],matchup[0] || 'A definir'),
-          b:resolvedSide(tile,tile.display?.sources?.[1],matchup[1] || 'A definir'),
+          a:matchup[0] || 'A definir',
+          b:matchup[1] || 'A definir',
           ta:{name:'',color:'#94a3b8'}, tb:{name:'',color:'#94a3b8'} };
       }).filter(Boolean).sort(function (a, b) {
         return a.scheduledAt - b.scheduledAt || a.court - b.court || a.number - b.number;
