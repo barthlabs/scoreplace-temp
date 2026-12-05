@@ -15,6 +15,15 @@ const context = {
 vm.createContext(context);
 vm.runInContext(source.slice(begin, end), context);
 
+assert.strictEqual(context._bracketBundleMonarchInGeneral({externalOfficialDraw:{schema:1}},false),false,
+  'sorteio externo mantém cada jogo na rodada da hora e quadra agendadas');
+assert.strictEqual(context._bracketBundleMonarchInGeneral({},false),true,
+  'quarteto normal ainda pode reunir seus jogos na Geral');
+assert.strictEqual(context._bracketBundleMonarchInGeneral({},true),false,
+  'Próximos jogos continua mostrando confrontos individuais');
+assert(source.includes('if (_bracketBundleMonarchInGeneral(tournament, onlyReady))'),
+  'a montagem da Geral aplica a decisão testada antes de reunir os grupos');
+
 const entries = [
   { at: 1000, num: 3, court: 'Quadra 4', position: 0 },
   { at: 1000, num: 2, court: 'Quadra 5', position: 1 },

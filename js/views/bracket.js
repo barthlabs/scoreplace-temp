@@ -1331,6 +1331,12 @@ function _bracketCourtAgendaCompare(a, b) {
   return courtOrder(a.court) - courtOrder(b.court) || _bracketAgendaCompare(a, b);
 }
 
+function _bracketBundleMonarchInGeneral(tournament, onlyReady) {
+  // No sorteio externo, cada jogo já tem sua própria hora e quadra. Reunir
+  // todos os jogos do grupo no primeiro horário apaga as rodadas intermediárias.
+  return !onlyReady && !tournament?.externalOfficialDraw;
+}
+
 // Uma rodada é a enésima ocupação de cada quadra no mesmo dia. O número
 // impresso no confronto identifica o jogo, mas não define a rodada.
 function _bracketCourtRoundOrdinals(tournament, entries, zone) {
@@ -3891,7 +3897,7 @@ function _bracketGeneralView(root, show, gender, onlyReady, focusNextGame, categ
     // ficam juntos; quadra e horário continuam nos controles do próprio card.
     // Próximos jogos conserva os cards individuais; torneios com política de
     // chamada os apresentam pelo ordinal oficial, mesmo com horários distintos.
-    if (!onlyReady) {
+    if (_bracketBundleMonarchInGeneral(tournament, onlyReady)) {
       var monarchSets = new Map();
       entries.forEach(function (entry) {
         var parent = entry.placeholder && entry.placeholder.parentNode;
