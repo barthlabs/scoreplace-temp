@@ -1768,7 +1768,7 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   const done={...moveer,matches:games.concat({id:'final-c',_gameNum:6,category:'Fem C',phaseIndex:1,
     p1:'Vencedora C',p2:'Vice C',winner:'p1',resultAt:'2026-10-22T21:10:00Z',scheduledAt:'2026-10-22T21:00:00Z'})};
   const after=window._tvLiveBuildSnapshot(done,Date.parse('2026-10-22T21:11:00Z'),{moveerOnAir:true});
-  assert.equal(after.courts[0].moveerGroups.length,3,'categoria finalizada deixa o painel central');
+  assert.equal(after.courts[0].moveerGroups.length,5,'categoria finalizada permanece no painel central');
   assert.match(window._tvLiveBodyHtml(after),/CLASSIFICAÇÃO FINAL · POSIÇÕES DEFINIDAS[\s\S]*Vencedora C/,
     'categoria finalizada permanece acessível nos últimos resultados');
   const withoutGroupRows={...done,scheduleWindow:{}};
@@ -1793,6 +1793,8 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   const completed={...done,matches:done.matches.map(game=>({...game,winner:game.winner || 'p1',resultAt:game.resultAt || '2026-10-22T21:10:00Z'}))};
   const completeBoard=window._tvLiveBuildSnapshot(completed,Date.parse('2026-10-22T21:12:00Z'),{moveerOnAir:true});
   assert.equal(completeBoard.tournamentComplete,true);
+  assert(completeBoard.moveerRows.some(group=>group.category==='Masc C'),
+    'o último placar mantém a classificação masculina visível na TV');
   assert.doesNotMatch(window._tvLiveBodyHtml(completeBoard),/CLASSIFICAÇÃO FINAL DO TORNEIO/,
     'MOVEER concluído não substitui as quadras pelo quadro final global');
   if(process.env.SP_TV_CAPTURE_MOVEER)fs.writeFileSync(process.env.SP_TV_CAPTURE_MOVEER,

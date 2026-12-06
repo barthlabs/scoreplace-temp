@@ -606,7 +606,8 @@
     }
     if (groupVariant && courtCards.length) {
       // A chamada continua sendo a fila operacional. Só a vitrine central muda:
-      // mostra os grupos das categorias já iniciadas até a definição do título.
+      // mostra os grupos das categorias já iniciadas, inclusive a classificação
+      // encerrada, para que o último placar não retire a tabela da tela.
       // A classificação vem dos jogos canônicos, como na chave CULT. O plano de
       // quadras é opcional e pode não existir após uma chamada ou remanejamento.
       var standingGroups = typeof window._super8StandingsGroups === 'function'
@@ -622,8 +623,7 @@
           groupNumber:Number(group.groupIdx) + 1, label:label }, games:group.matches };
       });
       moveerRows = standingEntries.filter(function (entry) {
-        return startedCategories.has(String(entry.row.category || '')) &&
-          !moveerCompletedCategories.has(String(entry.row.category || ''));
+        return startedCategories.has(String(entry.row.category || ''));
       }).map(function (entry) {
         var row = entry.row, games = entry.games;
         var group = typeof window._super8StandingsGroups === 'function'
