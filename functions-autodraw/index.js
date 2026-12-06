@@ -5023,6 +5023,10 @@ exports.assignMatchCourt = onCall({ invoker: 'public' }, async (request) => {
       if (!Array.isArray(all)) throw _drawFail('internal', 'Não foi possível conferir a ocupação das quadras.', { tId, matchId });
       const activeTies = _courtOccupancy.activeMatches([], released, t);
       const activeCandidates = all.filter(item => item && !released[String(item.id)]).concat(activeTies);
+      // Uma nova chamada substitui o jogo ainda exibido na quadra escolhida.
+      // A liberação e a chamada precisam ocorrer na mesma transação.
+      const occupantForCall = confirmCall && !m.courtCalledAt && court
+        ? _courtOccupancy.occupant(activeCandidates, court, matchId) : null;
       if (confirmCall && !t.externalOfficialDraw && drawWindow.ScoreplaceGroupAlternation?.enabled(t) && m.isMonarch === true && !m.isTieBreak) {
         const fast = drawWindow.ScoreplaceGroupAlternation;
         if (!fast) throw _drawFail('failed-precondition','Atualize o aplicativo para usar o Fast 8.',{reason:'fast8-incomplete-draw'});
@@ -5059,30 +5063,39 @@ exports.assignMatchCourt = onCall({ invoker: 'public' }, async (request) => {
             }
           }
         }
-        const activeMatches = _courtOccupancy.activeMatches(all, released, t);
+        const activeMatches = _courtOccupancy.activeMatches(all, released, t).filter(item =>
+          !occupantForCall || String(item.id) !== String(occupantForCall.id));
         if (!drawWindow.ScoreplaceNextMatch ||
             drawWindow.ScoreplaceNextMatch.conflictsWithActive(m, activeMatches)) {
           throw _drawFail('failed-precondition', 'Uma das duplas já está em quadra. Chame outro jogo e tente novamente depois.', { tId, matchId });
         }
       }
       var swapped = null;
+      var replaced = null;
+      var assignedToBusyCourt = false;
       if (court && (court !== atual || (confirmCall && !m.courtCalledAt))) {
         const occupant = _courtOccupancy.occupant(activeCandidates, court, matchId);
         if (occupant) {
-          if (!activeMove || !swapWithMatchId || String(occupant.id) !== swapWithMatchId)
+          if (occupantForCall && String(occupant.id) === String(occupantForCall.id)) {
+            replaced = { matchId: String(occupant.id), court: String(court) };
+          } else if (!confirmCall && !activeMove && !m.courtCalledAt) {
+            assignedToBusyCourt = true;
+          } else if (!activeMove || !swapWithMatchId || String(occupant.id) !== swapWithMatchId)
             throw _drawFail('failed-precondition', 'Quadra ocupada. Confirme a inversão dos jogos antes de trocar.', { tId, matchId, court });
-          const other = drawWindow._findMatch(t, swapWithMatchId);
-          if (!other || !_courtOccupancy.occupiesCourt(other) || String(other.court) !== court ||
-              _courtOccupancy.occupant(activeCandidates, atual, matchId))
-            throw _drawFail('failed-precondition', 'A ocupação das quadras mudou. Atualize a tela e confirme novamente.', { tId, matchId });
-          other.court = atual;
-          swapped = { matchId:swapWithMatchId, court:atual };
+          if (!replaced && !assignedToBusyCourt) {
+            const other = drawWindow._findMatch(t, swapWithMatchId);
+            if (!other || !_courtOccupancy.occupiesCourt(other) || String(other.court) !== court ||
+                _courtOccupancy.occupant(activeCandidates, atual, matchId))
+              throw _drawFail('failed-precondition', 'A ocupação das quadras mudou. Atualize a tela e confirme novamente.', { tId, matchId });
+            other.court = atual;
+            swapped = { matchId:swapWithMatchId, court:atual };
+          }
         }
         else if (swapWithMatchId) throw _drawFail('failed-precondition', 'A quadra de destino ficou livre. Atualize a tela e escolha novamente.', { tId, matchId });
       }
       if (atual === court && (!confirmCall || m.courtCalledAt)) return commitReply({ ok: true, changed: false, courtCalledAt: m.courtCalledAt || null });
       const reassigned = [];
-      if (!activeMove && !drawWindow.ScoreplaceGroupAlternation?.enabled(t) && court && m.scheduledAt && (court !== atual || (confirmCall && !m.courtCalledAt))) {
+      if (!replaced && !assignedToBusyCourt && !activeMove && !drawWindow.ScoreplaceGroupAlternation?.enabled(t) && court && m.scheduledAt && (court !== atual || (confirmCall && !m.courtCalledAt))) {
         // A troca vale só para o mesmo horário. Jogos de rodadas posteriores
         // podem usar a mesma quadra; jogos já chamados ou iniciados são intocáveis.
         const slot = Date.parse(String(m.scheduledAt));
@@ -5127,7 +5140,19 @@ exports.assignMatchCourt = onCall({ invoker: 'public' }, async (request) => {
           if (ready.indexOf(returning) < 0) ready.push(returning);
         }
         queueReply = { postponed, postponedReady: ready, courtRevision: Number(courtState.revision || 0) + 1 };
-        tx.set(courtStateRef, { postponed, postponedReady: ready, revision: FieldValue.increment(1) }, { merge: true });
+        const courtPatch = { postponed, postponedReady: ready, revision: FieldValue.increment(1) };
+        if (replaced) {
+          courtPatch.released = { ...released, [replaced.matchId]: agoraIso };
+          courtPatch.lastReleasedByCourt = Object.assign({}, courtState.lastReleasedByCourt || {},
+            { [court]: { matchId: replaced.matchId, releasedAt: agoraIso } });
+          queueReply.replaced = replaced;
+          queueReply.releasedAt = agoraIso;
+          tx.create(ref.collection('courtReleases').doc(), {
+            matchId: replaced.matchId, court, releasedAt: agoraIso, releasedBy: uid,
+            kind: 'replaced-by-call', calledMatchId: matchId
+          });
+        }
+        tx.set(courtStateRef, courtPatch, { merge: true });
       } else {
         tx.set(courtStateRef, { revision: FieldValue.increment(1) }, { merge: true });
       }

@@ -65,9 +65,9 @@ if(courtBlockStart>=0 && courtBlockEnd>courtBlockStart){
   ok(first.court==='Quadra 9' && second.court==='Quadra 8' && later.court==='Quadra 9',
     'troca quadras de dois jogos futuros no mesmo horário sem mexer em rodada posterior');
   second.courtCalledAt='2026-10-22T17:01:00Z';
-  let locked=false;
-  try { await testApply(first,'Quadra 8',false,'2026-10-22T17:02:00Z',fail,'t','j1',t,drawWindow); } catch (_) { locked=true; }
-  ok(locked && first.court==='Quadra 9' && second.court==='Quadra 8', 'jogo chamado bloqueia nova troca');
+  await testApply(first,'Quadra 8',false,'2026-10-22T17:02:00Z',fail,'t','j1',t,drawWindow);
+  ok(first.court==='Quadra 8' && second.court==='Quadra 8' && second.courtCalledAt==='2026-10-22T17:01:00Z',
+    'escolher quadra ocupada prepara a chamada sem encerrar o jogo atual');
   const plan=require('./fixtures/camis-interleaved-plan.js');
   const prata={id:'prata-1',category:'Fem Prata',phaseIndex:0,court:'Quadra 8'};
   const concentrated={scheduleWindow:{interleavedPlan:plan},games:[prata]};

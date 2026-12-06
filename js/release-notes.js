@@ -1,3 +1,4 @@
+// 2.7.136 — Chamar um jogo para uma quadra ocupada libera automaticamente o anterior para Placares pendentes. A chamada conserva o placar já registrado e impede atleta em duas quadras.
 // 2.7.135 — Na TV do MOVEER, cada quadra livre mostra seu patrocinador: 1 Relax Medic, 2 Arbórea, 3 Movida, 4 Safra, 5 Serras de Cunha e 6 Plié. A apresentação e o rodízio dos logos permanecem iguais.
 // 2.7.134 — A escolha do monitor mantém aberta a janela No Ar já confirmada como destacada na abertura. A checagem não depende de medidas ou da barra do navegador depois que a janela abriu; abas anexadas continuam sendo recusadas.
 // 2.7.133 — A fila de sorteios externos respeita horário e quadra mesmo quando a presença de jogos seguintes já está completa. A tela No Ar não desloca o painel de controle quando o navegador abre uma aba anexada; nesses casos, abra a TV em janela destacada.

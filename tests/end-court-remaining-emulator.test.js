@@ -124,12 +124,10 @@ async function run() {
       const candidate = rotationGames.find(m => m.round === 2 &&
         m.team1Uids.concat(m.team2Uids).some(uid => firstRound[0].team1Uids.concat(firstRound[0].team2Uids).includes(uid)));
       assert(candidate);
-      for (const court of ['Quadra 1','Quadra 2']) {
-        await assert.rejects(invoke(functions.assignMatchCourt,{matchId:candidate.id,court,confirmCall:true}),
-          /já está em quadra/, 'callable recusa atleta ocupado na mesma quadra ou em outra');
-        assert(!(await rotationRef.collection('matches').doc(candidate.id).get()).data().jogo.courtCalledAt,
-          'tentativa recusada não grava chamada');
-      }
+      await assert.rejects(invoke(functions.assignMatchCourt,{matchId:candidate.id,court:'Quadra 2',confirmCall:true}),
+        /já está em quadra/, 'callable recusa atleta ocupado em outra quadra');
+      assert(!(await rotationRef.collection('matches').doc(candidate.id).get()).data().jogo.courtCalledAt,
+        'tentativa recusada não grava chamada');
     }
   }
   const secondRef = rotationRef.collection('matches').doc(firstRound[1].id);
@@ -242,8 +240,14 @@ async function run() {
     'sorteio externo permite chamar rodada posterior antes da primeira');
   await assert.rejects(externalCall('A-1-0','Quadra 2'),/já está em quadra/,
     'chamada livre ainda impede atleta simultânea em duas quadras');
-  await assert.rejects(externalCall('B-1-0','Quadra 1'),/Quadra ocupada/,
-    'chamada livre ainda impede dois jogos na mesma quadra');
+  const replacement=await externalCall('B-1-0','Quadra 1');
+  assert.equal(replacement.replaced.matchId,'A-2-0',
+    'nova chamada na quadra ocupada libera o jogo anterior');
+  const externalState=(await externalRef.collection('courtState').doc('main').get()).data();
+  assert(externalState.released['A-2-0']);
+  const oldGame=(await externalRef.collection('matches').doc('A-2-0').get()).data().jogo;
+  assert.equal(oldGame.winner,undefined,'liberação não fabrica vencedor');
+  assert.equal(oldGame.scoreP1,undefined,'liberação não fabrica placar');
   const wo=await functions.applyTournamentWO.run({auth:{uid:'owner',token:{uid:'owner'}},data:{tournamentId:fastRef.id,
     matchId:'B-1-1',forceTeamWO:true,teamUids:fastGames.find(m=>m.id==='B-1-1').team1Uids},rawRequest:{headers:{}}});
   assert.equal(wo.ok,true);

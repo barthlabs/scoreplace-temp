@@ -129,9 +129,11 @@ const game = (id, court, scheduledAt = '2026-10-22T21:00:00.000Z') => ({ id, cou
   await callable(developerCall());
   assert.ok(tournament.matches[0].courtCalledAt);
   tournament.matches.push(game('j2', 'Quadra 5'));
-  await assert.rejects(callable(developerCall('j2', 'Quadra 4')),
-    e => e.code === 'failed-precondition' && /Quadra ocupada/.test(e.message),
-    'ensaio não permite chamar para quadra ocupada');
+  const rehearsalReplacement = await callable(developerCall('j2', 'Quadra 4'));
+  assert.equal(rehearsalReplacement.replaced.matchId, 'j1',
+    'nova chamada libera o jogo anterior da mesma quadra');
+  assert.ok(courtStates.get('tournaments/tour_test/courtState/main').released.j1);
+  tournament.matches[1] = game('j2', 'Quadra 5');
   const originalConflictCheck = context.drawWindow.ScoreplaceNextMatch.conflictsWithActive;
   context.drawWindow.ScoreplaceNextMatch.conflictsWithActive = () => true;
   await assert.rejects(callable(developerCall('j2', 'Quadra 5')),
@@ -142,6 +144,7 @@ const game = (id, court, scheduledAt = '2026-10-22T21:00:00.000Z') => ({ id, cou
   tournament.matches[0] = game('j1', 'Quadra 4');
   delete tournament.rehearsal;
   delete tournament.creatorUid;
+  courtStates.delete('tournaments/tour_test/courtState/main');
   assert.match(client, /var _callAllowedToday = true, _callDayMessage = '';/,
     'card não bloqueia o OK pela data programada');
   await assert.rejects(callable({ auth: { uid: 'owner' }, data: {
@@ -153,28 +156,25 @@ const game = (id, court, scheduledAt = '2026-10-22T21:00:00.000Z') => ({ id, cou
   assert.ok(tournament.matches[0].courtCalledAt, 'chamada pode começar antes do dia local programado');
 
   tournament.matches.push(game('j2', 'Quadra 5', '2026-10-22T22:00:00.000Z'));
-  const beforeOccupied = saved.length;
-  await assert.rejects(callable(request('tour_test', 'j2', 'Quadra 4', true)),
-    e => e.code === 'failed-precondition' && /Quadra ocupada/.test(e.message));
-  assert.equal(saved.length, beforeOccupied, 'quadra ocupada não grava nem desloca jogo');
-  tournament.matches[0].resultAt = nowIso;
-  tournament.matches[0].winner = 'p1';
-  await callable(request('tour_test', 'j2', 'Quadra 4', true));
-  assert.equal(tournament.matches[1].court, 'Quadra 4', 'resultado libera a quadra');
+  await callable(request('tour_test', 'j2', 'Quadra 4'));
+  assert.equal(tournament.matches[1].court, 'Quadra 4', 'seletor pode preparar quadra ainda ocupada');
+  assert.equal(tournament.matches[1].courtCalledAt, undefined, 'seleção isolada não encerra o jogo anterior');
+  const occupiedCall = await callable(request('tour_test', 'j2', 'Quadra 4', true));
+  assert.equal(occupiedCall.replaced.matchId, 'j1');
+  assert.equal(tournament.matches[1].court, 'Quadra 4', 'nova chamada entra na quadra ocupada');
+  assert.equal(tournament.matches[0].resultAt, undefined, 'liberação não fabrica resultado');
+  assert.ok(courtStates.get('tournaments/tour_test/courtState/main').released.j1,
+    'jogo anterior segue para placares pendentes');
 
   tournament.matches = [game('next-after-tie', 'Quadra 5')];
   tournament.phaseTieDecisions = { 1: { groupA: { matches: [{
     id: 'tie-15A', court: 'Quadra 4', courtCalledAt: nowIso,
     p1: { key: 'athlete-a' }, p2: { key: 'athlete-b' }
   }] } } };
-  const beforeTieCollision = saved.length;
-  await assert.rejects(callable(request('tour_test', 'next-after-tie', 'Quadra 4', true)),
-    e => e.code === 'failed-precondition' && /Quadra ocupada/.test(e.message),
-    'jogo normal não pode entrar na quadra de um desempate chamado');
-  assert.equal(saved.length, beforeTieCollision, 'conflito com desempate não grava o torneio');
-  tournament.phaseTieDecisions[1].groupA.matches[0].courtReleasedAt = nowIso;
-  await callable(request('tour_test', 'next-after-tie', 'Quadra 4', true));
-  assert.equal(tournament.matches[0].court, 'Quadra 4', 'desempate liberado permite próxima chamada');
+  const tieReplacement = await callable(request('tour_test', 'next-after-tie', 'Quadra 4', true));
+  assert.equal(tieReplacement.replaced.matchId, 'tie-15A',
+    'nova chamada também libera o desempate anterior');
+  assert.ok(courtStates.get('tournaments/tour_test/courtState/main').released['tie-15A']);
   delete tournament.phaseTieDecisions;
 
   tournament.matches = [game('release-prod', 'Quadra 4'), game('follow-prod', 'Quadra 5')];

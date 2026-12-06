@@ -1,3 +1,7 @@
+## 2.7.136 — 06/dez/2026 (chamada para quadra ocupada)
+
+- Chamar um novo jogo para uma quadra ocupada libera o anterior, sem inventar placar, e o coloca em Placares pendentes na mesma operação. Atletas em outra quadra continuam bloqueados.
+
 ## 2.7.135 — 06/dez/2026 (patrocinadores nas quadras MOVEER)
 
 - Na TV do MOVEER, cada quadra livre mostra a arte do patrocinador correspondente: 1 Relax Medic, 2 Arbórea, 3 Movida, 4 Safra, 5 Serras de Cunha e 6 Plié. Os títulos, os jogos e o rodízio na classificação permanecem como estavam.
