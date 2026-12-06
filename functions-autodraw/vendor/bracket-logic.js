@@ -13,19 +13,27 @@ window._groupLetter = window._groupLetter || function (i) {
   return String.fromCharCode(65 + (i % 26)) + (tier === 0 ? '' : (tier + 1));
 };
 
-// Compara a classificação exibida com a última rodada concluída. Ao terminar
-// uma rodada, usa a anterior; durante a rodada seguinte, usa a recém-concluída.
+// A seta compara com a classificação imediatamente antes do último placar.
+// Rodadas podem ter resultados lançados fora de ordem; comparar rodadas inteiras
+// atribui movimentos errados aos atletas quando só um jogo acabou de entrar.
 window._monarchStandingMovement = function (group, tournament, category, currentRows, completedRound, isFinished) {
   var games = Array.isArray(group && group.matches) ? group.matches : [];
-  var round = Number(completedRound) || 0;
   var finished = typeof isFinished === 'function' ? isFinished : function (game) {
     return !!(game && (game.resultAt || game.winner != null || game.wo));
   };
-  var partialNext = games.some(function (game) { return Number(game.round) > round && finished(game); });
-  var baselineRound = partialNext ? round : round - 1;
-  if (baselineRound < 1 || typeof window._computeMonarchStandings !== 'function') return {};
+  if (typeof window._computeMonarchStandings !== 'function') return {};
+  var results = games.map(function (game, index) {
+    if (!finished(game)) return null;
+    var at = typeof game.resultAt === 'number' ? game.resultAt : Date.parse(game.resultAt);
+    return { index: index, at: at };
+  }).filter(Boolean);
+  // Sem cronologia confiável, não mostramos uma seta que pode apontar ao contrário.
+  if (results.length < 2 || results.some(function (result) { return !Number.isFinite(result.at); })) return {};
+  results.sort(function (a, b) { return b.at - a.at; });
+  if (results[0].at === results[1].at) return {};
+  var lastIndex = results[0].index;
   var previous = window._computeMonarchStandings(Object.assign({}, group, {
-    matches: games.filter(function (game) { return Number(game.round) <= baselineRound; }),
+    matches: games.filter(function (game, index) { return index !== lastIndex; }),
     rounds: null, classifCongelada: null
   }), tournament, category) || [];
   var previousPosition = Object.create(null);
@@ -61,7 +69,7 @@ window._standingMovementHtml = function (change) {
     symbol + (value < 0 ? -value : value) + '</span>';
 };
 window._standingMovementHeaderHtml = function () {
-  return '<span title="Variação desde a rodada anterior" style="white-space:nowrap;">' +
+  return '<span title="Variação desde o placar anterior" style="white-space:nowrap;">' +
     '<span style="color:#4ade80;">▲</span><span style="color:#f87171;">▼</span></span>';
 };
 

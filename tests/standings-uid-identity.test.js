@@ -198,7 +198,7 @@ const row = (s, p) => s.find(p);
  }
 }
 {
-  const game=(round,a,b,winner)=>({id:'movement-'+round,round,isMonarch:true,
+  const game=(round,a,b,winner)=>({id:'movement-'+round,round,isMonarch:true,resultAt:round,
     team1:a.split(','),team2:b.split(','),p1:a.replace(',',' / '),p2:b.replace(',',' / '),
     winner,scoreP1:winner==='p1'?7:0,scoreP2:winner==='p2'?7:0});
   const group={players:['A','B','C','D'],matches:[game(1,'A,B','C,D','p1'),game(2,'A,C','B,D','p2')]};
@@ -211,6 +211,26 @@ const row = (s, p) => s.find(p);
   ok(W._standingMovementHeaderHtml().includes('▲') && W._standingMovementHeaderHtml().includes('▼'),
     'cabeçalho mostra setas verde e vermelha');
   eq(W._standingMovementHtml(0),'','posição estável não mostra indicador');
+}
+{
+  // Fotos do Fem B G1: o jogo 49 foi lançado antes do 48, apesar da ordem da folha.
+  const scores=[
+    [30,'L,T','F,G',3,4,10],[41,'B,D','A,R',2,5,20],
+    [42,'G,L','D,A',5,2,30],[43,'F,T','B,R',2,5,40],
+    [44,'D,L','F,R',4,3,50],[45,'A,G','B,T',4,3,60],
+    [46,'F,L','B,A',5,2,70],[47,'D,R','G,T',5,2,80],
+    [48,'A,L','R,T',1,6,100],[49,'B,F','D,G',2,5,90]
+  ];
+  const games=scores.map(([id,a,b,s1,s2,at])=>({id:'photo-'+id,round:Math.ceil((id-29)/2),
+    isMonarch:true,team1:a.split(','),team2:b.split(','),p1:a.replace(',',' / '),
+    p2:b.replace(',',' / '),winner:s1>s2?'p1':'p2',scoreP1:s1,scoreP2:s2,resultAt:at}));
+  const group={players:['A','B','D','F','G','L','R','T'],matches:games};
+  const rows=W._computeMonarchStandings(group,{});
+  const movement=W._monarchStandingMovement(group,{},null,rows,5,m=>!!m.winner);
+  eq(rows[0].key,'name:R','Raquel lidera após a última foto');
+  eq(rows[1].key,'name:G','Gabriela cai para segundo após a última foto');
+  eq(movement['name:R'],1,'Raquel sobe da segunda para a primeira posição');
+  eq(movement['name:G'],-1,'Gabriela desce da primeira para a segunda posição');
 }
 console.log((fail === 0 ? '✅' : '❌') + ' standings-uid-identity: ' + pass + ' ok, ' + fail + ' falharam');
 process.exit(fail === 0 ? 0 : 1);
