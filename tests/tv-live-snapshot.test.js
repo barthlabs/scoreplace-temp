@@ -1771,8 +1771,10 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   assert.equal(after.courts[0].moveerGroups.length,4,'categoria finalizada ocupa o espaço livre no painel central');
   assert(after.moveerRows.some(group=>group.category==='Fem C'),
     'a classificação recém-concluída continua visível');
-  assert.equal(after.results.some(result=>result.category==='Fem C'),false,
-    'placares da categoria da manhã saem dos últimos resultados sem ocultar a classificação');
+  assert.equal(after.results.some(result=>result.category==='Fem C' && result.phaseIndex===0),false,
+    'placares classificatórios da categoria da manhã saem dos últimos resultados');
+  assert.equal(after.results.some(result=>result.category==='Fem C' && result.phaseIndex===1),true,
+    'o placar da final permanece nos últimos resultados');
   assert.match(window._tvLiveBodyHtml(after),/CLASSIFICAÇÃO FINAL · POSIÇÕES DEFINIDAS[\s\S]*Vencedora C/,
     'categoria finalizada permanece acessível nos últimos resultados');
   const withoutGroupRows={...done,scheduleWindow:{}};
@@ -1797,6 +1799,11 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   const completed={...done,matches:done.matches.map(game=>({...game,winner:game.winner || 'p1',resultAt:game.resultAt || '2026-10-22T21:10:00Z'}))};
   const completeBoard=window._tvLiveBuildSnapshot(completed,Date.parse('2026-10-22T21:12:00Z'),{moveerOnAir:true});
   assert.equal(completeBoard.tournamentComplete,true);
+  const completedHtml=window._tvLiveBodyHtml(completeBoard);
+  assert.match(completedHtml,/tv-final-results[^]*JOGO 6[^]*CLASSIFICAÇÃO FINAL · POSIÇÕES DEFINIDAS/,
+    'final e classificação aparecem no início da coluna de resultados');
+  assert.doesNotMatch(completedHtml,/tv-final-results[^]*JOGO 1[^]*CLASSIFICAÇÃO FINAL · POSIÇÕES DEFINIDAS/,
+    'resultados classificatórios antigos não ocupam a área fixa das finais');
   assert.doesNotMatch(window._tvLiveBodyHtml(completeBoard),/CLASSIFICAÇÃO FINAL DO TORNEIO/,
     'MOVEER concluído não substitui as quadras pelo quadro final global');
   if(process.env.SP_TV_CAPTURE_MOVEER)fs.writeFileSync(process.env.SP_TV_CAPTURE_MOVEER,

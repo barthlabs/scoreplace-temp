@@ -86,7 +86,9 @@ const silencio = () => {};
       const gasto = Date.now() - t0;
       ok(criadas === 1, 'uma requisição foi criada');
       ok(!!erro && erro.code === 'SP_TIMEOUT', '⭐ TERMINA mesmo sem socket algum (code: ' + (erro && erro.code) + ')');
-      ok(gasto >= PRAZO && gasto < PRAZO + 1000, '   dentro do prazo: ' + gasto + 'ms para ' + PRAZO + 'ms');
+      // Date.now arredonda a milissegundos; o timer pode disparar no limite e
+      // a diferença entre dois relógios arredondados aparecer 1 ms menor.
+      ok(gasto >= PRAZO - 5 && gasto < PRAZO + 1000, '   dentro do prazo: ' + gasto + 'ms para ' + PRAZO + 'ms');
       ok(destruiu >= 1, '⭐ a requisição foi DESTRUÍDA (destroy chamado ' + destruiu + '×)');
     } finally { https.request = original; }
   }

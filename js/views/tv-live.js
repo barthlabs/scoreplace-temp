@@ -933,7 +933,7 @@
     var resultDay = elapsedResultDays[elapsedResultDays.length - 1] || resultDays[resultDays.length - 1] || today;
     var results = matches.concat(tieMatches).filter(function (m) { return m && occupancy.isFinished(m) && !m.isBye && !m.isSitOut &&
       matchDay(m, zone) === resultDay && !(String(t.id) === MOVEER_FINALS_ID && groupVariant &&
-        /^(?:Fem B|Fem C|Masc C|Masc PROFESSORES)$/.test(String(m.category || ''))); })
+        Number(m.phaseIndex || 0) === 0 && /^(?:Fem B|Fem C|Masc C|Masc PROFESSORES)$/.test(String(m.category || ''))); })
       .sort(function (a, b) { return timestamp(b.resultAt || b.completedAt || b.scheduledAt) - timestamp(a.resultAt || a.completedAt || a.scheduledAt); })
       .map(function (m) {
         var ended = timestamp(m.resultAt || m.completedAt);
@@ -960,7 +960,7 @@
           (Array.isArray(m.sets) && m.sets.some(function (set) { return set && set.gamesP1 != null && set.gamesP2 != null; })));
         var resultGroup = String(m.officialGroupLabel || m.scheduledGroupLabel || (m.isMonarch ? monarchGroupName(m) : '') || '').trim();
         if (/^[A-Z]\d*$/i.test(resultGroup)) resultGroup = 'Grupo ' + resultGroup.toUpperCase();
-        return { id: String(m.id || ''), resultAt: ended, hasScore: hasScore, number: m._gameNum || m.scheduledGameNumber || m.matchNumber || '', officialNumber:m.officialGameNumber, time: resultTime, category: String(m.category || ''), stage: courtPhase(m), groupName: resultGroup, seriesPosition: seriesPosition, a: sideName(t, m, 'p1'), b: sideName(t, m, 'p2'),
+        return { id: String(m.id || ''), resultAt: ended, hasScore: hasScore, number: m._gameNum || m.scheduledGameNumber || m.matchNumber || '', officialNumber:m.officialGameNumber, phaseIndex:Number(m.phaseIndex || 0), time: resultTime, category: String(m.category || ''), stage: courtPhase(m), groupName: resultGroup, seriesPosition: seriesPosition, a: sideName(t, m, 'p1'), b: sideName(t, m, 'p2'),
           ta: teamFor(m, 1, teams), tb: teamFor(m, 2, teams), scoreA: m.wo ? 'W.O.' : gameScore(m, 1, true), scoreB: m.wo ? 'W.O.' : gameScore(m, 2, true), duration: duration };
       });
     // Uma decisão por W.O. pode entrar no histórico depois do placar mais
@@ -1376,6 +1376,23 @@
           }).join('') + '</div>';
       }).join('') + '</section>';
   }
+  function resultsContentHtml(snapshot, reserve) {
+    var style = reserve == null ? '' : ' style="padding-right:' + reserve + '%"';
+    var day = ' data-result-day="' + esc(snapshot.resultDay) + '"';
+    var finals = snapshot.moveerEvent && snapshot.groupVariant ? snapshot.results.filter(function (result) {
+      return result.phaseIndex > 0 && /^(?:Fem A|Fem B|Fem C)$/.test(result.category);
+    }).sort(function (a,b) { return Number(b.number) - Number(a.number); }) : [];
+    if (finals.length) {
+      var otherResults = snapshot.tournamentComplete ? '' : snapshot.results.filter(function (result) {
+        return !finals.some(function (finalResult) { return finalResult.id === result.id; });
+      }).map(resultHtml).join('');
+      return '<div class="tv-final-results"' + style + ' aria-label="Resultados das finais">' +
+        finals.map(resultHtml).join('') + '</div><div class="tv-results-list"' + style + day + '>' +
+        finalPlacementsHtml(snapshot) + otherResults + '</div>';
+    }
+    return '<div class="tv-results-list"' + style + day + '>' +
+      snapshot.results.map(resultHtml).join('') + finalPlacementsHtml(snapshot) + '</div>';
+  }
   function finalBoardHtml(snapshot) {
     var sections = (snapshot.finalPlacements || []).filter(function (section) { return section.entries && section.entries.length; });
     if (!sections.length) return '<section class="tv-final-board"><h2>CLASSIFICAÇÃO FINAL</h2><p>Classificação em apuração</p></section>';
@@ -1406,9 +1423,8 @@
       '<main class="tv-board"><div class="tv-left"><section class="tv-courts" style="--tv-court-rows:' + Math.ceil(snapshot.courts.length / 2) + '">' + (snapshot.tournamentComplete && !snapshot.groupVariant ? finalBoardHtml(snapshot) : courtsHtml(snapshot.courts,undefined,snapshot.groupVariant,snapshot.moveerAt,snapshot)) + '</section>' + nextGameHtml(snapshot.nextGames || snapshot.nextGame, snapshot.waitingForTie, snapshot.tournamentComplete, snapshot.groupVariant) + '</div>' +
       '<aside class="tv-sidebar"><section class="tv-rankings"><h2>CLASSIFICAÇÃO</h2>' +
       (snapshot.rankings.length ? snapshot.rankings.map(function (section) { return rankingHtml(section, snapshot.rankings.length > 1); }).join('') : '<p>Classificação em formação</p>') +
-      '</section><section class="tv-results"><div class="tv-results-main"><h2>ÚLTIMOS RESULTADOS</h2><div class="tv-results-list" data-result-day="' + esc(snapshot.resultDay) + '">' +
-      snapshot.results.map(resultHtml).join('') + finalPlacementsHtml(snapshot) +
-      '</div></div><div class="tv-qr">' + qrTournamentLogoHtml(snapshot) + '<img class="tv-qr-code" src="' + esc(snapshot.qrImage) + '" alt="QR para escolher App Store, Google Play ou versão web">' + qrBrandHtml() + '</div>' +
+      '</section><section class="tv-results"><div class="tv-results-main"><h2>ÚLTIMOS RESULTADOS</h2>' + resultsContentHtml(snapshot,null) +
+      '</div><div class="tv-qr">' + qrTournamentLogoHtml(snapshot) + '<img class="tv-qr-code" src="' + esc(snapshot.qrImage) + '" alt="QR para escolher App Store, Google Play ou versão web">' + qrBrandHtml() + '</div>' +
       '</section></aside></main></div>';
   }
   function fullscreenActionHtml() {
@@ -1499,7 +1515,7 @@
     var qrOverlap = resultBox.visible && qrBox.visible && qrBox.y < resultBox.y + resultBox.h && qrBox.y + qrBox.h > resultBox.y
       ? Math.max(0, Math.min(resultBox.x + resultBox.w, qrBox.x + qrBox.w) - Math.max(resultBox.x, qrBox.x)) : 0;
     var qrReserve = qrOverlap ? Math.min(45, Math.ceil(qrOverlap / resultBox.w * 100) + 2) : 0;
-    var results = '<section class="tv-results"><div class="tv-results-main"><h2>ÚLTIMOS RESULTADOS</h2><div class="tv-results-list" style="padding-right:' + qrReserve + '%" data-result-day="' + esc(snapshot.resultDay) + '">' + snapshot.results.map(resultHtml).join('') + finalPlacementsHtml(snapshot) + '</div></div></section>';
+    var results = '<section class="tv-results"><div class="tv-results-main"><h2>ÚLTIMOS RESULTADOS</h2>' + resultsContentHtml(snapshot,qrReserve) + '</div></section>';
     var qr = '<div class="tv-qr' + (snapshot.logo ? ' tv-qr-has-logo' : '') + (eventBoard ? ' tv-qr-event' : '') + '">' + qrTournamentLogoHtml(snapshot) + '<img class="tv-qr-code" src="' + esc(snapshot.qrImage) + '" alt="QR para abrir o Scoreplace">' + qrBrandHtml() + '</div>';
     function liveGame(id) {
       var game = snapshot.selectedMatches && snapshot.selectedMatches[id];
@@ -1795,6 +1811,7 @@
     '.tv-result-match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.35vw;align-items:stretch}.tv-result-side{display:flex;align-items:center;gap:.35vw;min-width:0;border-radius:.4vw;background:#222;padding:.25vw;border:1px solid color-mix(in srgb,var(--team) 45%,#444)}.tv-result-left{border-left:.25vw solid var(--team)}.tv-result-right{border-right:.25vw solid var(--team);justify-content:flex-end}.tv-result-team{flex:none;padding:.2vw;border:1px solid var(--team);border-radius:999px;background:color-mix(in srgb,var(--team) 26%,#222);writing-mode:vertical-rl;transform:rotate(180deg);font-size:clamp(.55rem,.65vw,.9rem);font-weight:900}.tv-result-right .tv-result-team{transform:none}.tv-result-players{display:flex;flex-direction:column;justify-content:space-around;min-width:0;gap:.15vw}.tv-result-players span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(.7rem,.85vw,1.2rem);font-weight:750}.tv-result-score{display:flex;align-items:center;gap:.22vw;font-size:clamp(.8rem,1vw,1.4rem);font-weight:900}.tv-result-score strong{font-size:clamp(1rem,1.5vw,2rem);font-variant-numeric:tabular-nums}.tv-result-win{color:#4ade80}.tv-result-loss{color:#f87171}' +
     '.tv-results{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1vw}' +
     '.tv-results-main{display:flex;flex-direction:column;min-width:0;min-height:0}.tv-results-main>h2{flex:none}.tv-results-list{min-width:0;min-height:0;flex:1;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;padding-right:.35vw}.tv-results-list::-webkit-scrollbar{display:none}' +
+    '.tv-final-results{flex:none;min-width:0}.tv-final-results .tv-result{padding:.08vw 0 .12vw}.tv-final-results .tv-result>small{margin-bottom:.08vw}.tv-final-results .tv-result-side{min-height:3.3vw}' +
     '.tv-result.tv-result-latest{border:2px solid #fbbf24;border-radius:.55vw;background:#16253a;box-shadow:0 0 14px #fbbf2440;padding:.3vw .4vw;margin-bottom:.25vw}.tv-result.tv-result-pinned{position:sticky;top:0;z-index:2;box-shadow:0 3px 18px #000b,0 0 16px #fbbf2466}' +
     '.tv-court.tv-court-latest{border:3px solid #fbbf24;box-shadow:0 0 18px #fbbf2466}' +
     '.tv-court-footer strong.tv-phase-call{color:#38bdf8}.tv-court-footer strong.tv-phase-warmup{color:#fbbf24}.tv-court-footer strong.tv-phase-game{color:#4ade80}.tv-court-footer strong.tv-phase-overdue{color:#f87171}' +

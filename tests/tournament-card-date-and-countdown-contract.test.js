@@ -20,6 +20,8 @@ const oldEngine=global.ScoreplacePhaseGridPlan,oldDuration=global._minutosDaPart
 global.ScoreplacePhaseGridPlan={estimateOperation:()=>({endAtLocal:'2026-12-06T18:00'})};
 global._minutosDaPartida=()=>35;
 global._collectAllMatches=t=>t.matches;
+const realDateNow=Date.now;
+Date.now=()=>Date.parse('2026-12-06T12:00:00.000Z');
 const moveerLate=DateCard.displayRange(moveer);
 if (moveerLate.end!=='2026-12-06T18:05'||!moveerLate.estimated) throw new Error('MOVEER aplica atraso real à projeção civil');
 const moveerEarly=DateCard.displayRange({...moveer,matches:[{...moveer.matches[0],scheduledAt:'2026-12-06T09:00:00-03:00',resultAt:'2026-12-06T12:20:00.000Z'},moveer.matches[1]]});
@@ -37,6 +39,7 @@ global.ScoreplacePhaseGridPlan={estimateOperation:()=>{throw new Error('unavaila
 if (DateCard.displayRange(moveer).estimated) throw new Error('exceção do motor não interrompe o card');
 delete global.ScoreplacePhaseGridPlan;
 if (DateCard.displayRange(moveer).estimated) throw new Error('motor ausente não inventa término');
+Date.now=realDateNow;
 global.ScoreplacePhaseGridPlan=oldEngine;global._minutosDaPartida=oldDuration;global._collectAllMatches=oldCollect;
 const dateColors = require('../functions-autodraw/date-card-colors-core.js');
 let failed = 0;

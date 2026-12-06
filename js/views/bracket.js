@@ -2037,7 +2037,7 @@ function _bracketOperationsAllStandingsHtml(t, matches) {
     '<button type="button" data-standings-scroll="next" aria-label="Ver próximos grupos">›</button></div>' +
     '<div class="sp-operations-all-standings-track" tabindex="0">' + groups.map(function (group) {
       var rows = window._computeMonarchStandings({ players:group.players, playersUids:group.playersUids,
-        playersSlotIds:group.playersSlotIds, matches:group.matches }, t, group.category) || [];
+        playersSlotIds:group.playersSlotIds, matches:group.matches, classifCongelada:group.classifCongelada }, t, group.category) || [];
       var rounds = new Map();
       group.matches.forEach(function (match) {
         var round = Number(match.round || 1);
@@ -3411,13 +3411,18 @@ window._bracketOperationsRefresh = function (t, root) {
       standingsTrack.addEventListener('scroll', function () {
         root._bracketOperationsStandingsScroll = standingsTrack.scrollLeft;
       }, { passive:true });
-      Array.prototype.forEach.call(existing.querySelectorAll('[data-standings-scroll]'), function (button) {
-        button.addEventListener('click', function () {
-          var direction = button.getAttribute('data-standings-scroll') === 'prev' ? -1 : 1;
-          standingsTrack.scrollBy({ left:direction * (standingsTrack.querySelector('.sp-operations-standing-tile')?.offsetWidth || 380), behavior:'smooth' });
-        });
-      });
     }
+  }
+  if (!existing._spStandingsClickBound) {
+    existing.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-standings-scroll]');
+      if (!button || !existing.contains(button)) return;
+      var track = existing.querySelector('.sp-operations-all-standings-track');
+      if (!track) return;
+      var direction = button.getAttribute('data-standings-scroll') === 'prev' ? -1 : 1;
+      track.scrollBy({ left:direction * (track.querySelector('.sp-operations-standing-tile')?.offsetWidth || 380), behavior:'smooth' });
+    });
+    existing._spStandingsClickBound = true;
   }
   _bracketOperationsApplyCategoryFilter(root, existing, tournamentId);
   var courtEntryForMode = window._bracketCourtReleaseCache[String(t.id)] || {};
