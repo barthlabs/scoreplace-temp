@@ -967,8 +967,8 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
         const saved = selectors().map(el => [el.value, el.getAttribute('data-persisted-court')]);
         return { initial, rollback, saved, modelCourt: target.court };
       });
-      assert(courtState.initial.every(x => x.value === 'Quadra 5' && !x.red && x.occupiedDisabled), JSON.stringify(courtState));
-      assert.deepEqual(courtState.rollback, [['Quadra 5', 'Quadra 4'], ['Quadra 5', 'Quadra 4']]);
+      assert(courtState.initial.every(x => x.value === 'Quadra 4' && !x.red && !x.occupiedDisabled && !x.okDisabled), JSON.stringify(courtState));
+      assert.deepEqual(courtState.rollback, [['Quadra 4', 'Quadra 4'], ['Quadra 4', 'Quadra 4']]);
       assert.deepEqual(courtState.saved, [['Quadra 5', 'Quadra 5'], ['Quadra 5', 'Quadra 5']]);
       assert.equal(courtState.modelCourt, 'Quadra 5');
       const calledCourt = await real.evaluate(() => {
@@ -991,7 +991,7 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
         return {rendered, refreshed, occupied};
       });
       assert.deepEqual(calledCourt, {rendered:'Quadra 5',refreshed:'Quadra 5',
-        occupied:{value:'Quadra 5',option:true,selected:true}},
+        occupied:{value:'Quadra 5',option:false,selected:true}},
         'jogo chamado mantém a quadra real no seletor mesmo após refresh e conflito de dados');
       const races = await real.evaluate(async () => {
         const tick = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -1049,8 +1049,8 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
       assert.deepEqual(races.failure.calls, assignments);
       assert.deepEqual([races.failure.value, races.failure.persisted, races.failure.called], ['Quadra 2','Quadra 2',false]);
       assert(races.failure.errors.includes('erro de atribuição'));
-      assert.deepEqual(races.occupied.calls, assignments);
-      assert(!races.occupied.called && races.occupied.errors.some(message => message.includes('ocupada')));
+      assert.deepEqual(races.occupied.calls, [...assignments, ['change','Quadra 3',true]]);
+      assert(races.occupied.called && !races.occupied.errors.length && races.occupied.other === 'Quadra 3');
       await real.addStyleTag({path:'css/bracket.css'});
       const conflicts = await real.evaluate(async () => {
         document.body.innerHTML = '<main id="view-container"><section id="tourn-grid-container"></section><nav data-bracket-tabs-root="1" data-tournament-id="sb_conflict"></nav></main>';
@@ -1137,11 +1137,13 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
       assert.equal(conflicts.focusedBlocked.court,'Quadra 3','ocupação nova preserva escolha pendente de quadra livre');
       assert(conflicts.focusedBlocked.disabled && conflicts.sameSelect,'sincroniza sem recriar seletor focado');
       assert.equal(conflicts.calls,1,'após liberação a chamada pode chegar ao servidor');
-      for(const state of [conflicts.full,conflicts.fullAgain,conflicts.fullWithPlayer]) {
-        assert.equal(state.border,'rgb(239, 68, 68)');assert(state.disabled && state.selectDisabled,JSON.stringify(state));
+      for(const state of [conflicts.full,conflicts.fullAgain]) {
+        assert.equal(state.border,'rgb(239, 68, 68)');assert(!state.disabled && !state.selectDisabled,JSON.stringify(state));
         assert(state.striped, 'todas as quadras ocupadas recebem o zebrado');
         assert.equal(state.warning,'Todas as quadras ocupadas');
       }
+      assert(conflicts.fullWithPlayer.disabled && conflicts.fullWithPlayer.selectDisabled && conflicts.fullWithPlayer.striped,
+        'atleta em outra quadra continua impedindo chamada, mesmo com substituição em quadra ocupada');
       assert(!conflicts.freedWithoutPlayer.disabled && conflicts.freedWithoutPlayer.border!=='rgb(239, 68, 68)');
       assert(!conflicts.freedWithoutPlayer.striped);
       assert(conflicts.freedWithPlayer.disabled && conflicts.freedWithPlayer.warning==='Atleta em quadra' && conflicts.freedWithPlayer.striped,

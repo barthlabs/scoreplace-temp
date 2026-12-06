@@ -44,7 +44,9 @@ async function scenario({ response, matchExtra, route = '#tournaments/sb_tour_1'
     _tvLiveRefresh: () => { tvRefreshes++; }
   }, showNotification() {} };
   vm.runInNewContext(fs.readFileSync('js/domain/court-occupancy.js','utf8'),context);
-  vm.runInNewContext(source.slice(helpersBegin,helpersEnd)+'\n'+source.slice(begin, end), context);
+  const conflictHelpersBegin = source.indexOf('function _matchPlayerBusyLabel(', helpersEnd);
+  assert.ok(conflictHelpersBegin > helpersEnd && conflictHelpersBegin < begin, 'proteção de atleta em quadra localizada');
+  vm.runInNewContext(source.slice(helpersBegin,helpersEnd)+'\n'+source.slice(conflictHelpersBegin, end), context);
   await context.window._confirmMatchCourtCall(button, tournament.id, match.id);
   return { match, first, second, dashboard, neighbor, originalOrder, selector,
     clockInsertions, tvRefreshes, button };
