@@ -25,4 +25,4 @@ Quando partidas de sorteio externo têm o mesmo horário, ordene a sugestão de 
 
 Na fila de sorteio externo, presença completa não ultrapassa jogo anterior da grade. A sugestão segue horário e quadra entre confrontos sem atleta em jogo; ausência aparece no card e o organizador pode chamar outro jogo. O fallback da TV usa essa mesma regra e não recomenda jogos externos quando o módulo de ocupação estiver indisponível.
 
-A TV No Ar só pode ser movida ou entrar em tela cheia quando o navegador comprovar que abriu uma janela popup separada do painel. Geometria diferente sozinha não comprova isso: uma aba anexada deve ser fechada antes de escolher o monitor, preservando o painel de controle.
+A TV No Ar só pode ser movida ou entrar em tela cheia quando o navegador comprovar, logo após a abertura, que abriu uma janela popup separada do painel. Guarde essa confirmação para a janela aberta: geometria e estado da barra podem mudar enquanto o navegador monta a TV, e uma nova checagem nesse momento pode fechá-la ao escolher o monitor. Uma aba anexada deve ser fechada antes de escolher o monitor, preservando o painel de controle.

@@ -1,3 +1,7 @@
+## 2.7.134 — 06/dez/2026 (janela da TV em produção)
+
+- A escolha do monitor usa a confirmação de janela destacada obtida na abertura da TV. Mudanças posteriores na geometria ou na barra do navegador não fecham a apresentação; abas anexadas continuam sendo recusadas antes da seleção.
+
 ## 2.7.133 — 05/dez/2026 (fila oficial e janela da TV)
 
 - Em sorteios externos, o próximo jogo sugerido segue horário e quadra sem promover um confronto posterior só porque seus atletas já confirmaram presença. Conflitos de atleta em quadra continuam impedindo a sugestão simultânea; a organização mantém chamada livre.

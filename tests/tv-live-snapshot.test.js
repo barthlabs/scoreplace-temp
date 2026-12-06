@@ -1033,10 +1033,11 @@ reloadHandlers.message({origin:'https://scoreplace.app',source:fakePopup,
   data:{type:'scoreplace-tv-heartbeat',id:t.id,gen:reopenedGeneration,visible:true}});
 assert.equal(reloadButton.attributes['aria-pressed'], 'true', 'após reload recupera a TV nomeada viva');
 const fullscreenBeforeMissingBar=fullscreenRequests;
+fakePopup.closed=false;
 delete fakePopup.locationbar;
 fullscreenHandlers.click[0]({ target:{ closest: () => fullscreenButton } });
-assert.equal(fakePopup.closed,true,'botão de tela cheia fecha janela sem prova de separação');
-assert.equal(fullscreenRequests,fullscreenBeforeMissingBar,'janela sem prova de separação não solicita fullscreen');
+assert.equal(fakePopup.closed,true,'botão antigo não reativa a janela após o controle encerrar a TV');
+assert.equal(fullscreenRequests,fullscreenBeforeMissingBar,'janela encerrada não solicita fullscreen');
 reloadIntervals[0]();
 assert.equal(reloadButton.attributes['aria-pressed'], 'false', 'após reload fechar a TV apaga o botão');
 const liveSource = fs.readFileSync(path.join(root, 'js/views/tv-live.js'), 'utf8');

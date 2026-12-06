@@ -2,7 +2,7 @@
 // acompanhado pelo listener canônico do app. Não escreve no torneio.
 (function () {
   'use strict';
-  var popup = null, tick = null, lastMarkup = '', wakeSentinel = null, wakePending = false;
+  var popup = null, popupDetachedAtOpen = false, tick = null, lastMarkup = '', wakeSentinel = null, wakePending = false;
   var screenPicker = null, selectedMonitor = null, screenPickerRequest = 0;
   var popupTournamentId = '', popupGeneration = 0, lastHeartbeatAt = 0, lastHeartbeatVisible = false;
   var highestGenerationById = Object.create(null);
@@ -2112,7 +2112,7 @@
     if (wakeSentinel && typeof wakeSentinel.release === 'function') wakeSentinel.release().catch(function () {});
     wakeSentinel = null;
     if (tick) clearInterval(tick);
-    tick = null; popup = null; popupTournamentId = ''; popupGeneration = 0;
+    tick = null; popup = null; popupDetachedAtOpen = false; popupTournamentId = ''; popupGeneration = 0;
     lastHeartbeatAt = 0; lastHeartbeatVisible = false;
     lastMarkup = ''; lastCompleteTournament = null; selectedMonitor = null; window._tvLiveRefresh = null; syncButton();
   }
@@ -2140,19 +2140,9 @@
       '<button type="button" class="tv-monitor-cancel" data-tv-monitor="cancel">Cancelar</button></div>';
   }
   function isDetachedTvWindow(tv) {
-    try {
-      // A geometria de uma aba pode divergir da do controle. Só popup real
-      // pode ser movido ou ampliado sem levar o painel para outro monitor.
-      if (!tv.locationbar || tv.locationbar.visible !== false) return false;
-      var values = [tv.screenX, tv.screenY, tv.outerWidth, tv.outerHeight,
-        window.screenX, window.screenY, window.outerWidth, window.outerHeight];
-      if (!values.every(Number.isFinite) || tv.outerWidth <= 0 || tv.outerHeight <= 0 ||
-          window.outerWidth <= 0 || window.outerHeight <= 0) return false;
-      return Math.abs(tv.screenX - window.screenX) > 2 ||
-        Math.abs(tv.screenY - window.screenY) > 2 ||
-        Math.abs(tv.outerWidth - window.outerWidth) > 2 ||
-        Math.abs(tv.outerHeight - window.outerHeight) > 2;
-    } catch (error) { return false; }
+    // A prova de popup é feita uma vez, logo após window.open. Medidas e
+    // BarProp podem mudar quando o navegador termina de montar a janela.
+    return tv === popup && popupDetachedAtOpen && !tv.closed;
   }
   function chooseMonitor(tv, enterFullscreen) {
     var doc = tv.document;
@@ -2239,6 +2229,7 @@
   function startTv(tournament) {
     var id = String(tournament.id || ''), nextPopup;
     selectedMonitor = null;
+    popupDetachedAtOpen = false;
     try {
       var width = window.outerWidth === 1024 && window.outerHeight === 640 ? 900 : 1024;
       var height = width === 900 ? 600 : 640;
@@ -2267,7 +2258,7 @@
     // O controle continua no documento original durante a apresentação.
     if (rotationPlayer) rotationPlayer.stop();
     rotationPlayer = null;
-    popup = nextPopup; popupTournamentId = id;
+    popup = nextPopup; popupDetachedAtOpen = true; popupTournamentId = id;
     popupGeneration = Math.max(Date.now(), Number(highestGenerationById[id] || 0) + 1);
     highestGenerationById[id] = popupGeneration;
     lastHeartbeatAt = 0; lastHeartbeatVisible = false;

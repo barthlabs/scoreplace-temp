@@ -9,14 +9,23 @@ const tvSource=fs.readFileSync(path.join(__dirname,'../js/views/tv-live.js'),'ut
 const guardStart=tvSource.indexOf('  function isDetachedTvWindow(tv) {');
 const guardEnd=tvSource.indexOf('  function chooseMonitor(tv, enterFullscreen) {',guardStart);
 assert(guardStart>=0 && guardEnd>guardStart);
-const guardContext={window:{screenX:0,screenY:0,outerWidth:1280,outerHeight:720}};
+const guardContext={window:{},popup:null,popupDetachedAtOpen:false};
 vm.runInNewContext(tvSource.slice(guardStart,guardEnd)+'\nwindow.isDetachedTvWindow=isDetachedTvWindow;',guardContext);
-const geometry={screenX:100,screenY:100,outerWidth:700,outerHeight:500};
-for(const locationbar of [undefined,{}, {visible:undefined}, {visible:true}])
-  assert.equal(guardContext.window.isDetachedTvWindow({...geometry,locationbar}),false,
-    'aba ou janela sem prova de separação não pode mover o painel');
-assert.equal(guardContext.window.isDetachedTvWindow({...geometry,locationbar:{visible:false}}),true,
-  'popup destacado com geometria própria pode ir ao monitor escolhido');
+const verifiedPopup={closed:false,locationbar:{visible:false},screenX:100,outerWidth:700};
+guardContext.popup=verifiedPopup;
+assert.equal(guardContext.window.isDetachedTvWindow(verifiedPopup),false,
+  'janela sem prova na abertura não pode mover o painel');
+guardContext.popupDetachedAtOpen=true;
+verifiedPopup.locationbar.visible=true;
+verifiedPopup.screenX=0;
+verifiedPopup.outerWidth=1280;
+assert.equal(guardContext.window.isDetachedTvWindow(verifiedPopup),true,
+  'a janela verificada na abertura continua válida quando o navegador muda BarProp e geometria');
+assert.equal(guardContext.window.isDetachedTvWindow({closed:false}),false,
+  'outra aba não herda a prova da janela da TV');
+verifiedPopup.closed=true;
+assert.equal(guardContext.window.isDetachedTvWindow(verifiedPopup),false,
+  'uma janela fechada não pode ser movida');
 
 (async () => {
   const browser = await chromium.launch({ channel:'chromium' });
