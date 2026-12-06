@@ -1937,6 +1937,18 @@ window._tProgByDay = function(t) {
     total: plan && plan.totalPlanned > 0 ? plan.totalPlanned : prog.total,
     completed: plan && plan.totalDone != null ? plan.totalDone : prog.completed, zone: zone };
 };
+// Projeta o restante pelo rendimento observado da operação inteira. A taxa é de
+// jogos concluídos por tempo de parede: inclui quadras simultâneas, chamadas e
+// aquecimento sem supor que cada partida ocupou sozinha uma quadra. A grade fica
+// como referência até haver amostra suficiente; fases futuras entram no total.
+window._tProgEstimateEndMs = function(now, actualStart, plan, fallbackEnd) {
+  var done = plan && Number(plan.totalDone);
+  var total = plan && Number(plan.totalPlanned);
+  if (!Number.isFinite(now) || !Number.isFinite(actualStart) || actualStart >= now ||
+      !Number.isFinite(done) || !Number.isFinite(total) || done < 5 || total <= done) return fallbackEnd;
+  return now + (now - actualStart) * (total - done) / done;
+};
+
 window._buildProgressInner = function(t, barsOnly) {
   var prog = window._getTournamentProgress(t);
   var dayStages = window._tProgByDay(t);
@@ -2034,6 +2046,9 @@ window._buildProgressInner = function(t, barsOnly) {
   }
   if (window._isConcentratedTournament && window._isConcentratedTournament(t) &&
       schedStart && Date.now() < schedStart && prog.completed === 0 && !_allStampsG.length) actualStart = null;
+  // Nas fases seguintes, `actualStart` abaixo passa a ser o início DA RODADA.
+  // A projeção do torneio inteiro precisa conservar a primeira partida global.
+  var tournamentActualStart = actualStart;
   var plannedEnd = window._tProgParseMs(t.endDate);
   // ── 1.9.101 · O FIM PROGRAMADO É REAL OU É CHUTE? ────────────────────────────
   // O relógio do meio vira REGRESSIVA ("restante") SÓ quando o fim programado é uma
@@ -2566,10 +2581,11 @@ window._buildProgressInner = function(t, barsOnly) {
   // now se não houver jogo com resultado. Assim o fim mostra a hora/dia do jogo final, não a
   // hora em que o status virou 'finished'.
   else if (isFinished) estEndMs = (_latestGameMs != null ? _latestGameMs : (finishedMs != null ? finishedMs : now));
-  // A previsão do torneio concentrado é o último jogo da grade deslocado para
-  // o início efetivo. O percentual já usa essa janela; o horário e o relógio
-  // devem mostrar o mesmo fim, sem extrapolar o ritmo dos primeiros placares.
-  else if (actualStart && window._isConcentratedTournament && window._isConcentratedTournament(t)) estEndMs = expectedEnd;
+  // A barra azul continua sendo a grade programada. O fim estimado passa a usar
+  // a taxa efetiva do torneio inteiro (inclusive fases futuras), se já houver
+  // cinco jogos; assim 51% real contra 32% programado antecipa o horário final.
+  else if (actualStart && window._isConcentratedTournament && window._isConcentratedTournament(t))
+    estEndMs = window._tProgEstimateEndMs(now, tournamentActualStart, _gp, expectedEnd);
   // Rodada eliminatória com prazo definido: a previsão é o limite que o organizador
   // configurou, não uma extrapolação volátil baseada nos poucos jogos já lançados.
   else if (_phaseRoundActive && _schedEndReal) estEndMs = plannedEnd;

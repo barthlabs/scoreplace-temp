@@ -74,6 +74,31 @@ assert(finalCol, 'o final estimado aparece no painel');
 const expectedDate = new Date(shiftedEnd);
 assert.equal(finalCol[1], String(expectedDate.getHours()).padStart(2, '0') + ':' + String(expectedDate.getMinutes()).padStart(2, '0'));
 assert.equal(finalCol[2], String(expectedDate.getDate()).padStart(2, '0') + '/' + String(expectedDate.getMonth() + 1).padStart(2, '0'));
+
+// Com amostra real suficiente, a previsão usa os jogos do torneio inteiro,
+// mesmo que a barra verde superior represente só a fase corrente.
+const elapsed = 4 * 3600000 + 51 * 60000;
+const observed = { totalDone: 61, totalPlanned: 118 };
+const estimated = W._tProgEstimateEndMs(now, now - elapsed, observed, shiftedEnd);
+assert(Math.abs(estimated - (now + elapsed * 57 / 61)) < 1,
+  '57 jogos restantes usam os 61 concluídos nas 4h51 observadas');
+assert.equal(W._tProgEstimateEndMs(now, now - elapsed, { totalDone: 4, totalPlanned: 118 }, shiftedEnd), shiftedEnd,
+  'com menos de cinco resultados a grade ainda é a referência');
+
+const realMatches = Array.from({ length: 10 }, (_, i) => ({
+  id: 'ritmo-' + i, p1: 'A' + i, p2: 'B' + i,
+  courtCalledAt: i === 0 ? new Date(now - elapsed).toISOString() : undefined,
+  winner: i < 6 ? 'A' + i : undefined,
+  resultAt: i < 6 ? new Date(now - elapsed + (i + 1) * 20 * 60000).toISOString() : undefined
+}));
+const live = W._buildProgressInner({ ...t, id: 'ritmo-real', tournamentStarted: null,
+  startDate: new Date(now - elapsed).toISOString(),
+  endDate: new Date(now - elapsed + 12 * 3600000).toISOString(),
+  matches: realMatches });
+const liveEnd = W._tProgEstimateEndMs(now, now - elapsed, { totalDone: 6, totalPlanned: 10 }, 0);
+const liveTime = String(new Date(liveEnd).getHours()).padStart(2, '0') + ':' + String(new Date(liveEnd).getMinutes()).padStart(2, '0');
+assert.match(live, new RegExp('>' + liveTime + '<\\/span>[\\s\\S]*?final<br>estimado'),
+  'o painel exibe o horário calculado pelo ritmo real de seis jogos');
 W._isConcentratedTournament = () => false;
 const ordinary = W._buildProgressInner({ ...t, id: 'tour_ordinary' });
 assert.match(ordinary, /Torneio em andamento/,
