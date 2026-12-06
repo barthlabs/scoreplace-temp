@@ -1,3 +1,7 @@
+## 2.7.137 — 06/dez/2026 (quadra correta no seletor)
+
+- O seletor de um jogo em quadra mostra a quadra efetivamente chamada, mesmo quando a chave conserva uma cópia anterior do jogo.
+
 ## 2.7.136 — 06/dez/2026 (chamada para quadra ocupada)
 
 - Chamar um novo jogo para uma quadra ocupada libera o anterior, sem inventar placar, e o coloca em Placares pendentes na mesma operação. Atletas em outra quadra continuam bloqueados.

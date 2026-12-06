@@ -1551,6 +1551,19 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
       const fresh = other.map(m => ({ ...m, scoreP1: 6 }));
       const roundCanonical = _bracketOperationsGroup({ ...grouped, matches: stale,
         rounds: [{ matches: fresh, monarchGroups: [{ name: 'Grupo A1', matchIds: [1, 2, 3] }] }] }, stale[0], [...stale, ...fresh]);
+      const liveCourtMatch = { ...games[0], court: 'Quadra 6', courtCalledAt: '2026-11-13T11:00:00Z' };
+      const staleCourtMatches = games.map(game => ({ ...game, court: 'Quadra 1' }));
+      const liveCourtTournament = { ...t, courtNames: ['Quadra 1', 'Quadra 6'], matches: [liveCourtMatch, ...games.slice(1)],
+        phaseRounds: { classificatoria: { rounds: [{ matches: staleCourtMatches, monarchGroups: [{
+          name: 'R1 Grupo A', matchIds: games.map(game => game.id)
+        }] }] } } };
+      root._bracketOperationsNav = {};
+      const liveCourtHtml = _bracketOperationsReplica(liveCourtMatch, liveCourtTournament,
+        { canCall:true, active:true }, 'Quadra 6', '', root, liveCourtTournament.matches, 'court:' + liveCourtMatch.id);
+      const liveCourtTemplate = document.createElement('template');
+      liveCourtTemplate.innerHTML = liveCourtHtml;
+      const activeCourtValue = liveCourtTemplate.content.querySelector('[data-active-court-change]')?.value;
+      const activeCourtMatchId = liveCourtTemplate.content.querySelector('[data-operations-match]')?.getAttribute('data-operations-match');
       const onlyRounds = _bracketOperationsGroup({ ...grouped, matches: [],
         rounds: [{ matches: other, monarchGroups: [{ name: 'Grupo A1', matchIds: [1, 2, 3] }] }] }, other[0], other);
       const extra = _bracketOperationsGroup({ ...grouped, rounds: [{ monarchGroups: [{ matches: [...other, { id: 4, isTieBreak: true }] }] }] }, other[0], [...other, { id: 4, isTieBreak: true }]);
@@ -1723,6 +1736,7 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
         window._bracketMonarchGroupLabel(fullTournament, { name: game.groupName, matches: [game] }));
       return { states, called: window.called, groupCalls: window.groupCalls,
         arrows, survivesRefresh, liveMatch, multiDayHasNav, incompleteHasNav, standingsInset,
+        activeCourtValue, activeCourtMatchId,
         groupChecks: { numeric: numeric?.name, distinct: distinct?.name, missing: !!missing,
           tieBreak: !!tieBreak, nonMonarch: !!nonMonarch, refs: refs?.matches.map(m => m.id),
           canonicalScore: roundCanonical?.matches[0].scoreP1, onlyRounds: onlyRounds?.matches.length, extra: !!extra },
@@ -1737,6 +1751,8 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
     });
     assert.deepEqual(carousel.states.map(item => item.title), ['JOGO 1 (1/3)', 'JOGO 9 (2/3)', 'JOGO 17 (3/3)', 'Grupo A', 'JOGO 1 (1/3)', 'Grupo A']);
     assert.equal(carousel.series.oneCardPerCourt, 1);
+    assert.deepEqual([carousel.activeCourtMatchId, carousel.activeCourtValue], ['group-1', 'Quadra 6'],
+      'card em quadra usa a quadra chamada, mesmo com cópia antiga na chave');
     assert(carousel.series.individualPending && carousel.series.enabledBlock && carousel.series.uniqueIds,
       'pendente individual, Bloco disponível e IDs únicos ao navegar até ele na quadra');
     assert.deepEqual(carousel.series.first, { active: [carousel.series.ids[1]], pending: [carousel.series.ids[0]] },

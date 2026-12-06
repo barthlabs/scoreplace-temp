@@ -2447,6 +2447,9 @@ function _bracketOperationsReplica(m, t, role, label, availability, root, allMat
     ? group.matches.find(function (match) { return !occupancy.isFinished(match) && !match.courtCalledAt && !match.startedAt; }) ||
       group.matches.find(function (match) { return !occupancy.isFinished(match); }) || group.matches[0]
     : m;
+  // A chave pode conservar uma cópia antiga da partida. No card da quadra,
+  // o estado ativo é a fonte da quadra efetivamente chamada.
+  if (role.active && String(selected.id) === String(m.id)) selected = m;
   var selectedNumber = Number(selected._gameNum || selected.scheduledGameNumber);
   var canEnter = !role.readOnly && !!(role.canCall || (typeof window._resultEntryIncludes === 'function' &&
     (window._resultEntryIncludes(t, 'players') || window._resultEntryIncludes(t, 'referee'))));
@@ -2582,7 +2585,10 @@ function _bracketOperationsReplica(m, t, role, label, availability, root, allMat
           var occupied = courtOccupancy && courtOccupancy.occupant(courtActive, name, selected.id);
           option.value = name;
           option.textContent = name + (occupied ? ' · inverter jogos' : '');
-          option.selected = name === String(selected.court);
+          // O card é serializado por outerHTML antes de entrar na faixa. Usar
+          // defaultSelected grava o atributo; selected só altera a propriedade
+          // temporária e volta à primeira quadra quando o HTML é remontado.
+          option.defaultSelected = name === String(selected.court);
           courtSelect.appendChild(option);
         });
         if (courtPicker) courtPicker.replaceChildren(courtSelect);
