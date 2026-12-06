@@ -932,7 +932,8 @@
     var elapsedResultDays = resultDays.filter(function (day) { return day <= today; });
     var resultDay = elapsedResultDays[elapsedResultDays.length - 1] || resultDays[resultDays.length - 1] || today;
     var results = matches.concat(tieMatches).filter(function (m) { return m && occupancy.isFinished(m) && !m.isBye && !m.isSitOut &&
-      matchDay(m, zone) === resultDay; })
+      matchDay(m, zone) === resultDay && !(String(t.id) === MOVEER_FINALS_ID && groupVariant &&
+        /^(?:Fem B|Fem C|Masc C|Masc PROFESSORES)$/.test(String(m.category || ''))); })
       .sort(function (a, b) { return timestamp(b.resultAt || b.completedAt || b.scheduledAt) - timestamp(a.resultAt || a.completedAt || a.scheduledAt); })
       .map(function (m) {
         var ended = timestamp(m.resultAt || m.completedAt);

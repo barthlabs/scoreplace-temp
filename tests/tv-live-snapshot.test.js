@@ -1771,6 +1771,8 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   assert.equal(after.courts[0].moveerGroups.length,4,'categoria finalizada ocupa o espaço livre no painel central');
   assert(after.moveerRows.some(group=>group.category==='Fem C'),
     'a classificação recém-concluída continua visível');
+  assert.equal(after.results.some(result=>result.category==='Fem C'),false,
+    'placares da categoria da manhã saem dos últimos resultados sem ocultar a classificação');
   assert.match(window._tvLiveBodyHtml(after),/CLASSIFICAÇÃO FINAL · POSIÇÕES DEFINIDAS[\s\S]*Vencedora C/,
     'categoria finalizada permanece acessível nos últimos resultados');
   const withoutGroupRows={...done,scheduleWindow:{}};
