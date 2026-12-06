@@ -2019,6 +2019,51 @@ function _bracketOperationsStandingsHtml(group, t, slot, courtHtml, categoryLabe
     (courtHtml ? '<div class="sp-operations-standings-footer">' + courtHtml + '</div>' : '') + '</article>';
 }
 
+function _bracketOperationsAllStandingsHtml(t, matches) {
+  if (typeof window._super8StandingsGroups !== 'function' ||
+      typeof window._computeMonarchStandings !== 'function') return '';
+  var groups = window._super8StandingsGroups(t, matches);
+  if (!groups.length) return '';
+  var safe = window._safeHtml || function (value) { return String(value); };
+  var categories = (t.combinedCategories || []).map(String);
+  groups.sort(function (a, b) {
+    return Number(a.phaseIndex) - Number(b.phaseIndex) ||
+      categories.indexOf(a.category) - categories.indexOf(b.category) || a.groupIdx - b.groupIdx;
+  });
+  return '<section class="sp-operations-all-standings" aria-label="Classificação de todos os grupos">' +
+    '<div class="sp-operations-all-standings-head"><strong>CLASSIFICAÇÃO DOS GRUPOS</strong>' +
+    '<span>Deslize para ver todos os grupos</span>' +
+    '<button type="button" data-standings-scroll="prev" aria-label="Ver grupos anteriores">‹</button>' +
+    '<button type="button" data-standings-scroll="next" aria-label="Ver próximos grupos">›</button></div>' +
+    '<div class="sp-operations-all-standings-track" tabindex="0">' + groups.map(function (group) {
+      var rows = window._computeMonarchStandings({ players:group.players, playersUids:group.playersUids,
+        playersSlotIds:group.playersSlotIds, matches:group.matches }, t, group.category) || [];
+      var rounds = new Map();
+      group.matches.forEach(function (match) {
+        var round = Number(match.round || 1);
+        if (!rounds.has(round)) rounds.set(round, []);
+        rounds.get(round).push(match);
+      });
+      var completed = Array.from(rounds.values()).filter(function (roundMatches) {
+        return roundMatches.every(function (match) { return !!(match.winner || match.isBye || match.isSitOut); });
+      }).length;
+      var label = /^Grupo\s+/i.test(group.label) ? group.label : 'Grupo ' + group.label;
+      return '<article class="sp-operations-standing-tile" aria-label="' + safe(group.category + ' · ' + label) + '">' +
+        '<div class="sp-operations-standing-tile-head"><strong>' + safe(group.category + ' · ' + label) + '</strong>' +
+        '<small>' + completed + '/' + rounds.size + ' rodadas</small></div>' +
+        '<table><thead><tr><th>#</th><th>Atleta</th><th>V</th><th>D</th><th>Saldo</th><th>%</th></tr></thead><tbody>' +
+        rows.map(function (row, index) {
+          var gamesWon = Number(row.gamesWon != null ? row.gamesWon : row.pointsFor) || 0;
+          var gamesLost = Number(row.gamesLost != null ? row.gamesLost : row.pointsAgainst) || 0;
+          var diff = gamesWon - gamesLost;
+          var rate = gamesWon + gamesLost ? Math.round(100 * gamesWon / (gamesWon + gamesLost)) : 0;
+          return '<tr><td>' + (index + 1) + 'º</td><td title="' + safe(row.name || '') + '">' + safe(row.name || '') +
+            '</td><td>' + (Number(row.wins) || 0) + '</td><td>' + (Number(row.losses) || 0) +
+            '</td><td>' + (diff > 0 ? '+' : '') + diff + '</td><td>' + rate + '%</td></tr>';
+        }).join('') + '</tbody></table></article>';
+    }).join('') + '</div></section>';
+}
+
 function _bracketTieGroupNavHtml(m, group, index, slot, count) {
   var safe = window._safeHtml || function (s) { return String(s); };
   var series = m.tieSeries || [];
@@ -3214,6 +3259,9 @@ window._bracketOperationsRefresh = function (t, root) {
   }
   root._bracketOperationsDrafts = root._bracketOperationsDrafts || {};
   var previousTrack = existing.querySelector('.sp-operations-court-track');
+  var previousStandings = existing.querySelector('.sp-operations-all-standings');
+  var standingsSignature = state.matches.filter(function (match) { return match && match.isMonarch; })
+    .map(function (match) { return [match.id, match.winner || '', match.totalGamesP1, match.totalGamesP2].join(':'); }).join('|');
   var scrollMemory = window._spOperationsScrollByTournament || (window._spOperationsScrollByTournament = {});
   var trackScroll = previousTrack ? previousTrack.scrollLeft : Number(scrollMemory[String(t.id)] || 0);
   var previousNextScroll = existing.querySelector('.sp-operations-next-scroll');
@@ -3350,7 +3398,27 @@ window._bracketOperationsRefresh = function (t, root) {
           (freeCourts.includes(court) ? 'Livre' : allCourtGames.length ? 'Ocupada · outra categoria' : 'Ocupada') + '</span></div>') +
         '</div>';
     }).join('') +
-    '</div></div></div>';
+    '</div></div></div><div data-operations-standings-slot></div>';
+  var standingsSlot = existing.querySelector('[data-operations-standings-slot]');
+  if (previousStandings && existing._spStandingsSignature === standingsSignature) {
+    standingsSlot.replaceWith(previousStandings);
+  } else {
+    standingsSlot.outerHTML = _bracketOperationsAllStandingsHtml(t, state.matches);
+    existing._spStandingsSignature = standingsSignature;
+    var standingsTrack = existing.querySelector('.sp-operations-all-standings-track');
+    if (standingsTrack) {
+      standingsTrack.scrollLeft = Number(root._bracketOperationsStandingsScroll || 0);
+      standingsTrack.addEventListener('scroll', function () {
+        root._bracketOperationsStandingsScroll = standingsTrack.scrollLeft;
+      }, { passive:true });
+      Array.prototype.forEach.call(existing.querySelectorAll('[data-standings-scroll]'), function (button) {
+        button.addEventListener('click', function () {
+          var direction = button.getAttribute('data-standings-scroll') === 'prev' ? -1 : 1;
+          standingsTrack.scrollBy({ left:direction * (standingsTrack.querySelector('.sp-operations-standing-tile')?.offsetWidth || 380), behavior:'smooth' });
+        });
+      });
+    }
+  }
   _bracketOperationsApplyCategoryFilter(root, existing, tournamentId);
   var courtEntryForMode = window._bracketCourtReleaseCache[String(t.id)] || {};
   if (courtEntryForMode.endCourtRestoreFocus && (!document.activeElement || document.activeElement === document.body)) {
