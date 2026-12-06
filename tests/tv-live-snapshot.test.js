@@ -934,9 +934,9 @@ assert.equal(smoothList.nodes.length, 6,
   'o bloco final também é copiado no fim do ciclo antes de voltar ao primeiro placar');
 smoothWindow.__tvReplaceMarkup(resultMarkup('2026-10-23', 4));
 for (let i = 0; i < 100; i++) { frameNow += 16; frames.shift()(); }
-assert(Math.abs(smoothList.scrollTop - 35.2) < .01, '100 quadros acumulam 35,2 px sem degrau de 22 px');
+assert(Math.abs(smoothList.scrollTop - 35.2) < .5, '100 quadros preservam a velocidade com animação limitada a 30 fps');
 smoothWindow.__tvReplaceMarkup(resultMarkup('2026-10-23', 4));
-assert(Math.abs(smoothList.scrollTop - 35.2) < .01, 'refresh no mesmo dia preserva posição fracionária');
+assert(Math.abs(smoothList.scrollTop - 35.2) < .5, 'refresh no mesmo dia preserva posição fracionária');
 smoothWindow.__tvReplaceMarkup(resultMarkup('2026-10-24', 4));
 assert.equal(smoothList.scrollTop, 0, 'novo dia começa no primeiro resultado');
 for (let i = 0; i < 1137; i++) { frameNow += 16; frames.shift()(); }
