@@ -1,3 +1,4 @@
+// 2.7.142 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.141 — O final estimado de torneios concentrados usa o ritmo real dos jogos concluídos e inclui os jogos planejados das próximas fases. A barra programada continua mostrando a previsão original.
 // 2.7.140 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.139 — O logo fixo ocupa o tamanho original na classificação da TV. A classificação final em Últimos resultados lista os atletas em linhas individuais, até o 8º lugar, com vitórias, derrotas, saldo de games e percentual em colunas alinhadas.
