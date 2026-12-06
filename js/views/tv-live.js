@@ -12,7 +12,8 @@
   var clock = window.ScoreplaceMatchTiming;
   var MOVEER_FINALS_ID = 'tour_1795032904592_b767e74d477070775d1086045c6bfe12';
   var MOVEER_TV_ASSETS = '/assets/moveer-2026/tv/';
-  var MOVEER_SPONSORS = ['safra.png', 'movida.png', 'arborea.png', 'serras.png', 'relaxmedic.png', 'plie.png', 'event-logo-official.jpeg'];
+  // A posição é a quadra física (índice 0 = Quadra 1), não a ordem de rotação.
+  var MOVEER_SPONSORS = ['relaxmedic.png', 'arborea.png', 'movida.png', 'safra.png', 'serras.png', 'plie.png', 'event-logo-official.jpeg'];
   var moveerSponsorState = null;
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {

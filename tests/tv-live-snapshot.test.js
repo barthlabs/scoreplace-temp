@@ -1677,6 +1677,15 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   )].map(match=>({slot:match[1],asset:match[2] || 'event-logo-official.jpeg'}));
   const freeCourts=Array.from({length:6},(_,index)=>({name:'Quadra '+(index+1)}));
   const fixed=brandsAt(freeCourts,500000);
+  const expectedCourtBrands=['relaxmedic.png','arborea.png','movida.png',
+    'safra.png','serras.png','plie.png'];
+  const unchangedCourtHtml=window._tvLiveBodyHtml({...board,moveerAt:500000,courts:freeCourts});
+  assert.match(unchangedCourtHtml,/data-tv-court="Quadra 1"[^]*?<h2>Quadra 1<\/h2>/,
+    'a arte muda de posição sem renomear o identificador da quadra');
+  expectedCourtBrands.forEach((asset,index)=>{
+    assert.equal(fixed.find(brand=>brand.slot==='court-'+index).asset,
+      '/assets/moveer-2026/tv/'+asset,'a propaganda pertence à quadra '+(index+1));
+  });
   assert.deepEqual(brandsAt(freeCourts,800000),fixed,'sete posições ficam paradas enquanto todas estão livres');
   assert.equal(fixed.find(brand=>brand.slot==='standing').asset,'event-logo-official.jpeg','marca do evento permanece na classificação');
   const oneBusy=freeCourts.map((court,index)=>index===2?{...court,number:1,a:'Dupla A',b:'Dupla B',
@@ -1688,7 +1697,7 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   assert.equal(afterSwap.length,6,'quadra ocupada deixa cinco patrocinadores e uma marca na classificação');
   assert.equal(afterSwap.filter((brand,index)=>brand.asset!==first[index].asset).length,1,
     'somente a classificação troca na primeira quadra ocupada');
-  assert.equal(afterSwap.find(brand=>brand.slot==='standing').asset,'/assets/moveer-2026/tv/arborea.png',
+  assert.equal(afterSwap.find(brand=>brand.slot==='standing').asset,'/assets/moveer-2026/tv/movida.png',
     'a classificação mostra primeiro o patrocinador retirado da quadra');
   const exposed=new Set(first.map(brand=>brand.asset));
   for(let step=1;step<=3;step++) {
@@ -1713,9 +1722,9 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
     beforeSecond.filter(brand=>brand.slot!=='standing'&&brand.slot!=='court-4'),
     'ocupar outra quadra conserva os patrocinadores das quadras restantes');
   assert.equal(brandsAt(twoBusy,1540001).find(brand=>brand.slot==='standing').asset,
-    '/assets/moveer-2026/tv/arborea.png','com duas quadras ocupadas, o intervalo cai para dez segundos');
+    '/assets/moveer-2026/tv/movida.png','com duas quadras ocupadas, o intervalo cai para dez segundos');
   assert.equal(brandsAt(twoBusy,1550001).find(brand=>brand.slot==='standing').asset,
-    '/assets/moveer-2026/tv/relaxmedic.png','a segunda marca ausente também aparece na classificação');
+    '/assets/moveer-2026/tv/serras.png','a segunda marca ausente também aparece na classificação');
   assert.match(window._tvLiveBodyHtml({...board,nextGames:[{number:42,category:'Fem C',stage:'Classificatória',
     a:'Dupla A',b:'Dupla B',ta:{color:'#fff'},tb:{color:'#fff'},fast8:false}]}),
     /tv-upcoming-pinned[^]*tv-upcoming-first/, 'o jogo imediato fica fixo com borda dourada mesmo sem fast8 no item');

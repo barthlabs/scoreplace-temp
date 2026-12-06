@@ -1,3 +1,7 @@
+## 2.7.135 — 06/dez/2026 (patrocinadores nas quadras MOVEER)
+
+- Na TV do MOVEER, cada quadra livre mostra a arte do patrocinador correspondente: 1 Relax Medic, 2 Arbórea, 3 Movida, 4 Safra, 5 Serras de Cunha e 6 Plié. Os títulos, os jogos e o rodízio na classificação permanecem como estavam.
+
 ## 2.7.134 — 06/dez/2026 (janela da TV em produção)
 
 - A escolha do monitor usa a confirmação de janela destacada obtida na abertura da TV. Mudanças posteriores na geometria ou na barra do navegador não fecham a apresentação; abas anexadas continuam sendo recusadas antes da seleção.
