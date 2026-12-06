@@ -2100,7 +2100,9 @@ window._buildProgressInner = function(t, barsOnly) {
   var _isLiga = !_continuous && !!(window._isLigaFormat && window._isLigaFormat(t)) && Array.isArray(t.rounds) && t.rounds.length > 0 && !_inLaterPhase;
   var _phaseRoundActive = false;
   var _roundComplete = false, _roundCompletedMs = null, _roundNum = 0;
-  var _labelSchedStart = 'início programado', _labelSchedEnd = 'final programado', _labelHead = 'Progresso do Torneio';
+  var _labelSchedStart = 'início programado', _labelSchedEnd = 'final programado';
+  var _labelHead = _mp && t.phases && t.phases[_cp]
+    ? (t.phases[_cp].name || 'Fase atual') : 'Progresso do Torneio';
   var _labelActualStart = 'início real';
   if (_isLiga) {
     var _ri = t.rounds.length - 1;

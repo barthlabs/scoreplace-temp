@@ -60,6 +60,9 @@ function confra() {
     var plan = W._tournamentGamesPlan(t);
     ok(plan.totalPlanned === 12 && plan.totalDone === 11 && !plan.complete,
       'fase com duas finais criadas reserva também a terceira final planejada');
+    var progressHtml = W._buildProgressInner(t);
+    ok(progressHtml.includes('11/12 jogos') && progressHtml.includes('Classif'),
+      'barra completa mostra 12 jogos e a barra da fase tem seu próprio nome');
   } finally { W._phasesEngine = original; }
 })();
 
