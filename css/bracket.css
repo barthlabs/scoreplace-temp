@@ -289,13 +289,9 @@ mark[data-bracket-search-highlight] { background:rgba(34,197,94,.25);color:#86ef
 [data-bracket-tabs-root][data-bracket-detail-tabs]::before { content:none; }
 #fbwrap-chaves[data-bracket-detail-toolbar] { z-index:32!important; }
 #view-container > #fbwrap-chaves[data-bracket-detail-toolbar] {
-  margin-left:calc(-1 * var(--sp-view-gutter, 0px))!important;
-  margin-right:calc(-1 * var(--sp-view-gutter, 0px))!important;
   padding-left:calc(var(--sp-view-gutter, 0px) + 12px)!important;
   padding-right:calc(var(--sp-view-gutter, 0px) + 12px)!important;
   box-sizing:border-box;
-  width:100%;
-  max-width:100%;
 }
 [data-bracket-tabs-root] > [data-bracket-tabs-primary],
 [data-bracket-tabs-root] > [data-bracket-category-tabs] { box-sizing:border-box; }
