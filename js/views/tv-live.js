@@ -622,9 +622,23 @@
         return assignment || { row: { phaseIndex:group.phaseIndex, category:group.category,
           groupNumber:Number(group.groupIdx) + 1, label:label }, games:group.matches };
       });
-      moveerRows = standingEntries.filter(function (entry) {
+      var visibleStandingEntries = standingEntries.filter(function (entry) {
         return startedCategories.has(String(entry.row.category || ''));
-      }).map(function (entry) {
+      });
+      visibleStandingEntries.sort(function (a, b) {
+        var aDone = moveerCompletedCategories.has(String(a.row.category || ''));
+        var bDone = moveerCompletedCategories.has(String(b.row.category || ''));
+        if (aDone !== bDone) return aDone ? 1 : -1;
+        if (!aDone) return 0;
+        var lastResult = function (entry) { return Math.max(0, ...entry.games.map(function (game) {
+          return timestamp(game.resultAt || game.completedAt);
+        })); };
+        return lastResult(b) - lastResult(a);
+      });
+      var activeStandingCount = visibleStandingEntries.filter(function (entry) {
+        return !moveerCompletedCategories.has(String(entry.row.category || ''));
+      }).length;
+      moveerRows = visibleStandingEntries.slice(0, Math.min(5, Math.max(4, activeStandingCount))).map(function (entry) {
         var row = entry.row, games = entry.games;
         var group = typeof window._super8StandingsGroups === 'function'
           ? window._super8StandingsGroups(t, games).find(function (item) {
