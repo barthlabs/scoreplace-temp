@@ -1,3 +1,8 @@
+## 2.7.139 — 06/dez/2026 (logo e classificação final na TV)
+
+- O logo fixo da classificação volta ao tamanho original.
+- A classificação final nos Últimos resultados mostra uma linha por atleta, do 1º ao 8º, com vitórias, derrotas, saldo de games e percentual em colunas.
+
 ## 2.7.138 — 06/dez/2026 (classificação e patrocinadores na TV)
 
 - Com quatro classificações, a quinta célula mantém o logo do torneio e a sexta alterna os patrocinadores das quadras ocupadas, sem duplicar as propagandas das quadras livres.

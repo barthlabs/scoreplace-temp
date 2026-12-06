@@ -110,7 +110,9 @@ if(savedIdMap===undefined)delete window._idMapGet;else window._idMapGet=savedIdM
 assert.equal(snapshot.matchChoices[0].label,'JOGO 1 · Fem Light',
   'torneios sem número oficial conservam o rótulo anterior');
 window._categoryFinalPlacements = () => [{ category:'Fem Light', lineLabel:'Ouro', entries:[
-  { pos:5, name:'JOGADORA DEFINIDA' }, { pos:5, name:'PARCEIRA DEFINIDA' }, { pos:6, name:'OUTRA DEFINIDA' }
+  { pos:5, name:'JOGADORA DEFINIDA', stats:{wins:4,losses:2,gamesWon:26,gamesLost:18} },
+  { pos:5, name:'PARCEIRA DEFINIDA', stats:{wins:3,losses:2,gamesWon:23,gamesLost:17} },
+  { pos:6, name:'OUTRA DEFINIDA', stats:{wins:2,losses:3,gamesWon:12,gamesLost:17} }
 ], displayEntries:[
   { pos:5, name:'JOGADORA DEFINIDA / PARCEIRA DEFINIDA', stats:{wins:4,losses:2,gamesWon:26,gamesLost:18} },
   { pos:6, name:'OUTRA DEFINIDA', stats:{wins:2,losses:3,gamesWon:12,gamesLost:17} }
@@ -123,8 +125,10 @@ assert.match(scrollHtml, /CLASSIFICAÇÃO FINAL · POSIÇÕES DEFINIDAS[\s\S]*5�
   'bloco mostra as colocações definitivas disponíveis');
 assert.match(scrollHtml, /Fem Light · Ouro/,
   'a classificação final da TV identifica a linha Ouro/Prata');
-assert.match(scrollHtml, /class="tv-final-row tv-final-row-metrics"><b>5º<\/b><span>JOGADORA DEFINIDA \/ PARCEIRA DEFINIDA<\/span>/,
-  'a TV também mostra a dupla em uma única linha');
+assert.match(scrollHtml, /class="tv-final-row"><b>5º<\/b><span>JOGADORA DEFINIDA<\/span><span>4<\/span><span>2<\/span><span>\+8<\/span><span>59%<\/span>/,
+  'cada atleta ocupa uma linha com posição, vitórias, derrotas, saldo e percentual');
+assert.doesNotMatch(scrollHtml, /JOGADORA DEFINIDA \/ PARCEIRA DEFINIDA/,
+  'a lista da TV mostra atletas individualmente');
 assert.match(scrollHtml, /<span>V<\/span><span>D<\/span><span>Saldo<\/span><span>%<\/span>/,
   'a classificação final repete os critérios da tabela de grupos');
 assert.match(scrollHtml, /<span>4<\/span><span>2<\/span><span>\+8<\/span><span>59%<\/span>/,

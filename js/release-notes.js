@@ -1,3 +1,4 @@
+// 2.7.139 — O logo fixo ocupa o tamanho original na classificação da TV. A classificação final em Últimos resultados lista os atletas em linhas individuais, até o 8º lugar, com vitórias, derrotas, saldo de games e percentual em colunas alinhadas.
 // 2.7.138 — Com quatro grupos na TV, o logo oficial fica fixo e os patrocinadores disponíveis giram ao lado. A classificação final em Últimos resultados mostra vitórias, derrotas, saldo de games e percentual da fase de grupos.
 // 2.7.137 — O seletor de um jogo em quadra mostra a quadra realmente chamada, mesmo quando a chave conserva uma cópia antiga do jogo.
 // 2.7.136 — Chamar um jogo para uma quadra ocupada libera automaticamente o anterior para Placares pendentes. A chamada conserva o placar já registrado e impede atleta em duas quadras.
