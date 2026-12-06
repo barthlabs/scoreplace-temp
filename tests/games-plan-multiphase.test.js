@@ -43,6 +43,28 @@ function confra() {
 
 (function () {
   var t = confra();
+  t.phases[1].source.qualificationCategoryRules = [
+    { category: 'Fem A', perGroup: 2 }, { category: 'Fem B', perGroup: 2 }, { category: 'Fem C', perGroup: 2 }
+  ];
+  t.phaseCategoryMaterialized = { 'Fem B': { count: 1 }, 'Fem C': { count: 1 } };
+  t.matches.push({ id: 'final-b', phaseIndex: 1, category: 'Fem B', p1: 'A', p2: 'B', winner: 'A' });
+  t.matches.push({ id: 'final-c', phaseIndex: 1, category: 'Fem C', p1: 'C', p2: 'D', winner: 'C' });
+  var original = W._phasesEngine;
+  W._phasesEngine = {
+    prevPhaseGroups: function () { return [{ players: ['A', 'B'] }]; },
+    buildCategorizedPhaseBrackets: function () { return { matches: [
+      { p1: 'A', p2: 'B' }, { p1: 'C', p2: 'D' }, { p1: 'E', p2: 'F' }
+    ] }; }
+  };
+  try {
+    var plan = W._tournamentGamesPlan(t);
+    ok(plan.totalPlanned === 12 && plan.totalDone === 11 && !plan.complete,
+      'fase com duas finais criadas reserva também a terceira final planejada');
+  } finally { W._phasesEngine = original; }
+})();
+
+(function () {
+  var t = confra();
   t.scheduleWindow = { days: [{ day: '2026-11-13', startTime: '08:00', endTime: '21:00' }],
     interleavedPlan: { schema: 1 } };
   t.phases[0].kind = 'classification';

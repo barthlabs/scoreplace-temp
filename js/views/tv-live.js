@@ -1661,7 +1661,7 @@
   function childScript(tournamentId, generation) {
     var id = JSON.stringify(String(tournamentId || '')).replace(/</g, '\\u003c');
     var origin = JSON.stringify(window.location.origin).replace(/</g, '\\u003c');
-    return '<script>(function(){"use strict";var id=' + id + ',gen=' + Number(generation) + ',origin=' + origin + ';window.__tvGeneration=gen;var timer,resultPosition=0,resultCycle=0,resultAt=Date.now(),highlightedResultId="",pinArmed=false,boxLoops={};' + fitSeriesNamesSource + fitStandingNamesSource + syncMoveerBrandsSource +
+    return '<script>(function(){"use strict";var id=' + id + ',gen=' + Number(generation) + ',origin=' + origin + ';window.__tvGeneration=gen;var timer,resultPosition=0,resultCycle=0,resultAt=Date.now(),lastFrameAt=0,highlightedResultId="",pinArmed=false,boxLoops={};' + fitSeriesNamesSource + fitStandingNamesSource + syncMoveerBrandsSource +
       'function fit(){if(typeof window.getComputedStyle!=="function")return;' +
       'document.querySelectorAll(".tv-team-tag,.tv-result-team,.tv-score").forEach(function(el){el.style.fontSize="";' +
       'var box=el.closest(".tv-side,.tv-result-side");if(!box||!box.clientHeight||!el.clientHeight)return;' +
@@ -1708,7 +1708,7 @@
       'if(!same)ensureCycle();var list=root.querySelector(".tv-results-list");' +
       'if(!same){resultPosition=list&&list.getAttribute("data-result-day")===day&&resultCycle?top%resultCycle:0;' +
       'if(list)list.scrollTop=resultPosition;}syncResultPin();resultAt=Date.now();};' +
-      'function advance(){if(window.__tvGeneration!==gen)return;var now=Date.now(),elapsed=Math.min(64,Math.max(0,now-resultAt));resultAt=now;' +
+      'function advance(){if(window.__tvGeneration!==gen)return;var now=Date.now();if(now-lastFrameAt<32){window.requestAnimationFrame(advance);return;}lastFrameAt=now;var elapsed=Math.min(64,Math.max(0,now-resultAt));resultAt=now;' +
       'var list=document.querySelector(".tv-results-list");if(list&&resultCycle&&document.visibilityState==="visible"&&' +
       '!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)){' +
       'resultPosition+=elapsed*.022;var wrapped=resultPosition>=resultCycle;' +

@@ -1178,7 +1178,9 @@ window._estimateTournamentMinutes = function(t) {
     // (sorteada mas ainda não "aberta"). Só na falta dele é que se planeja: o motor
     // real simula a próxima fase; a 3ª em diante só ao materializar a anterior.
     var n = _materializedPhaseGames(t, i);
-    if (!(n > 0) && i > curIdx) n = _simulatePhaseGames(t, i) || 0;
+    if (i === curIdx + 1 && (!(n > 0) || _phaseHasPendingCategories(t, i)))
+      n = Math.max(n, _simulatePhaseGames(t, i) || 0);
+    else if (!(n > 0) && i > curIdx) n = _simulatePhaseGames(t, i) || 0;
     if (n > 0) min += tempoDe(phases[i], n);
   }
   return min;
@@ -1419,6 +1421,14 @@ function _simulatePhaseGames(t, phaseIdx) {
   } catch (e) { if (window._warn) window._warn('[plan] sim falhou', e); return null; }
 }
 
+function _phaseHasPendingCategories(t, phaseIdx) {
+  var phase = t.phases && t.phases[phaseIdx];
+  var rules = phase && phase.source && phase.source.qualificationCategoryRules;
+  var created = t.phaseCategoryMaterialized;
+  return Array.isArray(rules) && rules.length > 0 && created &&
+    rules.some(function (rule) { return rule && rule.category && !created[rule.category]; });
+}
+
 // Somente leitura para a súmula: revela a estrutura da próxima chave sem
 // antecipar classificados ou alterar o contador usado nas demais telas.
 window._sumulaUpcomingBracket = function (t, phaseIdx) {
@@ -1556,15 +1566,18 @@ window._tournamentGamesPlan = function (t) {
   var curIdx = t.currentPhaseIndex || 0;
   var totalP = 0, doneP = 0, simComplete = true, allMaterialized = true;
   for (var i = 0; i < phases.length; i++) {
-    // O índice operacional pode ficar para trás depois que a chave foi criada.
-    // Jogos reais da etapa posterior prevalecem sobre a projeção do sorteio.
-    if (i <= curIdx || _materializedPhaseGames(t, i) > 0) {
-      totalP += _materializedPhaseGames(t, i);            // fase já sorteada → jogos reais
-      doneP += _completedPhaseGames(t, i);                // v4.4.57: MESMA contagem (real+vencedor)
+    // A próxima etapa pode estar materializada só para algumas categorias.
+    // Preserve seus jogos reais e reserve os demais previstos pelo motor.
+    var materialized = _materializedPhaseGames(t, i);
+    if (i <= curIdx) {
+      totalP += materialized;
+      doneP += _completedPhaseGames(t, i);
     } else if (i === curIdx + 1) {
-      allMaterialized = false;
-      var sim = _simulatePhaseGames(t, i);                // próxima fase → motor real
-      if (sim == null) simComplete = false; else totalP += sim;
+      var sim = materialized === 0 || _phaseHasPendingCategories(t, i) ? _simulatePhaseGames(t, i) : materialized;
+      totalP += Math.max(materialized, sim || 0);
+      doneP += _completedPhaseGames(t, i);
+      if (sim == null) simComplete = false;
+      if (sim == null || sim > materialized || materialized === 0) allMaterialized = false;
     } else {
       allMaterialized = false;
       simComplete = false;                                // fases 3+ só entram ao materializar a anterior
