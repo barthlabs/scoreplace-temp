@@ -1142,7 +1142,10 @@
   }
   function groupSponsorUrl(snapshot,target,offset) {
     if (snapshot.moveerEvent) {
-      if (target === 'standing') return MOVEER_TV_ASSETS+MOVEER_SPONSORS[moveerStandingSponsorIndex(snapshot)];
+      if (target === 'standing') {
+        var sponsorIndex=moveerStandingSponsorIndex(snapshot);
+        return sponsorIndex < 0 ? '' : MOVEER_TV_ASSETS+MOVEER_SPONSORS[sponsorIndex];
+      }
       var index = (offset || 1)-1;
       return index < 0 || index >= 6 ? '' : MOVEER_TV_ASSETS+MOVEER_SPONSORS[index];
     }
@@ -1156,13 +1159,14 @@
         second-=slides[i].durationSeconds;
       }
     }
-    return snapshot.logo || '';
+    return target === 'standing' && snapshot.moveerRows && snapshot.moveerRows.length === 4
+      ? '' : snapshot.logo || '';
   }
   function moveerBrandHtml(url,slot) {
     var eventMark=/event-logo-official\.jpeg(?:[?#].*)?$/.test(url);
     return '<span class="tv-moveer-brand'+(eventMark?' tv-moveer-brand-event':'')+'" data-tv-brand="'+esc(slot)+'">'+
       (eventMark ? '<span class="tv-moveer-event-mark" role="img" aria-label="Moveer Séries 2026 Finals"></span>' :
-        '<img src="'+esc(url)+'" alt="Patrocinador do torneio">')+'</span>';
+        '<img src="'+esc(url)+'" alt="'+(slot === 'event' ? 'Logo do torneio' : 'Patrocinador do torneio')+'">')+'</span>';
   }
   function courtsHtml(cards,options,moveerEvent,moveerAt,snapshot) {
     if (moveerEvent) return '<style>'+fast8Styles+'</style><div class="tv-fast8-courts tv-moveer-board tv-moveer-courts">'+
@@ -1343,12 +1347,21 @@
   function finalPlacementsHtml(snapshot) {
     var sections = (snapshot.finalPlacements || []).filter(function (s) { return s.entries && s.entries.length; });
     if (!sections.length) return '';
+    function metricsHtml(stats) {
+      if (!stats) return '';
+      var diff=Number(stats.gamesWon || 0)-Number(stats.gamesLost || 0);
+      return '<span class="tv-final-metrics"><span>'+esc(stats.wins || 0)+'</span><span>'+esc(stats.losses || 0)+'</span><span>'+
+        (diff>=0?'+':'')+esc(diff)+'</span><span>'+gamesPercent(stats)+'%</span></span>';
+    }
     return '<section class="tv-final-standings" aria-label="Classificação final definida"><h3>CLASSIFICAÇÃO FINAL · POSIÇÕES DEFINIDAS</h3>' +
       sections.map(function (section) {
         var heading = section.lineLabel ? section.category + ' · ' + section.lineLabel : section.category;
+        var entries=section.displayEntries || section.entries;
+        var hasMetrics=entries.some(function (entry) { return !!entry.stats; });
         return '<div class="tv-final-category"><h4>' + esc(heading) + '</h4>' +
-          (section.displayEntries || section.entries).map(function (entry) {
-            return '<div class="tv-final-row"><b>' + esc(entry.pos) + 'º</b><span>' + esc(entry.name) + '</span></div>';
+          (hasMetrics?'<div class="tv-final-head"><span>#</span><span>Atleta / dupla</span><span class="tv-final-metrics"><span>V</span><span>D</span><span>Saldo</span><span>%</span></span></div>':'')+
+          entries.map(function (entry) {
+            return '<div class="tv-final-row'+(hasMetrics?' tv-final-row-metrics':'')+'"><b>' + esc(entry.pos) + 'º</b><span>' + esc(entry.name) + '</span>'+metricsHtml(entry.stats)+'</div>';
           }).join('') + '</div>';
       }).join('') + '</section>';
   }
@@ -1392,22 +1405,28 @@
       '<button id="tv-fullscreen-action" type="button" aria-label="Ativar modo tela cheia">⛶ Tela cheia</button>';
   }
   function moveerStandingSponsorIndex(snapshot) {
+    var fixedLogo=!!(snapshot.moveerRows && snapshot.moveerRows.length === 4);
     var occupied = (snapshot.courts || []).slice(0,6).map(function (card,index) {
       return card.number || card.a || card.b ? index : -1;
     }).filter(function (index) { return index >= 0; });
-    if (!occupied.length) { moveerSponsorState = null; return 6; }
+    if (!occupied.length) { moveerSponsorState = null; return fixedLogo ? -1 : 6; }
     var base = Number(snapshot.tvRotation && snapshot.tvRotation.mainDurationSeconds) || 30;
-    var interval = Math.max(3000, base * 1000 / (occupied.length + 1));
-    var key = String(snapshot.id) + ':' + occupied.join(',') + ':' + base;
+    var cycleLength=occupied.length+(fixedLogo ? 0 : 1);
+    var interval = Math.max(3000, base * 1000 / cycleLength);
+    var key = String(snapshot.id) + ':' + occupied.join(',') + ':' + base + ':' + fixedLogo;
     var at = Number(snapshot.moveerAt || Date.now());
     if (!moveerSponsorState || moveerSponsorState.key !== key || at < moveerSponsorState.since)
       moveerSponsorState = { key:key, since:at };
-    var turn = Math.floor((at - moveerSponsorState.since) / interval) % (occupied.length + 1);
-    return turn === 0 ? 6 : occupied[turn - 1];
+    var turn = Math.floor((at - moveerSponsorState.since) / interval) % cycleLength;
+    return fixedLogo ? occupied[turn] : turn === 0 ? 6 : occupied[turn - 1];
   }
   function moveerSponsorHtml(snapshot) {
+    var fixedLogo=snapshot.moveerRows && snapshot.moveerRows.length === 4;
+    var eventLogo=fixedLogo ? (snapshot.moveerEvent ? MOVEER_TV_ASSETS+MOVEER_SPONSORS[6] : snapshot.logo) : '';
     var url=groupSponsorUrl(snapshot,'standing',0);
-    return '<div class="tv-moveer-standing-brand" aria-label="Patrocinadores e marca do evento">'+
+    return (eventLogo ? '<div class="tv-moveer-standing-event" aria-label="Logo do torneio">'+
+      moveerBrandHtml(eventLogo,'event')+'</div>' : '')+
+      '<div class="tv-moveer-standing-brand" aria-label="Patrocinadores e marca do evento">'+
       (url ? moveerBrandHtml(url,'standing') : '')+'</div>';
   }
   function customBodyHtml(snapshot) {
@@ -1820,8 +1839,8 @@
     '.tv-moveer-theme .tv-header{background:linear-gradient(90deg,#16042c,#270949 55%,#082f47);border-bottom:2px solid #38bdf8}.tv-moveer-theme .tv-sidebar h2,.tv-moveer-theme .tv-upcoming h2{color:#38bdf8}.tv-moveer-theme .tv-fast8-court header h2{color:#ffffff}' +
     '.tv-group-variant .tv-custom-courts>.tv-courts{display:block;width:100%;height:100%;overflow:hidden}.tv-group-variant .tv-moveer-courts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:.5vw;width:100%;height:100%;overflow:hidden}.tv-group-variant .tv-moveer-courts>.tv-court{min-height:0;min-width:0}' +
     '.tv-group-variant .tv-custom-rankings>.tv-rankings{display:flex;flex-direction:column;gap:.5vw;overflow-y:auto}.tv-group-variant .tv-moveer-standings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(25vh,1fr));grid-auto-rows:minmax(8vw,auto);gap:.5vw;min-height:calc(75vh + 1vw);overflow:visible}.tv-group-variant .tv-custom-rankings .tv-fast8-standing{min-height:0;background:var(--tv-panel);border:1px solid var(--tv-edge);padding:.45vw;overflow:hidden}.tv-group-variant .tv-custom-rankings .tv-fast8-standing table{flex:none;font-size:clamp(.62rem,.68vw,1rem)}.tv-group-variant .tv-custom-rankings .tv-fast8-standing h3{font-size:clamp(.75rem,.82vw,1.2rem)}.tv-group-variant .tv-custom-rankings .tv-fast8-qualifying{color:#38bdf8;background:var(--tv-row-active)}' +
-    '.tv-group-variant .tv-moveer-standing-brand{grid-column:2;grid-row:3;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;padding:.5vw}.tv-group-variant .tv-moveer-idle-court{gap:.2vw}.tv-group-variant .tv-moveer-idle-court p{margin:0}.tv-moveer-board .tv-side-right .tv-players>span{flex-direction:row;text-align:left}' +
-    '.tv-group-variant .tv-moveer-brand{display:flex;align-items:center;justify-content:center;width:90%;height:60%;min-width:0;min-height:0;opacity:1;transition:opacity .7s ease}.tv-group-variant .tv-moveer-standing-brand .tv-moveer-brand{width:100%;height:100%}.tv-group-variant .tv-moveer-brand img{display:block;width:100%;height:100%;object-fit:contain}.tv-group-variant .tv-moveer-event-mark{display:block;width:auto;height:100%;max-width:100%;max-height:100%;aspect-ratio:1;overflow:hidden;border-radius:10px;background:#fff url(/assets/moveer-2026/tv/event-logo-official.jpeg) center/contain no-repeat}.tv-group-variant .tv-moveer-brand-event{padding:0 2%;box-sizing:border-box}@media (prefers-reduced-motion:reduce){.tv-group-variant .tv-moveer-brand{transition:none}}' +
+    '.tv-group-variant .tv-moveer-standing-event,.tv-group-variant .tv-moveer-standing-brand{grid-row:3;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;padding:.5vw}.tv-group-variant .tv-moveer-standing-event{grid-column:1}.tv-group-variant .tv-moveer-standing-brand{grid-column:2}.tv-group-variant .tv-moveer-idle-court{gap:.2vw}.tv-group-variant .tv-moveer-idle-court p{margin:0}.tv-moveer-board .tv-side-right .tv-players>span{flex-direction:row;text-align:left}' +
+    '.tv-group-variant .tv-moveer-brand{display:flex;align-items:center;justify-content:center;width:90%;height:60%;min-width:0;min-height:0;opacity:1;transition:opacity .7s ease}.tv-group-variant .tv-moveer-standing-brand .tv-moveer-brand,.tv-group-variant .tv-moveer-standing-event .tv-moveer-brand{width:100%;height:100%}.tv-group-variant .tv-moveer-brand img{display:block;width:100%;height:100%;object-fit:contain}.tv-group-variant .tv-moveer-event-mark{display:block;width:auto;height:100%;max-width:100%;max-height:100%;aspect-ratio:1;overflow:hidden;border-radius:10px;background:#fff url(/assets/moveer-2026/tv/event-logo-official.jpeg) center/contain no-repeat}.tv-group-variant .tv-moveer-brand-event{padding:0 2%;box-sizing:border-box}@media (prefers-reduced-motion:reduce){.tv-group-variant .tv-moveer-brand{transition:none}}' +
     '.tv-theme .tv-court-top,.tv-theme .tv-ranking-head,.tv-theme .tv-ranking-row,.tv-theme .tv-result,.tv-theme .tv-focus-standing-row{border-color:var(--tv-edge)}' +
     '.tv-theme .tv-result.tv-result-latest{background:var(--tv-row-active);border-color:#fbbf24}.tv-theme .tv-series-game.tv-series-latest-update,.tv-theme .tv-series-game.tv-series-latest-result{border:2px solid #fbbf24;outline:0;box-shadow:none}' +
     '.tv-theme .tv-bracket-match-in-court{border-color:#4ade80;box-shadow:none}' +
@@ -1836,7 +1855,7 @@
     '.tv-upcoming-item .tv-result-match{height:auto;min-height:4.3vw;flex:1}.tv-upcoming-item .tv-result-side{min-height:4.3vw}' +
     '.tv-upcoming-series{display:grid;gap:.15vw}.tv-upcoming-series-game{display:grid;grid-template-columns:4.2vw minmax(0,1fr) 1vw minmax(0,1fr);gap:.25vw;align-items:center;min-height:2.25vw;color:#fff}.tv-upcoming-series-game>b{white-space:nowrap;font-size:clamp(.7rem,.75vw,1rem)}.tv-upcoming-series-game span{min-width:0}.tv-upcoming-series-game span span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(.7rem,.78vw,1.04rem);font-weight:750}.tv-upcoming-series-right{text-align:right}.tv-upcoming-series-game i{font-style:normal;text-align:center;color:#aaa}' +
     '.tv-results-main>h2{color:#fbbf24;font-size:clamp(.9rem,1.2vw,1.5rem);line-height:normal}' +
-    '.tv-final-standings{border:1px solid #b78a25;border-radius:.5vw;background:#122238;padding:.55vw;margin:.65vw 0;color:#fff}.tv-final-standings h3{font-size:clamp(.85rem,1vw,1.35rem);color:#fbbf24;margin:0 0 .45vw}.tv-final-category h4{color:#7dd3fc;font-size:clamp(.75rem,.9vw,1.15rem);margin:.45vw 0 .2vw}.tv-final-row{display:grid;grid-template-columns:2.3vw minmax(0,1fr);gap:.4vw;padding:.16vw 0;border-bottom:1px solid #315376;font-size:clamp(.75rem,.83vw,1.05rem)}.tv-final-row b{color:#fbbf24}.tv-final-row span{overflow-wrap:anywhere}' +
+    '.tv-final-standings{border:1px solid #b78a25;border-radius:.5vw;background:#122238;padding:.55vw;margin:.65vw 0;color:#fff}.tv-final-standings h3{font-size:clamp(.85rem,1vw,1.35rem);color:#fbbf24;margin:0 0 .45vw}.tv-final-category h4{color:#7dd3fc;font-size:clamp(.75rem,.9vw,1.15rem);margin:.45vw 0 .2vw}.tv-final-row,.tv-final-head{display:grid;grid-template-columns:2.3vw minmax(0,1fr);gap:.4vw;align-items:center;padding:.16vw 0;border-bottom:1px solid #315376;font-size:clamp(.75rem,.83vw,1.05rem)}.tv-final-row-metrics,.tv-final-head{grid-template-columns:2.3vw minmax(0,1fr) minmax(10vw,auto)}.tv-final-head{font-size:clamp(.6rem,.68vw,.9rem);color:#7dd3fc;font-weight:700}.tv-final-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.12vw;text-align:center;white-space:nowrap}.tv-final-metrics>span{overflow:hidden;text-overflow:ellipsis}.tv-final-row b{color:#fbbf24}.tv-final-row>span:nth-child(2){overflow-wrap:anywhere}' +
     '.tv-courts:has(>.tv-final-board){display:block}.tv-final-board{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;color:#fff;background:var(--tv-panel,#292724);border:2px solid var(--tv-edge,#555);border-radius:.5vw;padding:.7vw;box-sizing:border-box}.tv-final-board>h2{flex:none;margin:0 0 .5vw;color:#fbbf24;font-size:clamp(1.1rem,1.35vw,2.4rem)}.tv-final-board-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65vw;flex:1;min-height:0}.tv-final-board-category{display:flex;flex-direction:column;min-height:0;min-width:0;border:1px solid var(--tv-edge,#555);border-radius:.4vw;padding:.5vw;background:var(--tv-row,#222)}.tv-final-board-category h3{flex:none;margin:0 0 .35vw;color:#7dd3fc;font-size:clamp(.9rem,1.05vw,1.8rem)}.tv-final-board-rows{min-height:0;overflow:auto;scrollbar-width:none}.tv-final-board-rows::-webkit-scrollbar{display:none}.tv-final-board-rows h4{margin:.5vw 0 .2vw;color:#fbbf24;font-size:clamp(.75rem,.8vw,1.35rem)}.tv-final-board-row{display:grid;grid-template-columns:2.2vw minmax(0,1fr);gap:.25vw;align-items:center;padding:.1vw .2vw;border-bottom:1px solid var(--tv-edge,#555);font-size:clamp(.8rem,.83vw,1.5rem);line-height:1.1}.tv-final-board-row b{color:#fbbf24}.tv-final-board-row span{overflow-wrap:anywhere}' +
     '.tv-results .tv-result-players span{font-size:clamp(.75rem,.95vw,1.3rem)}' +
     '.tv-custom-qr{container-type:inline-size}.tv-custom-qr .tv-qr-brand{gap:2px;font-size:clamp(8px,9cqw,16px);line-height:1.05;white-space:nowrap}.tv-custom-qr .tv-scoreplace-mark{width:clamp(14px,24cqw,32px);min-width:0}.tv-custom-qr .tv-qr{padding-bottom:.55vw}.tv-custom-results .tv-results{padding:.55vw .8vw}.tv-custom-results .tv-results-list{box-sizing:border-box}' +

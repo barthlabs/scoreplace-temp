@@ -1,3 +1,8 @@
+## 2.7.138 — 06/dez/2026 (classificação e patrocinadores na TV)
+
+- Com quatro classificações, a quinta célula mantém o logo do torneio e a sexta alterna os patrocinadores das quadras ocupadas, sem duplicar as propagandas das quadras livres.
+- A classificação final em Últimos resultados mostra vitórias, derrotas, saldo de games e percentual dos mesmos dados da fase de grupos; duplas somam os dados de seus integrantes.
+
 ## 2.7.137 — 06/dez/2026 (quadra correta no seletor)
 
 - O seletor de um jogo em quadra mostra a quadra efetivamente chamada, mesmo quando a chave conserva uma cópia anterior do jogo.

@@ -1,4 +1,4 @@
-window.SCOREPLACE_VERSION = '2.7.137';
+window.SCOREPLACE_VERSION = '2.7.138';
 
 /* ══ R1.0 · COERÊNCIA DE VERSÃO E DE HIDRATAÇÃO ════════════════════════════════
  *
@@ -16480,10 +16480,18 @@ window._categoryFinalPlacements = function (t) {
       return baseCompare(a, b);
     };
     var byId = {}, statsById = {}, people = [];
+    function placementStats(rows) {
+      if (!rows.length) return null;
+      return ['wins','losses','gamesWon','gamesLost'].reduce(function (stats,field) {
+        stats[field] = rows.reduce(function (total,row) { return total + (Number(row[field]) || 0); },0);
+        return stats;
+      },{});
+    }
     standings.forEach(function (row) {
       var id = idOf(row);
       if (!row.name || byId[id]) return;
-      var entry = { key:id, name:row.name, uids:row.uid ? [row.uid] : [], pos:null };
+      var entry = { key:id, name:row.name, uids:row.uid ? [row.uid] : [], pos:null,
+        stats:placementStats([row]) };
       byId[id] = entry; statsById[id] = row; people.push(entry);
     });
     var pairs = {}, pairCount = 0;
@@ -16578,7 +16586,8 @@ window._categoryFinalPlacements = function (t) {
     var displayEntries = placed.filter(function (pair) { return pair.pos != null; }).map(function (pair) {
       var known = pairs[pair.key];
       return { key:pair.key, name:pair.name, pos:pair.pos, uids:Array.isArray(pair.uids) ? pair.uids.slice() : [],
-        isPair:!!(known && known.members.length > 1) };
+        isPair:!!(known && known.members.length > 1),
+        stats:placementStats(known ? known.members.map(function (member) { return statsById[idOf(member)]; }).filter(Boolean) : []) };
     }).concat(leftOut.filter(function (person) { return person.pos != null; })).sort(function (a, b) { return a.pos - b.pos; });
     return { category:category || 'Geral', line:lineKey || null, lineLabel:lineLabel || null,
       matches:lm, total:people.length, entries:individualEntries, displayEntries:displayEntries };

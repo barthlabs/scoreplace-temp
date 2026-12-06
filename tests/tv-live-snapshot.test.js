@@ -112,7 +112,8 @@ assert.equal(snapshot.matchChoices[0].label,'JOGO 1 · Fem Light',
 window._categoryFinalPlacements = () => [{ category:'Fem Light', lineLabel:'Ouro', entries:[
   { pos:5, name:'JOGADORA DEFINIDA' }, { pos:5, name:'PARCEIRA DEFINIDA' }, { pos:6, name:'OUTRA DEFINIDA' }
 ], displayEntries:[
-  { pos:5, name:'JOGADORA DEFINIDA / PARCEIRA DEFINIDA' }, { pos:6, name:'OUTRA DEFINIDA' }
+  { pos:5, name:'JOGADORA DEFINIDA / PARCEIRA DEFINIDA', stats:{wins:4,losses:2,gamesWon:26,gamesLost:18} },
+  { pos:6, name:'OUTRA DEFINIDA', stats:{wins:2,losses:3,gamesWon:12,gamesLost:17} }
 ] }];
 const withPlacements = window._tvLiveBuildSnapshot(t, Date.parse('2026-10-22T21:02:10Z'));
 const scrollHtml = window._tvLiveBodyHtml(withPlacements);
@@ -122,8 +123,12 @@ assert.match(scrollHtml, /CLASSIFICAÇÃO FINAL · POSIÇÕES DEFINIDAS[\s\S]*5�
   'bloco mostra as colocações definitivas disponíveis');
 assert.match(scrollHtml, /Fem Light · Ouro/,
   'a classificação final da TV identifica a linha Ouro/Prata');
-assert.match(scrollHtml, /class="tv-final-row"><b>5º<\/b><span>JOGADORA DEFINIDA \/ PARCEIRA DEFINIDA<\/span>/,
+assert.match(scrollHtml, /class="tv-final-row tv-final-row-metrics"><b>5º<\/b><span>JOGADORA DEFINIDA \/ PARCEIRA DEFINIDA<\/span>/,
   'a TV também mostra a dupla em uma única linha');
+assert.match(scrollHtml, /<span>V<\/span><span>D<\/span><span>Saldo<\/span><span>%<\/span>/,
+  'a classificação final repete os critérios da tabela de grupos');
+assert.match(scrollHtml, /<span>4<\/span><span>2<\/span><span>\+8<\/span><span>59%<\/span>/,
+  'vitórias, derrotas, saldo e percentual vêm dos mesmos games do grupo');
 const customScrollHtml = window._tvLiveBodyHtml({ ...withPlacements, tvLayout:window.ScoreplaceTvLayout.defaults() });
 assert(customScrollHtml.indexOf('tv-final-standings') > customScrollHtml.lastIndexOf('class="tv-result '),
   'o layout configurável usa o mesmo bloco após os placares');
@@ -1716,6 +1721,21 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
   assert.deepEqual(brandsAt(freeCourts,1500000),restored,'com sete posições, a nova disposição fica parada');
   const twoBusy=oneBusy.map((court,index)=>index===4?{...court,number:2,a:'Dupla C',b:'Dupla D',
     ta:{color:'#ffffff'},tb:{color:'#ffffff'},scoreA:0,scoreB:0}:court);
+  const fourRows=board.moveerRows.slice(0,4);
+  const fourGroupBrands=(at)=>[...window._tvLiveBodyHtml({...board,moveerRows:fourRows,courts:twoBusy,moveerAt:at,
+    tvRotation:{mainDurationSeconds:30}}).matchAll(
+    /class="tv-moveer-brand(?: tv-moveer-brand-event)?" data-tv-brand="([^"]+)">(?:<span class="tv-moveer-event-mark"[^>]*>|<img src="([^"]+)"[^>]*>)/g
+  )].map(match=>({slot:match[1],asset:match[2] || 'event-logo-official.jpeg'}));
+  const fourStart=fourGroupBrands(1530000),fourNext=fourGroupBrands(1545000);
+  assert.equal(fourStart.find(brand=>brand.slot==='event').asset,'event-logo-official.jpeg',
+    'com quatro grupos, o logo oficial ocupa a quinta célula fixa');
+  assert.equal(fourNext.find(brand=>brand.slot==='event').asset,'event-logo-official.jpeg',
+    'o logo oficial não participa do rodízio');
+  assert.notEqual(fourStart.find(brand=>brand.slot==='standing').asset,
+    fourNext.find(brand=>brand.slot==='standing').asset,
+    'a sexta célula alterna os patrocinadores das quadras ocupadas');
+  assert.equal(new Set(fourStart.map(brand=>brand.asset)).size,fourStart.length,
+    'nenhuma arte duplica as propagandas das quadras livres');
   const beforeSecond=brandsAt(oneBusy,1530000);
   const afterSecond=brandsAt(twoBusy,1530001);
   assert.deepEqual(afterSecond.filter(brand=>brand.slot!=='standing'),

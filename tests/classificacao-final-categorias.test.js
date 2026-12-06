@@ -90,6 +90,13 @@ for (const section of sections) {
   }
   assert(section.displayEntries.filter(row => row.pos > 4).every(row => !row.isPair),
     'quem saiu na fase classificatória aparece individualmente');
+  const groupRows = H.E.prevPhaseGroups(t).filter(g => g.category === section.category)
+    .flatMap(g => W._computeMonarchStandings(g, t, section.category));
+  const individual = section.displayEntries.find(row => !row.isPair && groupRows.some(group => group.name === row.name));
+  const source = groupRows.find(row => row.name === individual.name);
+  assert.deepEqual(JSON.parse(JSON.stringify(individual.stats)), {wins:source.wins,losses:source.losses,
+    gamesWon:source.gamesWon,gamesLost:source.gamesLost},
+    'a classificação final usa as métricas canônicas da fase de grupos');
 }
 const html = W._renderPodiumsAndClassif(t);
 assert.equal((html.match(/Classificação · Categoria/g) || []).length, 2,

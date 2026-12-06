@@ -1,3 +1,4 @@
+// 2.7.138 — Com quatro grupos na TV, o logo oficial fica fixo e os patrocinadores disponíveis giram ao lado. A classificação final em Últimos resultados mostra vitórias, derrotas, saldo de games e percentual da fase de grupos.
 // 2.7.137 — O seletor de um jogo em quadra mostra a quadra realmente chamada, mesmo quando a chave conserva uma cópia antiga do jogo.
 // 2.7.136 — Chamar um jogo para uma quadra ocupada libera automaticamente o anterior para Placares pendentes. A chamada conserva o placar já registrado e impede atleta em duas quadras.
 // 2.7.135 — Na TV do MOVEER, cada quadra livre mostra seu patrocinador: 1 Relax Medic, 2 Arbórea, 3 Movida, 4 Safra, 5 Serras de Cunha e 6 Plié. A apresentação e o rodízio dos logos permanecem iguais.
