@@ -1,3 +1,4 @@
+// 2.7.144 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.143 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.142 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.141 — O final estimado de torneios concentrados usa o ritmo real dos jogos concluídos e inclui os jogos planejados das próximas fases. A barra programada continua mostrando a previsão original.
