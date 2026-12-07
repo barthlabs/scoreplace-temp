@@ -6730,6 +6730,7 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
       }
       const existingCategoryWindows = (t.scheduleWindow && t.scheduleWindow.categoryWindows) || [];
       const existingCategoryDistribution = (t.scheduleWindow && t.scheduleWindow.categoryDistribution) || [];
+      const existingCategoryTimingGroups = (t.scheduleWindow && t.scheduleWindow.categoryTimingGroups) || [];
       const daysChanged = patch.scheduleWindow !== undefined &&
         patch.scheduleWindow.days !== undefined &&
         !_configAtiva.igual((t.scheduleWindow && t.scheduleWindow.days) || [], patch.scheduleWindow.days);
@@ -6740,13 +6741,17 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
           categoryWindows: patch.scheduleWindow && patch.scheduleWindow.categoryWindows !== undefined
             ? patch.scheduleWindow.categoryWindows : existingCategoryWindows
         }) : t.scheduleWindow;
+      if (hasDraw && patch.scheduleWindow !== undefined &&
+          !_configAtiva.igual(existingCategoryTimingGroups, validatedWindow.categoryTimingGroups || []))
+        throw new HttpsError('failed-precondition', 'O alinhamento de categorias não pode mudar depois do sorteio.');
       const original = t.scheduleWindow && t.scheduleWindow.interleavedPlan;
       const planSupplied = !!patch.scheduleWindow && patch.scheduleWindow.interleavedPlan !== undefined;
       if (planSupplied || (original && planInputsChanged) || (existingV2 && patch.scheduleWindow)) {
         const proposed = planSupplied ? patch.scheduleWindow.interleavedPlan : original;
         if (!_configAtiva.igual(original, proposed) || planInputsChanged || (existingV2 && (daysChanged ||
             !_configAtiva.igual(existingCategoryWindows,validatedWindow.categoryWindows || []) ||
-            !_configAtiva.igual(existingCategoryDistribution,validatedWindow.categoryDistribution || [])))) {
+            !_configAtiva.igual(existingCategoryDistribution,validatedWindow.categoryDistribution || []) ||
+            !_configAtiva.igual(existingCategoryTimingGroups,validatedWindow.categoryTimingGroups || [])))) {
           if (hasDraw && !fast8Prepared.futureOnly) throw new HttpsError('failed-precondition', 'A grade de jogos publicados não pode mudar depois do sorteio.');
           const effectiveTournament = Object.assign({}, t, patch,{scheduleWindow:validatedWindow});
           if (original?.groupAssignments?.length && !Object.hasOwn(proposed || {},'groupAssignments'))
@@ -6823,9 +6828,10 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
         throw error;
       }
       const oldWindowForCompare = { days: (t.scheduleWindow && t.scheduleWindow.days) || [], categoryWindows: existingCategoryWindows,
-        categoryDistribution:existingCategoryDistribution };
+        categoryDistribution:existingCategoryDistribution,categoryTimingGroups:existingCategoryTimingGroups };
       const newWindowForCompare = { days: (validatedWindow && validatedWindow.days) || [], categoryWindows: (validatedWindow && validatedWindow.categoryWindows) || [],
-        categoryDistribution:(validatedWindow && validatedWindow.categoryDistribution) || [] };
+        categoryDistribution:(validatedWindow && validatedWindow.categoryDistribution) || [],
+        categoryTimingGroups:(validatedWindow && validatedWindow.categoryTimingGroups) || [] };
       if (hasDraw && patch.scheduleWindow !== undefined && !_configAtiva.igual(oldWindowForCompare, newWindowForCompare)) {
         throw new HttpsError('failed-precondition', 'Horários de jogos já publicados não podem mudar depois do sorteio.');
       }
@@ -6840,7 +6846,7 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
         const sameSchedule = !!existingSchedule &&
           _configAtiva.igual(oldWindowForCompare, newWindowForCompare);
         const knownPatch = Object.keys(patch.scheduleWindow).every((key) =>
-          key === 'version' || key === 'days' || key === 'categoryWindows' || key === 'categoryDistribution');
+          key === 'version' || key === 'days' || key === 'categoryWindows' || key === 'categoryDistribution' || key === 'categoryTimingGroups');
         const sameVersion = patch.scheduleWindow.version === undefined ||
           (existingSchedule && patch.scheduleWindow.version === existingSchedule.version) ||
           (existingSchedule && existingSchedule.version === undefined && patch.scheduleWindow.version === 1);

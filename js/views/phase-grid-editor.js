@@ -390,7 +390,9 @@
     var capacity=state.plan.schedulePolicyVersion===1 ? model.assessCapacity(state.tiles,state.plan,daysOf(state),state.tournament) : null;
     if (capacity && !capacity.feasible) {
       var first=capacity.deficits[0], alternative=capacity.alternatives.find(function(row){return row.type==='add_courts';});
-      showError('A agenda ainda não cabe: '+first.category+' em '+first.day+' precisa de '+first.minutes+
+      showError(first.reason.startsWith('alinhamento-') ?
+        'A agenda não cumpre o alinhamento de '+first.category+' em '+first.day+'. Gere outra proposta ou revise as relações.' :
+        'A agenda ainda não cabe: '+first.category+' em '+first.day+' precisa de '+first.minutes+
         ' minuto(s) de ajuste'+(first.neededEnd?' (término estimado '+first.neededEnd+')':'')+'.'+
         (alternative?' Outra opção calculada: '+alternative.courts+' quadras.':'')+' Revise a faixa antes de sortear.');
     } else if (state.tiles.some(function (tile) {
@@ -573,7 +575,7 @@
     if (state.assignmentDraft) {showError(tr('pending','Aplique ou cancele a distribuição antes de sortear.'));return;}
     if (state.plan.schedulePolicyVersion===1) {
       var capacity=model.assessCapacity(state.tiles,state.plan,daysOf(state),state.tournament);
-      if(!capacity.feasible) {showError('A agenda excede as faixas escolhidas. Ajuste os horários antes de sortear.');return;}
+      if(!capacity.feasible) {showError('A agenda não cumpre as faixas ou o alinhamento escolhidos. Revise a proposta antes de sortear.');return;}
     }
     // Caso inequívoco: primeiro sorteio estrutural de torneio cobrado, ainda sem
     // cotação nem quitação. A regra final continua na Function; qualquer resposta

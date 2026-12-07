@@ -8,14 +8,15 @@ function validate(t, HttpsError) {
   const schedule = t && t.scheduleWindow;
   if (schedule == null) return [];
   // Documentos legados sem modo nem janelas preservam a leitura anterior.
-  if (schedule.mode === undefined && schedule.categoryWindows === undefined && schedule.categoryDistribution === undefined) return [];
+  if (schedule.mode === undefined && schedule.categoryWindows === undefined && schedule.categoryDistribution === undefined && schedule.categoryTimingGroups === undefined) return [];
   if (!schedule || typeof schedule !== 'object' || Array.isArray(schedule) ||
-      Object.keys(schedule).some(key => !['version', 'mode', 'days', 'categoryWindows', 'categoryDistribution', 'interleavedPlan', 'phaseCallOrder', 'groupAlternation'].includes(key))) fail('Agenda de jogos inválida.');
+      Object.keys(schedule).some(key => !['version', 'mode', 'days', 'categoryWindows', 'categoryDistribution', 'categoryTimingGroups', 'interleavedPlan', 'phaseCallOrder', 'groupAlternation'].includes(key))) fail('Agenda de jogos inválida.');
   if (schedule.groupAlternation !== undefined && typeof schedule.groupAlternation !== 'boolean') fail('Alternância de grupos inválida.');
   if (schedule.mode !== undefined && !['organizer', 'participants'].includes(schedule.mode)) fail('Modo de horários inválido.');
   if (schedule.mode === 'participants' && ((Array.isArray(schedule.days) && schedule.days.length) ||
       (Array.isArray(schedule.categoryWindows) && schedule.categoryWindows.length) ||
-      (Array.isArray(schedule.categoryDistribution) && schedule.categoryDistribution.length) || schedule.interleavedPlan)) fail('Jogos combinados pelos participantes não podem ter grade fixa.');
+      (Array.isArray(schedule.categoryDistribution) && schedule.categoryDistribution.length) ||
+      (Array.isArray(schedule.categoryTimingGroups) && schedule.categoryTimingGroups.length) || schedule.interleavedPlan)) fail('Jogos combinados pelos participantes não podem ter grade fixa.');
   if (schedule.mode === 'organizer' && (!Array.isArray(schedule.days) || !schedule.days.length)) fail('Informe ao menos um dia com jogos.');
   if (schedule.mode === 'organizer') {
     const phaseStart = String(t.startDate || '').slice(0, 10), phaseEnd = String(t.endDate || '').slice(0, 10);
@@ -44,6 +45,32 @@ function validate(t, HttpsError) {
           !['compact', 'spread'].includes(row.mode)) fail('Distribuição por categoria inválida.');
       used.add(row.category);
     });
+  }
+  const timingGroups = schedule.categoryTimingGroups;
+  if (timingGroups !== undefined) {
+    if (!Array.isArray(timingGroups) || timingGroups.length > 16 ||
+        (timingGroups.length && schedule.mode !== 'organizer')) fail('Alinhamento de categorias inválido.');
+    const days = new Set((Array.isArray(schedule.days) ? schedule.days : []).map(row => row && row.day));
+    const used = new Set();
+    timingGroups.forEach(group => {
+      if (!group || typeof group !== 'object' || Array.isArray(group) ||
+          Object.keys(group).sort().join(',') !== 'align,categories,day' ||
+          !days.has(group.day) || !['start', 'end', 'both'].includes(group.align) ||
+          !Array.isArray(group.categories) || group.categories.length < 2 || group.categories.length > 8 ||
+          group.categories.some((category, index) => typeof category !== 'string' ||
+            !categories.has(category) || index > 0 && category <= group.categories[index - 1]))
+        fail('Alinhamento de categorias inválido. Revise o dia e as categorias selecionadas.');
+      group.categories.forEach(category => {
+        for (const boundary of group.align === 'both' ? ['start', 'end'] : [group.align]) {
+          const key = JSON.stringify([group.day, category, boundary]);
+          if (used.has(key)) fail('A categoria ' + category.slice(0, 80) + ' já participa de um alinhamento de ' +
+            (boundary === 'start' ? 'início' : 'término') + ' em ' + group.day + '.');
+          used.add(key);
+        }
+      });
+    });
+    if (timingGroups.length && schedule.interleavedPlan && schedule.interleavedPlan.schedulePolicyVersion !== 1)
+      fail('Gere uma nova proposta de grade para aplicar o alinhamento entre categorias.');
   }
   const windows = schedule.categoryWindows;
   if (windows === undefined) return [];

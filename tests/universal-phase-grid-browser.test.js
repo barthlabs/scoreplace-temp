@@ -131,9 +131,22 @@ async function datedReview(browser,scripts) {
       selected.categoryDistribution[0].mode];
   }),['Categoria A',D[0].day,'spread'],'a configuração de categoria chega ao modelo persistido');
   await page.evaluate(()=>{
+    window._getCreateFormCategoryData=()=>({combinedCategories:['Categoria A','Categoria B']});
+    window._renderEstimatedGameHours();
+  });
+  await page.getByRole('button',{name:'Alinhar categorias'}).click();
+  assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryTimingGroups),
+    [{day:D[0].day,categories:['Categoria A','Categoria B'],align:'start'}],
+    'o editor persiste a decisão de largada conjunta');
+  await page.locator('.estimated-games-timing-group select[data-field=align]').selectOption('end');
+  assert.equal(await page.evaluate(()=>_readEstimatedGameHours().categoryTimingGroups[0].align),'end');
+  await page.evaluate(()=>{
     window._getCreateFormCategoryData=window.previousCategoryReader;
     window._renderEstimatedGameHours();
   });
+  assert.match(await page.evaluate(()=>_readEstimatedGameHours().error),/Revise o dia e as categorias/,
+    'categoria removida invalida a relação sem apagá-la silenciosamente');
+  await page.evaluate(()=>_removeCategoryTimingGroup(0));
   assert.equal(await page.evaluate(()=>_readEstimatedGameHours().mode),'organizer');
   assert.equal(await page.getByRole('button',{name:'Gerar proposta de grade'}).count(),1);
   assert.equal(await setDates(''),'participants');
@@ -143,6 +156,8 @@ async function datedReview(browser,scripts) {
     'a troca de modo limpa a preferência de distribuição em edição');
   assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryDistribution),[],
     'ao alternar para participantes, a tela descarta a distribuição escolhida no modo organizador');
+  assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryTimingGroups),[],
+    'ao alternar para participantes, a tela descarta o alinhamento');
   const prepare=page.getByRole('button',{name:'Definir horários e preparar grade de quadras'});
   assert.equal(await prepare.count(),1);
   await prepare.click();

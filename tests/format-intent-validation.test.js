@@ -477,6 +477,16 @@ const configHandler = new Function('onCall', 'HttpsError', 'db', '_CAMPOS_CONFIG
     patch:{scheduleWindow:{categoryDistribution:[{category:'Fem Ouro',mode:'spread'}]}}}});
   assert.equal(distributionSaved.ok,true,'preferência por categoria é gravada pela porta real');
   assert.deepEqual(configTournament.scheduleWindow.categoryDistribution,[{category:'Fem Ouro',mode:'spread'}]);
+  const timingSaved=await configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
+    patch:{scheduleWindow:{categoryTimingGroups:[{day:gridDays[0].day,
+      categories:['Fem Diamante','Fem Ouro'],align:'start'}]}}}});
+  assert.equal(timingSaved.ok,true,'alinhamento é gravado pela porta real');
+  assert.equal(configTournament.scheduleWindow.categoryTimingGroups[0].align,'start');
+  const writesBeforeBadTiming=configWrites;
+  await assert.rejects(configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
+    patch:{scheduleWindow:{categoryTimingGroups:[{day:gridDays[0].day,
+      categories:['Fem Diamante','Fem Ouro'],align:'unknown'}]}}}}),{code:'invalid-argument'});
+  assert.equal(configWrites,writesBeforeBadTiming,'alinhamento inválido não grava');
   const writesBeforeBadDistribution=configWrites;
   await assert.rejects(configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
     patch:{scheduleWindow:{categoryDistribution:[{category:'Fem Ouro',mode:'inventado'}]}}}}),
@@ -519,6 +529,10 @@ const configHandler = new Function('onCall', 'HttpsError', 'db', '_CAMPOS_CONFIG
     patch:{ scheduleWindow:{categoryDistribution:[{category:'Fem Diamante',mode:'spread'}]} } } }),
   {code:'failed-precondition'},'preferência de categoria não muda após publicar jogos');
   assert.equal(configWrites,beforeDistributionAfterDraw);
+  await assert.rejects(configHandler({ auth:{ uid:'owner' }, data:{ tournamentId:'tour_test',
+    patch:{ scheduleWindow:{categoryTimingGroups:[{day:gridDays[0].day,
+      categories:['Fem Diamante','Fem Ouro'],align:'start'}]} } } }),
+  {code:'failed-precondition'},'não adiciona alinhamento depois de publicar jogos');
   configTournament = structuredClone(drawnGridTournament);
   await assert.rejects(configHandler({ auth:{ uid:'owner' }, data:{ tournamentId:'tour_test',
     patch:{ isPublic:true, courtCount:3 } } }),

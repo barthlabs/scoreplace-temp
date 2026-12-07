@@ -29,6 +29,26 @@ distributed.scheduleWindow.categoryDistribution = [
 ];
 assert.equal(validate(distributed, HttpsError).length, 3,
   'a preferência de distribuição é persistida junto da agenda');
+const timing=structuredClone(distributed);
+timing.scheduleWindow.categoryTimingGroups=[{day,categories:['Diamante','Ouro'],align:'both'}];
+assert.equal(validate(timing,HttpsError).length,3,'alinhamento válido pode acompanhar as janelas');
+const timingOnLegacyPlan=structuredClone(timing);
+timingOnLegacyPlan.scheduleWindow.interleavedPlan={schema:2};
+assert.throws(()=>validate(timingOnLegacyPlan,HttpsError),error=>error.code==='invalid-argument' &&
+  /nova proposta/.test(error.message),'relação nova não é aplicada sobre grade antiga');
+for(const groups of [null,Array.from({length:17},()=>({day,categories:['Diamante','Ouro'],align:'start'})),
+  [{day:'2026-11-14',categories:['Diamante','Ouro'],align:'start'}],
+  [{day,categories:['Ouro','Diamante'],align:'start'}],
+  [{day,categories:['Diamante','Inexistente'],align:'start'}],
+  [{day,categories:['Diamante','Ouro'],align:'unknown'}]]) {
+  const invalid=structuredClone(timing);invalid.scheduleWindow.categoryTimingGroups=groups;
+  assert.throws(()=>validate(invalid,HttpsError),error=>error.code==='invalid-argument',
+    'servidor recusa alinhamento malformado');
+}
+const repeated=structuredClone(timing);
+repeated.scheduleWindow.categoryTimingGroups.push({day,categories:['Diamante','Prata'],align:'start'});
+assert.throws(()=>validate(repeated,HttpsError),error=>error.code==='invalid-argument' &&
+  /Diamante.*início/.test(error.message),'categoria só entra em um grupo por limite e dia');
 for (const bad of [
   [{ category:'Ouro', mode:'random' }],
   [{ category:'Inexistente', mode:'compact' }],
@@ -52,6 +72,13 @@ assert.deepEqual(validate(participantsWithPolicy, HttpsError), [],
 participantsWithPolicy.scheduleWindow.categoryDistribution = [{ category:'Ouro', mode:'spread' }];
 assert.throws(() => validate(participantsWithPolicy, HttpsError), error => error.code === 'invalid-argument',
   'participantes recusam uma preferência de distribuição ativa');
+participantsWithPolicy.scheduleWindow.categoryDistribution=[];
+participantsWithPolicy.scheduleWindow.categoryTimingGroups=[];
+assert.deepEqual(validate(participantsWithPolicy,HttpsError),[],
+  'participantes aceitam o alinhamento vazio enviado pelo editor');
+participantsWithPolicy.scheduleWindow.categoryTimingGroups=[{day,categories:['Diamante','Ouro'],align:'start'}];
+assert.throws(()=>validate(participantsWithPolicy,HttpsError),error=>error.code==='invalid-argument',
+  'participantes recusam alinhamento ativo');
 const plan = window._schGradeEstimada(t);
 assert.equal(plan.cabe, true);
 assert.equal(plan.slots.length, 4);

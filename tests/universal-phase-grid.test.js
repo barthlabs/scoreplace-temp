@@ -109,6 +109,85 @@ if (require.main===module) {
     'nova grade respeita o dia e a abertura escolhidos para a categoria');
   assert.equal(delayed.plan.schedulePolicyVersion,1);
   assert.equal(delayed.capacity.feasible,true);
+  const unchangedSignature=structuredClone(t);
+  unchangedSignature.scheduleWindow={days:D,categoryTimingGroups:[]};
+  assert.equal(G.suggestProjected(unchangedSignature,D,w).plan.inputSignature,plan.inputSignature,
+    'lista de relações vazia conserva byte a byte a assinatura da política já salva');
+  G.assertPlan(unchangedSignature,plan,D,w);
+  const aligned=scenario(['A','B'],[8,8],[8,8],[3,3],null);
+  aligned.fmt2.eliminatoria.ativa=false;
+  aligned.fmt2.rotationCategoryRules.forEach(rule=>rule.destination='ranking');
+  aligned.courtCount=2;
+  aligned.scheduleWindow={mode:'organizer',days:D,
+    categoryWindows:[{category:'B',day:D[0].day,startTime:'10:00',endTime:'22:00'}],
+    categoryTimingGroups:[{day:D[0].day,categories:['A','B'],align:'start'}]};
+  const alignedStart=G.suggestProjected(aligned,D,w);
+  assert(!alignedStart.error,alignedStart.error);
+  assert.equal(G.timingViolations(alignedStart.tiles,aligned).length,0);
+  assert.equal(Math.min(...alignedStart.tiles.filter(tile=>tile.category==='A').map(tile=>G.minutes(tile.startTime))),600,
+    'a categoria que poderia começar às 08:00 espera a largada conjunta às 10:00');
+  G.assertPlan(aligned,alignedStart.plan,D,w);
+  const brokenAlignment=structuredClone(alignedStart.tiles);
+  brokenAlignment.filter(tile=>tile.category==='B' && tile.startTime==='10:00')
+    .forEach(tile=>{tile.startTime='10:05';});
+  assert.equal(G.assessCapacity(brokenAlignment,alignedStart.plan,D,aligned).feasible,false,
+    'agenda operacional não apresenta alinhamento quebrado como viável');
+  assert.match(G.assessCapacity(brokenAlignment,alignedStart.plan,D,aligned).deficits[0].reason,/alinhamento/);
+  const alignedOther=G.suggestProjected({...aligned,id:'outro-id',name:'Outro nome'},D,w);
+  assert.deepEqual(alignedOther.plan,alignedStart.plan,'alinhamento depende da configuração, não da identidade');
+  const alignedEnd=structuredClone(aligned);
+  alignedEnd.scheduleWindow.categoryTimingGroups[0].align='end';
+  const endProposal=G.suggestProjected(alignedEnd,D,w);
+  assert(!endProposal.error,endProposal.error);
+  assert.equal(G.timingViolations(endProposal.tiles,alignedEnd).length,0);
+  const unequalDuration=[{category:'A',day:D[0].day,startTime:'09:00',duration:30},
+    {category:'B',day:D[0].day,startTime:'09:10',duration:20}];
+  assert.equal(G.timingViolations(unequalDuration,alignedEnd).length,0,
+    'término conjunto compara o fim real, inclusive com durações diferentes');
+  unequalDuration[1].duration=25;
+  assert.equal(G.timingViolations(unequalDuration,alignedEnd).length,1);
+  const alignedBoth=structuredClone(aligned);
+  alignedBoth.scheduleWindow.categoryWindows=[];
+  alignedBoth.scheduleWindow.categoryTimingGroups[0].align='both';
+  alignedBoth.courtCount=4;
+  const bothProposal=G.suggestProjected(alignedBoth,D,w);
+  assert(!bothProposal.error,bothProposal.error);
+  assert.equal(G.timingViolations(bothProposal.tiles,alignedBoth).length,0);
+  const separateGroups=structuredClone(alignedBoth);
+  separateGroups.scheduleWindow.categoryTimingGroups=[
+    {day:D[0].day,categories:['A','B'],align:'start'},
+    {day:D[0].day,categories:['A','B'],align:'end'}];
+  const orderedGroups=G.suggestProjected(separateGroups,D,w);
+  separateGroups.scheduleWindow.categoryTimingGroups.reverse();
+  assert.deepEqual(G.suggestProjected(separateGroups,D,w).plan,orderedGroups.plan,
+    'a ordem de inserção das relações não altera proposta nem assinatura');
+  const impossibleAlignment=structuredClone(alignedBoth);
+  impossibleAlignment.courtCount=1;
+  assert.match(G.suggestProjected(impossibleAlignment,D,w).error,/Busca inconclusiva/,
+    'uma quadra não inicia duas categorias no mesmo minuto');
+  const multiDayAlignment=structuredClone(alignedBoth);
+  const secondDay={...D[0],day:'2026-12-02'};
+  multiDayAlignment.scheduleWindow.days=[D[0],secondDay];
+  multiDayAlignment.scheduleWindow.categoryWindows=['A','B'].map(category=>({category,day:secondDay.day,
+    startTime:'09:00',endTime:'22:00'}));
+  multiDayAlignment.scheduleWindow.categoryTimingGroups[0].day=secondDay.day;
+  const secondDayProposal=G.suggestProjected(multiDayAlignment,[D[0],secondDay],w);
+  assert(!secondDayProposal.error,secondDayProposal.error);
+  assert.equal(G.timingViolations(secondDayProposal.tiles,multiDayAlignment).length,0);
+  const publishedAlignment=scenario(['A','B'],[16,16],[8,8],[3,3],[2,2]);
+  publishedAlignment.courtCount=4;
+  publishedAlignment.scheduleWindow={mode:'organizer',days:D,
+    categoryTimingGroups:[{day:D[0].day,categories:['A','B'],align:'end'}]};
+  const publishedProposal=G.suggestProjected(publishedAlignment,D,w);
+  assert(!publishedProposal.error,publishedProposal.error);
+  publishedAlignment.currentPhaseIndex=0;
+  publishedAlignment.scheduleWindow.interleavedPlan=publishedProposal.plan;
+  const changedFutureAlignment=structuredClone(publishedAlignment);
+  changedFutureAlignment.fmt2.qualificationCategoryRules[1].perGroup=1;
+  assert.throws(()=>G.rebuildFuture(publishedAlignment,changedFutureAlignment,w),/alinhamento/,
+    'fase futura não altera o término conjunto que depende de reservas publicadas');
+  assert.equal(G.timingViolations(G.expand(publishedProposal.plan,publishedAlignment),publishedAlignment).length,0,
+    'reconstrução rejeitada não altera a grade publicada');
   const publishedRestricted=structuredClone(t);
   publishedRestricted.scheduleWindow=structuredClone(restricted.scheduleWindow);
   publishedRestricted.currentPhaseIndex=0;
