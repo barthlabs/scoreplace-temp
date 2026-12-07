@@ -2,7 +2,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { validateNewFormatIntent, validateHistoricalSinglesIdentity, validateCompletedMixedIdentity } = require('../functions-autodraw/format-intent-validation-core');
+const { validateNewFormatIntent, validateHistoricalSinglesIdentity, validateCompletedMixedIdentity,
+  rotationTableRecompileNeeded } = require('../functions-autodraw/format-intent-validation-core');
 const { makeCreateTournament } = require('../functions-autodraw/tournament-create');
 class HttpsError extends Error { constructor(code, message) { super(message); this.code = code; } }
 
@@ -27,6 +28,40 @@ const valid = {
   classificationSchedule: { gamesPerUnit: 3, mode: 'structured' },
   eliminatoria: { formacao: 'performance', lateEnrollment: 'inherit', newMatchups: false, linhas: 2 }
 };
+const fixedTable = require('../functions-autodraw/draw-core')._window.FORMAT2.defaultConfig('Beach Tennis');
+fixedTable.parceria = 'rotation_groups_8';
+fixedTable.groupFormation = {mode:'size',value:8};
+fixedTable.rotationTable = 'fixed_eight_ah';
+fixedTable.rodadas.n = 5;
+assert.doesNotThrow(() => validateNewFormatIntent(structuredClone(fixedTable), HttpsError));
+for (const mutate of [
+  cfg => { cfg.rotationTable = 'unknown'; },
+  cfg => { cfg.parceria = 'rotation_groups'; },
+  cfg => { cfg.rodadas.n = 4; },
+  cfg => { cfg.rotationAllowRepeatPartners = true; }
+]) {
+  const candidate = structuredClone(fixedTable); mutate(candidate);
+  assert.throws(() => validateNewFormatIntent(candidate, HttpsError), error =>
+    error.code === 'invalid-argument' && error.message.includes('rotationTable'));
+}
+assert.throws(() => validateNewFormatIntent({rotationTable:'fixed_eight_ah'}, HttpsError),
+  error => error.code === 'invalid-argument' && error.message.includes('rotationTable'));
+const oldRepeat = structuredClone(fixedTable); delete oldRepeat.rotationTable;
+oldRepeat.rotationAllowRepeatPartners = true;
+const proposedWithoutRepeat = structuredClone(fixedTable); delete proposedWithoutRepeat.rotationAllowRepeatPartners;
+assert.throws(() => validateNewFormatIntent(proposedWithoutRepeat, HttpsError, {fmt2:oldRepeat}),
+  error => error.code === 'invalid-argument' && error.message.includes('rotationTable'),
+  'política de repetição guardada também impede tabela fixa');
+assert.equal(rotationTableRecompileNeeded({}, undefined), false);
+assert.equal(rotationTableRecompileNeeded({}, {}), false);
+assert.equal(rotationTableRecompileNeeded({}, fixedTable), true);
+assert.equal(rotationTableRecompileNeeded(fixedTable, {...fixedTable}), false);
+assert.equal(rotationTableRecompileNeeded(fixedTable, {...fixedTable,rotationTable:null}), true);
+assert.equal(rotationTableRecompileNeeded(fixedTable, {...fixedTable,rotationTable:'other'}), true);
+assert.equal(rotationTableRecompileNeeded({rotationTable:null}, {}), false);
+const activeFormat = require('../functions-autodraw/config-ativa-core');
+assert.equal(activeFormat.fmt2Atualizavel(fixedTable,{...fixedTable,rotationTable:null}).ok,false,
+  'troca estrutural da tabela é recusada após sorteio');
 assert.doesNotThrow(() => validateNewFormatIntent(valid, HttpsError));
 assert.doesNotThrow(() => validateNewFormatIntent({ groupFormation: { mode: 'size', value: 8 } }, HttpsError),
   'organizador pode definir tamanho de grupo');
@@ -368,13 +403,13 @@ const configDb = {
   })
 };
 const configHandler = new Function('onCall', 'HttpsError', 'db', '_CAMPOS_CONFIG_TORNEIO',
-  '_CONFIG_ESTRUTURAL', '_clonaConfigDeclarativa', '_assertSandboxDrawOwner', '_leTorneio',
+  '_CONFIG_ESTRUTURAL', '_CONFIG_FASE_ATIVA', '_clonaConfigDeclarativa', '_assertSandboxDrawOwner', '_leTorneio',
   '_isTournamentAdmin', '_drawFail', 'hasDrawnBracket', '_configAtiva', '_antesDoMotor',
   '_gravaTorneio', '_fasesDeConfiguracaoAtualizaveis', 'drawWindow', 'require',
   '_assertCategoryConfigBeforeDraw', '_categoryDefinitionsForLabels', '_phaseTieCore', 'createHash',
   '_writeCategoryRemoval', '_phaseCallOrder', '_phaseGridPlan', '_drawCheckpoint',
   'const exports = {};\n' + configSource + '\nreturn exports.updateTournamentConfiguration;')(
-  (...args) => args.at(-1), HttpsError, configDb, new Set(['fmt2', 'phases', 'name', 'teamSize', 'gruposClassified', 'politicaDaChave', 'genderCategories', 'combinedCategories', 'gameTypes', 'scheduleWindow', 'isPublic', 'membersOnly', 'organizerOnly', 'courtCount', 'gameDuration', 'callTime', 'warmupTime', 'maxParticipantsPerCategory', 'rankingPrimary', 'advancedScoring', 'tiebreakers', 'tiebreakersExcluded']), new Set(['fmt2', 'phases', 'teamSize', 'gruposClassified', 'politicaDaChave', 'gameTypes']), cloneConfig,
+  (...args) => args.at(-1), HttpsError, configDb, new Set(['fmt2', 'phases', 'name', 'teamSize', 'gruposClassified', 'politicaDaChave', 'genderCategories', 'combinedCategories', 'gameTypes', 'scheduleWindow', 'isPublic', 'membersOnly', 'organizerOnly', 'courtCount', 'gameDuration', 'callTime', 'warmupTime', 'maxParticipantsPerCategory', 'rankingPrimary', 'advancedScoring', 'tiebreakers', 'tiebreakersExcluded']), new Set(['fmt2', 'phases', 'teamSize', 'gruposClassified', 'politicaDaChave', 'gameTypes']), new Set(['name', 'startDate', 'endDate', 'roundBounds']), cloneConfig,
   async () => {}, async () => configTournament, () => true,
   (code, message) => new HttpsError(code, message), t => Array.isArray(t.matches) && t.matches.length > 0,
   require('../functions-autodraw/config-ativa-core'), () => ({}),
@@ -765,6 +800,37 @@ const configHandler = new Function('onCall', 'HttpsError', 'db', '_CAMPOS_CONFIG
   } });
   assert.equal(changedGameType.ok, true, 'mudança de tipo pré-sorteio pode recompor categorias');
   assert.equal(categoryProjections, 1, 'mudança de tipo projetou a nova categoria tipada');
+  configDrawWindow.FORMAT2 = FORMAT2;
+  const plainRotation = structuredClone(fixedTable);
+  delete plainRotation.rotationTable;
+  const plainCompiled = FORMAT2.compileToPhases(plainRotation,{sport:'Beach Tennis'});
+  configTournament = {id:'tour_test',creatorUid:'owner',sport:'Beach Tennis',teamSize:2,
+    rulesContractVersion:2,status:'active',fmt2:plainCompiled.cfg,phases:plainCompiled.phases,
+    currentPhaseIndex:0,matches:[],rounds:[],groups:[]};
+  const configuredTable = await configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
+    patch:{fmt2:structuredClone(fixedTable)}}});
+  assert.equal(configuredTable.ok,true,'edição aceita a tabela configurada');
+  assert.equal(configTournament.fmt2.rotationTable,'fixed_eight_ah');
+  assert.equal(configTournament.phases[0].classification.rotationTable,'fixed_eight_ah',
+    'fase é recompilada a partir da escolha nova');
+  const turnedOff = structuredClone(configTournament.fmt2);delete turnedOff.rotationTable;
+  configTournament.matches=[{id:'published-rotation',phaseIndex:0}];
+  const beforePublishedChange=configWrites;
+  await assert.rejects(configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
+    patch:{fmt2:turnedOff}}}),{code:'failed-precondition'},
+    'tabela de rodízio não muda depois de haver jogos publicados');
+  assert.equal(configWrites,beforePublishedChange);
+  configTournament.matches=[];
+  const unconfiguredTable = await configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
+    patch:{fmt2:turnedOff}}});
+  assert.equal(unconfiguredTable.ok,true);
+  assert.equal(configTournament.phases[0].classification.rotationTable,undefined,
+    'desligar a opção recompila a fase para o algoritmo padrão');
+  const badTable = structuredClone(configTournament.fmt2);badTable.rotationTable='other';
+  const beforeBadTable = configWrites;
+  await assert.rejects(configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
+    patch:{fmt2:badTable}}}),error=>error.code==='invalid-argument'&&/rotationTable/.test(error.message));
+  assert.equal(configWrites,beforeBadTable,'valor inválido não grava');
   const currentChoice = FORMAT2.defaultConfig('Beach Tennis');
   currentChoice.grupos = 2;
   currentChoice.classifScope = 'per_group';

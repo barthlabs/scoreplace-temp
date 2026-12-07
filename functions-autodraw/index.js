@@ -6954,7 +6954,7 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
     const quotaIntent=[patch.fmt2,t.fmt2].some(cfg=>cfg?.qualificationCategoryRules?.length || cfg?.eliminatoria?.formationQualificationCategoryRules?.length) ||
       patch.phases?.some(p=>p.source?.qualificationCategoryRules);
 
-    if (!hasDraw && (quotaIntent || groupFormationMirror || rotationRules || phaseRules || secondRules || groupRules || repeatPolicy || phaseHasRepeatPolicy || patch.phases?.[0]?.classification?.groupCategoryRules) && (groupFormationMirror || fmt2Present || patch.phases || patch.combinedCategories)) {
+    if (!hasDraw && (require('./format-intent-validation-core').rotationTableRecompileNeeded(t.fmt2, patch.fmt2) || quotaIntent || groupFormationMirror || rotationRules || phaseRules || secondRules || groupRules || repeatPolicy || phaseHasRepeatPolicy || patch.phases?.[0]?.classification?.groupCategoryRules) && (groupFormationMirror || fmt2Present || patch.phases || patch.combinedCategories)) {
       const intent = patch.fmt2 || t.fmt2;
       if (!intent) throw new HttpsError('invalid-argument', 'As regras de rodízio exigem a configuração de formato.');
       const projected = drawWindow.FORMAT2.compileToPhases(intent, { sport:patch.sport || t.sport,

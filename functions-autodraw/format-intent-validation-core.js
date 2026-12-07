@@ -56,6 +56,10 @@ function explicitValue(object, path) {
   return { present: true, value: current };
 }
 
+function rotationTableRecompileNeeded(storedFmt2, patchFmt2) {
+  return patchFmt2 !== undefined && (patchFmt2?.rotationTable ?? null) !== (storedFmt2?.rotationTable ?? null);
+}
+
 function validateHistoricalSinglesIdentity(stored, requestedTeamSize, HttpsError) {
   if (!stored || !stored.fmt2 || stored.fmt2.historicalSinglesOverride !== true) return;
   if ((stored.teamSize !== 1 && stored.teamSize !== '1') ||
@@ -118,6 +122,10 @@ function validateNewFormatIntent(fmt2, HttpsError, stored, requestedTeamSize, ca
   if (Object.hasOwn(fmt2, 'rotationAllowRepeatPartners') &&
       (typeof fmt2.rotationAllowRepeatPartners !== 'boolean' || fmt2.rotationAllowRepeatPartners && fmt2.parceria !== 'rotation_groups_8')) {
     throw new HttpsError('invalid-argument', 'Permitir repetir parceiros exige uma escolha válida no rodízio de oito.');
+  }
+  if (fmt2.rotationTable != null) {
+    const tableError = require('./draw-core')._window.FORMAT2.rotationTableError(fmt2);
+    if (tableError) throw new HttpsError('invalid-argument', 'fmt2.rotationTable: ' + tableError);
   }
   const maxRotation = fmt2.rotationAllowRepeatPartners === true ? 128 : 7;
   if (fmt2.parceria === 'rotation_groups_8' && Number(fmt2.rodadas?.n) > maxRotation) {
@@ -404,4 +412,5 @@ function validateNewFormatIntent(fmt2, HttpsError, stored, requestedTeamSize, ca
   }
 }
 
-module.exports = { validateNewFormatIntent, validateHistoricalSinglesIdentity, validateCompletedMixedIdentity };
+module.exports = { validateNewFormatIntent, validateHistoricalSinglesIdentity, validateCompletedMixedIdentity,
+  rotationTableRecompileNeeded };
