@@ -2557,9 +2557,11 @@ function setupCreateTournamentModal() {
         // Com a classificatória desligada, a decisão de times fica guardada no fmt2
         // para um religamento futuro; a leitura efetiva do torneio devolve times OFF.
         if (initCfg.classifAtiva !== false) {
-          var savedTeamCompetition = window.ScoreplaceTeamCompetition && window.ScoreplaceTeamCompetition.configurationForTournament
+          var markedTeamIntent = initCfg.teamCompetition && initCfg.teamCompetition.enabled === true &&
+            initCfg.teamCompetition.rankingDecisionVersion === 1 ? initCfg.teamCompetition : null;
+          var savedTeamCompetition = markedTeamIntent || (window.ScoreplaceTeamCompetition && window.ScoreplaceTeamCompetition.configurationForTournament
             ? window.ScoreplaceTeamCompetition.configurationForTournament(tourn)
-            : (tourn.teamCompetition || (tourn.phases && tourn.phases[0] && tourn.phases[0].teamCompetition));
+            : (tourn.teamCompetition || (tourn.phases && tourn.phases[0] && tourn.phases[0].teamCompetition)));
           if (!savedTeamCompetition || savedTeamCompetition.enabled !== true) savedTeamCompetition = tourn.teamCompetition || (tourn.phases && tourn.phases[0] && tourn.phases[0].teamCompetition) || initCfg.teamCompetition;
           if (savedTeamCompetition && typeof savedTeamCompetition === 'object') {
             initCfg.teamCompetition = JSON.parse(JSON.stringify(savedTeamCompetition));
@@ -9319,7 +9321,7 @@ window._f2TemplateCopy = function(fmt2Bruto) {
   }
   if (raw.teamCompetition) {
     out.teamCompetition = pick(raw.teamCompetition, ['enabled', 'teamCount', 'teamNames', 'formation',
-      'internalMatches', 'ranking', 'tiebreakers', 'aggregation', 'classificationUnit', 'scoring']);
+      'internalMatches', 'ranking', 'tiebreakers', 'aggregation', 'classificationUnit', 'rankingDecisionVersion', 'scoring']);
     if (raw.teamCompetition.schedule) {
       out.teamCompetition.schedule = pick(raw.teamCompetition.schedule,
         ['enabled', 'teamsPerGroup', 'gamesPerPair', 'gamesPerTeam', 'pairsPerTeamByCategory',

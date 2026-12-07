@@ -40,7 +40,7 @@ var ScoreplaceTeamCompetition;
         return record(planned || active.find((candidate) => Object.keys(record(record(candidate).schedule)).length > 0) || active[0]);
     }
     ScoreplaceTeamCompetition.configurationForTournament = configurationForTournament;
-    /** A classificação pública do Neon soma todas as categorias pelo time, inclusive no sandbox. */
+    /** Decisão explícita prevalece sobre espelhos; o ID histórico só cobre ausência da marca. */
     function rankingConfigForTournament(value) {
         const tournament = record(value);
         if (record(tournament.fmt2).classifAtiva === false)
@@ -57,6 +57,13 @@ var ScoreplaceTeamCompetition;
         const phase = record(current.teamCompetition);
         const firstPhase = record(record(phases[0]).teamCompetition);
         const intent = record(record(tournament.fmt2).teamCompetition);
+        const marked = [intent, top, phase, firstPhase].find((candidate) => candidate.enabled === true && Object.prototype.hasOwnProperty.call(candidate, 'rankingDecisionVersion'));
+        if (marked) {
+            const valid = marked.rankingDecisionVersion === 1 &&
+                (marked.aggregation === 'overall' || marked.aggregation === 'per_category') &&
+                (marked.classificationUnit === 'team' || marked.classificationUnit === 'pair');
+            return valid ? normalize(marked) : { ...normalize(marked), rankingDecisionError: 'invalid-explicit-ranking' };
+        }
         // A tabela prefere a regra do topo e da fase corrente. A primeira fase
         // preserva a classificação de torneios antigos após o avanço de fase;
         // uma agenda confirmada numa fase futura não muda a tabela de hoje.
@@ -151,6 +158,7 @@ var ScoreplaceTeamCompetition;
             // Por categoria mantém tabelas independentes sem alterar os confrontos.
             aggregation: raw.aggregation === 'per_category' ? 'per_category' : 'overall',
             classificationUnit: raw.classificationUnit === 'pair' ? 'pair' : 'team',
+            ...(raw.rankingDecisionVersion === 1 ? { rankingDecisionVersion: 1 } : {}),
             // Estruturado fixa a ordem pelo ID do time, não pelo rótulo. Renomear VENOM
             // nunca pode redesenhar os confrontos. Livre embaralha cada categoria.
             // Ausência de `schedule` é legado e preserva o todos-contra-todos completo.

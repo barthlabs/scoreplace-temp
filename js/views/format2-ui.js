@@ -1336,6 +1336,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     cfg.classifAtiva=true; cfg.rodadas.modo='todos'; cfg.rodadas.turnos='ida';
     if (sport==='rotation') {
       cfg.parceria='rotation_groups'; cfg.formacaoDupla='sorteio'; cfg.teamCompetition.enabled=false;
+      delete cfg.teamCompetition.rankingDecisionVersion;
       if (cfg.groupCategoryRules) cfg.groupCategoryRules=[];
       delete cfg.rotationAllowRepeatPartners; delete cfg.classificationSchedule;
       cfg.rotationCategoryRules=rules;
@@ -1718,11 +1719,12 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
               '<label style="font-size:.78rem;color:var(--text-muted);">Derrota ' + _num(tc.scoring.loss, -99, 99, 'window._f2TeamScore(\'loss\',this.value,this)') + '</label></div>') +
           _teamTiebreakersBlock(tc) +
           '<div style="margin-top:12px;font-size:.72rem;color:var(--text-muted);margin-bottom:6px;">Escopo da tabela</div>' +
+          (_hasDrawnGames() ? '<div aria-disabled="true" style="pointer-events:none;opacity:.6;">' : '<div>') +
           _pill(tc.aggregation !== 'per_category', 'window._f2TeamAggregation(\'overall\')', '🌐 Geral') +
           _pill(tc.aggregation === 'per_category', 'window._f2TeamAggregation(\'per_category\')', '🏷️ Por categoria') +
           '<div style="margin-top:8px;">' +
           _pill(tc.classificationUnit !== 'pair', 'window._f2TeamClassificationUnit(\'team\')', '👥 Por time') +
-          _pill(tc.classificationUnit === 'pair', 'window._f2TeamClassificationUnit(\'pair\')', '🤝 Por dupla') + '</div>' +
+          _pill(tc.classificationUnit === 'pair', 'window._f2TeamClassificationUnit(\'pair\')', '🤝 Por dupla') + '</div></div>' +
           // Ação de criar é azul como os demais botões de inclusão. O `.btn` genérico
           // herda o gradiente claro e, neste painel escuro, parece desabilitado mesmo
           // estando ativo. [[regression_add_team_button_has_active_contrast]]
@@ -2615,6 +2617,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     if (!S) return;
     var tc = S.cfg.teamCompetition || {};
     tc.enabled = !!enabled;
+    if (!enabled) delete tc.rankingDecisionVersion;
     // Times começam vazios: a quantidade é a lista que o organizador criou, nunca
     // um número padrão escondido. Isso evita "Time 1…8" não escolhidos no sorteio.
     tc.teamNames = Array.isArray(tc.teamNames) ? tc.teamNames : [];
@@ -2659,12 +2662,15 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     var item = list[index]; list[index] = list[target]; list[target] = item; _norm(); _rerender();
   };
   window._f2TeamAggregation = function (aggregation) {
-    if (!S || !S.cfg.teamCompetition) return;
-    S.cfg.teamCompetition.aggregation = aggregation === 'per_category' ? 'per_category' : 'overall'; _norm(); _rerender();
+    if (!S || !S.cfg.teamCompetition || _hasDrawnGames()) return;
+    S.cfg.teamCompetition.aggregation = aggregation === 'per_category' ? 'per_category' : 'overall';
+    S.cfg.teamCompetition.rankingDecisionVersion = 1;
+    _norm(); _rerender();
   };
   window._f2TeamClassificationUnit = function (unit) {
-    if (!S || !S.cfg.teamCompetition) return;
+    if (!S || !S.cfg.teamCompetition || _hasDrawnGames()) return;
     S.cfg.teamCompetition.classificationUnit = unit === 'pair' ? 'pair' : 'team';
+    S.cfg.teamCompetition.rankingDecisionVersion = 1;
     if (S.cfg.teamCompetition.classificationUnit === 'pair' && Array.isArray(S.cfg.teamCompetition.tiebreakers)) {
       S.cfg.teamCompetition.tiebreakers = S.cfg.teamCompetition.tiebreakers.filter(function (key) { return key !== 'sorteio'; });
     }
@@ -2803,6 +2809,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     if (!checked && S.cfg.parceria==='rotation_groups') { S.cfg.rotationCategoryRules=null; S.cfg.parceria='fixa'; }
     if (!checked && S.cfg.eliminatoria.formationCategoryRules) S.cfg.eliminatoria.formationCategoryRules=null;
     if (!checked && Array.isArray(S.cfg.finalPairIndividualAwards)) S.cfg.finalPairIndividualAwards = [];
+    if (!checked && S.cfg.teamCompetition) delete S.cfg.teamCompetition.rankingDecisionVersion;
     S.cfg.classifAtiva = !!checked;
     _reconcileQualificationDestinations();
     _norm(); _rerender();

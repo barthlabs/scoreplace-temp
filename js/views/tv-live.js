@@ -153,6 +153,7 @@
       ? core.configurationForTournament(t) : (t.teamCompetition || ((t.phases || [])[0] || {}).teamCompetition);
     if (!core) return generalRankingSections(t, matches);
     var cfg = typeof core.rankingConfigForTournament === 'function' ? core.rankingConfigForTournament(t) : core.normalize(configured);
+    if (cfg && cfg.rankingDecisionError) return [{ title: 'Classificação indisponível', rows: [], ranking: 'points', colors: {} }];
     if (!cfg || cfg.enabled !== true) return generalRankingSections(t, matches);
     var pairs = Array.isArray(t.competitionPairs) ? t.competitionPairs : [];
     var categories = cfg.aggregation === 'per_category'

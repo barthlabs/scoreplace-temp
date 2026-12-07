@@ -19,6 +19,12 @@ const moveerAwards = resolve(moveerFinal,{engine:{phaseComplete:()=>true,
 assert.equal(moveerAwards.ok,true);
 assert.deepEqual(moveerAwards.titles.map(award=>[award.winnerName,award.rank || 1]),
   [['Ana',1],['Cris',2]],'Rei e Príncipe seguem a simples do segundo lugar');
+const invalidMarkedRanking = {...moveerFinal, fmt2:{...moveerFinal.fmt2,
+  teamCompetition:{enabled:true,rankingDecisionVersion:1,aggregation:'invalid',classificationUnit:'team'}}};
+assert.deepEqual(resolve(invalidMarkedRanking,{engine:{phaseComplete:()=>true,
+  rotationRankingPools:()=>[{id:'ranking-0',group:{category:'Masculina A'},rows:moveerRows,titleTie:false}]}}),
+  {ok:false,reason:'ranking-decision-invalid',titles:[]},
+  'política marcada inválida não atribui títulos pela classificação individual antecipada');
 assert.deepEqual(resolve({...moveerFinal,id:'tour_synthetic_other'},{engine:{phaseComplete:()=>true,
   rotationRankingPools:()=>[{id:'ranking-0',group:{category:'Masculina A'},rows:moveerRows,titleTie:false}]}}).titles,
   moveerAwards.titles,'dois IDs diferentes com a mesma política recebem os mesmos títulos');

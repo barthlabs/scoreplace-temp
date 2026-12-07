@@ -11,6 +11,25 @@ const C = W.ScoreplaceTeamCompetition;
 let pass = 0, fail = 0;
 function ok(condition, message) { if (condition) { pass++; console.log('  ✓ ' + message); } else { fail++; console.error('  ✗ ' + message); } }
 function row(rows, id) { return rows.find(function (r) { return r.id === id; }); }
+const invalidRanking = {id:'tour_future_invalid',fmt2:{teamCompetition:{enabled:true,
+  rankingDecisionVersion:1,aggregation:'wrong',classificationUnit:'team'}}};
+const bracketSource = fs.readFileSync('js/views/bracket.js','utf8');
+const bracketStart = bracketSource.indexOf('function _renderCompetitionTeamStandings(');
+const bracketEnd = bracketSource.indexOf('\nwindow._renderCompetitionTeamStandings =',bracketStart);
+const publicStandings = new Function('window',bracketSource.slice(bracketStart,bracketEnd) +
+  '\nreturn _renderCompetitionTeamStandings;')({ScoreplaceTeamCompetition:C});
+ok(publicStandings(invalidRanking).includes('Classificação por times indisponível') &&
+  !publicStandings(invalidRanking).includes('data-competition-team-standings'),
+  'chave pública não apresenta tabela inventada quando a decisão marcada está corrompida');
+const tvSource = fs.readFileSync('js/views/tv-live.js','utf8');
+const tvStart = tvSource.indexOf('  function rankingSections(');
+const tvEnd = tvSource.indexOf('\n  function generalRankingSections(',tvStart);
+const tvSections = new Function('window',tvSource.slice(tvStart,tvEnd) +
+  '\nreturn rankingSections;')({ScoreplaceTeamCompetition:C});
+const unavailable = tvSections(invalidRanking,[],[]);
+ok(unavailable.length === 1 && unavailable[0].title === 'Classificação indisponível' &&
+  unavailable[0].rows.length === 0,
+  'TV não recai para ranking individual quando a decisão por times está corrompida');
 
 const config = { enabled: true, teamCount: 8, formation: 'draw', internalMatches: 'avoid', scoring: { win: 2, draw: 1, loss: -1 } };
 const neonId = 'tour_1790628592058_c342a1e8f5068424887f1702a1633a44';
@@ -36,6 +55,35 @@ ok(!neonSandboxRanking.tiebreakers, 'sandbox do Neon preserva os mesmos desempat
 ok(C.rankingConfigForTournament({ ...neonBase, id: neonId, teamCompetition: { ...neonBase.teamCompetition, tiebreakers: ['games_vencidos'] } }).tiebreakers.join(',') === 'games_vencidos',
   'lista explicitamente salva prevalece sobre a ordem padrão do Neon');
 ok(C.rankingConfigForTournament({ ...neonBase, id:'outro' }).classificationUnit === 'pair', 'outro torneio preserva sua configuração própria');
+const markedRanking = { enabled:true, aggregation:'per_category', classificationUnit:'pair', rankingDecisionVersion:1 };
+for (const id of [neonId, 'sb_' + neonId, 'tour_future_a', 'tour_future_b']) {
+  const picked=C.rankingConfigForTournament({ id, isSandbox:id.startsWith('sb_'), sandboxOf:neonId,
+    teamCompetition:{ enabled:true, aggregation:'overall', classificationUnit:'team' },
+    fmt2:{teamCompetition:markedRanking} });
+  ok(picked.aggregation === 'per_category' && picked.classificationUnit === 'pair' &&
+    picked.rankingDecisionVersion === 1, 'decisão marcada prevalece sem depender do ID: ' + id);
+}
+ok(C.rankingConfigForTournament({id:neonId, teamCompetition:{...markedRanking,aggregation:'overall'},
+  fmt2:{teamCompetition:markedRanking}}).aggregation === 'per_category',
+  'intenção marcada em fmt2 prevalece sobre espelho divergente do topo');
+ok(C.rankingConfigForTournament({id:'tour_corrupt', fmt2:{teamCompetition:{...markedRanking,aggregation:'unknown'}}})
+  .rankingDecisionError === 'invalid-explicit-ranking', 'fonte marcada corrompida não vira default silencioso');
+ok(C.rankingConfigForTournament({id:'tour_corrupt',teamCompetition:markedRanking,
+  fmt2:{teamCompetition:{...markedRanking,classificationUnit:'unknown'}}}).rankingDecisionError === 'invalid-explicit-ranking',
+  'fonte marcada canônica corrompida não cai para outro espelho válido');
+ok(C.rankingConfigForTournament({id:'tour_future',teamCompetition:markedRanking,
+  fmt2:{teamCompetition:{...markedRanking,enabled:false}}}).classificationUnit === 'pair',
+  'fonte marcada inativa não prevalece sobre a ativa');
+ok(C.normalize({...markedRanking,rankingDecisionVersion:2}).rankingDecisionVersion === undefined &&
+  C.normalize(markedRanking).rankingDecisionVersion === 1,
+  'normalização preserva apenas a versão reconhecida da decisão');
+const rehydratedFmt=W.FORMAT2.defaultConfig('Beach Tennis');
+rehydratedFmt.teamCompetition={...rehydratedFmt.teamCompetition,...markedRanking};
+const rehydrated=W.FORMAT2.configFromTournament({sport:'Beach Tennis',teamSize:2,fmt2:rehydratedFmt,
+  teamCompetition:{enabled:true,aggregation:'overall',classificationUnit:'team'},phases:[]},'Beach Tennis');
+ok(rehydrated.teamCompetition.rankingDecisionVersion===1 && rehydrated.teamCompetition.aggregation==='per_category' &&
+  rehydrated.teamCompetition.classificationUnit==='pair',
+  'reabrir o editor prioriza a decisão marcada no fmt2');
 ok(C.rankingConfigForTournament({ id:'legado-fase-2', currentPhaseIndex:1, phases:[
   { teamCompetition:{ enabled:true, aggregation:'per_category', classificationUnit:'team' } },
   { kind:'elimination' }

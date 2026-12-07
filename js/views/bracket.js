@@ -5859,6 +5859,7 @@ function _renderCompetitionTeamStandings(t) {
     ? core.rankingConfigForTournament(t)
     : core.normalize(typeof core.configurationForTournament === 'function'
       ? core.configurationForTournament(t) : (t.teamCompetition || ((t.phases || [])[0] || {}).teamCompetition));
+  if (cfg && cfg.rankingDecisionError) return '<div class="sp-team-ranking-error" role="status">Classificação por times indisponível. Revise a configuração do torneio.</div>';
   if (!cfg || cfg.enabled !== true) return '';
   var matches = (typeof window._collectAllMatches === 'function') ? window._collectAllMatches(t) : (t.matches || []);
   // A entrada de uma dupla pode estar no elenco antes do primeiro jogo. Inscritos

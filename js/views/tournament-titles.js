@@ -137,6 +137,12 @@
       var decision = phaseTies[key];
       return decision && decision.status !== 'complete';
     })) return { ok: false, reason: 'tie-pending', titles: [] };
+    var teamCore = deps.teamCore;
+    var teamConfig = phase.kind === 'classification' && teamCore && teamCore.rankingConfigForTournament &&
+      teamCore.rankingConfigForTournament(t);
+    if (teamConfig && teamConfig.rankingDecisionError) {
+      return { ok: false, reason: 'ranking-decision-invalid', titles: [] };
+    }
     var titles = [];
     var categoryRanking = phases[0].classification && phases[0].classification.rotationCategoryRules;
     if (categoryRanking) {
@@ -194,8 +200,6 @@
         });
       }
     } else if (phase.kind === 'classification') {
-      var teamCore = deps.teamCore;
-      var teamConfig = teamCore && teamCore.rankingConfigForTournament && teamCore.rankingConfigForTournament(t);
       if (teamConfig && teamConfig.enabled) {
         if (typeof teamCore.hasUnresolvedTopTie !== 'function') {
           return { ok: false, reason: 'standings-unavailable', titles: [] };

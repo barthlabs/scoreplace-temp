@@ -98,6 +98,11 @@ const archivedByTeams = resolveTie(changedToTeams, null, now);
 assert.equal(archivedByTeams.status, 'ready');
 assert.equal(archivedByTeams.changed, true);
 assert.equal(changedToTeams.phaseTieDecisions['0'], undefined);
+drawWindow.ScoreplaceTeamCompetition = { rankingConfigForTournament: () => ({
+  enabled: true, rankingDecisionError: 'invalid-explicit-ranking' }) };
+assert.throws(() => resolveTie(tournament(), null, now),
+  error => error.code === 'failed-precondition' && /classificação por times/i.test(error.message),
+  'política marcada inválida impede encerramento por classificação individual');
 delete drawWindow.ScoreplaceTeamCompetition;
 const beforeLastPhase = structuredClone(t);
 beforeLastPhase.phases.push({ kind: 'elimination' });

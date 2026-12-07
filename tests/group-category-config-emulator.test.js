@@ -68,6 +68,58 @@ async function run() {
   const edited=(await db.collection('tournaments').doc(editedId).get()).data();
   assert.deepEqual(edited.fmt2,saved.fmt2,'editar para a mesma intenção produz o mesmo fmt2 da criação');
   assert.deepEqual(edited.phases,saved.phases,'editar para a mesma intenção produz as mesmas fases da criação');
+  // A mesma decisão por times deve atravessar as callables em IDs sintéticos distintos.
+  {
+    const marked=fmt.defaultConfig('Beach Tennis');
+    marked.disputa='dupla';marked.parceria='fixa';marked.rodadas.modo='todos';marked.eliminatoria.ativa=false;
+    Object.assign(marked.teamCompetition,{enabled:true,teamNames:['Leste','Oeste'],teamCount:2,
+      rankingDecisionVersion:1,aggregation:'per_category',classificationUnit:'pair'});
+    const first='tour_'+Date.now()+'_'+require('node:crypto').randomBytes(16).toString('hex');
+    const second='tour_'+Date.now()+'_'+require('node:crypto').randomBytes(16).toString('hex');
+    for (const tournamentId of [first,second]) {
+      const projected=fmt.compileToPhases(marked,{sport:'Beach Tennis',categories});
+      await invoke('createTournament',{tournamentId,config:{...projected.topLevel,
+        name:'Classificação sintética '+tournamentId.slice(-4),sport:'Beach Tennis',
+        combinedCategories:categories,fmt2:marked}});
+      const stored=(await db.collection('tournaments').doc(tournamentId).get()).data();
+      assert.equal(stored.fmt2.teamCompetition.rankingDecisionVersion,1);
+      assert.equal(stored.teamCompetition.classificationUnit,'pair');
+      assert.equal(stored.phases[0].teamCompetition.aggregation,'per_category');
+      const reader=backend('./vendor/team-competition.js');
+      assert.equal(reader.rankingConfigForTournament({...stored,id:tournamentId}).classificationUnit,'pair');
+    }
+    const ref=db.collection('tournaments').doc(first);
+    const old=structuredClone(marked);delete old.teamCompetition.rankingDecisionVersion;
+    old.teamCompetition.aggregation='overall';old.teamCompetition.classificationUnit='team';
+    await invoke('updateTournamentConfiguration',{tournamentId:first,patch:{fmt2:old}});
+    let stored=(await ref.get()).data();
+    assert.equal(stored.fmt2.teamCompetition.rankingDecisionVersion,1);
+    assert.equal(stored.fmt2.teamCompetition.aggregation,'per_category');
+    assert.equal(stored.fmt2.teamCompetition.classificationUnit,'pair');
+    const changed=structuredClone(stored.fmt2);changed.teamCompetition.classificationUnit='team';
+    const record=backend('./vendor/tournament-split-core.js').dividir({matches:[
+      {id:'ranked',phaseIndex:0,p1:'Dupla A',p2:'Dupla B',scoreP1:6,scoreP2:4,winner:'Dupla A'}
+    ]},['matches']).matches[0];
+    await ref.collection('matches').doc(record._chave).set(record);
+    await ref.update({_nJogos:1,_nPartes:{matches:1},matches:[]});
+    await assert.rejects(invoke('updateTournamentConfiguration',{tournamentId:first,patch:{fmt2:changed}}),
+      {code:'failed-precondition'});
+    stored=(await ref.get()).data();
+    assert.equal(stored.fmt2.teamCompetition.classificationUnit,'pair');
+    const unmarked=structuredClone(marked);delete unmarked.teamCompetition.rankingDecisionVersion;
+    const third='tour_'+Date.now()+'_'+require('node:crypto').randomBytes(16).toString('hex');
+    const thirdProjection=fmt.compileToPhases(unmarked,{sport:'Beach Tennis',categories});
+    await invoke('createTournament',{tournamentId:third,config:{...thirdProjection.topLevel,
+      name:'Sem decisão explícita',sport:'Beach Tennis',combinedCategories:categories,fmt2:unmarked}});
+    const thirdRef=db.collection('tournaments').doc(third);
+    await thirdRef.collection('matches').doc(record._chave).set(record);
+    await thirdRef.update({_nJogos:1,_nPartes:{matches:1},matches:[]});
+    await assert.rejects(invoke('updateTournamentConfiguration',{tournamentId:third,
+      patch:{fmt2:marked,teamCompetition:marked.teamCompetition}}),{code:'failed-precondition'});
+    assert.equal((await thirdRef.get()).data().fmt2.teamCompetition.rankingDecisionVersion,undefined,
+      'envelope completo não cria decisão depois de jogos sorteados');
+    console.log('Classificação por times: IDs sintéticos, cliente antigo e trava pós-sorteio OK');
+  }
   await ref.update({testModeEnabled:true});
   const fullForm={...projected.topLevel,fmt2:cfg,phases:structuredClone(projected.phases)};
   fullForm.phases[0].gruposCount=99; // uma geometria enviada pela aba não substitui o intent fresco

@@ -102,6 +102,29 @@ function validateNewFormatIntent(fmt2, HttpsError, stored, requestedTeamSize, ca
     throw new HttpsError('invalid-argument', 'A opção de terceiro lugar é exclusiva do Super 8 e do Fast 8.');
   }
   const prev = stored?.fmt2;
+  const previousRanking = prev?.teamCompetition;
+  let incomingRanking = fmt2.teamCompetition;
+  if (previousRanking?.rankingDecisionVersion === 1 && incomingRanking === undefined) {
+    fmt2.teamCompetition = JSON.parse(JSON.stringify(previousRanking));
+    incomingRanking = fmt2.teamCompetition;
+  }
+  if (previousRanking?.rankingDecisionVersion === 1 && incomingRanking &&
+      typeof incomingRanking === 'object' && !Array.isArray(incomingRanking) &&
+      !Object.hasOwn(incomingRanking, 'rankingDecisionVersion')) {
+    // Cliente em cache reenvia defaults sem conhecer a decisão já publicada.
+    incomingRanking.rankingDecisionVersion = 1;
+    incomingRanking.aggregation = previousRanking.aggregation;
+    incomingRanking.classificationUnit = previousRanking.classificationUnit;
+  }
+  if (incomingRanking && typeof incomingRanking === 'object' && !Array.isArray(incomingRanking) &&
+      Object.hasOwn(incomingRanking, 'rankingDecisionVersion')) {
+    if (incomingRanking.rankingDecisionVersion !== 1 || incomingRanking.enabled !== true ||
+        !['overall', 'per_category'].includes(incomingRanking.aggregation) ||
+        !['team', 'pair'].includes(incomingRanking.classificationUnit) ||
+        fmt2.classifAtiva === false) {
+      throw new HttpsError('invalid-argument', 'Escolha de classificação por times inválida.');
+    }
+  }
   // `null` é remoção explícita antes do sorteio; ausência é eco de cliente antigo.
   if (Object.hasOwn(fmt2, 'titleRankingAwards') && fmt2.titleRankingAwards === null) {
     delete fmt2.titleRankingAwards;

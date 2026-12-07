@@ -29,6 +29,36 @@ const valid = {
   eliminatoria: { formacao: 'performance', lateEnrollment: 'inherit', newMatchups: false, linhas: 2 }
 };
 const fixedTable = require('../functions-autodraw/draw-core')._window.FORMAT2.defaultConfig('Beach Tennis');
+{
+  const marked = require('../functions-autodraw/draw-core')._window.FORMAT2.defaultConfig('Beach Tennis');
+  marked.teamCompetition.enabled = true;
+  Object.assign(marked.teamCompetition,{rankingDecisionVersion:1,aggregation:'per_category',classificationUnit:'pair'});
+  assert.doesNotThrow(()=>validateNewFormatIntent(structuredClone(marked),HttpsError));
+  for(const value of [0,2,'1',null]) {
+    const wrong=structuredClone(marked);wrong.teamCompetition.rankingDecisionVersion=value;
+    assert.throws(()=>validateNewFormatIntent(wrong,HttpsError),{code:'invalid-argument'});
+  }
+  for(const change of [{aggregation:'unknown'},{classificationUnit:'unknown'},{enabled:false}]) {
+    const wrong=structuredClone(marked);Object.assign(wrong.teamCompetition,change);
+    assert.throws(()=>validateNewFormatIntent(wrong,HttpsError),{code:'invalid-argument'});
+  }
+  const withoutMark=structuredClone(marked);delete withoutMark.teamCompetition.rankingDecisionVersion;
+  withoutMark.teamCompetition.aggregation='overall';withoutMark.teamCompetition.classificationUnit='team';
+  validateNewFormatIntent(withoutMark,HttpsError,{fmt2:marked});
+  assert.equal(withoutMark.teamCompetition.rankingDecisionVersion,1);
+  assert.equal(withoutMark.teamCompetition.aggregation,'per_category');
+  assert.equal(withoutMark.teamCompetition.classificationUnit,'pair');
+  const withoutTeams=structuredClone(marked);delete withoutTeams.teamCompetition;
+  validateNewFormatIntent(withoutTeams,HttpsError,{fmt2:marked});
+  assert.equal(withoutTeams.teamCompetition.rankingDecisionVersion,1);
+  const locked=require('../functions-autodraw/config-ativa-core');
+  const unmarked=structuredClone(marked);delete unmarked.teamCompetition.rankingDecisionVersion;
+  assert.equal(locked.fmt2Atualizavel(unmarked,marked).ok,false,
+    'criar a decisão após o sorteio é estrutural');
+  const changed=structuredClone(marked);changed.teamCompetition.classificationUnit='team';
+  assert.equal(locked.fmt2Atualizavel(marked,changed).ok,false,
+    'trocar a unidade da classificação após o sorteio é estrutural');
+}
 fixedTable.parceria = 'rotation_groups_8';
 fixedTable.groupFormation = {mode:'size',value:8};
 fixedTable.rotationTable = 'fixed_eight_ah';
@@ -316,6 +346,22 @@ uiHarness.window.document = { getElementById: id => id === 'f2-config-mount' ? u
 uiHarness.load('format2-ui.js');
 const uiCfg = uiHarness.window.FORMAT2.defaultConfig('Beach Tennis');
 uiCfg.parceria = 'fixa';
+uiHarness.window._f2MountInForm(uiBox, 'Beach Tennis', uiCfg, { id: 'future-test' });
+const teamChoice=structuredClone(uiCfg);
+teamChoice.teamCompetition.enabled=true;
+uiHarness.window._f2MountInForm(uiBox,'Beach Tennis',teamChoice,{id:'team-choice'});
+assert.equal(uiHarness.window._f2GetConfig().teamCompetition.rankingDecisionVersion,undefined,
+  'abrir o editor não cria decisão marcada');
+uiHarness.window._f2TeamAggregation('overall');
+assert.equal(uiHarness.window._f2GetConfig().teamCompetition.rankingDecisionVersion,1,
+  'reafirmar Geral registra uma decisão explícita');
+uiHarness.window._f2TeamClassificationUnit('pair');
+assert.equal(uiHarness.window._f2GetConfig().teamCompetition.classificationUnit,'pair');
+const drawnChoice=structuredClone(uiHarness.window._f2GetConfig());
+uiHarness.window._f2MountInForm(uiBox,'Beach Tennis',drawnChoice,{id:'team-drawn',matches:[{id:'physical-game'}]});
+uiHarness.window._f2TeamAggregation('per_category');
+assert.equal(uiHarness.window._f2GetConfig().teamCompetition.aggregation,'overall',
+  'handler não altera escopo após sorteio');
 uiHarness.window._f2MountInForm(uiBox, 'Beach Tennis', uiCfg, { id: 'future-test' });
 assert.match(uiBox.innerHTML, /Confrontos na chave/, 'organizador vê a decisão de semeadura');
 assert.match(uiBox.innerHTML, /Saída escolhida: a classificatória seleciona participantes para a eliminatória/);

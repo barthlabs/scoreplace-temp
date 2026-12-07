@@ -539,10 +539,14 @@
     cfg.rankingRemainderPolicy = tournament.rankingRemainderPolicy === 'lottery_average' ||
       (tournament.fmt2 && tournament.fmt2.rankingRemainderPolicy === 'lottery_average')
       ? 'lottery_average' : 'waitlist_legacy';
-    var savedTeamCompetition = window.ScoreplaceTeamCompetition && window.ScoreplaceTeamCompetition.configurationForTournament
+    var markedTeamIntent = tournament.fmt2 && tournament.fmt2.teamCompetition &&
+      tournament.fmt2.teamCompetition.enabled === true &&
+      tournament.fmt2.teamCompetition.rankingDecisionVersion === 1
+      ? tournament.fmt2.teamCompetition : null;
+    var savedTeamCompetition = markedTeamIntent || (window.ScoreplaceTeamCompetition && window.ScoreplaceTeamCompetition.configurationForTournament
       ? window.ScoreplaceTeamCompetition.configurationForTournament(tournament)
       : (tournament.teamCompetition || (first && first.teamCompetition) ||
-        (tournament.fmt2 && tournament.fmt2.teamCompetition));
+        (tournament.fmt2 && tournament.fmt2.teamCompetition)));
     if (!savedTeamCompetition || savedTeamCompetition.enabled !== true) savedTeamCompetition = tournament.teamCompetition || (first && first.teamCompetition) || (tournament.fmt2 && tournament.fmt2.teamCompetition);
     if (savedTeamCompetition && typeof savedTeamCompetition === 'object') {
       cfg.teamCompetition = JSON.parse(JSON.stringify(savedTeamCompetition));

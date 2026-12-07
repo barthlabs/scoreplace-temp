@@ -6452,6 +6452,14 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
       patch[key] = raw[key].map(label => label.trim());
     } else patch[key] = _clonaConfigDeclarativa(raw[key], 0, [key]);
   });
+  if (patch.teamCompetition && Object.hasOwn(patch.teamCompetition, 'rankingDecisionVersion')) {
+    const decision = patch.teamCompetition;
+    if (decision.rankingDecisionVersion !== 1 || decision.enabled !== true ||
+        !['overall', 'per_category'].includes(decision.aggregation) ||
+        !['team', 'pair'].includes(decision.classificationUnit)) {
+      throw new HttpsError('invalid-argument', 'Escolha de classificação por times inválida.');
+    }
+  }
   const groupFormationMirror = Object.hasOwn(patch, 'groupFormation');
   if (groupFormationMirror) {
     require('./format-intent-validation-core').validateNewFormatIntent({groupFormation:patch.groupFormation}, HttpsError);
@@ -7049,6 +7057,11 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
       _phaseTieCore.canonicalizeTieFallback(effectiveTie);
       if (Array.isArray(effectiveTie.tiebreakers)) patch.tiebreakers = effectiveTie.tiebreakers;
       if (Array.isArray(effectiveTie.tiebreakersExcluded)) patch.tiebreakersExcluded = effectiveTie.tiebreakersExcluded;
+    }
+    const teamRankingReader = drawWindow?.ScoreplaceTeamCompetition?.rankingConfigForTournament;
+    if (typeof teamRankingReader === 'function' &&
+        teamRankingReader(Object.assign({}, t, patch)).rankingDecisionError) {
+      throw new HttpsError('failed-precondition', 'Classificação por times indisponível. Revise a configuração do torneio.');
     }
     const requestedOpeningAt = Date.parse(String(patch.registrationOpenAt || ''));
     // Mesmo que o horário já esteja gravado, uma edição precisa recuperar o estado
@@ -8772,6 +8785,9 @@ function _resolveFinalClassificationTie(t, action, nowIso, releasedMatches) {
   const teamCore = drawWindow && drawWindow.ScoreplaceTeamCompetition;
   const teamConfig = teamCore && teamCore.rankingConfigForTournament &&
     teamCore.rankingConfigForTournament(t);
+  if (teamConfig && teamConfig.rankingDecisionError) {
+    throw new HttpsError('failed-precondition', 'Classificação por times indisponível. Revise a configuração do torneio.');
+  }
   if (teamConfig && teamConfig.enabled) {
     if (action) throw new HttpsError('failed-precondition', 'Desempate individual não se aplica à tabela de times.');
     return { status: 'ready', changed: archiveObsoleteFinalTies() };

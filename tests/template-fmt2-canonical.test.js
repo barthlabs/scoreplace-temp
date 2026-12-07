@@ -155,6 +155,7 @@ const team = formatWindow.FORMAT2.defaultConfig('Beach Tennis');
 team.parceria = 'fixa';
 team.teamCompetition = {
   enabled: true, teamNames: ['Azul', 'Vermelho'], teamCount: 2,
+  aggregation: 'per_category', classificationUnit: 'pair', rankingDecisionVersion: 1,
   tieDrawOrder: ['team-old-id'],
   schedule: {
     enabled: true, teamsPerGroup: 2, gamesPerPair: 1,
@@ -168,6 +169,9 @@ assert(!Object.prototype.hasOwnProperty.call(teamCopy.teamCompetition, 'tieDrawO
 assert(!Object.prototype.hasOwnProperty.call(teamCopy.teamCompetition.schedule, 'pairDayAssignments'));
 assert(!Object.prototype.hasOwnProperty.call(teamCopy.teamCompetition.schedule, 'rosterSnapshot'));
 assert.strictEqual(teamCopy.teamCompetition.teamNames[0], 'Azul');
+assert.strictEqual(teamCopy.teamCompetition.rankingDecisionVersion, 1);
+assert.strictEqual(teamCopy.teamCompetition.aggregation, 'per_category');
+assert.strictEqual(teamCopy.teamCompetition.classificationUnit, 'pair');
 const teamReloaded = formatWindow.FORMAT2.normalize(teamCopy, 'Beach Tennis');
 assert.strictEqual(teamReloaded.teamCompetition.schedule.pairDayAssignments.length, 0);
 assert.strictEqual(teamReloaded.teamCompetition.schedule.rosterSnapshot.length, 0);
