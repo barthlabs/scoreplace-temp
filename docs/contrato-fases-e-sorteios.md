@@ -26,7 +26,9 @@ avançam e a qual parte da chave cada uma vai. A configuração precisa distingu
 essa rodada dos confrontos seguintes e declarar os critérios de avanço e
 destino. Essas possibilidades não são exclusivas de um evento nem implícitas
 no seu nome. Esta seção registra requisitos; a cobertura de implementação
-deve ser auditada separadamente.
+deve ser auditada separadamente. A [auditoria do reagrupamento](auditoria-reagrupamento-classificatoria.md)
+mostra a cobertura parcial: Rei/Rainha grava grupos por rodada; grupos comuns
+mantêm sua composição, e clusters por desempenho só recalculam confrontos.
 
 ## Fases
 
