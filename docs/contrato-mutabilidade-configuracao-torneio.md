@@ -1,0 +1,33 @@
+# Quando a configuração de um torneio pode mudar
+
+Base: código local após `420cc36f6`, 07/12/2026. Esta auditoria trata a edição como a mesma ficha da criação, com guardas dependentes dos fatos já produzidos. Não define a ordem visual dos controles. Não houve consulta ou alteração de torneios reais.
+
+## Intenção do produto
+
+O organizador pode corrigir decisões enquanto elas não contradizem inscrições cobradas, confrontos, horários e resultados já assumidos. Uma alteração de fase futura pode ser válida mesmo com a fase atual sorteada, desde que a fase futura ainda não tenha sido materializada e a passada permaneça intacta. A interface deve explicar o motivo de uma recusa ou a revisão necessária. Nenhuma operação de edição recria silenciosamente jogos publicados ou reinterpreta cobranças anteriores.
+
+## Gates observados na porta de edição
+
+`updateTournamentConfiguration` aceita somente `_CAMPOS_CONFIG_TORNEIO`, clona e valida o patch, relê o agregado em transação e autoriza a organização. Um campo na lista é **elegível para análise**, não uma autorização para alterá-lo em todo estado. A callable `setTournamentCategoryDefinitions` e outras operações de inscrição, sorteio e resultado têm portas próprias.
+
+| Momento/fato | Regra observada | Alcance e lacuna |
+| --- | --- | --- |
+| Antes da chave, sem cobrança | A intenção `fmt2` pode ser validada e recompilada; categorias, capacidade, preço, agenda e política de chave passam por validadores próprios. | A edição pode recompor projeções, mas isso não prova que a ficha exponha toda decisão nem que as portas separadas tenham o mesmo gate. |
+| Inscrição já cobrada | Se `registrationSettings` realmente mudar num torneio com `billingContract.schema=1`, a Function procura inscrição com `paymentDueCents > 0` e recusa alterar valor, repasse ou meios. | Bloqueio protege o débito anterior; falta contrato para revisão de preço de inscrições futuras e conciliação das já emitidas. Uma edição sem mudança efetiva não recebe essa recusa. |
+| Captura ou restauração de chave de teste | `_drawCheckpoint.locked(t)` bloqueia a edição enquanto o marcador está em `capturing` ou `resetting`. | Estado de ensaio e publicação de chave têm guardas adicionais; não reduzi-los a um único `status`. |
+| Chave já materializada | `hasDrawnBracket` detecta `matches`, `rounds` ou `groups`; `_CONFIG_ESTRUTURAL` recusa mudanças reais em formato, esporte, tamanho de time, composição de fases, política da chave e outras decisões estruturais. Reenvio de conteúdo igual é descartado. | O predicado não consulta `pendingDraw`; conferir a relação entre rascunho, edição e validação no ato de publicar antes de afirmar proteção completa. Campos fora da lista estrutural ainda passam por verificações específicas. |
+| Calendário e operação após a chave | `config-ativa-core.fmt2Atualizavel` mescla prazos e fim da eliminatória. Sua lista também contém `rankingSitOutScoring`, mas o handler só calcula `canEditRankingScoring` quando `!hasDraw` e recusa uma mudança real dessa pontuação se já houver chave. `phases[]` conserva estrutura e aceita `name`, `startDate`, `endDate`, `roundBounds`; a permissão `resultEntry` do topo é sincronizada na fase 0. Agenda e regras por categoria têm travas específicas. | “Editar após sorteio” não significa “tudo editável”; cada decisão precisa registrar se afeta jogo passado, fase futura ou só apresentação. A mensagem sobre pontuação de folga cita avanço, mas o gate efetivo já a congela no primeiro sorteio; decidir e testar a intenção antes de alterá-lo. |
+| Rodadas futuras da classificatória | Em sorteio por rodada, é possível ajustar o total `fmt2.rodadas.n` sem ficar abaixo das rodadas já publicadas, até o teto da variante; a fase 0 recebe o novo total conferido. | Sorteio único, fase avançada e pedido que muda outra regra são recusados. A prova atual é de cenários específicos, não de todas as topologias. |
+| Eliminatória ainda não materializada | `future-phase-config-core.plan` aceita uma revisão de `eliminatoria`, `classificados` e `classifScope` quando o contrato é novo, a classificatória é atual, a eliminatória permanece ativa e não há jogos/decisões de desempate da fase futura. Recompila as fases futuras e registra `futureConfigRevisionsV2` com hashes. | O plano não altera a fase 0. É uma exceção deliberada à trava estrutural, condicionada à ausência de fatos futuros. A grade futura também precisa ser validada quando afetada. |
+| Torneio encerrado | `rulesContractVersion >= 2` e `status:'finished'` recusam qualquer patch na ficha. | O gate geral é condicionado à versão do contrato; não atribuir a mesma proteção a todo documento histórico sem examinar seus demais guardas. Reabertura e correção de resultado são operações separadas. |
+
+## Fronteiras ainda abertas
+
+1. **Rascunho da chave.** A edição não contém um bloqueio explícito por `pendingDraw` no corpo examinado, enquanto `hasDrawnBracket` mede jogos/rodadas/grupos materializados. Precisam ser verificadas a fotografia guardada no rascunho, a revalidação na publicação e as alterações que o organizador pode fazer durante a revisão. Isto é uma questão de integração, não prova de publicação incorreta.
+2. **Estados históricos.** O bloqueio geral de `finished` usa `rulesContractVersion >= 2`; a semântica de edição de um torneio legado concluído requer matriz própria. A [spec de ciclo de vida](spec-ciclo-vida-torneio.md) já registra que a callable de reabertura não verifica a origem do fechamento.
+3. **Decisões independentes.** Visibilidade, quem lança placar, identidade visual e agenda não têm a mesma irreversibilidade esportiva; algumas recebem guardas adicionais. Um inventário por campo precisa declarar default histórico, autoridade, fato que o congela e comando de revisão, em vez de tratar `_CONFIG_ESTRUTURAL` como especificação completa.
+4. **Identidade de categoria.** Renomear ou remover categoria atravessa inscrição, capacidade, preço, agenda e regras esportivas. Aplicar o mesmo estado de edição a uma única dessas estruturas pode deixar as demais órfãs; ver [contrato transversal](contrato-identidade-categoria-configuracao.md).
+
+## Prova necessária
+
+Para cada decisão configurável, exercitar uma sequência sintética: criar → inscrever → cobrar, se aplicável → gerar rascunho → publicar chave → lançar resultado → avançar fase → encerrar → corrigir/reabrir por comando próprio. Em cada ponto, tentar uma alteração válida, uma incompatível e um reenvio sem diferença. Comparar a resposta da ficha, a validação da Function, o documento fresco e os consumidores. Rodar com dois IDs de torneio distintos e incluir documento legado sem `rulesContractVersion:2`. Teste puro ou corpo de Function em memória não substitui transação e Rules no emulador.

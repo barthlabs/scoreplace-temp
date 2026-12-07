@@ -17,6 +17,9 @@ Leitura estática e testes locais em 07/12/2026. Esta passagem cobre criação, 
 
 ## Contrato alvo verificável
 
+A [matriz de mutabilidade da configuração](contrato-mutabilidade-configuracao-torneio.md) separa a ficha dos comandos de inscrição, sorteio, resultado e reabertura. Seus gates dependem dos fatos já produzidos, não apenas do texto de `status`.
+
+
 1. **Estados independentes.** Visibilidade, abertura de inscrição, chave em rascunho/publicada, execução esportiva, encerramento oficial, pausa por abandono e exclusão têm fatos e transições próprios. Não sobrecarregar `status:'finished'` para significar título oficial e abandono sem classificação ao mesmo tempo sem discriminador autoritativo.
 2. **Finalização derivada.** Só resultados oficiais e política de título vigente fecham classificação e prêmios. Corrigir resultado pode reabrir o estado esportivo se os requisitos deixarem de estar satisfeitos, com `finishedAt` e títulos reconciliados na mesma transação.
 3. **Reabertura com origem.** Reabrir abandono exige `autoClosed:true` e datas válidas no servidor; um encerramento esportivo oficial precisa de caminho de revisão distinto, com decisão explícita sobre invalidação ou preservação de `finishedAt`, `titleAwards` e avisos. A UI e a Function devem conferir a mesma origem.

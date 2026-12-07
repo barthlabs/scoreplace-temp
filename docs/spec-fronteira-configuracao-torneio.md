@@ -27,6 +27,9 @@ Se o torneio ainda não existe, o organizador o cria; se já existe, edita sua c
 
 ## Invariantes para cada capacidade nova
 
+A [matriz de mutabilidade por fato produzido](contrato-mutabilidade-configuracao-torneio.md) detalha as exceções de calendário, rodadas e fase futura. Pertencer à lista de campos da ficha não basta para garantir edição em qualquer etapa.
+
+
 1. A decisão aparece ao organizador e tem um campo persistido; o valor default e a ausência histórica têm semântica distinta quando mudam o resultado.
 2. O servidor valida a intenção crua antes que o normalizador tolerantemente a substitua. Criação e edição precisam concordar na mesma regra; a porta separada de aplicação deve ser aposentada.
 3. O compilador propaga a escolha para todas as fases e campos de compatibilidade necessários; leitores de classificação, sorteio, agenda, operação, título e TV usam a fonte correta.
