@@ -22,6 +22,8 @@ Leitura estática do commit `9baf1b3cb`, em 07/12/2026. Primeira passagem pela c
 4. **Entrega verificável.** `sent`, `enqueued`, `providerAccepted`, `providerRejected` e `read` não são sinônimos. O painel precisa mostrar apenas o que a fonte comprova e reconciliar tentativas parciais sem duplicar mensagens.
 5. **Catálogo.** `js/notification-catalog.js` define ícones e níveis de apresentação; `functions/notification-authority-core.js` define tipos aceitos na porta do cliente; produtores internos ainda têm tipos próprios. Um censo comparativo deve localizar tipos sem apresentação, níveis incompatíveis e tipos que só existem em código histórico.
 
+A [auditoria do caminho outbox → destinatário](auditoria-politica-avisos-por-evento.md) confirma divergências atuais de nível e apresentação para enquete, placar e alguns eventos internos. Essa amostra não equivale ao censo de todos os tipos.
+
 ## Requisitos a verificar
 
 - **NOT-01 — Evento autêntico.** Aviso factual nasce de fato canônico ou de comando de comunicação autorizado; autoria, destinatário, tipo e tempo são derivados/verificados no servidor.
