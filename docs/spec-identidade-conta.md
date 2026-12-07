@@ -16,6 +16,8 @@ A [comparação das portas de destino de login](auditoria-destino-vivo-login.md)
 
 A [auditoria da exclusão em torneio dividido](auditoria-exclusao-torneio-dividido.md) demonstra com UID e jogo sintéticos que a guarda muda de resposta quando o jogo físico é hidratado. Ela também separa a limpeza da raiz, a anonimização das inscrições e a limpeza ainda não localizada dos jogos físicos.
 
+A [auditoria da fusão nas referências de torneio](auditoria-fusao-referencias-torneio.md) localiza uma condição inversa: quando o UID absorvido só aparece numa subcoleção, a varredura dessa subcoleção é pulada pela decisão baseada na raiz. A prova distingue esse caminho de torneios cujo `memberUids` ainda contém o UID.
+
 ## Contratos que precisam ser fechados
 
 1. **UID vivo como destino.** Qualquer login por credencial vinculada ou lápide deve resolver a cadeia inteira, detectar ciclo e confirmar destino vivo antes de emitir token; a regra vale igualmente para passkey e provedores.
