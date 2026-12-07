@@ -12,6 +12,8 @@ Se o torneio ainda não existe, o organizador o cria; se já existe, edita sua c
 
 A [auditoria do botão Salvar](auditoria-salvamento-ficha-unica.md) encontra uma segunda fronteira: em edição, qualquer alteração visual ou da TV toma um ramo que salva somente personalização e retorna antes de montar a configuração da ficha. Uma escolha simultânea de esporte ou fase nem chega ao servidor para ser aceita ou recusada. A proteção de jogos publicados que motivou o ramo é necessária, mas a ficha única precisa declarar e confirmar todas as mudanças pedidas no clique.
 
+A [auditoria do comando de avanço](auditoria-avanco-reenvio-configuracao.md) identifica uma terceira porta de mutação: `advanceTournamentPhase` recebe de volta `rounds` de todas as fases da cópia do cliente e os aplica ao torneio fresco antes de materializar. Avanço operacional não deve servir de edição implícita da configuração; valores novos precisam de decisão e pré-condição explícitas.
+
 ## Portas de escrita observadas no código atual
 
 | Operação | Entrada e verificação | Efeito observado |

@@ -30,3 +30,5 @@ A [passagem dirigida pela cota de categoria](auditoria-cota-classificados-renome
 4. Testar as três portas no servidor com a mesma configuração sintética em dois IDs, incluindo categoria intercalada, plano preparado, empate, resultado tardio, reenvio e falha de agenda. Comparar jogos físicos, retratos, marcadores, recibos e `currentPhaseIndex` após cada transação.
 
 Esta auditoria reconstrói o contrato e suas lacunas. Não altera o fluxo visual de decisões do organizador, que foi rejeitado e continua pendente do design system.
+
+A [auditoria do reenvio de configuração no avanço](auditoria-avanco-reenvio-configuracao.md) registra outra fronteira: a tela manda `phaseChoices` para todas as fases, e a Function aplica `classificationRounds`/`bracketResolution` ao documento fresco antes de materializar. Um bloco executado em memória substituiu cinco rodadas frescas por três vindas do cliente. A transação e uma corrida real ainda não foram executadas; a elegibilidade esportiva descrita acima não elimina esse risco de eco desatualizado.
