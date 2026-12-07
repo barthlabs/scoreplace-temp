@@ -390,7 +390,9 @@
     var capacity=state.plan.schedulePolicyVersion===1 ? model.assessCapacity(state.tiles,state.plan,daysOf(state),state.tournament) : null;
     if (capacity && !capacity.feasible) {
       var first=capacity.deficits[0], alternative=capacity.alternatives.find(function(row){return row.type==='add_courts';});
-      showError(first.reason==='quadra-nao-permitida' ?
+      showError(first.reason.startsWith('abertura-') ?
+        'A abertura da categoria '+first.category+' não cabe no horário e nas quadras escolhidos em '+first.day+'. Revise as reservas de abertura antes de sortear.' :
+        first.reason==='quadra-nao-permitida' ?
         'A categoria '+first.category+' está numa quadra não permitida em '+first.day+'. Ajuste a grade ou as quadras da categoria antes de sortear.' :
         first.reason.startsWith('alinhamento-') || first.reason.startsWith('ordem-') ?
         'A agenda não cumpre a relação entre '+first.category+' em '+first.day+'. Gere outra proposta ou revise as relações.' :

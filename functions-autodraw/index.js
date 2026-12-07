@@ -6733,6 +6733,7 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
       const existingCategoryTimingGroups = (t.scheduleWindow && t.scheduleWindow.categoryTimingGroups) || [];
       const existingCategoryTimingOrders = (t.scheduleWindow && t.scheduleWindow.categoryTimingOrders) || [];
       const existingCategoryCourts = (t.scheduleWindow && t.scheduleWindow.categoryCourts) || [];
+      const existingCategoryOpenings = (t.scheduleWindow && t.scheduleWindow.categoryOpenings) || [];
       const daysChanged = patch.scheduleWindow !== undefined &&
         patch.scheduleWindow.days !== undefined &&
         !_configAtiva.igual((t.scheduleWindow && t.scheduleWindow.days) || [], patch.scheduleWindow.days);
@@ -6752,6 +6753,9 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
       if (hasDraw && patch.scheduleWindow !== undefined &&
           !_configAtiva.igual(existingCategoryCourts, validatedWindow.categoryCourts || []))
         throw new HttpsError('failed-precondition', 'As quadras por categoria não podem mudar depois do sorteio.');
+      if (hasDraw && patch.scheduleWindow !== undefined &&
+          !_configAtiva.igual(existingCategoryOpenings, validatedWindow.categoryOpenings || []))
+        throw new HttpsError('failed-precondition', 'As reservas de abertura não podem mudar depois do sorteio.');
       const original = t.scheduleWindow && t.scheduleWindow.interleavedPlan;
       const planSupplied = !!patch.scheduleWindow && patch.scheduleWindow.interleavedPlan !== undefined;
       if (planSupplied || (original && planInputsChanged) || (existingV2 && patch.scheduleWindow)) {
@@ -6761,7 +6765,8 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
             !_configAtiva.igual(existingCategoryDistribution,validatedWindow.categoryDistribution || []) ||
             !_configAtiva.igual(existingCategoryTimingGroups,validatedWindow.categoryTimingGroups || []) ||
             !_configAtiva.igual(existingCategoryTimingOrders,validatedWindow.categoryTimingOrders || []) ||
-            !_configAtiva.igual(existingCategoryCourts,validatedWindow.categoryCourts || [])))) {
+            !_configAtiva.igual(existingCategoryCourts,validatedWindow.categoryCourts || []) ||
+            !_configAtiva.igual(existingCategoryOpenings,validatedWindow.categoryOpenings || [])))) {
           if (hasDraw && !fast8Prepared.futureOnly) throw new HttpsError('failed-precondition', 'A grade de jogos publicados não pode mudar depois do sorteio.');
           const effectiveTournament = Object.assign({}, t, patch,{scheduleWindow:validatedWindow});
           if (original?.groupAssignments?.length && !Object.hasOwn(proposed || {},'groupAssignments'))
@@ -6841,12 +6846,14 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
       }
       const oldWindowForCompare = { days: (t.scheduleWindow && t.scheduleWindow.days) || [], categoryWindows: existingCategoryWindows,
         categoryDistribution:existingCategoryDistribution,categoryTimingGroups:existingCategoryTimingGroups,
-        categoryTimingOrders:existingCategoryTimingOrders,categoryCourts:existingCategoryCourts };
+        categoryTimingOrders:existingCategoryTimingOrders,categoryCourts:existingCategoryCourts,
+        categoryOpenings:existingCategoryOpenings };
       const newWindowForCompare = { days: (validatedWindow && validatedWindow.days) || [], categoryWindows: (validatedWindow && validatedWindow.categoryWindows) || [],
         categoryDistribution:(validatedWindow && validatedWindow.categoryDistribution) || [],
         categoryTimingGroups:(validatedWindow && validatedWindow.categoryTimingGroups) || [],
         categoryTimingOrders:(validatedWindow && validatedWindow.categoryTimingOrders) || [],
-        categoryCourts:(validatedWindow && validatedWindow.categoryCourts) || [] };
+        categoryCourts:(validatedWindow && validatedWindow.categoryCourts) || [],
+        categoryOpenings:(validatedWindow && validatedWindow.categoryOpenings) || [] };
       if (hasDraw && patch.scheduleWindow !== undefined && !_configAtiva.igual(oldWindowForCompare, newWindowForCompare)) {
         throw new HttpsError('failed-precondition', 'Horários de jogos já publicados não podem mudar depois do sorteio.');
       }
@@ -6862,7 +6869,7 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
           _configAtiva.igual(oldWindowForCompare, newWindowForCompare);
         const knownPatch = Object.keys(patch.scheduleWindow).every((key) =>
           key === 'version' || key === 'days' || key === 'categoryWindows' || key === 'categoryDistribution' ||
-          key === 'categoryTimingGroups' || key === 'categoryTimingOrders' || key === 'categoryCourts');
+          key === 'categoryTimingGroups' || key === 'categoryTimingOrders' || key === 'categoryCourts' || key === 'categoryOpenings');
         const sameVersion = patch.scheduleWindow.version === undefined ||
           (existingSchedule && patch.scheduleWindow.version === existingSchedule.version) ||
           (existingSchedule && existingSchedule.version === undefined && patch.scheduleWindow.version === 1);

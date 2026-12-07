@@ -75,6 +75,33 @@
   function allowedCategoryCourts(tournament,category,day) {
     return categoryCourts(tournament).find(row=>row.category===category && row.day===day)?.courts || null;
   }
+  function categoryOpenings(tournament) {
+    return (tournament?.scheduleWindow?.categoryOpenings || []).slice().sort((a,b)=>
+      a.category<b.category ? -1 : a.category>b.category ? 1 : a.day<b.day ? -1 : a.day>b.day ? 1 : 0);
+  }
+  function openingPositions(jobs,opening) {
+    var own=(jobs || []).filter(job=>job.category===opening.category && job.games>0 && job.optional!==true);
+    if(!own.length) return [];
+    var phase=Math.min(...own.map(job=>Number(job.phaseIndex || 0)));
+    own=own.filter(job=>Number(job.phaseIndex || 0)===phase);
+    var wave=Math.min(...own.map(job=>Number(job.wave || 0)));
+    return own.filter(job=>Number(job.wave || 0)===wave).sort((a,b)=>
+      Number(a.groupNumber || 0)-Number(b.groupNumber || 0) || Number(a.round || 0)-Number(b.round || 0) ||
+      Number(a.sequence || 0)-Number(b.sequence || 0) || positionKey(a).localeCompare(positionKey(b)));
+  }
+  function openingViolations(tiles,tournament) {
+    return categoryOpenings(tournament).flatMap(opening=>{
+      var threshold=absoluteDay(opening.day)+minutes(opening.startTime);
+      if((tiles || []).some(tile=>tile.category===opening.category &&
+          absoluteDay(tile.day)+minutes(tile.startTime)<threshold))
+        return [{opening:opening,reason:'antes-da-abertura'}];
+      var positions=openingPositions(tiles,opening);
+      if(positions.length<opening.courts.length) return [{opening:opening,reason:'sem-reservas'}];
+      return positions.slice(0,opening.courts.length).flatMap((tile,index)=>
+        tile.day===opening.day && tile.startTime===opening.startTime && tile.court===opening.courts[index] ? [] :
+          [{opening:opening,reason:'horario-ou-quadra',position:positionKey(tile)}]);
+    });
+  }
   function expand(plan, tournament) {
     if (!plan || !Array.isArray(plan.blocks)) return [];
     if (plan.schema===2) {
@@ -305,7 +332,7 @@
     }).map(function (tile) {
       if (plan.schema===2) {
         var position=Object.assign({},tile,{courts:[tile.court]});
-        ['id','court','duration','matchIds','windows','assignment','display','preferredAt','exactAt','timingLimits','allowedCourts','courtPools'].forEach(k=>delete position[k]);
+        ['id','court','duration','matchIds','windows','assignment','display','preferredAt','exactAt','timingLimits','allowedCourts','courtPools','openingAt','openingCourt','notBeforeOpeningAt'].forEach(k=>delete position[k]);
         return position;
       }
       var block = { kind:tile.kind, category:tile.category, day:tile.day || plan.day,
@@ -906,6 +933,7 @@
   function courtAllowed(job,court,day) {
     return (!job.assignment || job.assignment.courts.includes(court)) &&
       (!job.allowedCourts || job.allowedCourts.includes(court)) &&
+      (!job.openingCourt || job.openingCourt===court) &&
       (!job.courtPools?.some(row=>row.day===day) || job.courtPools.some(row=>row.day===day && row.courts.includes(court)));
   }
   function waveStartFloor(job,placed) {
@@ -914,6 +942,8 @@
     },0);
   }
   function windowAllows(tile, day, start, allowOverflow) {
+    if(Number.isFinite(tile.notBeforeOpeningAt) && absoluteDay(day)+start<tile.notBeforeOpeningAt) return false;
+    if(Number.isFinite(tile.openingAt) && absoluteDay(day)+start!==tile.openingAt) return false;
     if(Number.isFinite(tile.exactAt) && absoluteDay(day)+start!==tile.exactAt) return false;
     if(tile.timingLimits?.some(limit=>limit.day===day &&
       (Number.isFinite(limit.min) && absoluteDay(day)+start<limit.min ||
@@ -936,6 +966,21 @@
         a.groupNumber-b.groupNumber : 0) || categories.indexOf(a.category)-categories.indexOf(b.category) ||
       a.groupNumber-b.groupNumber || a.sequence-b.sequence);
     var anchors=[];
+    if(!moveer) for(var openingJob of jobs.filter(job=>Number.isFinite(job.openingAt))) {
+      var openingDay=new Date(openingJob.openingAt*60000).toISOString().slice(0,10);
+      var openingTime=clock(openingJob.openingAt%1440);
+      var openingRange=days.find(day=>day.day===openingDay);
+      if(!openingRange || !Number.isSafeInteger(openingJob.openingCourt) ||
+          openingJob.openingCourt<1 || openingJob.openingCourt>courts ||
+          !courtAllowed(openingJob,openingJob.openingCourt,openingDay) ||
+          !windowAllows(openingJob,openingDay,minutes(openingTime),false) ||
+          minutes(openingTime)+openingJob.duration>minutes(openingRange.endTime) ||
+          anchors.some(tile=>tile.court===openingJob.openingCourt && tile.day===openingDay &&
+            minutes(openingTime)<minutes(tile.startTime)+tile.duration &&
+            minutes(openingTime)+openingJob.duration>minutes(tile.startTime)))
+        return {error:'As reservas de abertura da categoria '+openingJob.category+' não cabem nas quadras e horários configurados.'};
+      anchors.push(Object.assign({},openingJob,{day:openingDay,startTime:openingTime,court:openingJob.openingCourt}));
+    }
     if (moveer) for (var category of categories) {
       var courtsForCategory=moveerAnchorCourts(category), opening=jobs.find(job=>job.category===category)?.windows?.[0];
       if (!courtsForCategory.length || !opening) return {error:'Categoria MOVEER sem horário de início: '+category+'.'};
@@ -981,8 +1026,8 @@
             remaining.get(job)===0 && readyAt.get(job)<=at && waveStartFloor(job,placed)<=at &&
             !pending.some(other=>other!==job && issuedBefore(other,job)));
           if (!ready.length) continue;
-          if(ready.some(job=>Number.isFinite(job.exactAt))) ready.sort((a,b)=>
-            Number.isFinite(b.exactAt)-Number.isFinite(a.exactAt));
+          if(ready.some(job=>Number.isFinite(job.exactAt) || Number.isFinite(job.openingAt))) ready.sort((a,b)=>
+            Number.isFinite(b.openingAt)-Number.isFinite(a.openingAt) || Number.isFinite(b.exactAt)-Number.isFinite(a.exactAt));
           var item=ready[spread ? (cursor++ % ready.length) : 0];
           pending.splice(pending.indexOf(item),1);
           var finish=at+item.duration;
@@ -996,6 +1041,7 @@
         var openings=pending.flatMap(job=>(job.windows || []).filter(row=>row.day===day.day).map(row=>origin+minutes(row.startTime))
           .concat(Number.isFinite(job.preferredAt) && new Date(job.preferredAt*60000).toISOString().slice(0,10)===day.day ? [job.preferredAt] : [],
             Number.isFinite(job.exactAt) && new Date(job.exactAt*60000).toISOString().slice(0,10)===day.day ? [job.exactAt] : [],
+            Number.isFinite(job.openingAt) && new Date(job.openingAt*60000).toISOString().slice(0,10)===day.day ? [job.openingAt] : [],
             (job.timingLimits || []).filter(limit=>limit.day===day.day && Number.isFinite(limit.min)).map(limit=>limit.min)));
         var reservations=anchors.flatMap(tile=>tile.day===day.day ?
           [origin+minutes(tile.startTime),origin+minutes(tile.startTime)+tile.duration] : []);
@@ -1019,7 +1065,8 @@
           for(var lane=0;lane<courts;lane++) {
             if(!courtAllowed(job,lane+1,base.day)) continue;
             var start=Math.max(absoluteDay(base.day)+minutes(base.startTime),laneEnds[lane],readyAt.get(job),waveStartFloor(job,placed));
-            if(!Number.isFinite(job.exactAt) || start===job.exactAt) candidates.push({job:job,lane:lane,at:start});
+            if((!Number.isFinite(job.exactAt) || start===job.exactAt) &&
+               (!Number.isFinite(job.openingAt) || start===job.openingAt)) candidates.push({job:job,lane:lane,at:start});
           }
         });
         candidates.sort((a,b)=>a.at-b.at || pending.indexOf(a.job)-pending.indexOf(b.job) || a.lane-b.lane);
@@ -1224,14 +1271,20 @@
       rows.push({category:violation.order.before+' → '+violation.order.after,day:violation.order.day,
         reason:'ordem-'+violation.order.boundary,minutes:0,neededEnd:null});
     });
-    if(deficits.size && !alignmentFailures.length && !orderFailures.length && plan?.courts && Array.isArray(tiles) && tiles.length<=400) {
+    var openingFailures=plan?.schedulePolicyVersion===1 ? openingViolations(tiles,tournament) : [];
+    openingFailures.forEach(violation=>{
+      rows.push({category:violation.opening.category,day:violation.opening.day,
+        reason:'abertura-'+violation.reason,minutes:0,neededEnd:null});
+    });
+    if(deficits.size && !alignmentFailures.length && !orderFailures.length && !openingFailures.length && plan?.courts && Array.isArray(tiles) && tiles.length<=400) {
       var jobs=tiles.map(tile=>{var copy=Object.assign({},tile);delete copy.preferredAt;return copy;});
       for(var courts=plan.courts+1;courts<=Math.min(128,plan.courts+3);courts++) {
         var trial=arrange(jobs,days,courts,false,false);
         if(!trial.error && !assessCapacityWithoutSimulation(trial.tiles,days,configured) &&
             !trial.tiles.some(tile=>{var permitted=allowedCategoryCourts(tournament,tile.category,tile.day);
               return permitted && !permitted.includes(tile.court);}) &&
-            !timingViolations(trial.tiles,tournament).length && !orderViolations(trial.tiles,tournament).length) {
+            !timingViolations(trial.tiles,tournament).length && !orderViolations(trial.tiles,tournament).length &&
+            !openingViolations(trial.tiles,tournament).length) {
           alternatives.push({type:'add_courts',courts:courts,additional:courts-plan.courts});break;
         }
       }
@@ -1265,12 +1318,25 @@
       var distribution=t.scheduleWindow?.categoryDistribution || [];
       var aligned=timingGroups(t);
       var ordered=timingOrders(t);
+      var openings=categoryOpenings(t);
       var categorySlots=t.categorySchedule?.slots || [];
       var moveer=String(t?.id || '')==='tour_1795032904592_b767e74d477070775d1086045c6bfe12' &&
-        !configuredWindows.length && !configuredCourts.length && !distribution.length && !aligned.length && !ordered.length && !categorySlots.length;
+        !configuredWindows.length && !configuredCourts.length && !distribution.length && !aligned.length && !ordered.length && !openings.length && !categorySlots.length;
       if(!moveer) plan.schedulePolicyVersion=1;
       jobs.forEach(job=>{job.windows=moveer ? [] : categoryWindowsFor(t,job.category,days);
         if(!moveer) job.courtPools=configuredCourts.filter(row=>row.category===job.category);});
+      for(var opening of openings) {
+        var first=openingPositions(jobs,opening);
+        if(first.length<opening.courts.length)
+          return {error:'A categoria '+opening.category+' não tem reservas suficientes na primeira onda para a abertura configurada.'};
+        jobs.filter(job=>job.category===opening.category).forEach(job=>{
+          job.notBeforeOpeningAt=absoluteDay(opening.day)+minutes(opening.startTime);
+        });
+        first.slice(0,opening.courts.length).forEach((job,index)=>{
+          job.openingAt=absoluteDay(opening.day)+minutes(opening.startTime);
+          job.openingCourt=opening.courts[index];
+        });
+      }
       if(jobs.some(job=>job.windows.some(row=>row.day==='0000-00-00')))
         return {error:'A categoria foi escolhida para um dia sem faixa compatível. Ajuste os dias ou horários da categoria.'};
       if(!moveer) {
@@ -1301,16 +1367,20 @@
         var moveerResult=arrange(jobs,days,courts,false,true,true);
         return moveerResult.error ? moveerResult : {tiles:moveerResult.tiles,plan:toPlan(plan,moveerResult.tiles)};
       }
-      if(configuredWindows.length || configuredCourts.length || distribution.length || aligned.length || ordered.length || categorySlots.length) {
+      if(configuredWindows.length || configuredCourts.length || distribution.length || aligned.length || ordered.length || openings.length || categorySlots.length) {
         var constrained=aligned.length ? arrangeAligned(jobs,days,courts,t) : arrange(jobs,days,courts,false,true);
         if(constrained.error) return constrained;
         if(ordered.length) constrained=arrangeOrdered(jobs,days,courts,t,constrained);
         if(constrained.error) return constrained;
         var assessed=assessCapacity(constrained.tiles,plan,days,t);
-        if(!assessed.feasible && spreadCategories.size && !aligned.length && !ordered.length) {
+        if(!assessed.feasible && spreadCategories.size && !aligned.length && !ordered.length && !openings.length) {
           jobs.forEach(job=>{delete job.preferredAt;});
           var fallback=arrange(jobs,days,courts,false,true);
           if(!fallback.error && assessCapacity(fallback.tiles,plan,days,t).feasible) constrained=fallback;
+        }
+        if(openings.length) {
+          var reservationError=validate(constrained.tiles,plan,days);
+          if(reservationError) return {error:'A abertura configurada conflita com a sequência das fases: '+reservationError};
         }
         return {tiles:constrained.tiles,plan:toPlan(plan,constrained.tiles),capacity:assessCapacity(constrained.tiles,plan,days,t)};
       }
@@ -1363,6 +1433,8 @@
       values.push(['categoryTimingOrders',timingOrders(t).map(r=>[r.day,r.boundary,r.before,r.after])]);
     if(plan?.schedulePolicyVersion===1 && categoryCourts(t).length)
       values.push(['categoryCourts',categoryCourts(t).map(r=>[r.category,r.day,r.courts])]);
+    if(plan?.schedulePolicyVersion===1 && categoryOpenings(t).length)
+      values.push(['categoryOpenings',categoryOpenings(t).map(r=>[r.category,r.day,r.startTime,r.courts])]);
     if(plan?.alternatingCategories?.length) values.push(['alternatingCategories',plan.alternatingCategories]);
     if(projected.phases.some(p=>p.groupCrossSeeding)) values.push(['groupCrossSeeding',projected.phases.map(p=>p.groupCrossSeeding===true)]);
     var raw=JSON.stringify(values,function (_,v) {
@@ -1383,6 +1455,8 @@
         JSON.stringify(plan).length>256*1024) reject('Grade inválida, excessiva ou incompatível com a janela de jogos.');
     if(categoryCourts(t).length && plan.schedulePolicyVersion!==1)
       reject('Gere uma nova proposta de grade para aplicar as quadras por categoria.');
+    if(categoryOpenings(t).length && plan.schedulePolicyVersion!==1)
+      reject('Gere uma nova proposta de grade para aplicar as reservas de abertura.');
     var projected=project(t,ctx), expected=new Map(projected.jobs.map(j=>[positionKey(j),j]));
     if(plan.schedulePolicyVersion===1 && projected.jobs.some(job=>
         categoryWindowsFor(t,job.category,days).some(row=>row.day==='0000-00-00')))
@@ -1414,6 +1488,8 @@
       reject('A grade não cumpre o alinhamento de horários das categorias. Gere outra proposta.');
     if(plan.schedulePolicyVersion===1 && orderViolations(expand(plan,Object.assign({},t,{phases:projected.phases})),t).length)
       reject('A grade não cumpre a ordem de início ou término das categorias. Gere outra proposta.');
+    if(plan.schedulePolicyVersion===1 && openingViolations(expand(plan,Object.assign({},t,{phases:projected.phases})),t).length)
+      reject('A grade não cumpre as reservas de abertura das categorias. Gere outra proposta.');
   }
   // Recompõe somente a fase ainda não sorteada. Todas as reservas publicadas
   // permanecem obstáculos fixos, inclusive quando categorias se intercalam.
@@ -1430,6 +1506,17 @@
       if(saved.schedulePolicyVersion===1) copy.courtPools=categoryCourts(after).filter(row=>row.category===job.category);
       return copy;
     });
+    if(saved.schedulePolicyVersion===1) for(var opening of categoryOpenings(after)) {
+      var first=openingPositions(jobs,opening);
+      if(first.length<opening.courts.length) throw new Error('A fase futura não tem reservas suficientes para a abertura configurada.');
+      jobs.filter(job=>job.category===opening.category).forEach(job=>{
+        job.notBeforeOpeningAt=absoluteDay(opening.day)+minutes(opening.startTime);
+      });
+      first.slice(0,opening.courts.length).forEach((job,index)=>{
+        job.openingAt=absoluteDay(opening.day)+minutes(opening.startTime);
+        job.openingCourt=opening.courts[index];
+      });
+    }
     var expected=new Map(jobs.map(job=>[positionKey(job),job]));
     var oldTiles=expand(saved,before), fixed=oldTiles.filter(tile=>Number(tile.phaseIndex || 0)<=current);
     fixed=fixed.map(function (tile) {
@@ -1465,7 +1552,7 @@
             job.windows.filter(row=>row.day===day.day) : [day];
           for (var interval of intervals) for (var lane=1;lane<=saved.courts;lane++) {
             if(!courtAllowed(job,lane,day.day)) continue;
-            var at=Math.max(ready,absoluteDay(day.day)+minutes(interval.startTime));
+            var at=Math.max(ready,absoluteDay(day.day)+minutes(interval.startTime),job.openingAt || 0,job.notBeforeOpeningAt || 0);
             var limit=saved.allowOverflow && saved.schedulePolicyVersion!==1 ? horizon :
               absoluteDay(day.day)+minutes(interval.endTime);
             var obstacles=placed.filter(tile=>tile.court===lane).sort((a,b)=>endOf(a)-endOf(b));

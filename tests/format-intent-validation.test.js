@@ -491,6 +491,14 @@ const configHandler = new Function('onCall', 'HttpsError', 'db', '_CAMPOS_CONFIG
     patch:{scheduleWindow:{categoryCourts:[{category:'Fem Diamante',day:gridDays[0].day,courts:[1]}]}}}});
   assert.equal(courtSaved.ok,true,'quadras por categoria são gravadas pela porta real');
   assert.deepEqual(configTournament.scheduleWindow.categoryCourts[0].courts,[1]);
+  const openingSaved=await configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
+    patch:{scheduleWindow:{categoryOpenings:[{category:'Fem Diamante',day:gridDays[0].day,
+      startTime:'09:00',courts:[1]}]}}}});
+  assert.equal(openingSaved.ok,true,'reservas de abertura são gravadas pela porta real');
+  await configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
+    patch:{scheduleWindow:{days:gridDays}}}});
+  assert.equal(configTournament.scheduleWindow.categoryOpenings[0].startTime,'09:00',
+    'patch de cliente antigo que omite abertura preserva a configuração salva');
   await assert.rejects(configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
     patch:{courtCount:1}}}),{code:'invalid-argument'},
   'reduzir só o total de quadras revalida a restrição já salva');
@@ -556,6 +564,10 @@ const configHandler = new Function('onCall', 'HttpsError', 'db', '_CAMPOS_CONFIG
   await assert.rejects(configHandler({ auth:{ uid:'owner' }, data:{ tournamentId:'tour_test',
     patch:{ scheduleWindow:{categoryCourts:[{category:'Fem Diamante',day:gridDays[0].day,courts:[1]}]} } } }),
   {code:'failed-precondition'},'quadras por categoria não mudam após publicar jogos');
+  await assert.rejects(configHandler({ auth:{ uid:'owner' }, data:{ tournamentId:'tour_test',
+    patch:{ scheduleWindow:{categoryOpenings:[{category:'Fem Diamante',day:gridDays[0].day,
+      startTime:'09:00',courts:[1]}]} } } }),
+  {code:'failed-precondition'},'abertura não pode ser adicionada após publicar jogos');
   await assert.rejects(configHandler({ auth:{ uid:'owner' }, data:{ tournamentId:'tour_test',
     patch:{ scheduleWindow:{categoryTimingOrders:[{day:gridDays[0].day,
       before:'Fem Diamante',after:'Fem Ouro',boundary:'start'}]} } } }),

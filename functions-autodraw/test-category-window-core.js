@@ -38,6 +38,36 @@ assert.equal(validate(ordered,HttpsError).length,3,'ordem válida pode acompanha
 const courtLimited=structuredClone(distributed);
 courtLimited.scheduleWindow.categoryCourts=[{category:'Diamante',day,courts:[1]}];
 assert.equal(validate(courtLimited,HttpsError).length,3,'quadra por categoria válida acompanha a agenda');
+const opening=structuredClone(distributed);
+opening.scheduleWindow.categoryOpenings=[{category:'Diamante',day,startTime:'10:00',courts:[1,2]}];
+assert.equal(validate(opening,HttpsError).length,3,'reservas de abertura válidas acompanham a agenda');
+for(const rows of [null,Array.from({length:65},()=>({category:'Diamante',day,startTime:'10:00',courts:[1]})),
+  [{category:'Outra',day,startTime:'10:00',courts:[1]}],
+  [{category:'Diamante',day:'2026-11-14',startTime:'10:00',courts:[1]}],
+  [{category:'Diamante',day,startTime:'07:00',courts:[1]}],
+  [{category:'Diamante',day,startTime:'10:00',courts:[2,1]}],
+  [{category:'Diamante',day,startTime:'10:00',courts:[3]}],
+  [{category:'Diamante',day,startTime:'10:00',courts:[1],extra:true}],
+  [{category:'Diamante',day,startTime:'10:00',courts:[1]},
+    {category:'Diamante',day,startTime:'11:00',courts:[2]}]]) {
+  const invalid=structuredClone(opening);invalid.scheduleWindow.categoryOpenings=rows;
+  assert.throws(()=>validate(invalid,HttpsError),error=>error.code==='invalid-argument',
+    'servidor recusa abertura malformada ou duplicada');
+}
+const openingWithPool=structuredClone(opening);
+openingWithPool.scheduleWindow.categoryCourts=[{category:'Diamante',day,courts:[1]}];
+assert.throws(()=>validate(openingWithPool,HttpsError),/quadra não permitida/);
+const openingCollision=structuredClone(opening);
+openingCollision.scheduleWindow.categoryOpenings.push({category:'Ouro',day,startTime:'10:00',courts:[2]});
+assert.throws(()=>validate(openingCollision,HttpsError),/mesma quadra/);
+const tooManyOpeningCourts=structuredClone(opening);
+tooManyOpeningCourts.courtCount=10;
+tooManyOpeningCourts.scheduleWindow.categoryOpenings[0].courts=[1,2,3,4,5,6,7,8,9];
+assert.throws(()=>validate(tooManyOpeningCourts,HttpsError),/inválidas/,
+  'limite de oito quadras é validado no servidor');
+const openingOnLegacy=structuredClone(opening);
+openingOnLegacy.scheduleWindow.interleavedPlan={schema:2};
+assert.throws(()=>validate(openingOnLegacy,HttpsError),/nova proposta/);
 for(const pools of [null,Array.from({length:129},()=>({category:'Diamante',day,courts:[1]})),
   [{category:'Ausente',day,courts:[1]}], [{category:'Diamante',day:'2026-11-14',courts:[1]}],
   [{category:'Diamante',day,courts:[2,1]}], [{category:'Diamante',day,courts:[1,2]}],

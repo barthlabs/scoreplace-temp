@@ -151,7 +151,7 @@ async function run() {
     const semifinalists=finals.filter(m=>m.round===1).flatMap(m=>m.team1Obj.participants.concat(m.team2Obj.participants));
     assert.equal(new Set(semifinalists.map(p=>p.uid)).size,8);
   }
-  for (const variant of ['simples','simples com quadra','eliminatória direta','outra classificatória']) {
+  for (const variant of ['simples','simples com quadra','simples com abertura','eliminatória direta','outra classificatória']) {
     const category='Categoria', count=variant==='outra classificatória'?16:8;
     const sample=scenario([category],[count],[8],[3],variant==='outra classificatória'?[4]:null);
     if (variant==='outra classificatória') {
@@ -161,22 +161,27 @@ async function run() {
     } else {
       delete sample.fmt2.rotationCategoryRules;
       Object.assign(sample.fmt2,{disputa:'individual',parceria:null,grupos:2,groupFormation:{mode:'count',value:2},
-        rodadas:{modo:'todos',turnos:'ida'},classifAtiva:variant==='simples' || variant==='simples com quadra'});
+        rodadas:{modo:'todos',turnos:'ida'},classifAtiva:['simples','simples com quadra','simples com abertura'].includes(variant)});
       sample.fmt2.eliminatoria.ativa=variant==='eliminatória direta';
       sample.fmt2.eliminatoria.terceiro=false;
     }
     if(variant==='simples com quadra') sample.scheduleWindow={mode:'organizer',days:D,
       categoryCourts:[{category,day:D[0].day,courts:[1]}]};
+    if(variant==='simples com abertura') sample.scheduleWindow={mode:'organizer',days:D,
+      categoryOpenings:[{category,day:D[0].day,startTime:'09:00',courts:[1,2]}]};
     const spec=format.compileToPhases(sample.fmt2,{sport:sample.sport,categories:[category]});
     const proposed=G.suggestProjected(sample,D,w);
     assert(!proposed.error,proposed.error);
     const id='tour_'+Date.now()+'_'+randomBytes(16).toString('hex');
     const config={...spec.topLevel,...sample,name:'Agenda '+variant,maxParticipants:count,
       startDate:D[0].day,endDate:D[0].day,scheduleWindow:{mode:'organizer',days:D,
-        categoryCourts:sample.scheduleWindow?.categoryCourts || [],interleavedPlan:proposed.plan}};
+        categoryCourts:sample.scheduleWindow?.categoryCourts || [],
+        categoryOpenings:sample.scheduleWindow?.categoryOpenings || [],interleavedPlan:proposed.plan}};
     assert((await invoke('createTournament',{tournamentId:id,config})).ok);
     const ref=db.collection('tournaments').doc(id), data=(await ref.get()).data();
     if(variant==='simples com quadra') assert(data.scheduleWindow.interleavedPlan.blocks.every(block=>block.courts[0]===1));
+    if(variant==='simples com abertura') assert.equal(data.scheduleWindow.interleavedPlan.blocks.filter(block=>
+      block.startTime==='09:00' && [1,2].includes(block.courts[0])).length,2);
     await invoke('updateTournamentConfiguration',{tournamentId:id,patch:{scheduleWindow:config.scheduleWindow}});
     // A porta canônica de avanço usa tournaments; exercitar também esse armazenamento no projeto demo.
     const sandbox=variant!=='outra classificatória',sbId=sandbox?'sb_'+id+'_fixture':id,sb=sandbox?db.collection('sandboxes').doc(sbId):ref,batch=db.batch();
@@ -195,6 +200,20 @@ async function run() {
     const matches=(await sb.collection('matches').get()).docs.map(d=>d.data().jogo);
     if(variant==='simples com quadra') assert(matches.filter(m=>!m.isBye).every(m=>m.court==='Quadra 1'),
       'o sorteio físico usa a quadra configurada');
+    if(variant==='simples com abertura') {
+      const openingInstant=new Date(D[0].day+'T09:00:00-03:00').toISOString();
+      const first=matches.filter(m=>m.scheduledAt===openingInstant);
+      assert.deepEqual(first.filter(m=>[1,2].includes(m.scheduledGameNumber)).map(m=>m.court).sort(),
+        ['Quadra 1','Quadra 2'],
+        'o sorteio físico começa duas reservas simultâneas nas quadras escolhidas');
+      const conflictMatches=structuredClone(matches),left=conflictMatches.find(m=>m.scheduledGameNumber===1),
+        right=conflictMatches.find(m=>m.scheduledGameNumber===2);
+      assert(left?.team1Uids?.length && right?.team1Uids?.length,'a prova de colisão usa atletas reais do sandbox');
+      right.team1Uids=left.team1Uids.slice();
+      const conflictSchedule=w._schGradeEstimada({...data,matches:conflictMatches});
+      assert.equal(conflictSchedule?.cabe,false,'o mesmo atleta em duas reservas simultâneas é recusado');
+      assert.match(conflictSchedule.reason,/atleta|simultâne/);
+    }
     assert.equal(matches.filter(m=>!m.isBye).length,proposed.plan.blocks.filter(b=>b.phaseIndex===0).reduce((n,b)=>n+b.games,0),variant);
     assert(matches.filter(m=>!m.isBye).every(m=>m.scheduledAt),variant);
     if (variant==='outra classificatória') {

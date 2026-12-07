@@ -142,6 +142,80 @@ if (require.main===module) {
   const startOrderProposal=G.suggestProjected(orderedStart,D,w);
   assert(!startOrderProposal.error,startOrderProposal.error);
   assert.equal(G.orderViolations(startOrderProposal.tiles,orderedStart).length,0);
+  const openingTournament=structuredClone(orderedStart);
+  openingTournament.courtCount=3;
+  openingTournament.scheduleWindow.categoryTimingOrders=[];
+  openingTournament.scheduleWindow.categoryOpenings=[{category:'A',day:D[0].day,startTime:'10:00',courts:[1,2]}];
+  const openingProposal=G.suggestProjected(openingTournament,D,w);
+  assert(!openingProposal.error,openingProposal.error);
+  assert.equal(openingProposal.capacity.feasible,true);
+  assert(openingProposal.plan.blocks.every(block=>!Object.hasOwn(block,'openingAt') &&
+    !Object.hasOwn(block,'openingCourt') && !Object.hasOwn(block,'notBeforeOpeningAt')),
+  'restrições transitórias de abertura não entram no plano persistido');
+  assert.deepEqual(openingProposal.tiles.filter(tile=>tile.category==='A' && tile.phaseIndex===0 && tile.wave===1)
+    .sort((a,b)=>a.sequence-b.sequence).slice(0,2).map(tile=>[tile.startTime,tile.court]),
+    [['10:00',1],['10:00',2]],'duas primeiras reservas começam juntas nas quadras escolhidas');
+  assert(openingProposal.tiles.filter(tile=>tile.category==='A').every(tile=>tile.startTime>='10:00'));
+  G.assertPlan(openingTournament,openingProposal.plan,D,w);
+  const tooManyOpeningReservations=structuredClone(openingTournament);
+  tooManyOpeningReservations.scheduleWindow.categoryOpenings[0].courts=[1,2,3];
+  assert.match(G.suggestProjected(tooManyOpeningReservations,D,w).error,/reservas suficientes/,
+    'a abertura não inventa reservas para ocupar quadras extras');
+  assert.deepEqual(G.suggestProjected({...openingTournament,id:'outro-id',name:'Outra edição'},D,w).plan,
+    openingProposal.plan,'abertura depende da configuração, não da identidade');
+  const openingWithCourts=structuredClone(openingTournament);
+  openingWithCourts.scheduleWindow.categoryCourts=[{category:'A',day:D[0].day,courts:[1,2]}];
+  const openingCourtProposal=G.suggestProjected(openingWithCourts,D,w);
+  assert(!openingCourtProposal.error,openingCourtProposal.error);
+  assert(openingCourtProposal.tiles.filter(tile=>tile.category==='A').every(tile=>[1,2].includes(tile.court)));
+  const twoOpenings=structuredClone(openingTournament);
+  twoOpenings.scheduleWindow.categoryOpenings.push({category:'B',day:D[0].day,startTime:'11:00',courts:[3]});
+  const twoOpeningSignature=G.suggestProjected(twoOpenings,D,w).plan.inputSignature;
+  twoOpenings.scheduleWindow.categoryOpenings.reverse();
+  assert.equal(G.suggestProjected(twoOpenings,D,w).plan.inputSignature,twoOpeningSignature,
+    'permutar linhas de abertura não altera a assinatura');
+  const noOpening=structuredClone(orderedStart);
+  noOpening.scheduleWindow.categoryOpenings=[];
+  assert.equal(G.suggestProjected(noOpening,D,w).plan.inputSignature,
+    G.suggestProjected(orderedStart,D,w).plan.inputSignature,
+    'lista vazia de aberturas preserva assinatura existente');
+  const openingAligned=structuredClone(openingTournament);
+  openingAligned.scheduleWindow.categoryTimingGroups=[{day:D[0].day,categories:['A','B'],align:'start'}];
+  const openingAlignedProposal=G.suggestProjected(openingAligned,D,w);
+  assert(!openingAlignedProposal.error,openingAlignedProposal.error);
+  assert.equal(G.timingViolations(openingAlignedProposal.tiles,openingAligned).length,0);
+  const openingOrdered=structuredClone(openingTournament);
+  openingOrdered.scheduleWindow.categoryTimingOrders=[{day:D[0].day,before:'A',after:'B',boundary:'start'}];
+  const openingOrderedProposal=G.suggestProjected(openingOrdered,D,w);
+  assert(!openingOrderedProposal.error,openingOrderedProposal.error);
+  assert.equal(G.orderViolations(openingOrderedProposal.tiles,openingOrdered).length,0);
+  const shiftedOpening=structuredClone(openingProposal.plan);
+  shiftedOpening.blocks.find(block=>block.category==='A' && block.sequence===1).startTime='10:05';
+  assert.throws(()=>G.assertPlan(openingTournament,shiftedOpening,D,w),/abertura|partida|posição|quadra/);
+  const shiftedOpeningTiles=structuredClone(openingProposal.tiles);
+  shiftedOpeningTiles.find(tile=>tile.category==='A' && tile.sequence===1).startTime='10:05';
+  assert(G.assessCapacity(shiftedOpeningTiles,openingProposal.plan,D,openingTournament).deficits.some(row=>row.reason.startsWith('abertura-')));
+  const directOpening=scenario(['A'],[8],[4],[3],null,'single');
+  directOpening.fmt2.classifAtiva=false;directOpening.fmt2.eliminatoria.ativa=true;
+  directOpening.courtCount=2;
+  directOpening.scheduleWindow={mode:'organizer',days:D,
+    categoryOpenings:[{category:'A',day:D[0].day,startTime:'09:00',courts:[1,2]}]};
+  const directOpeningProposal=G.suggestProjected(directOpening,D,w);
+  assert(!directOpeningProposal.error,directOpeningProposal.error);
+  assert(directOpeningProposal.tiles.every(tile=>tile.startTime>='09:00'),
+    'a eliminatória direta não cria partidas antes da abertura');
+  G.assertPlan(directOpening,directOpeningProposal.plan,D,w);
+  const historicalOpening=scenario(['A','B'],[8,8],[8,8],[5,5]);
+  historicalOpening.fmt2.eliminatoria.ativa=false;
+  historicalOpening.fmt2.rotationCategoryRules.forEach(rule=>rule.destination='ranking');
+  historicalOpening.courtCount=2;
+  historicalOpening.id='tour_1795032904592_b767e74d477070775d1086045c6bfe12';
+  historicalOpening.scheduleWindow={mode:'organizer',days:D,
+    categoryOpenings:[{category:'A',day:D[0].day,startTime:'09:00',courts:[1]}]};
+  const historicalOpeningProposal=G.suggestProjected(historicalOpening,D,w);
+  assert(!historicalOpeningProposal.error,historicalOpeningProposal.error);
+  assert.equal(historicalOpeningProposal.plan.schedulePolicyVersion,1,
+    'uma abertura explícita desliga o ramo histórico para todas as categorias');
   const courtsByCategory=structuredClone(orderedStart);
   courtsByCategory.courtCount=2;
   courtsByCategory.scheduleWindow.categoryCourts=[
@@ -339,6 +413,19 @@ if (require.main===module) {
   conflictingCourt.scheduleWindow.categoryCourts[0].courts=[3];
   assert.throws(()=>G.rebuildFuture(publishedCourt,conflictingCourt,w),/quadras configuradas/,
     'recomposição não desloca reservas publicadas para satisfazer nova restrição');
+  const publishedOpening=scenario(['A','B'],[16,16],[8,8],[3,3],[2,2]);
+  publishedOpening.courtCount=4;
+  publishedOpening.scheduleWindow={mode:'organizer',days:D,
+    categoryOpenings:[{category:'A',day:D[0].day,startTime:'10:00',courts:[1,2]}]};
+  const publishedOpeningProposal=G.suggestProjected(publishedOpening,D,w);
+  assert(!publishedOpeningProposal.error,publishedOpeningProposal.error);
+  publishedOpening.currentPhaseIndex=0;
+  publishedOpening.scheduleWindow.interleavedPlan=publishedOpeningProposal.plan;
+  const rebuiltOpening=G.rebuildFuture(publishedOpening,structuredClone(publishedOpening),w);
+  assert.deepEqual(rebuiltOpening.blocks.filter(block=>block.phaseIndex===0),
+    publishedOpeningProposal.plan.blocks.filter(block=>block.phaseIndex===0),
+    'recomposição não altera reservas de abertura já publicadas');
+  G.assertPlan(publishedOpening,rebuiltOpening,D,w);
   const publishedRestricted=structuredClone(t);
   publishedRestricted.scheduleWindow=structuredClone(restricted.scheduleWindow);
   publishedRestricted.currentPhaseIndex=0;
@@ -409,6 +496,7 @@ if (require.main===module) {
   const legacyWithEmptyOrder=structuredClone(legacy.t);
   legacyWithEmptyOrder.scheduleWindow.categoryTimingOrders=[];
   legacyWithEmptyOrder.scheduleWindow.categoryCourts=[];
+  legacyWithEmptyOrder.scheduleWindow.categoryOpenings=[];
   G.assertPlan(legacyWithEmptyOrder,legacy.plan,legacy.days,w);
   assert.equal(G.suggestProjected(legacyWithEmptyOrder,legacy.days,w).plan.inputSignature,
     G.suggestProjected(legacy.t,legacy.days,w).plan.inputSignature,

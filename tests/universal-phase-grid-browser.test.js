@@ -143,6 +143,18 @@ async function datedReview(browser,scripts) {
   await categoryCourts.locator('input[data-court="2"]').check();
   assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryCourts),[],
     'marcar todas remove a linha redundante de restrição');
+  const openingRow=page.locator('.estimated-games-opening').first();
+  await openingRow.locator('input[data-field=enabled]').check();
+  await openingRow.locator('input[data-field=startTime]').fill('10:00');
+  await openingRow.locator('input[data-field=startTime]').dispatchEvent('change');
+  await openingRow.locator('summary').click();
+  await openingRow.locator('input[data-court="2"]').check();
+  assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryOpenings),
+    [{category:'Categoria A',day:D[0].day,startTime:'10:00',courts:[1,2]}],
+    'o editor entrega a abertura simultânea configurada');
+  await openingRow.locator('input[data-field=enabled]').uncheck();
+  assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryOpenings),[],
+    'desativar a abertura remove a decisão persistida');
   await page.getByRole('button',{name:'Alinhar categorias'}).click();
   assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryTimingGroups),
     [{day:D[0].day,categories:['Categoria A','Categoria B'],align:'start'}],
@@ -189,6 +201,8 @@ async function datedReview(browser,scripts) {
     'ao alternar para participantes, a tela descarta a ordem entre categorias');
   assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryCourts),[],
     'ao alternar para participantes, a tela descarta as quadras restritas');
+  assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryOpenings),[],
+    'ao alternar para participantes, a tela descarta a abertura configurada');
   const prepare=page.getByRole('button',{name:'Definir horários e preparar grade de quadras'});
   assert.equal(await prepare.count(),1);
   await prepare.click();
