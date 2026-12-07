@@ -6,6 +6,8 @@ A [auditoria da exclusão de categoria inscrita](auditoria-exclusao-categoria-in
 
 A [auditoria da espera em categorias paralelas](auditoria-espera-categorias-paralelas.md) mostra que o núcleo calcula um único estado para um pedido com várias categorias: se A está cheia e B tem vaga, pedir as duas juntas põe ambas em espera; pedir B sozinha a confirma. A decisão entre pedido indivisível e capacidade independente por categoria ainda precisa ser fechada como política de produto.
 
+A [auditoria do recibo da espera](auditoria-recibo-espera-inscricao.md) mostra que a resposta pública perde o motivo da espera e que a tela atribui toda entrada na fila a sorteio já realizado, prometendo convocação. Espera por lotação antes do sorteio é um caso diferente; mensagem e recibo precisam representar o estado persistido.
+
 **Estado do documento:** o diagnóstico e a sequência abaixo registram a etapa anterior à materialização das inscrições. A [auditoria de 07/12/2026](auditoria-inscricao-presenca-sorteio.md) localiza as portas canônicas já em uso e reproduz uma divergência: o limite por categoria continua indexado pelo rótulo, embora a inscrição use ID. Não interpretar os passos futuros abaixo como estado atual completo.
 
 Este contrato define a fronteira que antecede a migração de inscrição para o

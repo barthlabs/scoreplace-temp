@@ -20,6 +20,8 @@ Executei `functions/canonical-enrollment-core.js::decide` com duas definições 
 
 O caso executa o núcleo real e mostra que B perde a vaga imediata apenas por vir no mesmo pedido que A. Não executei a callable, transação, pagamento, promoção da espera nem tela. O comportamento pode ser intencional se o produto exigir inscrição conjunta indivisível; essa política não foi localizada como escolha explícita do organizador.
 
+A [auditoria do recibo e da mensagem](auditoria-recibo-espera-inscricao.md) seguiu a espera por capacidade até o retorno da callable e o leitor da tela. O retorno reduz o estado a `waitlisted:true`; a mensagem da UI atribui toda espera a uma fase já sorteada e promete convocação, mesmo quando a capacidade lotou antes do sorteio.
+
 ## Contrato a decidir e provar
 
 1. Definir se um pedido com categorias paralelas é **atômico** (todas confirmadas ou todas em espera/recusadas) ou se a capacidade é decidida por categoria (B confirmada, A em espera). A UI e o recibo precisam mostrar a consequência antes e depois da ação. Se houver configuração, a escolha pertence ao torneio, não ao seu nome ou ID.
