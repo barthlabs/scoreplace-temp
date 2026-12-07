@@ -25,6 +25,8 @@ O organizador escolhe as categorias, os dias, as faixas de horário, a quantidad
 
 ## Lacunas verificadas
 
+Além das lacunas abaixo, a [auditoria da agenda entre edição e reutilização](auditoria-agenda-reutilizacao.md) identifica o uso de rótulos como referências de categoria e a ausência de `scheduleWindow` em ambos os escritores de modelo. A agenda de um torneio existente é validada, mas ainda não constitui uma política reutilizável completa para outro evento.
+
 1. **Objetivo da sugestão.** `suggestProjected` produz uma proposta heurística; `assessCapacity` calcula déficit e opções limitadas de ampliação de faixa ou quadras. Ainda não há objetivo configurável para minimizar espera, terminar cedo, escalonar categorias ou equilibrar uso das quadras. O critério de “melhores horários” precisa de prioridades explícitas e testes de comparação entre propostas, sem prometer solução ótima.
 2. **Alternativas completas.** Há sugestão de ampliar faixa e simulação limitada de até três quadras adicionais. O contrato ainda não simula a inclusão de um novo dia como alternativa calculada. A decisão de adicionar dia continua manual.
 3. **Outras exceções históricas por ID.** A proposta de agenda não seleciona mais arranjo por ID. Há outros seletores de regra, permissão e apresentação no mesmo evento, inventariados em [auditoria-excecoes-id-moveer.md](auditoria-excecoes-id-moveer.md). Sua remoção exige análise própria de compatibilidade; não inferir configuração de produção apenas pelo nome do evento.
