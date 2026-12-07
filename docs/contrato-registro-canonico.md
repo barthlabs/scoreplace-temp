@@ -1,8 +1,6 @@
 # Contrato de registro canônico de inscrição
 
-Este contrato descreve a primeira fonte de verdade para inscrições. Ele não
-altera a leitura legada e não autoriza migrar dados existentes. A prévia que o
-antecede está em `previewCanonicalRegistrationMigration`.
+**Estado do documento:** a maior parte abaixo registra a etapa inaugural e não descreve sozinha o código atual. A leitura de 07/12/2026 está em [auditoria da fronteira entre inscrição e sorteio](auditoria-inscricao-presenca-sorteio.md), que prevalece quando houver divergência. Nenhuma destas specs autoriza migrar dados reais.
 
 ## Autoridade e endereço
 
@@ -12,8 +10,7 @@ O registro novo vive em:
 tournaments/{tournamentId}/registrations/{registrationId}
 ```
 
-`registrations` já existe para torneios novos que adotaram as categorias
-tipadas. O nome não reutiliza
+`registrations` existe em torneios com recibo canônico. O nome não reutiliza
 `inscritos`, que é a parte dividida do elenco legado. O identificador do
 documento é determinístico:
 
@@ -41,14 +38,11 @@ e-mail, telefone, foto e rótulo digitado não entram na chave.
 }
 ```
 
-Na exclusão de conta, o mesmo documento passa para `participantKind:
+**Forma inaugural, não schema exaustivo atual.** Hoje também existem inscrição manual, `waitlisted`, `withdrawn`, vínculo `fixedPairId`, estados financeiros e campos de categoria de origem. Na exclusão de conta, o mesmo documento passa para `participantKind:
 'deleted_account'`, `status: 'withdrawn'`, `validationState: 'withdrawn'` e
 `withdrawnReason: 'account_deleted'`; `participantUid` é removido.
 
-O documento não guarda nome, foto, e-mail, telefone, data de nascimento,
-habilidade nem cópia de perfil. Participante manual, decisões de organização,
-lista de espera e migração ainda são extensões planejadas — não devem ser
-inferidos nem gravados pelo cliente.
+Um registro de conta não copia nome, foto, e-mail, telefone, data de nascimento ou perfil. O registro manual pode guardar `manualDisplayName`. Decisões da organização, lista de espera e migração já possuem caminhos no código; ver a auditoria atual.
 
 `team`, `roundAssignment` e `match` são entidades posteriores. Criar uma dupla
 ou sorteá-la não cria nem duplica registro de inscrição.
@@ -58,7 +52,7 @@ ou sorteá-la não cria nem duplica registro de inscrição.
 Toda escrita será feita por Function. O cliente envia intenção e recebe o
 resultado, sem fallback direto no Firestore.
 
-| Comando proposto | Autoridade | Transação e validações |
+| Comando da etapa inicial | Autoridade | Transação e validações |
 | --- | --- | --- |
 | `requestCanonicalRegistration` | Próprio UID. | Lê torneio, configuração de categoria, exclusões, lifecycle e documento determinístico. Recusa categoria inválida, duplicata, fase não elegível e conta em exclusão/fusão. |
 | `withdrawCanonical` | Próprio UID ou organização. | Faz transição fechada; não remove fatos de jogo nem libera inscrição materializada sem fluxo de substituição. |
@@ -72,14 +66,9 @@ concorrente.
 
 ## Categorias e exclusividade
 
-`categoryId` precisa ser um identificador estável de configuração, não o texto
-que aparece na tela. A Function recebe somente IDs válidos do torneio. Para
-cada inscrição candidata, ela consulta os registros do mesmo participante no
-torneio e aplica `exclusiveGroup`: duas categorias no mesmo grupo são
-recusadas; grupos diferentes podem coexistir.
+`categoryId` precisa ser um identificador estável de configuração, não o texto que aparece na tela. A Function consulta os registros do mesmo participante e aplica exclusividade entre categorias quando declarada.
 
-A sentinela `__uncategorized__` existe apenas no censo do legado. Nenhum novo
-comando pode criá-la como se fosse escolha do participante.
+A sentinela `__uncategorized__` também é usada pelo núcleo atual para inscrição sem categoria em condições previstas; não é uma categoria esportiva escolhida pelo participante.
 
 ## Estratégia de piloto sem duas autoridades
 
