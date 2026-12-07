@@ -2,6 +2,8 @@
 
 A [auditoria transversal de identidade](contrato-identidade-categoria-configuracao.md) confronta este contrato de inscrição com limite, preço, agenda e regras esportivas que ainda usam rótulos. ID estável na inscrição não implica, por si só, políticas estáveis nesses outros campos.
 
+A [auditoria da exclusão de categoria inscrita](auditoria-exclusao-categoria-inscrita.md) separa o botão “excluir vazia” da transição canônica que pode retirar uma categoria usada antes do sorteio: o núcleo marca a inscrição antiga como retirada e cria uma inscrição confirmada sem categoria. O resultado preserva a pessoa, mas a autorização e a apresentação dessa mudança ainda exigem contrato explícito.
+
 **Estado do documento:** o diagnóstico e a sequência abaixo registram a etapa anterior à materialização das inscrições. A [auditoria de 07/12/2026](auditoria-inscricao-presenca-sorteio.md) localiza as portas canônicas já em uso e reproduz uma divergência: o limite por categoria continua indexado pelo rótulo, embora a inscrição use ID. Não interpretar os passos futuros abaixo como estado atual completo.
 
 Este contrato define a fronteira que antecede a migração de inscrição para o

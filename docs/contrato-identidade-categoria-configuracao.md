@@ -19,6 +19,8 @@ Uma categoria tem identidade estável durante criação, edição, inscrição, 
 
 O censo acima cobre as famílias localizadas, não todos os consumidores de categoria no repositório. A mesma palavra `category` pode ser rótulo de exibição, referência de configuração ou projeção histórica; sua função precisa ser conferida antes de migrar.
 
+A [auditoria de exclusão com inscrição ativa](auditoria-exclusao-categoria-inscrita.md) mostra que a porta canônica pode transformar uma inscrição confirmada numa inscrição confirmada `__uncategorized__`, embora o gerenciador só apresente “Excluir categoria” quando o cartão está vazio. Essa preservação de dados não equivale a aprovação da experiência nem a reatribuição esportiva. A operação deve ter nome, prévia e consequências coerentes em todas as portas.
+
 ## Contraexemplo e alcance
 
 Em `registration-payment-core.priceForCategory`, uma configuração sintética `{pricing:{mode:'category',centsByCategory:{Azul:5000}}}` com definição `{id:'cat-1',label:'Azul'}` devolveu `5000`. Mantendo `id:'cat-1'` e mudando apenas o rótulo para `Verde`, o núcleo lançou “Categoria sem valor de inscrição configurado.” O resultado prova a dependência do rótulo no cálculo puro; **não** demonstra que uma porta de edição permita gravar o estado inconsistente, nem que cobrança real tenha falhado. A callable de definições contém uma guarda que exige retirar antes preço e limite associados ao rótulo antigo.
