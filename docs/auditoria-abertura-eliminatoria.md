@@ -20,6 +20,14 @@ Contraexemplo sintético no construtor real `phases-engine.js::buildPhaseBracket
 
 O caminho principal `materializeNextPhase` injeta `cfg.politicaDaChave || t.politicaDaChave` antes de chamar o construtor, e isso pode preservar `bye` quando o topo está correto. Esta auditoria **não prova** que a publicação atual ignore a escolha; prova que ela depende do fallback no topo e que outro consumidor da fase isolada obtém desenho diferente. O teste existente `politica-da-chave-e-escolha-do-organizador` afirma que toda fase eliminatória recebe a política, mas exercita apenas configurações sem abertura. `elim-reirainha-opening` exercita a abertura, mas não essa política.
 
+## Pontuação da rodada de formação
+
+No commit `f58148622`, executei `FORMAT2.compileToPhases` e o resolvedor real `window._effectiveScoring` com `openReiRainha=true`, formato inicial de **um set a sete games** e `eliminatoria.scoring` de **dois sets para vencer, a seis games**. Sem classificatória anterior, as fases compiladas foram formação `scoring:null` → eliminatória `scoring` próprio, e os jogos resolveram respectivamente **1** e **2** sets para vencer. Com classificatória anterior, a sequência foi classificatória `null` → formação `null` → eliminatória própria, com resolução **1, 1, 2**. A origem dos participantes mudou; a pontuação da formação não mudou.
+
+`_parReiRainhaMaisElim` projeta a pontuação própria apenas na fase eliminatória. A formação herda `t.scoring` por `_phaseScoringForMatch`; não há uma escolha de pontuação própria da rodada de formação no `fmt2` atual. O teste `formato-da-partida-por-fase` cobre essa herança no arranjo com classificatória. `custom-scoring-result-boundary` comprova que o núcleo servidor carrega o mesmo resolvedor e respeita uma regra customizada da fase ao aplicar resultado. Assim, a falta de `window._effectiveScoring` como alias no servidor **não** é, por si, uma falha nessa validação. O experimento acima verificou compilação e leitura em memória, não uma partida publicada nem todas as portas de placar.
+
+A especificação alvo deve decidir se a rodada de formação pode ter pontuação independente, além de explicitar na ficha a herança atual enquanto ela existir. Essa decisão pertence à rodada, não ao nome do torneio. A validação de placares legados e propostas aprovadas continua com lacunas próprias em [validação do placar](auditoria-validacao-placar.md).
+
 ## Contrato e provas pendentes
 
 1. Descrever uma rodada de entrada como configuração da criação/edição: origem (inscritos ou classificados), unidade (pessoa/dupla), formação e pareamento, pontuação própria quando aplicável, corte, critério de desempate e destino/posição na chave. A variante Rei/Rainha e sua formação por categoria devem ser expressáveis como escolhas desse contrato, preservando resultados existentes.
