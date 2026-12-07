@@ -1,0 +1,32 @@
+# Superfícies cliente e distribuição: contrato reconstruído
+
+Leitura estática do repositório em 07/12/2026. Primeira passagem pelo navegador/PWA, app Capacitor, extensão LetzPlay e ponte com relógios. A presença de código e de artefatos de build não comprova que uma versão esteja publicada ou instalada. A regra do produto é a mesma em qualquer superfície: torneios, partidas, identidade e permissões têm autoridade no domínio/servidor; cada cliente adapta entrada, exibição e transporte.
+
+## Fronteiras observadas
+
+| Superfície | Entrada e transporte | Autoridade e versão | Lacuna da auditoria |
+| --- | --- | --- | --- |
+| Web/PWA | `index.html` carrega a SPA. Na web registra `sw.js` e consulta `version.txt` antes de propor atualização; o push usa FCM web e Service Worker. | A versão do código publicado e a da aba em uso podem divergir; o cliente deve aguardar estado seguro para recarregar placar/formulário. | Esta passagem não executou atualização com duas abas ou offline nem conferiu Hosting publicado. |
+| iOS/Android | `capacitor.config.json` empacota `www` com origem `scoreplace.app`. `auth.js` usa plugins nativos para Google/SMS quando disponíveis, e `notifications.js` usa Firebase Messaging nativo. `passkey.js` desabilita a entrada por passkey na WebView. | `index.html` não registra SW no nativo e remove registros/caches antigos. `native-update-policy.json` define mínimo por plataforma; `js/native-update-policy-core.js` valida datas e `native-update.js` mostra aviso ou exigência após voltar a estado seguro. A autorização real segue no servidor. | Falta prova no dispositivo para login, push, abertura de link e substituição de bundle antigo. A política tem datas e versões no arquivo; isto não prova que as lojas disponibilizem a versão. |
+| Extensão desktop | `extension/manifest.json` restringe hosts a `letzplay.me` e `scoreplace.app`. `background.js` serializa leituras do LetzPlay por aba; `content.js` envia resultados à página por `postMessage`; `js/views/letzplay-bridge.js` encaminha o autoimport à callable `saveOwnLetzplayImport`. | O destino da gravação é a conta autenticada e decidido no servidor. `ext-version.txt`, manifest, script de sincronização e gates tentam alinhar versão e compatibilidade. A extração externa é dado importado com procedência, nunca resultado oficial do Scoreplace sem validação própria. | `e.source === window` prova apenas origem na própria janela, não autoria da extensão. O código já reconhece essa lacuna; página e content script usam mensagens sem autenticação. Revisar também o `inject.js`, que aceita URL da mensagem e faz `fetch` com cookies. Não atribuir ao README, hoje defasado quanto à versão e ao modo organizador, o estado vigente. |
+| Relógios | `js/watch-bridge.js`, código watchOS/Wear e [contrato da ponte](smartwatch-bridge.md) mantêm comandos, snapshots e diário de eventos. Há vetores de paridade entre motor JS e motores nativos. | A partida oficial continua identificada no domínio; o relógio pode operar localmente durante suspensão da WebView e reconciliar eventos. | A ponte já possui spec própria. Esta passagem não auditou linha a linha transporte, posse, replay e sincronização das duas plataformas. |
+
+## Contratos que precisam ser fechados
+
+1. **Uma decisão, vários clientes.** O mesmo torneio configurado produz resultados e permissões equivalentes na web e no app; diferenças de plataforma ficam restritas a autenticação, push, cache, loja e entrada física. Nenhum nome/ID de torneio escolhe a lógica.
+2. **Versões compatíveis e atualizações seguras.** Web/PWA usa versão publicada e Service Worker; nativo usa bundle e mínimo por plataforma; extensão usa seu próprio número e contrato de mensagens. Uma atualização não interrompe pontuação ativa. Política inválida ou indisponível não inventa bloqueio; a última política válida pode permanecer em cache.
+3. **Comandos externos verificáveis.** Mensagens de extensão ou relógio são entradas não confiáveis até que autenticidade, autorização, formato, procedência, idempotência e vínculo com o usuário/partida sejam provados no ponto de escrita. `postMessage` dentro da janela não autentica a extensão. Respostas de importação devem refletir persistência efetiva.
+4. **Derivados de terceiros.** Histórico do LetzPlay preserva fonte, versão do motor, identidade de jogo e possibilidade de reimportação sem apagar dados mais completos. Não transforma partidas externas em fatos oficiais do Scoreplace por conveniência de interface.
+5. **Paridade do placar.** Comandos do relógio e do celular seguem a mesma regra esportiva efetiva da partida, inclusive pontuação configurada; replay, troca de posse e reconexão não podem duplicar pontos ou perder um encerramento.
+
+## Casos de aceitação para a próxima prova
+
+- Configurar a mesma regra de jogo, iniciar no celular e continuar no relógio; comparar cada estado e o resultado oficial após reconexão.
+- Instalar bundle nativo abaixo do mínimo e testar aviso, exigência, atualização indisponível e retorno à tela segura; repetir com a versão mínima instalada.
+- Fazer login e receber push na web e em cada sistema nativo, verificando o destino após toque, sem supor equivalência de token FCM.
+- Enviar mensagem `__sp_lp` a partir de script da página sem extensão e confirmar que nenhuma ação privilegiada ocorre; repetir com extensão válida e conta correta/incorreta.
+- Reimportar histórico externo parcial, antigo e completo; confirmar procedência, deduplicação e que dados mais completos não regridem.
+
+## Evidência desta passagem
+
+Fontes centrais: `index.html`, `js/native-update.js`, `js/native-update-policy-core.js`, `native-update-policy.json`, `capacitor.config.json`, `js/notifications.js`, `js/views/auth.js`, `js/views/passkey.js`, `extension/manifest.json`, `extension/background.js`, `extension/content.js`, `extension/inject.js`, `js/views/letzplay-bridge.js`, `functions/index.js::saveOwnLetzplayImport` e `docs/smartwatch-bridge.md`. Foram lidas entradas e trechos de fronteira, sem executar instalação, lojas ou dispositivos. A documentação da extensão descreve versão `1.36`, mas o manifest e `ext-version.txt` estão em `2.07`; portanto, a primeira não é fonte confiável para estado atual. `node scripts/check-ext-version.js` passou e quatro asserções diretas do núcleo da política nativa passaram. `tests/native-update-policy.test.js` parou ao abrir Chromium (`MachPortRendezvousServer: Permission denied`); sua parte visual não foi validada neste ambiente.
