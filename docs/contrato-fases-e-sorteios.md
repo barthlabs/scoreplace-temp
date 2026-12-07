@@ -110,6 +110,8 @@ O plano usa UIDs para contas e `manualParticipantId` para convidados locais.
 Nome exibido não participa de autorização, deduplicação, pareamento ou
 reconciliação.
 
+A [auditoria de homônimos na folga e no pareamento](auditoria-homonimos-folga-pareamento.md) mostra que essa última frase ainda é **contrato alvo**, não uma garantia geral da implementação: a classificação distingue UIDs, mas o gerador de rodada de Liga converte as entradas em nomes, retira ambas as pessoas com o nome escolhido para folga e pode criar slot vazio. A prova executou os motores em memória; a publicação transacional não foi exercitada.
+
 ## Eliminatória
 
 Uma eliminatória declara a origem das vagas, a semeadura (`performance` ou
