@@ -158,7 +158,8 @@ ok('sem sorteio não oferece reset', !tools({ rounds:[], matches:[], groups:[] }
 ok('sem teste não oferece reset', !tools({ testModeEnabled:false }).includes('_restoreTournamentPrePublication'));
 const resuming = tools({ rehearsal:{ state:'resetting' } });
 ok('recuperação exclusiva do reset interrompido', resuming.includes('_realTournamentRehearsalAction') && !resuming.includes('_restoreTournamentPrePublication'));
-ok('reset antigo ausente no ensaio ativo', !tools({ rehearsal:{ state:'active' } }).includes('_realTournamentRehearsalAction'));
+const activeRehearsal = tools({ rehearsal:{ state:'active' } });
+ok('ensaio ativo oferece restauração canônica', activeRehearsal.includes('_realTournamentRehearsalAction') && !activeRehearsal.includes('_restoreTournamentPrePublication'));
 ok('participante não recebe ferramentas', !tools({}, { uid:'visitor', email:'visitor@example.test' }).includes('_navigateToCreateTournament'));
 console.log(falhas === 0
   ? '\n✅ avancar-de-fase-e-um-botao-so: OK'

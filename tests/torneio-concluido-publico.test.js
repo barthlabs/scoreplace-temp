@@ -92,7 +92,7 @@ assert(!remoteCalls.includes('resetTournamentToEnrollment'), 'ação antiga não
 rehearsed.isPublic = false; rehearsed.organizerOnly = true;
 const privateTest = box();
 W.renderTournaments(privateTest, rehearsed.id);
-assert(!privateTest.innerHTML.includes('_realTournamentRehearsalAction'), 'ensaio ativo não oferece reset antigo');
+assert(privateTest.innerHTML.includes('_realTournamentRehearsalAction'), 'ensaio ativo privado oferece restauração canônica');
 W._isDeveloperIdentity = () => true;
 rehearsed.rehearsal.state = 'resetting';
 W.renderTournaments(privateTest, rehearsed.id);
