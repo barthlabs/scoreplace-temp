@@ -471,6 +471,17 @@ const configHandler = new Function('onCall', 'HttpsError', 'db', '_CAMPOS_CONFIG
   const emptyGridTournament = { ...openConfigTournament, courtCount:2, gameDuration:25, callTime:5, warmupTime:5,
     combinedCategories:['Fem Diamante', 'Fem Ouro'], maxParticipantsPerCategory:8,
     maxParticipants:16, scheduleWindow:{ days:gridDays } };
+  configTournament = {...structuredClone(emptyGridTournament),startDate:gridDays[0].day,endDate:gridDays[0].day,
+    scheduleWindow:{mode:'organizer',days:gridDays,categoryWindows:[]}};
+  const distributionSaved=await configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
+    patch:{scheduleWindow:{categoryDistribution:[{category:'Fem Ouro',mode:'spread'}]}}}});
+  assert.equal(distributionSaved.ok,true,'preferência por categoria é gravada pela porta real');
+  assert.deepEqual(configTournament.scheduleWindow.categoryDistribution,[{category:'Fem Ouro',mode:'spread'}]);
+  const writesBeforeBadDistribution=configWrites;
+  await assert.rejects(configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
+    patch:{scheduleWindow:{categoryDistribution:[{category:'Fem Ouro',mode:'inventado'}]}}}}),
+  {code:'invalid-argument'});
+  assert.equal(configWrites,writesBeforeBadDistribution,'preferência inválida não escreve');
   configTournament = structuredClone(emptyGridTournament);
   const saveProposal = await configHandler({ auth:{ uid:'owner' }, data:{ tournamentId:'tour_test',
     patch:{ scheduleWindow:{ days:gridDays, interleavedPlan:{ ...proposal.plan, editorVersion:2 } } } } });
@@ -493,6 +504,21 @@ const configHandler = new Function('onCall', 'HttpsError', 'db', '_CAMPOS_CONFIG
       scheduleWindow:{ interleavedPlan:structuredClone(existingGridTournament.scheduleWindow.interleavedPlan) } } } });
   assert.equal(visibilityAfterDraw.ok, true, 'visibilidade muda após sorteio com insumos idênticos reenviados');
   assert.equal(configTournament.isPublic, true);
+  configTournament = structuredClone(drawnGridTournament);
+  const legacyPlanBefore = JSON.stringify(configTournament.scheduleWindow.interleavedPlan);
+  const nameOnly = await configHandler({ auth:{ uid:'owner' }, data:{ tournamentId:'tour_test',
+    patch:{ name:'Nome atualizado sem mexer na agenda' } } });
+  assert.equal(nameOnly.ok,true,'editar nome não regenera plano legado publicado');
+  assert.equal(JSON.stringify(configTournament.scheduleWindow.interleavedPlan),legacyPlanBefore);
+  configTournament = structuredClone(drawnGridTournament);
+  configTournament.scheduleWindow.mode='organizer';
+  configTournament.startDate=gridDays[0].day;
+  configTournament.endDate=gridDays[0].day;
+  const beforeDistributionAfterDraw=configWrites;
+  await assert.rejects(configHandler({ auth:{ uid:'owner' }, data:{ tournamentId:'tour_test',
+    patch:{ scheduleWindow:{categoryDistribution:[{category:'Fem Diamante',mode:'spread'}]} } } }),
+  {code:'failed-precondition'},'preferência de categoria não muda após publicar jogos');
+  assert.equal(configWrites,beforeDistributionAfterDraw);
   configTournament = structuredClone(drawnGridTournament);
   await assert.rejects(configHandler({ auth:{ uid:'owner' }, data:{ tournamentId:'tour_test',
     patch:{ isPublic:true, courtCount:3 } } }),

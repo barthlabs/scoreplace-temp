@@ -40,7 +40,7 @@ async function run() {
   const id='tour_'+Date.now()+'_'+randomBytes(16).toString('hex');
   const {scenario,G,w}=require('./universal-phase-grid.test');
   const frozen=process.env.SP_GRID_TIMING_V1==='1'?require('./fixtures/phase-grid-timing-v1.json'):null;
-  const D=frozen?frozen.days:[{day:'2026-12-01',startTime:'23:50',endTime:'23:51'}];
+  let D=frozen?frozen.days:[{day:'2026-12-01',startTime:'23:50',endTime:'23:51'}];
   const categories=frozen?frozen.t.combinedCategories:['Quadro B','Quadro C'];
   const t=frozen?structuredClone(frozen.t):scenario(categories,[16,32],[8,8],[5,5],[4,2]);
   t.fmt2.tieResolution='draw_order';
@@ -48,9 +48,9 @@ async function run() {
   const compiled=format.compileToPhases(t.fmt2,{sport:t.sport,categories});
   const original=frozen?{plan:frozen.plan,tiles:G.expand(frozen.plan,t)}:G.suggestProjected(t,D,w);
   const rows=G.suggestedAssignments(original.tiles,6,t);
-  const proposed=frozen?original:G.applyAssignments(original.tiles,original.plan,D,rows);
+  let proposed=frozen?original:G.applyAssignments(original.tiles,original.plan,D,rows);
   assert(!proposed.error,proposed.error);
-  const window={mode:'organizer',days:D,interleavedPlan:proposed.plan};
+  let window={mode:'organizer',days:D,interleavedPlan:proposed.plan};
   const config={...compiled.topLevel,...t,maxParticipants:48,name:'Grade sintética',startDate:D[0].day,endDate:D[0].day,
     scheduleWindow:window,courtNames:Array.from({length:6},(_,i)=>'Quadra '+(i+1))};
   const create=await invoke('createTournament',{tournamentId:id,config});
@@ -107,6 +107,20 @@ async function run() {
   await assert.rejects(call('drawRound'),e=>e.code==='failed-precondition' && e.details?.i18nKey==='phaseGrid.groupAssignmentStale');
   assert.equal((await sb.collection('matches').get()).size,0);
   const arrival=db.batch();arrival.set(last,registration);arrival.update(sb,{'canonicalRegistrationMigration.registrationCount':48});await arrival.commit();
+  if(!frozen) {
+    await assert.rejects(call('drawRound'),{code:'failed-precondition'},
+      'plano novo com janela de um minuto não pode publicar a grade excedente');
+    assert.equal((await sb.collection('matches').get()).size,0);
+    D=[{day:D[0].day,startTime:'08:00',endTime:'22:00'}];
+    const resized=G.suggestProjected({...stored,scheduleWindow:{...stored.scheduleWindow,days:D}},D,w);
+    assert(!resized.error,resized.error);
+    assert.equal(G.assessCapacity(resized.tiles,resized.plan,D,stored).feasible,true);
+    proposed=resized;
+    window={...window,days:D,interleavedPlan:proposed.plan};
+    await invoke('updateTournamentConfiguration',{tournamentId:id,patch:{scheduleWindow:window}});
+    await sb.update({scheduleWindow:window});
+    stored=await fresh();
+  }
   assert((await call('drawRound')).ok);
   await assert.rejects(call('drawRound'),{code:'failed-precondition'});
   await assert.rejects(call('updateTournamentConfiguration',{patch:{scheduleWindow:{...window,interleavedPlan:{...original.plan,groupAssignments:[]}}}}),{code:'failed-precondition'});

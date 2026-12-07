@@ -880,7 +880,12 @@ window._spMatchActionButtonHtml = function (kind, labelHtml, onclick, opts) {
       if (lookup.size) return invalid('a grade não cobre todas as partidas oficiais');
       var teamSchedule=t.teamCompetition?.schedule || t.phases?.[0]?.teamCompetition?.schedule;
       var cadence=!!pairsByDay.size && Array.from(pairsByDay.values()).every(n=>n===Number(teamSchedule?.gamesPerTeam));
-      return {interleaved:true,atomica:true,complete:true,allowOverflow:plan.allowOverflow===true,cabe:extraMs===0,extraMs:extraMs,cadenceValid:cadence,slots:slots};
+      var capacity=plan.schedulePolicyVersion===1 && model.assessCapacity(tiles,plan,t.scheduleWindow.days,t);
+      var categoryExtra=capacity && capacity.deficits.reduce((maximum,row)=>Math.max(maximum,row.minutes*60000),0) || 0;
+      return {interleaved:true,atomica:true,complete:true,
+        allowOverflow:plan.allowOverflow===true && plan.schedulePolicyVersion!==1,
+        cabe:extraMs===0 && (!capacity || capacity.feasible),extraMs:Math.max(extraMs,categoryExtra),
+        capacity:capacity || null,cadenceValid:cadence,slots:slots};
     }
     if (plan.schema !== 1 || jan.dias.length < 1 || !Array.isArray(plan.blocks) || !plan.blocks.length ||
         (plan.day && !jan.dias.some(function (d) { return String(plan.day) === d.ymd; })) ||

@@ -206,14 +206,16 @@ window._renderEstimatedGameHours = function (datesChanged) {
   var endDate = (document.getElementById('tourn-end-date') || {}).value || '';
   var multipleDays = days.length>1 || endDate>startDate;
   var gameHoursSection = document.getElementById('estimated-games-window-section');
-  if (gameHoursSection) gameHoursSection.style.display = state.mode === 'organizer' && multipleDays && days.length ? '' : 'none';
+  if (gameHoursSection) gameHoursSection.style.display = state.mode === 'organizer' && days.length ? '' : 'none';
   if (state.mode === 'participants') {
+    state.categoryByKey = {};
+    state.distributionByCategory = {};
     mount.innerHTML = '';
     if (typeof window._renderPhaseCallOrder === 'function') window._renderPhaseCallOrder();
     if (typeof window._rbFormRefresh === 'function') window._rbFormRefresh();
     return;
   }
-  if (!days.length || !multipleDays) {
+  if (!days.length) {
     mount.innerHTML = '';
     if (typeof window._renderPhaseCallOrder === 'function') window._renderPhaseCallOrder();
     if (typeof window._rbFormRefresh === 'function') window._rbFormRefresh();
@@ -229,7 +231,6 @@ window._renderEstimatedGameHours = function (datesChanged) {
     var start = /^\d{2}:\d{2}$/.test(existing.startTime || '') ? existing.startTime : defaultStart;
     var end = /^\d{2}:\d{2}$/.test(existing.endTime || '') ? existing.endTime : defaultEnd;
     var label = new Date(day + 'T12:00:00').toLocaleDateString('pt-BR', { weekday:'short', day:'2-digit', month:'2-digit' });
-    if (!multipleDays && !state.locked) return '';
     return '<div class="estimated-games-day" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--sp-b-255-255-255-008,rgba(255,255,255,0.08))">'
       + '<strong style="min-width:110px">' + label + '</strong>'
       + '<label>Das <input type="time" class="form-control" style="width:110px;display:inline-block" value="' + start + '" data-day="' + day + '" data-kind="startTime" oninput="window._setEstimatedGameHour(this)"' + (state.locked ? ' disabled' : '') + '></label>'
@@ -237,7 +238,27 @@ window._renderEstimatedGameHours = function (datesChanged) {
       + (multipleDays && !state.locked && days.length > 1 ? '<button type="button" class="btn btn-secondary" onclick="window._removeEstimatedGameDay(\'' + day + '\')">Retirar dia</button>' : '')
       + '</div>';
   }).join('');
-  // A distribuição por categoria é feita na grade visual de quadras.
+  var categories=(typeof window._getCreateFormCategoryData==='function' && window._getCreateFormCategoryData().combinedCategories) || [];
+  var escSchedule=function(value){return String(value).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});};
+  if(categories.length) mount.insertAdjacentHTML('beforeend', '<section class="estimated-games-categories" aria-label="Horários por categoria">'
+    + '<h4>Horários por categoria</h4><p>Escolha as faixas de cada categoria. Sem faixa própria, ela usa os dias gerais.</p>'
+    + categories.map(function(cat){
+      var encoded=encodeURIComponent(cat);
+      var preference=Object.prototype.hasOwnProperty.call(state.distributionByCategory || {},cat)
+        ? state.distributionByCategory[cat] : (state.saved?.categoryDistribution || []).find(function(row){return row.category===cat;})?.mode || 'compact';
+      return '<div class="estimated-games-category"><strong>'+escSchedule(cat)+'</strong> '
+        + '<label>Distribuição <select class="form-control" data-category="'+encoded+'" onchange="window._setCategoryDistribution(this)"'+(state.locked?' disabled':'')+'>'
+        + '<option value="compact"'+(preference==='compact'?' selected':'')+'>Concentrar</option>'
+        + '<option value="spread"'+(preference==='spread'?' selected':'')+'>Espalhar</option></select></label>'
+        + days.map(function(day){
+          var key=cat+'\u0000'+day, current=Object.prototype.hasOwnProperty.call(state.categoryByKey || {},key)
+            ? state.categoryByKey[key] : (state.saved?.categoryWindows || []).find(function(row){return row.category===cat && row.day===day;});
+          return '<div class="estimated-games-category-day"><label><input type="checkbox" data-category="'+encoded+'" data-day="'+day+'" onchange="window._setCategoryGameWindow(this)"'
+            +(current?' checked':'')+(state.locked?' disabled':'')+'> '+day+'</label>'
+            +(current?'<label>Das <input type="time" class="form-control" data-category="'+encoded+'" data-day="'+day+'" data-kind="startTime" value="'+escSchedule(current.startTime)+'" onchange="window._setCategoryGameWindow(this)"'+(state.locked?' disabled':'')+'></label>'
+              +'<label>às <input type="time" class="form-control" data-category="'+encoded+'" data-day="'+day+'" data-kind="endTime" value="'+escSchedule(current.endTime)+'" onchange="window._setCategoryGameWindow(this)"'+(state.locked?' disabled':'')+'></label>':'')+'</div>';
+        }).join('')+'</div>';
+    }).join('')+'</section>');
   if (state.locked) mount.insertAdjacentHTML('beforeend', '<div style="color:var(--text-muted);font-size:.75rem;margin-top:8px">Agenda já sorteada: estes horários são exibidos sem alterar os jogos publicados.</div>');
   if (typeof window._renderPhaseCallOrder === 'function') window._renderPhaseCallOrder();
   if (typeof window._rbFormRefresh === 'function') window._rbFormRefresh();
@@ -253,12 +274,25 @@ window._setCategoryGameWindow = function (input) {
     state.categoryByKey[key] = input.checked ? { category:cat, day:day, startTime:global.startTime || '09:00', endTime:global.endTime || '22:00' } : null;
     state.touched = true;
     window._renderEstimatedGameHours();
+    if(window._phaseGridRefreshDraft) window._phaseGridRefreshDraft(true);
     return;
   }
   var current = state.categoryByKey[key] || (state.saved && (state.saved.categoryWindows || []).find(function (item) { return item.category === cat && item.day === day; }));
   if (!current || (input.dataset.kind !== 'startTime' && input.dataset.kind !== 'endTime')) return;
   state.categoryByKey[key] = Object.assign({}, current, { [input.dataset.kind]:input.value });
   state.touched = true;
+  if(window._phaseGridRefreshDraft) window._phaseGridRefreshDraft(true);
+};
+
+window._setCategoryDistribution = function(input) {
+  var state=window._estimatedGameHoursState;
+  if(!state || state.locked || !['compact','spread'].includes(input.value)) return;
+  var cat=decodeURIComponent(input.dataset.category || '');
+  if(!cat) return;
+  state.distributionByCategory=state.distributionByCategory || {};
+  state.distributionByCategory[cat]=input.value;
+  state.touched=true;
+  if(window._phaseGridRefreshDraft) window._phaseGridRefreshDraft(true);
 };
 
 window._setEstimatedGameHour = function (input) {
@@ -278,11 +312,13 @@ window._readEstimatedGameHours = function () {
     // Um documento legado sem modo poderia ainda gerar horários por inferência
     // da duração. Gravar a escolha exibida mesmo sem tocar no toggle.
     return state.isNew || state.touched || !state.saved || !state.saved.mode
-      ? { version:1, mode:'participants', days:[], categoryWindows:[] } : null;
+      ? { version:1, mode:'participants', days:[], categoryWindows:[], categoryDistribution:[] } : null;
   }
   var currentCats = (typeof window._getCreateFormCategoryData === 'function' && window._getCreateFormCategoryData().combinedCategories) || [];
   var oldWindows = state.saved && Array.isArray(state.saved.categoryWindows) ? state.saved.categoryWindows : [];
   if (oldWindows.some(function (item) { return item && currentCats.indexOf(item.category) < 0; })) state.touched = true;
+  var oldDistribution = state.saved && Array.isArray(state.saved.categoryDistribution) ? state.saved.categoryDistribution : [];
+  if (oldDistribution.some(function (item) { return item && currentCats.indexOf(item.category) < 0; })) state.touched = true;
   if (!state.touched && (state.saved?.mode || state.saved?.days?.length)) return null;
   var days = _estimatedGameDays();
   if (!days.length) return { error:'Informe as datas de início e fim da fase antes de definir os jogos.' };
@@ -299,8 +335,6 @@ window._readEstimatedGameHours = function () {
   if (result.some(function (item) { return !/^\d{2}:\d{2}$/.test(item.startTime) || !/^\d{2}:\d{2}$/.test(item.endTime) || item.endTime <= item.startTime; })) {
     return { error:'Em cada dia, o horário final deve ser posterior ao inicial.' };
   }
-  if (window._phaseCallOrderState?.plan?.categoryPlacement==='grid' && window._phaseCallOrderState.touched)
-    return {version:1,mode:'organizer',days:result,categoryWindows:[]};
   var cats = (typeof window._getCreateFormCategoryData === 'function' && window._getCreateFormCategoryData().combinedCategories) || [];
   var savedCats = state.saved && Array.isArray(state.saved.categoryWindows) ? state.saved.categoryWindows : [];
   var categoryWindows = [];
@@ -315,7 +349,13 @@ window._readEstimatedGameHours = function () {
     return !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.startTime || '') || !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.endTime || '') ||
       item.startTime >= item.endTime || !global || item.startTime < global.startTime || item.endTime > global.endTime;
   })) return { error:'Cada faixa de categoria deve caber dentro do horário geral do respectivo dia.' };
-  return { version:1, mode:'organizer', days:result, categoryWindows:categoryWindows };
+  var categoryDistribution=cats.flatMap(function(cat){
+    var mode=Object.prototype.hasOwnProperty.call(state.distributionByCategory || {},cat)
+      ? state.distributionByCategory[cat] : oldDistribution.find(function(row){return row.category===cat;})?.mode;
+    return mode ? [{category:cat,mode:mode}] : [];
+  });
+  return { version:1, mode:'organizer', days:result, categoryWindows:categoryWindows,
+    categoryDistribution:categoryDistribution };
 };
 
 window._renderPhaseCallOrder = function () {
@@ -6110,7 +6150,7 @@ function setupCreateTournamentModal() {
     document.getElementById('tourn-end-time').value = (t.endTimeEstimated === true ||
       (t.superEight === true && !Object.prototype.hasOwnProperty.call(t, 'endTimeEstimated') && endT === '23:59')) ? '' : endT;
     window._estimatedGameHoursState = {
-      saved:t.scheduleWindow || null, valuesByDay:{}, categoryByKey:{}, touched:false,
+      saved:t.scheduleWindow || null, valuesByDay:{}, categoryByKey:{}, distributionByCategory:{}, touched:false,
       locked:typeof window._tournamentHasDraw === 'function' && window._tournamentHasDraw(t),
       isNew:false
     };
@@ -7329,7 +7369,7 @@ window._saveTournamentClickHandler = async function(event) {
           ...((estimatedGameHours || phaseCallOrder || phaseGridPlan) ? { scheduleWindow:Object.assign({},
             window._editingTournament && window._editingTournament.scheduleWindow || {}, estimatedGameHours || {},
             phaseCallOrder ? { phaseCallOrder:phaseCallOrder } : {},
-            phaseGridPlan ? Object.assign({interleavedPlan:phaseGridPlan},phaseGridPlan.categoryPlacement==='grid'?{categoryWindows:[]}:{} ) : {}) } : {}),
+            phaseGridPlan ? {interleavedPlan:phaseGridPlan} : {}) } : {}),
           /* ⏱️ 2.1.98 — a divisão das rodadas que o organizador arrastou (N-1 datas).
            * VAZIO é o padrão e significa "dias iguais": não se grava um arranjo igual, senão
            * ele congelaria e deixaria de acompanhar uma mudança de data depois. A validação

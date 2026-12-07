@@ -105,7 +105,69 @@ if (require.main===module) {
   restricted.scheduleWindow={days,categoryWindows:[{category:names[0],day:days[1].day,startTime:'10:00',endTime:'20:00'}]};
   const delayed=G.suggestProjected(restricted,days,w);
   assert(!delayed.error,delayed.error);G.assertPlan(restricted,delayed.plan,days,w);
-  assert(delayed.tiles.some(tile=>tile.category===names[0] && tile.day===days[0].day),'nova grade substitui os horários duplicados por categoria');
+  assert(delayed.tiles.filter(tile=>tile.category===names[0]).every(tile=>tile.day===days[1].day && tile.startTime>='10:00'),
+    'nova grade respeita o dia e a abertura escolhidos para a categoria');
+  assert.equal(delayed.plan.schedulePolicyVersion,1);
+  assert.equal(delayed.capacity.feasible,true);
+  const publishedRestricted=structuredClone(t);
+  publishedRestricted.scheduleWindow=structuredClone(restricted.scheduleWindow);
+  publishedRestricted.currentPhaseIndex=0;
+  const publishedRestrictedPlan=G.suggestProjected(publishedRestricted,days,w);
+  assert(!publishedRestrictedPlan.error,publishedRestrictedPlan.error);
+  publishedRestricted.scheduleWindow.interleavedPlan=publishedRestrictedPlan.plan;
+  const futureRestricted=structuredClone(publishedRestricted);
+  futureRestricted.fmt2.eliminatoria.thirdPlaceEnabled=false;
+  futureRestricted.fmt2.eliminatoria.terceiro=false;
+  const rebuiltRestricted=G.rebuildFuture(publishedRestricted,futureRestricted,w);
+  assert(rebuiltRestricted.blocks.some(block=>block.phaseIndex>0),
+    'cenário contém uma fase futura reconstruída');
+  assert.deepEqual(rebuiltRestricted.blocks.filter(block=>block.phaseIndex===0),
+    publishedRestrictedPlan.plan.blocks.filter(block=>block.phaseIndex===0),
+    'fase publicada conserva reservas quando uma fase futura é reconstruída');
+  assert(G.expand(rebuiltRestricted,futureRestricted).filter(tile=>tile.category===names[0]).every(tile=>
+    tile.day===days[1].day && tile.startTime>='10:00' && G.minutes(tile.startTime)+tile.duration<=1200),
+    'fase futura reconstruída respeita a faixa da categoria');
+  const sameA={...restricted,id:'torneio-sintetico-a',name:'Primeiro'},sameB={...restricted,id:'torneio-sintetico-b',name:'Segundo'};
+  const equalA=G.suggestProjected(sameA,days,w),equalB=G.suggestProjected(sameB,days,w);
+  assert.deepEqual(equalA.plan,equalB.plan,'nome e ID não selecionam outra política de agenda');
+  const tooShort=structuredClone(restricted);
+  tooShort.scheduleWindow.categoryWindows[0].endTime='10:30';
+  const shortProposal=G.suggestProjected(tooShort,days,w);
+  assert.equal(shortProposal.capacity.feasible,false);
+  assert(shortProposal.capacity.deficits.some(row=>row.category===names[0] && row.minutes>0));
+  assert(shortProposal.capacity.alternatives.some(row=>row.category===names[0] && row.minutes>0));
+  const midnight=G.assessCapacity([{category:'A',day:D[0].day,startTime:'23:50',duration:30}],
+    {courts:0},[{day:D[0].day,startTime:'00:00',endTime:'23:59'}],{});
+  assert.equal(midnight.feasible,false);
+  assert.equal(midnight.deficits[0].neededEnd,'2026-12-02 00:20',
+    'sugestão de ampliação preserva a data quando o jogo cruza a meia-noite');
+  const conflicting=structuredClone(restricted);
+  conflicting.categorySchedule={slots:[{category:names[0],day:days[0].day,order:1}]};
+  assert.match(G.suggestProjected(conflicting,days,w).error,/dia sem faixa compatível/,
+    'dia escolhido para categoria não pode ultrapassar nem ignorar sua faixa');
+  const distributed=scenario(['Única'],[8],[8],[3],null);
+  distributed.fmt2.eliminatoria.ativa=false;
+  distributed.fmt2.rotationCategoryRules[0].destination='ranking';
+  distributed.courtCount=2;
+  const longDay=[{...D[0],endTime:'20:00'}];
+  distributed.scheduleWindow={mode:'organizer',days:longDay,categoryDistribution:[{category:'Única',mode:'spread'}]};
+  const spreadProposal=G.suggestProjected(distributed,longDay,w);
+  assert.equal(spreadProposal.capacity.feasible,true);
+  distributed.scheduleWindow.categoryDistribution=[];
+  const compactProposal=G.suggestProjected(distributed,longDay,w);
+  assert(G.minutes(spreadProposal.tiles.at(-1).startTime)>G.minutes(compactProposal.tiles.at(-1).startTime)+300,
+    'espalhar uma única categoria distribui os jogos pelo dia, mesmo sem outra categoria');
+  const courtConstrained=scenario(['A'],[16],[8],[3],null);
+  courtConstrained.fmt2.eliminatoria.ativa=false;
+  courtConstrained.fmt2.rotationCategoryRules[0].destination='ranking';
+  courtConstrained.courtCount=1;
+  const shortCourtDay=[{day:D[0].day,startTime:'08:00',endTime:'09:30'}];
+  courtConstrained.scheduleWindow={mode:'organizer',days:shortCourtDay,
+    categoryDistribution:[{category:'A',mode:'compact'}]};
+  const courtLimited=G.suggestProjected(courtConstrained,shortCourtDay,w);
+  assert.equal(courtLimited.capacity.feasible,false);
+  assert(courtLimited.capacity.alternatives.some(row=>row.type==='add_courts' && row.courts===3),
+    'o número de quadras sugerido é verificado por nova simulação limitada');
   assert.equal(G.v2Duration({kind:'groups',phaseIndex:0,round:2,games:1},{gameDuration:20,setupScope:'first_round',warmupTime:5,
     phases:[{scoring:{setsToWin:2}}]}),50);
   const de=scenario(['A'],[16],[8],[3],null,'single');
@@ -118,7 +180,7 @@ if (require.main===module) {
   assert.equal(JSON.stringify(legacy),beforeLegacy,'abrir/validar não migra nem apaga horários salvos');
   const regenerated=G.suggestProjected(legacy.t,legacy.days,w);
   G.assertPlan(legacy.t,regenerated.plan,legacy.days,w);
-  assert(regenerated.tiles.some(t=>t.day===legacy.days[0].day));
+  assert(regenerated.tiles.every(t=>t.day===legacy.days[1].day && t.startTime>='10:00'));
   const full=scenario(names,[16,32],[8,8],[7,7],[4,2]);
   full.gameDuration=30;full.callTime=5;full.warmupTime=5;
   const short=[{day:D[0].day,startTime:'08:00',endTime:'12:00'}];

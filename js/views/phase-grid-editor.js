@@ -387,7 +387,13 @@
     renderGroupPanels(root,state,visible,start,columns,numbers,examples);
     var viewport = root.querySelector('.phase-grid-viewport');
     if (viewport) { viewport.scrollTop = scrollTop; viewport.scrollLeft = scrollLeft; }
-    if (state.tiles.some(function (tile) {
+    var capacity=state.plan.schedulePolicyVersion===1 ? model.assessCapacity(state.tiles,state.plan,daysOf(state),state.tournament) : null;
+    if (capacity && !capacity.feasible) {
+      var first=capacity.deficits[0], alternative=capacity.alternatives.find(function(row){return row.type==='add_courts';});
+      showError('A agenda ainda não cabe: '+first.category+' em '+first.day+' precisa de '+first.minutes+
+        ' minuto(s) de ajuste'+(first.neededEnd?' (término estimado '+first.neededEnd+')':'')+'.'+
+        (alternative?' Outra opção calculada: '+alternative.courts+' quadras.':'')+' Revise a faixa antes de sortear.');
+    } else if (state.tiles.some(function (tile) {
       var target = daysOf(state).find(function (d) { return d.day === (tile.day || state.plan.day); });
       return !target || model.outsideWindow(tile, target);
     })) showError(state.plan.allowOverflow ? 'A grade usa tempo adicional. Os blocos em vermelho e cinza excedem o horário previsto e podem ser salvos.' : 'Blocos listrados ultrapassam o horário do dia. Gere uma nova proposta para usar tempo adicional.');
@@ -565,6 +571,10 @@
     var state = window._phaseCallOrderState;
     if (!state || !state.preDrawId || state.saving || state.preflightBusy || state.presetBusy) return;
     if (state.assignmentDraft) {showError(tr('pending','Aplique ou cancele a distribuição antes de sortear.'));return;}
+    if (state.plan.schedulePolicyVersion===1) {
+      var capacity=model.assessCapacity(state.tiles,state.plan,daysOf(state),state.tournament);
+      if(!capacity.feasible) {showError('A agenda excede as faixas escolhidas. Ajuste os horários antes de sortear.');return;}
+    }
     // Caso inequívoco: primeiro sorteio estrutural de torneio cobrado, ainda sem
     // cotação nem quitação. A regra final continua na Function; qualquer resposta
     // ambígua ou indisponível segue para ela, sem falso bloqueio no cliente.
@@ -642,11 +652,10 @@
         if (!db || typeof db._callFn !== 'function') throw new Error('Serviço de gravação indisponível.');
         var result = await db._callFn('updateTournamentConfiguration', {
           tournamentId:state.preDrawId, sandbox:db._ehSandbox(state.preDrawId),
-          patch:{ scheduleWindow:Object.assign({interleavedPlan:plan},plan.categoryPlacement==='grid'?{categoryWindows:[]}:{} ) }
+          patch:{ scheduleWindow:{interleavedPlan:plan} }
         });
         if (!result || result.ok !== true) throw new Error(result && result.message || 'A grade não foi salva.');
         state.tournament.scheduleWindow.interleavedPlan = plan;
-        if(plan.categoryPlacement==='grid') state.tournament.scheduleWindow.categoryWindows=[];
       }
       var id = state.preDrawId;
       window._monarchDrawReviewApproved = window._monarchDrawReviewApproved || {};

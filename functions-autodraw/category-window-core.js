@@ -8,17 +8,19 @@ function validate(t, HttpsError) {
   const schedule = t && t.scheduleWindow;
   if (schedule == null) return [];
   // Documentos legados sem modo nem janelas preservam a leitura anterior.
-  if (schedule.mode === undefined && schedule.categoryWindows === undefined) return [];
+  if (schedule.mode === undefined && schedule.categoryWindows === undefined && schedule.categoryDistribution === undefined) return [];
   if (!schedule || typeof schedule !== 'object' || Array.isArray(schedule) ||
-      Object.keys(schedule).some(key => !['version', 'mode', 'days', 'categoryWindows', 'interleavedPlan', 'phaseCallOrder', 'groupAlternation'].includes(key))) fail('Agenda de jogos inválida.');
+      Object.keys(schedule).some(key => !['version', 'mode', 'days', 'categoryWindows', 'categoryDistribution', 'interleavedPlan', 'phaseCallOrder', 'groupAlternation'].includes(key))) fail('Agenda de jogos inválida.');
   if (schedule.groupAlternation !== undefined && typeof schedule.groupAlternation !== 'boolean') fail('Alternância de grupos inválida.');
   if (schedule.mode !== undefined && !['organizer', 'participants'].includes(schedule.mode)) fail('Modo de horários inválido.');
   if (schedule.mode === 'participants' && ((Array.isArray(schedule.days) && schedule.days.length) ||
-      (Array.isArray(schedule.categoryWindows) && schedule.categoryWindows.length) || schedule.interleavedPlan)) fail('Jogos combinados pelos participantes não podem ter grade fixa.');
+      (Array.isArray(schedule.categoryWindows) && schedule.categoryWindows.length) ||
+      (Array.isArray(schedule.categoryDistribution) && schedule.categoryDistribution.length) || schedule.interleavedPlan)) fail('Jogos combinados pelos participantes não podem ter grade fixa.');
   if (schedule.mode === 'organizer' && (!Array.isArray(schedule.days) || !schedule.days.length)) fail('Informe ao menos um dia com jogos.');
   if (schedule.mode === 'organizer') {
     const phaseStart = String(t.startDate || '').slice(0, 10), phaseEnd = String(t.endDate || '').slice(0, 10);
     if (!DATE.test(phaseStart) || !DATE.test(phaseEnd) || phaseStart > phaseEnd) fail('Datas da fase inválidas.');
+    if (schedule.days.length > 128) fail('Agenda com dias demais.');
     const seen = new Set();
     schedule.days.forEach(day => {
       if (!day || typeof day !== 'object' || Array.isArray(day) ||
@@ -27,12 +29,26 @@ function validate(t, HttpsError) {
       seen.add(day.day);
     });
   }
+  const categories = new Set((Array.isArray(t.combinedCategories) ? t.combinedCategories : [])
+    .map(value => String(value || '').trim()).filter(Boolean));
+  const distribution = schedule.categoryDistribution;
+  if (distribution !== undefined) {
+    if (!Array.isArray(distribution) || distribution.length > 128 ||
+        (distribution.length && schedule.mode !== 'organizer'))
+      fail('Distribuição por categoria inválida.');
+    const used = new Set();
+    distribution.forEach(row => {
+      if (!row || typeof row !== 'object' || Array.isArray(row) ||
+          Object.keys(row).sort().join(',') !== 'category,mode' ||
+          typeof row.category !== 'string' || !categories.has(row.category) || used.has(row.category) ||
+          !['compact', 'spread'].includes(row.mode)) fail('Distribuição por categoria inválida.');
+      used.add(row.category);
+    });
+  }
   const windows = schedule.categoryWindows;
   if (windows === undefined) return [];
   if (!Array.isArray(windows) || windows.length > 200) fail('Horários por categoria inválidos.');
   if (!windows.length) return [];
-  const categories = new Set((Array.isArray(t.combinedCategories) ? t.combinedCategories : [])
-    .map(value => String(value || '').trim()).filter(Boolean));
   const days = new Map();
   if (!Array.isArray(schedule.days)) fail('Dias da agenda inválidos.');
   schedule.days.forEach(day => {

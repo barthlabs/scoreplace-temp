@@ -118,11 +118,31 @@ async function datedReview(browser,scripts) {
   assert.equal(await page.evaluate(()=>{_renderEstimatedGameHours(true);return _readEstimatedGameHours().mode;}),'participants');
   assert.equal(await setDates(D[0].day),'organizer');
   assert.equal(await page.getByText('Horário de cada categoria',{exact:true}).count(),0);
+  await page.evaluate(()=>{
+    window.previousCategoryReader=window._getCreateFormCategoryData;
+    window._getCreateFormCategoryData=()=>({combinedCategories:['Categoria A']});
+    window._renderEstimatedGameHours();
+  });
+  await page.locator('.estimated-games-category-day input[type=checkbox]').check();
+  await page.locator('.estimated-games-category select').selectOption('spread');
+  assert.deepEqual(await page.evaluate(()=>{
+    const selected=_readEstimatedGameHours();
+    return [selected.categoryWindows[0].category,selected.categoryWindows[0].day,
+      selected.categoryDistribution[0].mode];
+  }),['Categoria A',D[0].day,'spread'],'a configuração de categoria chega ao modelo persistido');
+  await page.evaluate(()=>{
+    window._getCreateFormCategoryData=window.previousCategoryReader;
+    window._renderEstimatedGameHours();
+  });
   assert.equal(await page.evaluate(()=>_readEstimatedGameHours().mode),'organizer');
   assert.equal(await page.getByRole('button',{name:'Gerar proposta de grade'}).count(),1);
   assert.equal(await setDates(''),'participants');
   await page.evaluate(()=>_setEstimatedScheduleMode('participants'));
   assert.equal(await setDates(D[0].day),'participants');
+  assert.deepEqual(await page.evaluate(()=>_estimatedGameHoursState.distributionByCategory),{},
+    'a troca de modo limpa a preferência de distribuição em edição');
+  assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryDistribution),[],
+    'ao alternar para participantes, a tela descarta a distribuição escolhida no modo organizador');
   const prepare=page.getByRole('button',{name:'Definir horários e preparar grade de quadras'});
   assert.equal(await prepare.count(),1);
   await prepare.click();
@@ -184,8 +204,10 @@ async function datedReview(browser,scripts) {
   assert.equal(await dialog.count(),1);
   assert.equal(await page.evaluate(()=>window.alerts.length),0);
   assert(await dialog.locator('.phase-grid-overflow').count()>0);
-  assert.match(await dialog.locator('#phase-grid-message').innerText(),/podem ser salvos/);
+  assert.match(await dialog.locator('#phase-grid-message').innerText(),/agenda ainda não cabe/);
   assert.deepEqual(await page.evaluate(()=>window.events),[]);
+  await dialog.getByRole('button',{name:'Salvar grade e sortear'}).click();
+  assert.deepEqual(await page.evaluate(()=>window.events),[],'grade inviável não inicia a publicação');
   await dialog.getByRole('button',{name:'Voltar sem sortear'}).click();
 
   await open(rotating,[{...D[0],startTime:'23:50',endTime:'23:51'}]);

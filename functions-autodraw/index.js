@@ -1213,10 +1213,19 @@ function _pendingInitialScheduleExceedsWindow(t, draft) {
     return games.some(m => !!m.scheduledKind || !!m.scheduleSource);
   }
   if(t.scheduleWindow.interleavedPlan?.schema===2 && t.scheduleWindow.interleavedPlan.allowOverflow===true) {
+    const newPolicy=t.scheduleWindow.interleavedPlan.schedulePolicyVersion===1;
+    if(newPolicy) {
+      const model=drawWindow.ScoreplacePhaseGridPlan;
+      const capacity=model.assessCapacity(model.expand(t.scheduleWindow.interleavedPlan,t),
+        t.scheduleWindow.interleavedPlan,t.scheduleWindow.days,t);
+      if(!capacity.feasible) return true;
+    }
     const projected=JSON.parse(JSON.stringify(t));
     _aplicaRascunhoDoSorteioInicial(projected,draft);
     const estimate=drawWindow._schGradeEstimada(projected);
-    if(!estimate?.interleaved || !estimate.complete || !estimate.allowOverflow || estimate.slots.length!==games.length) return true;
+    if(!estimate?.interleaved || !estimate.complete ||
+        (newPolicy ? estimate.cabe!==true : !estimate.allowOverflow) ||
+        estimate.slots.length!==games.length) return true;
     const slots=new Map(estimate.slots.map(slot=>[String(slot.matchId),slot]));
     return games.some(m=>{const slot=slots.get(String(m.id));return !slot || m.scheduledAt!==slot.iso || m.court!==slot.court;});
   }
@@ -2180,7 +2189,7 @@ exports.drawRound = onCall(async (request) => {
       }
       const stagedOverflow = !!(plan && strictTeamDays && !hadBracket && _tcCfg && _tcCfg.enabled === true &&
         plan.cadenceValid === true && Array.isArray(plan.slots) && plan.slots.length === unscoredDrawnMatches.length);
-      const gridOverflow=!!(t.scheduleWindow?.interleavedPlan?.allowOverflow===true && plan?.interleaved && plan.complete===true && plan.allowOverflow===true && plan.slots?.length===realDrawnMatches.length);
+      const gridOverflow=!!(t.scheduleWindow?.interleavedPlan?.schedulePolicyVersion!==1 && t.scheduleWindow?.interleavedPlan?.allowOverflow===true && plan?.interleaved && plan.complete===true && plan.allowOverflow===true && plan.slots?.length===realDrawnMatches.length);
       if (!plan || (strictTeamDays && plan.cadenceValid !== true) || (plan.cabe !== true && !stagedOverflow && !gridOverflow)) {
         throw _drawFail('failed-precondition',
           'Não foi possível gerar uma agenda completa com a cadência escolhida.',
@@ -6720,6 +6729,7 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
         throw new HttpsError('failed-precondition', 'O modo de horários não pode mudar depois do sorteio.');
       }
       const existingCategoryWindows = (t.scheduleWindow && t.scheduleWindow.categoryWindows) || [];
+      const existingCategoryDistribution = (t.scheduleWindow && t.scheduleWindow.categoryDistribution) || [];
       const daysChanged = patch.scheduleWindow !== undefined &&
         patch.scheduleWindow.days !== undefined &&
         !_configAtiva.igual((t.scheduleWindow && t.scheduleWindow.days) || [], patch.scheduleWindow.days);
@@ -6734,7 +6744,9 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
       const planSupplied = !!patch.scheduleWindow && patch.scheduleWindow.interleavedPlan !== undefined;
       if (planSupplied || (original && planInputsChanged) || (existingV2 && patch.scheduleWindow)) {
         const proposed = planSupplied ? patch.scheduleWindow.interleavedPlan : original;
-        if (!_configAtiva.igual(original, proposed) || planInputsChanged || (existingV2 && (daysChanged || !_configAtiva.igual(existingCategoryWindows,validatedWindow.categoryWindows || [])))) {
+        if (!_configAtiva.igual(original, proposed) || planInputsChanged || (existingV2 && (daysChanged ||
+            !_configAtiva.igual(existingCategoryWindows,validatedWindow.categoryWindows || []) ||
+            !_configAtiva.igual(existingCategoryDistribution,validatedWindow.categoryDistribution || [])))) {
           if (hasDraw && !fast8Prepared.futureOnly) throw new HttpsError('failed-precondition', 'A grade de jogos publicados não pode mudar depois do sorteio.');
           const effectiveTournament = Object.assign({}, t, patch,{scheduleWindow:validatedWindow});
           if (original?.groupAssignments?.length && !Object.hasOwn(proposed || {},'groupAssignments'))
@@ -6810,8 +6822,10 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
         }
         throw error;
       }
-      const oldWindowForCompare = { days: (t.scheduleWindow && t.scheduleWindow.days) || [], categoryWindows: existingCategoryWindows };
-      const newWindowForCompare = { days: (validatedWindow && validatedWindow.days) || [], categoryWindows: (validatedWindow && validatedWindow.categoryWindows) || [] };
+      const oldWindowForCompare = { days: (t.scheduleWindow && t.scheduleWindow.days) || [], categoryWindows: existingCategoryWindows,
+        categoryDistribution:existingCategoryDistribution };
+      const newWindowForCompare = { days: (validatedWindow && validatedWindow.days) || [], categoryWindows: (validatedWindow && validatedWindow.categoryWindows) || [],
+        categoryDistribution:(validatedWindow && validatedWindow.categoryDistribution) || [] };
       if (hasDraw && patch.scheduleWindow !== undefined && !_configAtiva.igual(oldWindowForCompare, newWindowForCompare)) {
         throw new HttpsError('failed-precondition', 'Horários de jogos já publicados não podem mudar depois do sorteio.');
       }
@@ -6826,7 +6840,7 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
         const sameSchedule = !!existingSchedule &&
           _configAtiva.igual(oldWindowForCompare, newWindowForCompare);
         const knownPatch = Object.keys(patch.scheduleWindow).every((key) =>
-          key === 'version' || key === 'days' || key === 'categoryWindows');
+          key === 'version' || key === 'days' || key === 'categoryWindows' || key === 'categoryDistribution');
         const sameVersion = patch.scheduleWindow.version === undefined ||
           (existingSchedule && patch.scheduleWindow.version === existingSchedule.version) ||
           (existingSchedule && existingSchedule.version === undefined && patch.scheduleWindow.version === 1);

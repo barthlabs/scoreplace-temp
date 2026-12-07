@@ -92,6 +92,12 @@ for(const [category,start] of Object.entries(starts)) {
 }
 assert.equal(grid.validate(proposal.tiles,proposal.plan,days),null,'a grade não tem conflitos de quadra ou precedência');
 grid.assertPlan(scheduleTournament,proposal.plan,days,draw._window);
+const legacyWithWindows=structuredClone(scheduleTournament);
+legacyWithWindows.scheduleWindow={days,interleavedPlan:proposal.plan,
+  categoryWindows:[{category:'Feminina C',day:days[0].day,startTime:'20:00',endTime:'21:00'}]};
+grid.assertPlan(legacyWithWindows,proposal.plan,days,draw._window);
+assert(grid.expand(proposal.plan,legacyWithWindows).some(tile=>tile.category==='Feminina C' && tile.startTime<'20:00'),
+  'grade histórica publicada conserva suas reservas diante de janela residual');
 const fiveCourts=grid.suggestProjected(Object.assign({},scheduleTournament,{courtCount:5}),days,draw._window);
 assert.match(fiveCourts.error,/exige seis quadras/);
 const noFemC=structuredClone(scheduleTournament);
@@ -106,6 +112,28 @@ assert.equal(generic.error,undefined);
 assert(generic.plan.groupAssignments?.length,'a grade geral preserva a distribuição por grupos');
 const genericFive=grid.suggestProjected(Object.assign({},scheduleTournament,{id:'outro-torneio',courtCount:5}),days,draw._window);
 assert.equal(genericFive.error,undefined,'outros torneios continuam aceitando cinco quadras');
+const explicit=Object.assign({},scheduleTournament,{scheduleWindow:{mode:'organizer',days,
+  categoryWindows:[{category:'Feminina C',day:days[0].day,startTime:'09:00',endTime:'21:00'}],
+  categoryDistribution:[{category:'Feminina C',mode:'compact'}]}});
+const configuredOriginal=grid.suggestProjected(explicit,days,draw._window);
+const configuredOther=grid.suggestProjected({...explicit,id:'outro-torneio-configurado',name:'Outro'},days,draw._window);
+assert.equal(configuredOriginal.error,undefined);
+assert.deepEqual(configuredOriginal.plan,configuredOther.plan,
+  'configuração explícita prevalece sobre a compatibilidade histórica por ID');
+assert.equal(configuredOriginal.plan.schedulePolicyVersion,1);
+const operational=draw._window._schGradeEstimada({...explicit,startDate:days[0].day,endDate:days[0].day,scheduleWindow:{...explicit.scheduleWindow,
+  interleavedPlan:configuredOriginal.plan}});
+assert.equal(operational.interleaved,true);
+assert.equal(operational.cabe,configuredOriginal.capacity.feasible,
+  'agenda operacional e proposta concordam sobre a viabilidade da categoria');
+const impossible=structuredClone(explicit);
+impossible.scheduleWindow.categoryWindows[0].endTime='09:30';
+const impossibleProposal=grid.suggestProjected(impossible,days,draw._window);
+assert.equal(impossibleProposal.capacity.feasible,false);
+const impossibleOperation=draw._window._schGradeEstimada({...impossible,startDate:days[0].day,
+  endDate:days[0].day,scheduleWindow:{...impossible.scheduleWindow,interleavedPlan:impossibleProposal.plan}});
+assert.equal(impossibleOperation.cabe,false,'agenda operacional não aceita janela de categoria impossível');
+assert.equal(impossibleOperation.allowOverflow,false,'excesso novo não habilita publicação excepcional');
 const assigned=grid.suggestProjected(Object.assign({},scheduleTournament,{scheduleWindow:{days,interleavedPlan:{groupAssignments:generic.plan.groupAssignments}}}),days,draw._window);
 assert.equal(assigned.error,undefined,'a distribuição manual continua aceita');
 assert.deepEqual(assigned.tiles.map(tile=>[tile.category,tile.day,tile.startTime,tile.court]),

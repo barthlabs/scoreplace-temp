@@ -22,6 +22,36 @@ const t = {
   ]
 };
 assert.equal(validate(t, HttpsError).length, 3);
+const distributed = structuredClone(t);
+distributed.scheduleWindow.mode = 'organizer';
+distributed.scheduleWindow.categoryDistribution = [
+  { category:'Diamante', mode:'compact' }, { category:'Ouro', mode:'spread' }
+];
+assert.equal(validate(distributed, HttpsError).length, 3,
+  'a preferência de distribuição é persistida junto da agenda');
+for (const bad of [
+  [{ category:'Ouro', mode:'random' }],
+  [{ category:'Inexistente', mode:'compact' }],
+  [{ category:'Ouro', mode:'spread' }, { category:'Ouro', mode:'compact' }],
+  [{ category:'Ouro', mode:'spread', extra:true }],
+  null
+]) {
+  const invalid = structuredClone(distributed);
+  invalid.scheduleWindow.categoryDistribution = bad;
+  assert.throws(() => validate(invalid, HttpsError), error => error.code === 'invalid-argument',
+    'servidor recusa preferência de categoria malformada');
+}
+const participantsWithPolicy = structuredClone(distributed);
+participantsWithPolicy.scheduleWindow.mode = 'participants';
+participantsWithPolicy.scheduleWindow.days = [];
+participantsWithPolicy.scheduleWindow.categoryWindows = [];
+assert.throws(() => validate(participantsWithPolicy, HttpsError), error => error.code === 'invalid-argument');
+participantsWithPolicy.scheduleWindow.categoryDistribution = [];
+assert.deepEqual(validate(participantsWithPolicy, HttpsError), [],
+  'participantes aceitam a distribuição vazia enviada pela tela de criação');
+participantsWithPolicy.scheduleWindow.categoryDistribution = [{ category:'Ouro', mode:'spread' }];
+assert.throws(() => validate(participantsWithPolicy, HttpsError), error => error.code === 'invalid-argument',
+  'participantes recusam uma preferência de distribuição ativa');
 const plan = window._schGradeEstimada(t);
 assert.equal(plan.cabe, true);
 assert.equal(plan.slots.length, 4);
