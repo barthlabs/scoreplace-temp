@@ -16,6 +16,8 @@ Os escritores `_saveCurrentFormAsTemplate` e `_saveAsTemplate` não incluem `sch
 
 ## Acoplamento das categorias
 
+O [contrato transversal de identidade de categoria](contrato-identidade-categoria-configuracao.md) registra a mesma fronteira em vagas, preço e regras esportivas. Uma associação por categoria na agenda deve ser compatível com essas decisões; reatribuir só a janela deixa outras políticas para trás.
+
 `category-window-core.validate` compara `category`/`categories`/`before`/`after` com `combinedCategories`, que contém rótulos. A inscrição canônica, por sua vez, usa `categoryDefinitions[].id` como chave estável. No formulário, `_readEstimatedGameHours` detecta rótulos antigos ausentes: recompõe distribuição e janelas apenas com rótulos atuais; quadras e reservas de abertura obsoletas geram erro de revisão, assim como relações de tempo obsoletas. No servidor, `updateTournamentConfiguration` mescla a agenda existente com o patch e a valida contra os rótulos finais. Não foi localizado nesse caminho um remapeamento por ID de categoria para todas as estruturas da agenda.
 
 Contraexemplo executado no validador, com um evento sintético de um dia: `categoryDistribution:[{category:'Azul',mode:'compact'}]` é aceita quando `combinedCategories:['Azul']`; trocar apenas a categoria para `['Verde']` produz `invalid-argument` (“Distribuição por categoria inválida.”); trocar também a referência da distribuição para `Verde` é aceita. A prova cobre o validador puro, não uma transação nem a interface completa. A inferência de produto é que renomear categoria e reaplicar uma intenção de agenda exigem associação explícita, preservação ou descarte deliberado e validação; não é seguro equiparar rótulos por semelhança.

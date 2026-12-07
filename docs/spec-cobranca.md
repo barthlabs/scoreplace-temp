@@ -2,6 +2,8 @@
 
 Leitura estática do commit `c0c2b8670`, em 07/12/2026. Esta passagem separa **pagamento da inscrição ao organizador** de **taxa do torneio ao Scoreplace**. O primeiro altera o estado da inscrição; o segundo autoriza a geração/publicação do sorteio em torneios com contrato de cobrança. Valores e políticas encontrados no código são comportamento observado, não aprovação de preço para torneios futuros. Não foram lidos pagamentos reais.
 
+O vínculo entre ID da inscrição e chaves de preço por rótulo integra o [contrato transversal de identidade de categoria](contrato-identidade-categoria-configuracao.md). A guarda da callable de definições recusa renomear uma categoria com preço ainda ligado ao rótulo antigo; isso não elimina a necessidade de uma política estável de preço e cotação.
+
 ## Pagamento da inscrição ao organizador
 
 | Decisão/estado | Comportamento localizado | Limite |
