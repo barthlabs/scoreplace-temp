@@ -4,6 +4,8 @@ Leitura estática do commit `defa5cf2a` em 07/12/2026, sem consulta a documentos
 
 ## A. Presença social em local
 
+A [auditoria das preferências e do GPS](auditoria-preferencias-presenca-gps.md) reproduz a escolha de check-in direto por **plano**, independente do toggle `presenceAutoCheckin`, e mostra que desligar/silenciar não cancela registros já ativos.
+
 | Decisão ou operação | Código observado | Estado e limite |
 | --- | --- | --- |
 | Criar check-in ou plano | `js/presence-db.js::savePresence` grava em `presences/{auto-id}` pelo navegador. `type` usado no código é `checkin` ou `planned`; início/fim em milissegundos, modalidades em `sports[]`, local em `placeId`, `visibility` em `friends` ou `public`. | A Rule exige `request.resource.data.uid == request.auth.uid` na criação, mas não valida os demais campos. Deduplicação em memória e por consulta reduz duplicatas normais; não é unicidade transacional entre dispositivos. |
