@@ -110,6 +110,13 @@ Uma eliminatória declara a origem das vagas, a semeadura (`performance` ou
 `repescagem`, `bye` ou `sobra_unica`. A política é confirmada antes do
 primeiro sorteio e não pode ser trocada silenciosamente.
 
+A [auditoria da rodada de entrada](auditoria-abertura-eliminatoria.md) separa a
+formação Rei/Rainha já existente da preliminar técnica que ajusta o tamanho
+da chave. A primeira pode ler inscritos ou classificados e cortar dois ou
+quatro por quarteto; ainda falta uma escolha geral de tipo de confronto,
+corte e destino. Toda política de chave precisa estar na fase que a executa,
+inclusive quando uma rodada de formação vem antes dela.
+
 ## Legado
 
 Campos legados são somente entrada de projeção. A tradução adiciona o contrato
