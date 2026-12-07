@@ -6,7 +6,7 @@ Base de leitura: commit `99db23b4e`, 07/12/2026. Este documento organiza **o pro
 
 O organizador deve conseguir criar e editar um torneio na mesma ficha, compondo regras, operações, agenda e apresentação por escolhas verificáveis. Eventos como CULT, CONFRA, CAMIS, Coach, MOVEER e o futuro ranking são exemplos e possíveis pontos de partida editáveis. Nome ou ID de um evento não pode selecionar o comportamento de outro. A mesma configuração válida, aplicada ao mesmo estado de entrada, deve selecionar as mesmas regras em qualquer torneio; sorteios aleatórios podem produzir confrontos diferentes, mas não trocar o algoritmo por causa do nome.
 
-O Scoreplace também possui partidas casuais, presença, locais e estatísticas/perfil, além de torneios. O contrato detalhado desses quatro domínios **ainda não foi reconstruído nesta auditoria**; sua existência é verificável nos módulos listados em `CLAUDE.md` e no inventário abaixo. A visão de produto não deve se reduzir ao próximo torneio real nem declarar a plataforma inteira especificada após cobrir somente torneios.
+O Scoreplace também possui partidas casuais, presença, locais e estatísticas/perfil, além de torneios. A primeira passagem pelas [partidas casuais](spec-partidas-casuais.md) já separa sala, placar ao vivo, histórico e estatística; os demais domínios e a auditoria integral do casual continuam abertos. A visão de produto não deve se reduzir ao próximo torneio real nem declarar a plataforma inteira especificada após cobrir somente torneios.
 
 ## Vocabulário e fronteiras
 
@@ -37,6 +37,7 @@ Os IDs abaixo identificam requisitos desta reconstrução, **não** campos ou ve
 | SP-TOR-08 | Apresentação, TV e permissões não alteram resultado esportivo e podem ser reproduzidas por configuração. | [Resultados TV](spec-resultados-tv.md), [permissão de regulamento](spec-permissao-regulamento.md), [inventário de IDs](auditoria-seletores-id-produto.md). | Parcial: visual, patrocinadores e HTML de regulamento ainda têm caminhos por ID. |
 | SP-TOR-09 | Um modelo preserva decisões reutilizáveis e é aplicado na ficha para revisão, sem copiar fatos da instância. | [Spec de reutilização](spec-reutilizacao-configuracao.md), `tests/template-fmt2-canonical.test.js`. | Divergente: dois escritores têm listas diferentes e não há política de remapeamento de agenda. |
 | SP-DAD-01 | Índice leve, configuração, fatos volumosos e derivados têm autoridades e ciclos de vida explícitos; escrita crítica passa por comandos do servidor. | [Arquitetura de dados histórica](ARQUITETURA-DE-DADOS.md), [fronteira de criação](spec-fronteira-configuracao-torneio.md), [registro canônico](contrato-registro-canonico.md). | Direção arquitetural documentada; distribuição atual de todos os fatos/derivados ainda precisa ser medida no código vigente. Não usar tamanhos de agosto como métricas atuais. |
+| SP-CAS-01 | Sala, participação, placar, encerramento e histórico pessoal têm identidades, autoridades e transições verificáveis. | [Primeira passagem pelo casual](spec-partidas-casuais.md), `firestore.rules`, `js/firebase-db.js`, `functions/casual-match-history-core.js`. | Contrato parcial: a Rule permite ao criador apagar diretamente até uma sala concluída, embora o cliente recuse; escritores diretos e concorrência do placar ainda exigem censo e testes. |
 
 ## Design system e ordem das decisões
 
@@ -54,7 +55,8 @@ Esta especificação vem **antes** da ordem final da interface: identifica conce
 | Inscrição: `functions/index.js`, `functions/canonical-registration-boundary-core.js`, `js/views/tournaments-enrollment.js` | Portas legada e canônica localizadas; contratos anteriores lidos. | Censo de leitores/escritores, autoridade por estado e paridade com a ficha. |
 | Resultado, classificação e título: `bracket*`, `result-core.js`, `tournament-titles.js`, `team-competition.ts` | Contratos parciais anteriores; mapa de consumidores. | Auditoria da cadeia inteira e prova de recálculo após correção. |
 | Apresentação: `rules.js`, `tv-live.js`, `tv-layout-editor.js`, `dashboard.js`, `tournaments.js` | Inventários prévios de seletores por ID e specs parciais. | Comparar as variantes de layout e recursos por configuração, sem adotar a arte de um evento como padrão. |
-| Partidas casuais, presença, locais, estatísticas/perfil, cobrança, notificações, autenticação, apps nativos e extensão | Módulos apenas inventariados; sem contrato reconstruído neste corte. | Auditar por domínio e operação, começando por fonte de verdade, comandos, leitura pública, estados e invariantes. |
+| Partidas casuais: `js/firebase-db.js`, `js/views/bracket-ui.js`, `functions/casual-match-history-core.js`, `functions/casual-stats-core.js`, `firestore.rules` | Primeira passagem de autoridade, histórico e qualificação em [spec-partidas-casuais.md](spec-partidas-casuais.md); código de placar lido por pontos de escrita, não integralmente. | Censo de escritores, transições, concorrência e reconciliação de `status` com `result`. |
+| Presença, locais, estatísticas/perfil, cobrança, notificações, autenticação, apps nativos e extensão | Módulos apenas inventariados; sem contrato reconstruído neste corte. | Auditar por domínio e operação, começando por fonte de verdade, comandos, leitura pública, estados e invariantes. |
 
 ## Como manter esta especificação verificável
 
