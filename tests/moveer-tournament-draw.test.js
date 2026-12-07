@@ -87,6 +87,16 @@ assert.equal(finals.length,3,'só as três categorias femininas recebem uma fina
 assert(finals.every(match=>match.team1Uids.length===2&&match.team2Uids.length===2));
 assert.equal(tournament.matches.length,119,'116 classificatórias mais três finais');
 finals.forEach(match=>{match.scoreP1=6;match.scoreP2=5;match.winner=match.p1;match.winnerUids=match.team1Uids.slice();});
+assert.equal(engine.phaseComplete(tournament),true,
+  'a eliminatória decidida pode encerrar depois da classificação mista');
+const pendingRanking = structuredClone(tournament);
+const pendingGame = pendingRanking.matches.find(match => match.phaseIndex === 0 && match.category === 'Masculina C');
+delete pendingGame.winner;
+delete pendingGame.winnerUids;
+assert.equal(engine.phaseComplete(pendingRanking),false,
+  'um jogo pendente da categoria de ranking bloqueia o encerramento misto');
+assert.equal(engine.rotationRankingPools(tournament).length,4,
+  'o motor real separa apenas as quatro categorias que terminam em ranking');
 const awarded=draw._window.ScoreplaceTournamentTitles.resolve(tournament,{engine,rotationTiesChecked:true});
 assert.equal(awarded.ok,true,awarded.reason);
 assert.equal(awarded.titles.length,14,'sete categorias recebem dois títulos individuais cada');

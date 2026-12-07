@@ -167,5 +167,49 @@ assert.equal(resolveTie(rotation,null,now).status,'choice','documento histórico
 rotation.fmt2.titleRankingAwards=[{rank:1,titleName:'Primeiro'}];
 assert.equal(resolveTie(rotation,null,now).status,'ready',
   'lista explícita só do primeiro lugar prevalece mesmo no ID histórico');
+const mixed = structuredClone(rotation);
+mixed.id = 'tour_synthetic_mixed';
+mixed.fmt2.titleRankingAwards = [{rank:1,titleName:'Primeiro'},{rank:2,titleName:'Segundo'}];
+mixed.fmt2.tieSinglesPoints = 7;
+mixed.fmt2.tieSinglesMargin = 2;
+mixed.phases = [
+  {kind:'classification',classification:rotation.phases[0].classification,scoring:{setsToWin:2}},
+  {kind:'elimination',scoring:{setsToWin:3}}
+];
+mixed.currentPhaseIndex = 1;
+mixed.matches = rotation.matches.map(match => ({...match,phaseIndex:0})).concat({
+  id:'final-other-category',phaseIndex:1,category:'Outra categoria',bracket:'main',
+  p1:'Dupla Um',p2:'Dupla Dois',team1Uids:['D1','D2'],team2Uids:['D3','D4'],
+  winner:'Dupla Um',winnerUids:['D1','D2']
+});
+const originalPhaseGames = engine.phaseGames;
+engine.phaseGames = (t, index) => (t.matches || []).filter(match => (match.phaseIndex || 0) === index)
+  .map(match => ({match}));
+engine.rotationRankingPools = t => [{id:'ranking-mixed',group:{category:'Masc C',
+  matches:t.matches.filter(match => !match.phaseIndex)},rows:t.standings}];
+let mixedFlow = resolveTie(mixed,null,now);
+assert.equal(mixedFlow.status,'choice','ranking de torneio misto exige desempate do vice no encerramento');
+assert.equal(mixedFlow.tie.cut,2);
+mixedFlow = resolveTie(mixed,{type:'play',decisionId:mixedFlow.tie.decisionId},now);
+assert.equal(mixedFlow.status,'pending');
+assert.equal(mixedFlow.decision.setsToWin,1,
+  'a simples extra tem um set mesmo quando as fases usam dois e três sets');
+assert.deepEqual([mixedFlow.decision.pointsToWin,mixedFlow.decision.pointMargin],[7,2]);
+const mixedDecisionId = mixedFlow.tie.decisionId;
+const mixedMatch = mixedFlow.decision.matches[0];
+assert.throws(() => resolveTie(structuredClone(mixed),{type:'score',decisionId:mixedDecisionId,
+  matchId:mixedMatch.id,sets:[{p1:7,p2:5},{p1:7,p2:5}]},now),
+  {code:'failed-precondition'},'dois sets são recusados na simples extra');
+mixedFlow = resolveTie(mixed,{type:'score',decisionId:mixedDecisionId,
+  matchId:mixedMatch.id,sets:[{p1:7,p2:5}]},now);
+assert.equal(mixedFlow.status,'ready');
+assert(mixed.phaseTieDecisions['1'][mixedDecisionId],
+  'a decisão operacional fica na fase atual para o painel de encerramento');
+const mixedAwards = titles.resolve(mixed,{engine:{...engine,phaseComplete:()=>true}});
+assert.equal(mixedAwards.ok,true);
+assert.equal(mixedAwards.titles.find(award => award.titleName === 'Segundo').winnerUids[0],
+  mixedMatch.p1.key.slice(4),'a decisão confirmada define o vice sem alterar a final de outra categoria');
+assert(mixedAwards.titles.some(award => award.sourceMatchId === 'final-other-category'));
+engine.phaseGames = originalPhaseGames;
 delete engine.rotationRankingPools;
 console.log('✓ encerramento: empate, simples, placar e título sem confirmação extra');
