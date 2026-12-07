@@ -68,6 +68,13 @@
       (days || tournament?.scheduleWindow?.days || []).filter(day=>selected.has(day.day));
     return ranges.length ? ranges : [{day:'0000-00-00',startTime:'00:00',endTime:'00:00'}];
   }
+  function categoryCourts(tournament) {
+    return (tournament?.scheduleWindow?.categoryCourts || []).slice().sort((a,b)=>
+      a.category<b.category ? -1 : a.category>b.category ? 1 : a.day<b.day ? -1 : a.day>b.day ? 1 : 0);
+  }
+  function allowedCategoryCourts(tournament,category,day) {
+    return categoryCourts(tournament).find(row=>row.category===category && row.day===day)?.courts || null;
+  }
   function expand(plan, tournament) {
     if (!plan || !Array.isArray(plan.blocks)) return [];
     if (plan.schema===2) {
@@ -77,6 +84,7 @@
       delete tile.courts;
       tile.windows=plan.schedulePolicyVersion===1 ? categoryWindowsFor(tournament,block.category,plan.days) :
         (plan.categoryPlacement==='grid' ? [] : tournament?.scheduleWindow?.categoryWindows || []).filter(row=>row.category===block.category);
+      if(plan.schedulePolicyVersion===1) tile.courtPools=categoryCourts(tournament).filter(row=>row.category===block.category);
       return tile;
     }),plan.groupAssignments,plan.alternatingCategories);
     }
@@ -297,7 +305,7 @@
     }).map(function (tile) {
       if (plan.schema===2) {
         var position=Object.assign({},tile,{courts:[tile.court]});
-        ['id','court','duration','matchIds','windows','assignment','display','preferredAt','exactAt','timingLimits','allowedCourts'].forEach(k=>delete position[k]);
+        ['id','court','duration','matchIds','windows','assignment','display','preferredAt','exactAt','timingLimits','allowedCourts','courtPools'].forEach(k=>delete position[k]);
         return position;
       }
       var block = { kind:tile.kind, category:tile.category, day:tile.day || plan.day,
@@ -895,9 +903,10 @@
     return a.phaseIndex===b.phaseIndex && a.assignment?.alternating===true && b.assignment?.alternating===true &&
       (a.round<b.round || a.round===b.round && a.assignment.entry<b.assignment.entry);
   }
-  function courtAllowed(job,court) {
+  function courtAllowed(job,court,day) {
     return (!job.assignment || job.assignment.courts.includes(court)) &&
-      (!job.allowedCourts || job.allowedCourts.includes(court));
+      (!job.allowedCourts || job.allowedCourts.includes(court)) &&
+      (!job.courtPools?.some(row=>row.day===day) || job.courtPools.some(row=>row.day===day && row.courts.includes(court)));
   }
   function waveStartFloor(job,placed) {
     return placed.reduce(function(at,tile) {
@@ -967,7 +976,7 @@
       for (var at=start; at<end && pending.length;) {
         for (var court=0;court<courts && pending.length;court++) {
           if (lanes[court]>at) continue;
-          var ready=pending.filter(job=>courtAllowed(job,court+1) && !reserved(court+1,at,job.duration) &&
+          var ready=pending.filter(job=>courtAllowed(job,court+1,day.day) && !reserved(court+1,at,job.duration) &&
             windowAllows(job,day.day,at-origin) && at+job.duration<=end &&
             remaining.get(job)===0 && readyAt.get(job)<=at && waveStartFloor(job,placed)<=at &&
             !pending.some(other=>other!==job && issuedBefore(other,job)));
@@ -1008,7 +1017,7 @@
           var eligible=days.filter(day=>(!job.requiredDay || day.day===job.requiredDay) && (!job.windows?.length || job.windows.some(w=>w.day===day.day)));
           var base=eligible.at(-1);if(!base) return;
           for(var lane=0;lane<courts;lane++) {
-            if(!courtAllowed(job,lane+1)) continue;
+            if(!courtAllowed(job,lane+1,base.day)) continue;
             var start=Math.max(absoluteDay(base.day)+minutes(base.startTime),laneEnds[lane],readyAt.get(job),waveStartFloor(job,placed));
             if(!Number.isFinite(job.exactAt) || start===job.exactAt) candidates.push({job:job,lane:lane,at:start});
           }
@@ -1200,6 +1209,11 @@
       type:row.reason==='fim-excedido' || row.reason==='dia-geral-excedido' ? 'extend_window' : 'adjust_window',
       category:row.category,day:row.day,minutes:row.minutes,neededEnd:row.neededEnd
     }));
+    if(plan?.schedulePolicyVersion===1) (tiles || []).forEach(tile=>{
+      var permitted=allowedCategoryCourts(tournament,tile.category,tile.day);
+      if(permitted && !permitted.includes(tile.court)) rows.push({category:tile.category,day:tile.day,
+        reason:'quadra-nao-permitida',minutes:0,neededEnd:null});
+    });
     var alignmentFailures=plan?.schedulePolicyVersion===1 ? timingViolations(tiles,tournament) : [];
     alignmentFailures.forEach(violation=>{
       rows.push({category:violation.group.categories.join(', '),day:violation.group.day,
@@ -1215,6 +1229,8 @@
       for(var courts=plan.courts+1;courts<=Math.min(128,plan.courts+3);courts++) {
         var trial=arrange(jobs,days,courts,false,false);
         if(!trial.error && !assessCapacityWithoutSimulation(trial.tiles,days,configured) &&
+            !trial.tiles.some(tile=>{var permitted=allowedCategoryCourts(tournament,tile.category,tile.day);
+              return permitted && !permitted.includes(tile.court);}) &&
             !timingViolations(trial.tiles,tournament).length && !orderViolations(trial.tiles,tournament).length) {
           alternatives.push({type:'add_courts',courts:courts,additional:courts-plan.courts});break;
         }
@@ -1245,14 +1261,16 @@
       var alternating=alternatingKeys(policy);
       var jobs=projection.jobs.map((job,i)=>{var tile=Object.assign({},job,{id:'p'+i,duration:v2Duration(job,Object.assign({},t,{phases:projection.phases}),plan,alternating)});delete tile.matchIds;return tile;});
       var configuredWindows=t.scheduleWindow?.categoryWindows || [];
+      var configuredCourts=categoryCourts(t);
       var distribution=t.scheduleWindow?.categoryDistribution || [];
       var aligned=timingGroups(t);
       var ordered=timingOrders(t);
       var categorySlots=t.categorySchedule?.slots || [];
       var moveer=String(t?.id || '')==='tour_1795032904592_b767e74d477070775d1086045c6bfe12' &&
-        !configuredWindows.length && !distribution.length && !aligned.length && !ordered.length && !categorySlots.length;
+        !configuredWindows.length && !configuredCourts.length && !distribution.length && !aligned.length && !ordered.length && !categorySlots.length;
       if(!moveer) plan.schedulePolicyVersion=1;
-      jobs.forEach(job=>{job.windows=moveer ? [] : categoryWindowsFor(t,job.category,days);});
+      jobs.forEach(job=>{job.windows=moveer ? [] : categoryWindowsFor(t,job.category,days);
+        if(!moveer) job.courtPools=configuredCourts.filter(row=>row.category===job.category);});
       if(jobs.some(job=>job.windows.some(row=>row.day==='0000-00-00')))
         return {error:'A categoria foi escolhida para um dia sem faixa compatível. Ajuste os dias ou horários da categoria.'};
       if(!moveer) {
@@ -1283,7 +1301,7 @@
         var moveerResult=arrange(jobs,days,courts,false,true,true);
         return moveerResult.error ? moveerResult : {tiles:moveerResult.tiles,plan:toPlan(plan,moveerResult.tiles)};
       }
-      if(configuredWindows.length || distribution.length || aligned.length || ordered.length || categorySlots.length) {
+      if(configuredWindows.length || configuredCourts.length || distribution.length || aligned.length || ordered.length || categorySlots.length) {
         var constrained=aligned.length ? arrangeAligned(jobs,days,courts,t) : arrange(jobs,days,courts,false,true);
         if(constrained.error) return constrained;
         if(ordered.length) constrained=arrangeOrdered(jobs,days,courts,t,constrained);
@@ -1308,7 +1326,7 @@
     var horizon=absoluteDay(lastDay.day)+1440+Math.min(400*1440,tiles.reduce((n,t)=>n+t.duration,0)+1440);
     for(var tile of tiles) {
       var day=dayOf(tile,plan,days), at=minutes(tile.startTime);
-      if (!courtAllowed(tile,tile.court)) return 'A quadra escolhida pertence a outro grupo nesta entrada inicial.';
+      if (!courtAllowed(tile,tile.court,tile.day)) return 'A quadra escolhida não está permitida para esta categoria ou grupo.';
       if (!day || !civilDay(tile.day) || !Number.isFinite(at) || at<minutes(day.startTime) || (!plan.allowOverflow && outsideWindow(tile,day)) || (plan.allowOverflow && absoluteDay(tile.day)+at+tile.duration>horizon) || !Number.isInteger(tile.court) ||
           tile.court<1 || tile.court>plan.courts || !Number.isInteger(tile.duration) || tile.duration<=0 ||
           !windowAllows(tile,tile.day,at,plan.allowOverflow===true)) return 'Confira o dia, horário e a quadra de cada partida.';
@@ -1343,6 +1361,8 @@
       values.push(['categoryTimingGroups',timingGroups(t).map(r=>[r.day,r.align,r.categories])]);
     if(plan?.schedulePolicyVersion===1 && timingOrders(t).length)
       values.push(['categoryTimingOrders',timingOrders(t).map(r=>[r.day,r.boundary,r.before,r.after])]);
+    if(plan?.schedulePolicyVersion===1 && categoryCourts(t).length)
+      values.push(['categoryCourts',categoryCourts(t).map(r=>[r.category,r.day,r.courts])]);
     if(plan?.alternatingCategories?.length) values.push(['alternatingCategories',plan.alternatingCategories]);
     if(projected.phases.some(p=>p.groupCrossSeeding)) values.push(['groupCrossSeeding',projected.phases.map(p=>p.groupCrossSeeding===true)]);
     var raw=JSON.stringify(values,function (_,v) {
@@ -1361,6 +1381,8 @@
         !Array.isArray(days) || !days.length || plan.day!==days[0].day || !Array.isArray(plan.days) || plan.days.length!==days.length ||
         !plan.days.every((d,i)=>closed(d,['day','startTime','endTime']) && ['day','startTime','endTime'].every(k=>d[k]===days[i][k])) ||
         JSON.stringify(plan).length>256*1024) reject('Grade inválida, excessiva ou incompatível com a janela de jogos.');
+    if(categoryCourts(t).length && plan.schedulePolicyVersion!==1)
+      reject('Gere uma nova proposta de grade para aplicar as quadras por categoria.');
     var projected=project(t,ctx), expected=new Map(projected.jobs.map(j=>[positionKey(j),j]));
     if(plan.schedulePolicyVersion===1 && projected.jobs.some(job=>
         categoryWindowsFor(t,job.category,days).some(row=>row.day==='0000-00-00')))
@@ -1386,6 +1408,8 @@
     }
     var error=validate(expand(plan,Object.assign({},t,{phases:projected.phases})),plan,days);
     if(error) reject(error);
+    if(plan.schedulePolicyVersion===1 && assessCapacity(expand(plan,Object.assign({},t,{phases:projected.phases})),plan,days,t).deficits.some(row=>row.reason==='quadra-nao-permitida'))
+      reject('A grade usa quadra não permitida para uma categoria. Gere outra proposta.');
     if(plan.schedulePolicyVersion===1 && timingViolations(expand(plan,Object.assign({},t,{phases:projected.phases})),t).length)
       reject('A grade não cumpre o alinhamento de horários das categorias. Gere outra proposta.');
     if(plan.schedulePolicyVersion===1 && orderViolations(expand(plan,Object.assign({},t,{phases:projected.phases})),t).length)
@@ -1403,6 +1427,7 @@
       var copy=Object.assign({},job,{id:'future-'+i,duration:v2Duration(job,Object.assign({},after,{phases:projection.phases}),saved,alternating)});
       delete copy.matchIds;
       copy.windows=saved.schedulePolicyVersion===1 ? categoryWindowsFor(after,job.category,days) : [];
+      if(saved.schedulePolicyVersion===1) copy.courtPools=categoryCourts(after).filter(row=>row.category===job.category);
       return copy;
     });
     var expected=new Map(jobs.map(job=>[positionKey(job),job]));
@@ -1415,6 +1440,8 @@
     });
     if (jobs.filter(job=>Number(job.phaseIndex || 0)<=current).length!==fixed.length)
       throw new Error('A alteração modificaria jogos da fase em andamento.');
+    if(saved.schedulePolicyVersion===1 && fixed.some(tile=>!courtAllowed(tile,tile.court,tile.day)))
+      throw new Error('As quadras configuradas conflitam com jogos já publicados.');
     if(saved.schedulePolicyVersion===1 && timingOrders(after).length) {
       var fixedCategories=new Set(fixed.map(tile=>tile.category));
       var unfinishedCategories=new Set(jobs.filter(job=>Number(job.phaseIndex || 0)>current).map(job=>job.category));
@@ -1437,6 +1464,7 @@
           var intervals=saved.schedulePolicyVersion===1 && job.windows?.length ?
             job.windows.filter(row=>row.day===day.day) : [day];
           for (var interval of intervals) for (var lane=1;lane<=saved.courts;lane++) {
+            if(!courtAllowed(job,lane,day.day)) continue;
             var at=Math.max(ready,absoluteDay(day.day)+minutes(interval.startTime));
             var limit=saved.allowOverflow && saved.schedulePolicyVersion!==1 ? horizon :
               absoluteDay(day.day)+minutes(interval.endTime);

@@ -151,7 +151,7 @@ async function run() {
     const semifinalists=finals.filter(m=>m.round===1).flatMap(m=>m.team1Obj.participants.concat(m.team2Obj.participants));
     assert.equal(new Set(semifinalists.map(p=>p.uid)).size,8);
   }
-  for (const variant of ['simples','eliminatória direta','outra classificatória']) {
+  for (const variant of ['simples','simples com quadra','eliminatória direta','outra classificatória']) {
     const category='Categoria', count=variant==='outra classificatória'?16:8;
     const sample=scenario([category],[count],[8],[3],variant==='outra classificatória'?[4]:null);
     if (variant==='outra classificatória') {
@@ -161,18 +161,22 @@ async function run() {
     } else {
       delete sample.fmt2.rotationCategoryRules;
       Object.assign(sample.fmt2,{disputa:'individual',parceria:null,grupos:2,groupFormation:{mode:'count',value:2},
-        rodadas:{modo:'todos',turnos:'ida'},classifAtiva:variant==='simples'});
+        rodadas:{modo:'todos',turnos:'ida'},classifAtiva:variant==='simples' || variant==='simples com quadra'});
       sample.fmt2.eliminatoria.ativa=variant==='eliminatória direta';
       sample.fmt2.eliminatoria.terceiro=false;
     }
+    if(variant==='simples com quadra') sample.scheduleWindow={mode:'organizer',days:D,
+      categoryCourts:[{category,day:D[0].day,courts:[1]}]};
     const spec=format.compileToPhases(sample.fmt2,{sport:sample.sport,categories:[category]});
     const proposed=G.suggestProjected(sample,D,w);
     assert(!proposed.error,proposed.error);
     const id='tour_'+Date.now()+'_'+randomBytes(16).toString('hex');
     const config={...spec.topLevel,...sample,name:'Agenda '+variant,maxParticipants:count,
-      startDate:D[0].day,endDate:D[0].day,scheduleWindow:{mode:'organizer',days:D,interleavedPlan:proposed.plan}};
+      startDate:D[0].day,endDate:D[0].day,scheduleWindow:{mode:'organizer',days:D,
+        categoryCourts:sample.scheduleWindow?.categoryCourts || [],interleavedPlan:proposed.plan}};
     assert((await invoke('createTournament',{tournamentId:id,config})).ok);
     const ref=db.collection('tournaments').doc(id), data=(await ref.get()).data();
+    if(variant==='simples com quadra') assert(data.scheduleWindow.interleavedPlan.blocks.every(block=>block.courts[0]===1));
     await invoke('updateTournamentConfiguration',{tournamentId:id,patch:{scheduleWindow:config.scheduleWindow}});
     // A porta canônica de avanço usa tournaments; exercitar também esse armazenamento no projeto demo.
     const sandbox=variant!=='outra classificatória',sbId=sandbox?'sb_'+id+'_fixture':id,sb=sandbox?db.collection('sandboxes').doc(sbId):ref,batch=db.batch();
@@ -189,6 +193,8 @@ async function run() {
     const call=(name,payload={})=>invoke(name,{tournamentId:sbId,sandbox,operationId:randomUUID(),...payload});
     assert((await call('drawRound')).ok);
     const matches=(await sb.collection('matches').get()).docs.map(d=>d.data().jogo);
+    if(variant==='simples com quadra') assert(matches.filter(m=>!m.isBye).every(m=>m.court==='Quadra 1'),
+      'o sorteio físico usa a quadra configurada');
     assert.equal(matches.filter(m=>!m.isBye).length,proposed.plan.blocks.filter(b=>b.phaseIndex===0).reduce((n,b)=>n+b.games,0),variant);
     assert(matches.filter(m=>!m.isBye).every(m=>m.scheduledAt),variant);
     if (variant==='outra classificatória') {

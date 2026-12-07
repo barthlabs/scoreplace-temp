@@ -35,6 +35,24 @@ assert.equal(validate(timing,HttpsError).length,3,'alinhamento válido pode acom
 const ordered=structuredClone(distributed);
 ordered.scheduleWindow.categoryTimingOrders=[{day,before:'Diamante',after:'Ouro',boundary:'start'}];
 assert.equal(validate(ordered,HttpsError).length,3,'ordem válida pode acompanhar a agenda');
+const courtLimited=structuredClone(distributed);
+courtLimited.scheduleWindow.categoryCourts=[{category:'Diamante',day,courts:[1]}];
+assert.equal(validate(courtLimited,HttpsError).length,3,'quadra por categoria válida acompanha a agenda');
+for(const pools of [null,Array.from({length:129},()=>({category:'Diamante',day,courts:[1]})),
+  [{category:'Ausente',day,courts:[1]}], [{category:'Diamante',day:'2026-11-14',courts:[1]}],
+  [{category:'Diamante',day,courts:[2,1]}], [{category:'Diamante',day,courts:[1,2]}],
+  [{category:'Diamante',day,courts:[0]}], [{category:'Diamante',day,courts:[1],extra:true}],
+  [{category:'Diamante',day,courts:[1]},{category:'Diamante',day,courts:[1]}]]) {
+  const invalid=structuredClone(courtLimited);invalid.scheduleWindow.categoryCourts=pools;
+  assert.throws(()=>validate(invalid,HttpsError),error=>error.code==='invalid-argument',
+    'servidor recusa restrição de quadras inválida ou redundante');
+}
+const courtOnLegacy=structuredClone(courtLimited);
+courtOnLegacy.scheduleWindow.interleavedPlan={schema:2};
+assert.throws(()=>validate(courtOnLegacy,HttpsError),/nova proposta/);
+const courtWithSlots=structuredClone(courtLimited);
+courtWithSlots.categorySchedule={slots:[{category:'Diamante',day:'2026-11-14'}]};
+assert.throws(()=>validate(courtWithSlots,HttpsError),/não coincidem/);
 for(const orders of [null,Array.from({length:33},()=>({day,before:'Diamante',after:'Ouro',boundary:'start'})),
   [{day:'2026-11-14',before:'Diamante',after:'Ouro',boundary:'start'}],
   [{day,before:'Diamante',after:'Diamante',boundary:'start'}],

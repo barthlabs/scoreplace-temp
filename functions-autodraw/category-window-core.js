@@ -8,16 +8,17 @@ function validate(t, HttpsError) {
   const schedule = t && t.scheduleWindow;
   if (schedule == null) return [];
   // Documentos legados sem modo nem janelas preservam a leitura anterior.
-  if (schedule.mode === undefined && schedule.categoryWindows === undefined && schedule.categoryDistribution === undefined && schedule.categoryTimingGroups === undefined && schedule.categoryTimingOrders === undefined) return [];
+  if (schedule.mode === undefined && schedule.categoryWindows === undefined && schedule.categoryDistribution === undefined && schedule.categoryTimingGroups === undefined && schedule.categoryTimingOrders === undefined && schedule.categoryCourts === undefined) return [];
   if (!schedule || typeof schedule !== 'object' || Array.isArray(schedule) ||
-      Object.keys(schedule).some(key => !['version', 'mode', 'days', 'categoryWindows', 'categoryDistribution', 'categoryTimingGroups', 'categoryTimingOrders', 'interleavedPlan', 'phaseCallOrder', 'groupAlternation'].includes(key))) fail('Agenda de jogos inválida.');
+      Object.keys(schedule).some(key => !['version', 'mode', 'days', 'categoryWindows', 'categoryDistribution', 'categoryTimingGroups', 'categoryTimingOrders', 'categoryCourts', 'interleavedPlan', 'phaseCallOrder', 'groupAlternation'].includes(key))) fail('Agenda de jogos inválida.');
   if (schedule.groupAlternation !== undefined && typeof schedule.groupAlternation !== 'boolean') fail('Alternância de grupos inválida.');
   if (schedule.mode !== undefined && !['organizer', 'participants'].includes(schedule.mode)) fail('Modo de horários inválido.');
   if (schedule.mode === 'participants' && ((Array.isArray(schedule.days) && schedule.days.length) ||
       (Array.isArray(schedule.categoryWindows) && schedule.categoryWindows.length) ||
       (Array.isArray(schedule.categoryDistribution) && schedule.categoryDistribution.length) ||
       (Array.isArray(schedule.categoryTimingGroups) && schedule.categoryTimingGroups.length) ||
-      (Array.isArray(schedule.categoryTimingOrders) && schedule.categoryTimingOrders.length) || schedule.interleavedPlan)) fail('Jogos combinados pelos participantes não podem ter grade fixa.');
+      (Array.isArray(schedule.categoryTimingOrders) && schedule.categoryTimingOrders.length) ||
+      (Array.isArray(schedule.categoryCourts) && schedule.categoryCourts.length) || schedule.interleavedPlan)) fail('Jogos combinados pelos participantes não podem ter grade fixa.');
   if (schedule.mode === 'organizer' && (!Array.isArray(schedule.days) || !schedule.days.length)) fail('Informe ao menos um dia com jogos.');
   if (schedule.mode === 'organizer') {
     const phaseStart = String(t.startDate || '').slice(0, 10), phaseEnd = String(t.endDate || '').slice(0, 10);
@@ -33,6 +34,29 @@ function validate(t, HttpsError) {
   }
   const categories = new Set((Array.isArray(t.combinedCategories) ? t.combinedCategories : [])
     .map(value => String(value || '').trim()).filter(Boolean));
+  const courtPools = schedule.categoryCourts;
+  if (courtPools !== undefined) {
+    if (!Array.isArray(courtPools) || courtPools.length > 128 ||
+        (courtPools.length && schedule.mode !== 'organizer')) fail('Quadras por categoria inválidas.');
+    const days = new Set((Array.isArray(schedule.days) ? schedule.days : []).map(row => row && row.day));
+    const total = Number(t.courtCount), used = new Set();
+    courtPools.forEach(row => {
+      if (!row || typeof row !== 'object' || Array.isArray(row) ||
+          Object.keys(row).sort().join(',') !== 'category,courts,day' ||
+          typeof row.category !== 'string' || !categories.has(row.category) || !days.has(row.day) ||
+          !Number.isSafeInteger(total) || total < 2 || total > 128 ||
+          !Array.isArray(row.courts) || row.courts.length < 1 || row.courts.length >= total ||
+          row.courts.some((court,index) => !Number.isSafeInteger(court) || court < 1 || court > total ||
+            index > 0 && court <= row.courts[index-1]) ||
+          used.has(JSON.stringify([row.category,row.day]))) fail('Quadras por categoria inválidas.');
+      used.add(JSON.stringify([row.category,row.day]));
+      const slots = (t.categorySchedule && t.categorySchedule.slots || []).filter(slot => slot.category === row.category);
+      if (slots.length && !slots.some(slot => slot.day === row.day))
+        fail('As quadras da categoria não coincidem com o dia escolhido para seus jogos.');
+    });
+    if (courtPools.length && schedule.interleavedPlan && schedule.interleavedPlan.schedulePolicyVersion !== 1)
+      fail('Gere uma nova proposta de grade para aplicar as quadras por categoria.');
+  }
   const distribution = schedule.categoryDistribution;
   if (distribution !== undefined) {
     if (!Array.isArray(distribution) || distribution.length > 128 ||

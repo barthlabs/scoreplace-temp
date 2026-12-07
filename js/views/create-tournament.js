@@ -209,6 +209,7 @@ window._renderEstimatedGameHours = function (datesChanged) {
   if (gameHoursSection) gameHoursSection.style.display = state.mode === 'organizer' && days.length ? '' : 'none';
   if (state.mode === 'participants') {
     state.categoryByKey = {};
+    state.courtsByKey = {};
     state.distributionByCategory = {};
     state.timingGroups = [];
     state.timingOrders = [];
@@ -243,6 +244,8 @@ window._renderEstimatedGameHours = function (datesChanged) {
   var categories=(typeof window._getCreateFormCategoryData==='function' && window._getCreateFormCategoryData().combinedCategories) || [];
   var escSchedule=function(value){return String(value).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});};
   var scheduleText=function(key,fallback){var name='scheduleOrder.'+key,value=window._t?.(name);return value && value!==name ? value : fallback;};
+  var courtCount=Number((document.getElementById('tourn-court-count') || {}).value || 0);
+  var courtText=function(key,fallback){var name='scheduleCourts.'+key,value=window._t?.(name);return value && value!==name ? value : fallback;};
   if(categories.length) mount.insertAdjacentHTML('beforeend', '<section class="estimated-games-categories" aria-label="Horários por categoria">'
     + '<h4>Horários por categoria</h4><p>Escolha as faixas de cada categoria. Sem faixa própria, ela usa os dias gerais.</p>'
     + categories.map(function(cat){
@@ -259,7 +262,14 @@ window._renderEstimatedGameHours = function (datesChanged) {
           return '<div class="estimated-games-category-day"><label><input type="checkbox" data-category="'+encoded+'" data-day="'+day+'" onchange="window._setCategoryGameWindow(this)"'
             +(current?' checked':'')+(state.locked?' disabled':'')+'> '+day+'</label>'
             +(current?'<label>Das <input type="time" class="form-control" data-category="'+encoded+'" data-day="'+day+'" data-kind="startTime" value="'+escSchedule(current.startTime)+'" onchange="window._setCategoryGameWindow(this)"'+(state.locked?' disabled':'')+'></label>'
-              +'<label>às <input type="time" class="form-control" data-category="'+encoded+'" data-day="'+day+'" data-kind="endTime" value="'+escSchedule(current.endTime)+'" onchange="window._setCategoryGameWindow(this)"'+(state.locked?' disabled':'')+'></label>':'')+'</div>';
+              +'<label>às <input type="time" class="form-control" data-category="'+encoded+'" data-day="'+day+'" data-kind="endTime" value="'+escSchedule(current.endTime)+'" onchange="window._setCategoryGameWindow(this)"'+(state.locked?' disabled':'')+'></label>':'')
+            +(courtCount>1 && courtCount<=128 ? (function(){
+              var selected=Object.prototype.hasOwnProperty.call(state.courtsByKey || {},key) ? state.courtsByKey[key] :
+                (state.saved?.categoryCourts || []).find(function(row){return row.category===cat && row.day===day;})?.courts;
+              return '<details class="estimated-games-category-courts" data-category="'+encoded+'" data-day="'+day+'"><summary>'+courtText('title','Quadras permitidas')+'</summary>'
+                +Array.from({length:courtCount},function(_,index){var court=index+1;return '<label><input type="checkbox" data-court="'+court+'" onchange="window._setCategoryCourts(this)"'
+                  +(!selected || selected.includes(court)?' checked':'')+(state.locked?' disabled':'')+'> '+courtText('court','Quadra')+' '+court+'</label>';}).join('')+'</details>';
+            })() : '')+'</div>';
         }).join('')+'</div>';
     }).join('')+'</section>');
   if (!state.timingGroups) state.timingGroups=(state.saved?.categoryTimingGroups || []).map(function(group){
@@ -328,6 +338,18 @@ window._setCategoryDistribution = function(input) {
   if(!cat) return;
   state.distributionByCategory=state.distributionByCategory || {};
   state.distributionByCategory[cat]=input.value;
+  state.touched=true;
+  if(window._phaseGridRefreshDraft) window._phaseGridRefreshDraft(true);
+};
+window._setCategoryCourts = function(input) {
+  var state=window._estimatedGameHoursState,group=input.closest('.estimated-games-category-courts');
+  if(!state || state.locked || !group) return;
+  var category=decodeURIComponent(group.dataset.category || ''),day=group.dataset.day || '';
+  var selected=Array.from(group.querySelectorAll('input[data-court]:checked'),function(row){return Number(row.dataset.court);});
+  if(!selected.length){input.checked=true;return;}
+  var total=group.querySelectorAll('input[data-court]').length,key=category+'\u0000'+day;
+  state.courtsByKey=state.courtsByKey || {};
+  state.courtsByKey[key]=selected.length===total ? null : selected;
   state.touched=true;
   if(window._phaseGridRefreshDraft) window._phaseGridRefreshDraft(true);
 };
@@ -401,7 +423,7 @@ window._readEstimatedGameHours = function () {
     // Um documento legado sem modo poderia ainda gerar horários por inferência
     // da duração. Gravar a escolha exibida mesmo sem tocar no toggle.
     return state.isNew || state.touched || !state.saved || !state.saved.mode
-      ? { version:1, mode:'participants', days:[], categoryWindows:[], categoryDistribution:[], categoryTimingGroups:[], categoryTimingOrders:[] } : null;
+      ? { version:1, mode:'participants', days:[], categoryWindows:[], categoryDistribution:[], categoryTimingGroups:[], categoryTimingOrders:[], categoryCourts:[] } : null;
   }
   var currentCats = (typeof window._getCreateFormCategoryData === 'function' && window._getCreateFormCategoryData().combinedCategories) || [];
   var oldWindows = state.saved && Array.isArray(state.saved.categoryWindows) ? state.saved.categoryWindows : [];
@@ -414,6 +436,8 @@ window._readEstimatedGameHours = function () {
   var oldTimingOrders = state.saved && Array.isArray(state.saved.categoryTimingOrders) ? state.saved.categoryTimingOrders : [];
   if (oldTimingOrders.some(function(row){return !currentCats.includes(row.before) || !currentCats.includes(row.after);}))
     state.touched = true;
+  var oldCourts=state.saved && Array.isArray(state.saved.categoryCourts) ? state.saved.categoryCourts : [];
+  if(oldCourts.some(function(row){return !currentCats.includes(row.category);})) state.touched=true;
   if (!state.touched && (state.saved?.mode || state.saved?.days?.length)) return null;
   var days = _estimatedGameDays();
   if (!days.length) return { error:'Informe as datas de início e fim da fase antes de definir os jogos.' };
@@ -449,6 +473,15 @@ window._readEstimatedGameHours = function () {
       ? state.distributionByCategory[cat] : oldDistribution.find(function(row){return row.category===cat;})?.mode;
     return mode ? [{category:cat,mode:mode}] : [];
   });
+  var courtCount=Number((document.getElementById('tourn-court-count') || {}).value || 0);
+  var categoryCourts=cats.flatMap(function(cat){return days.flatMap(function(day){
+    var key=cat+'\u0000'+day,selected=Object.prototype.hasOwnProperty.call(state.courtsByKey || {},key) ?
+      state.courtsByKey[key] : oldCourts.find(function(row){return row.category===cat && row.day===day;})?.courts;
+    return selected && selected.length ? [{category:cat,day:day,courts:selected.slice().sort(function(a,b){return a-b;})}] : [];
+  });});
+  if(oldCourts.some(function(row){return !days.includes(row.day) || !cats.includes(row.category);}) ||
+      categoryCourts.some(function(row){return row.courts.length>=courtCount || row.courts.some(function(court){return court<1 || court>courtCount;});}))
+    return {error:'Revise as quadras permitidas para cada categoria e dia.'};
   var categoryTimingGroups=(state.timingGroups || state.saved?.categoryTimingGroups || []).map(function(group){
     return {day:group.day,align:group.align,categories:group.categories.slice().sort()};
   });
@@ -465,7 +498,7 @@ window._readEstimatedGameHours = function () {
   }
   return { version:1, mode:'organizer', days:result, categoryWindows:categoryWindows,
     categoryDistribution:categoryDistribution,categoryTimingGroups:categoryTimingGroups,
-    categoryTimingOrders:categoryTimingOrders };
+    categoryTimingOrders:categoryTimingOrders,categoryCourts:categoryCourts };
 };
 
 window._renderPhaseCallOrder = function () {

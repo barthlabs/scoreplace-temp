@@ -24,4 +24,4 @@ Leitura estática de `js/` e `functions-autodraw/` em 07/12/2026, excluindo cóp
 2. Definir campos genéricos e a validação do servidor para cada decisão esportiva ou permissão. Gerar dois torneios sintéticos de IDs e nomes distintos com configuração igual e comparar agenda, confrontos, títulos e acesso.
 3. Traduzir a configuração do evento existente sem alterar jogos ou resultados; verificar assinatura, partidas e permissões antes e depois. Retirar os seletores por ID somente depois dessa prova.
 
-As janelas, a distribuição e as relações de horário já são opções genéricas da agenda. Ainda falta a alocação declarativa de quadras por categoria; a regra histórica do MOVEER não deve ser tomada como padrão para novos torneios.
+As janelas, a distribuição, as relações de horário e as quadras permitidas por categoria/dia já são opções genéricas da agenda. A configuração `categoryCourts` restringe quadras; ela ainda não reproduz as âncoras de dois jogos simultâneos nem os horários deduzidos dos nomes no ramo histórico. Esse ramo continua isolado até censo e migração segura do documento publicado.

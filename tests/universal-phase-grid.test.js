@@ -142,6 +142,68 @@ if (require.main===module) {
   const startOrderProposal=G.suggestProjected(orderedStart,D,w);
   assert(!startOrderProposal.error,startOrderProposal.error);
   assert.equal(G.orderViolations(startOrderProposal.tiles,orderedStart).length,0);
+  const courtsByCategory=structuredClone(orderedStart);
+  courtsByCategory.courtCount=2;
+  courtsByCategory.scheduleWindow.categoryCourts=[
+    {category:'A',day:D[0].day,courts:[1]}, {category:'B',day:D[0].day,courts:[2]}];
+  const courtProposal=G.suggestProjected(courtsByCategory,D,w);
+  assert(!courtProposal.error,courtProposal.error);
+  assert.equal(courtProposal.capacity.feasible,true);
+  assert(courtProposal.tiles.every(tile=>tile.court===(tile.category==='A'?1:2)));
+  G.assertPlan(courtsByCategory,courtProposal.plan,D,w);
+  const sharedCourt=structuredClone(courtsByCategory);
+  sharedCourt.scheduleWindow.categoryCourts[1].courts=[1];
+  const sharedProposal=G.suggestProjected(sharedCourt,D,w);
+  assert(!sharedProposal.error,sharedProposal.error);
+  assert(sharedProposal.tiles.every(tile=>tile.court===1));
+  G.assertPlan(sharedCourt,sharedProposal.plan,D,w);
+  assert.deepEqual(G.suggestProjected({...courtsByCategory,id:'outro',name:'Outro torneio'},D,w).plan,
+    courtProposal.plan,'a quadra permitida depende da configuração, não do ID');
+  const courtsReversed=structuredClone(courtsByCategory);
+  courtsReversed.scheduleWindow.categoryCourts.reverse();
+  assert.equal(G.suggestProjected(courtsReversed,D,w).plan.inputSignature,courtProposal.plan.inputSignature,
+    'a ordem das linhas não altera a assinatura');
+  const accentedCourts=scenario(['Águia','Zebra'],[8,8],[8,8],[3,3]);
+  accentedCourts.fmt2.eliminatoria.ativa=false;
+  accentedCourts.fmt2.rotationCategoryRules.forEach(rule=>rule.destination='ranking');
+  accentedCourts.courtCount=2;
+  accentedCourts.scheduleWindow={mode:'organizer',days:D,categoryCourts:[
+    {category:'Águia',day:D[0].day,courts:[1]}, {category:'Zebra',day:D[0].day,courts:[2]}]};
+  const accentSignature=G.suggestProjected(accentedCourts,D,w).plan.inputSignature;
+  accentedCourts.scheduleWindow.categoryCourts.reverse();
+  assert.equal(G.suggestProjected(accentedCourts,D,w).plan.inputSignature,accentSignature,
+    'assinatura é estável com categoria acentuada e linhas permutadas');
+  const forbiddenCourt=structuredClone(courtProposal.plan);
+  forbiddenCourt.blocks.find(block=>block.category==='A').courts=[2];
+  assert.throws(()=>G.assertPlan(courtsByCategory,forbiddenCourt,D,w),/quadra/);
+  const wrongCourtTiles=structuredClone(courtProposal.tiles);
+  wrongCourtTiles.find(tile=>tile.category==='A').court=2;
+  assert(G.assessCapacity(wrongCourtTiles,courtProposal.plan,D,courtsByCategory).deficits.some(row=>row.reason==='quadra-nao-permitida'));
+  const assignedCourts=G.applyAssignments(courtProposal.tiles,courtProposal.plan,D,
+    G.suggestedAssignments(courtProposal.tiles,2,courtsByCategory));
+  assert(!assignedCourts.error,assignedCourts.error);
+  assert(assignedCourts.tiles.every(tile=>tile.court===(tile.category==='A'?1:2)),
+    'distribuir grupos preserva as quadras permitidas');
+  const alignedCourts=structuredClone(courtsByCategory);
+  delete alignedCourts.scheduleWindow.categoryTimingOrders;
+  alignedCourts.scheduleWindow.categoryTimingGroups=[{day:D[0].day,categories:['A','B'],align:'start'}];
+  const alignedCourtProposal=G.suggestProjected(alignedCourts,D,w);
+  assert(!alignedCourtProposal.error,alignedCourtProposal.error);
+  assert.equal(G.timingViolations(alignedCourtProposal.tiles,alignedCourts).length,0);
+  assert(alignedCourtProposal.tiles.every(tile=>tile.court===(tile.category==='A'?1:2)),
+    'alinhamento também preserva as quadras permitidas');
+  const historicalWithChoice=scenario(['A','B'],[8,8],[8,8],[5,5]);
+  historicalWithChoice.fmt2.eliminatoria.ativa=false;
+  historicalWithChoice.fmt2.rotationCategoryRules.forEach(rule=>rule.destination='ranking');
+  historicalWithChoice.courtCount=2;
+  historicalWithChoice.scheduleWindow={mode:'organizer',days:D,
+    categoryCourts:[{category:'A',day:D[0].day,courts:[1]}]};
+  historicalWithChoice.id='tour_1795032904592_b767e74d477070775d1086045c6bfe12';
+  const historicalChoiceProposal=G.suggestProjected(historicalWithChoice,D,w);
+  assert(!historicalChoiceProposal.error,historicalChoiceProposal.error);
+  assert.equal(historicalChoiceProposal.plan.schedulePolicyVersion,1,
+    'escolha explícita usa a política genérica mesmo no ID histórico');
+  assert(historicalChoiceProposal.tiles.filter(tile=>tile.category==='A').every(tile=>tile.court===1));
   const brokenOrder=structuredClone(startOrderProposal.tiles);
   brokenOrder.filter(tile=>tile.category==='A').forEach(tile=>{tile.startTime='20:00';});
   assert.equal(G.assessCapacity(brokenOrder,startOrderProposal.plan,D,orderedStart).feasible,false,
@@ -259,6 +321,24 @@ if (require.main===module) {
     'reconstrução conserva exatamente os jogos publicados sob ordem relativa');
   assert.equal(G.orderViolations(G.expand(rebuiltOrder,publishedOrder),publishedOrder).length,0,
     'a fase futura reconstruída mantém a ordem relativa configurada');
+  const publishedCourt=scenario(['A','B'],[16,16],[8,8],[3,3],[2,2]);
+  publishedCourt.courtCount=4;
+  publishedCourt.scheduleWindow={mode:'organizer',days:D,
+    categoryCourts:[{category:'A',day:D[0].day,courts:[1]},{category:'B',day:D[0].day,courts:[2]}]};
+  const publishedCourtProposal=G.suggestProjected(publishedCourt,D,w);
+  assert(!publishedCourtProposal.error,publishedCourtProposal.error);
+  publishedCourt.currentPhaseIndex=0;
+  publishedCourt.scheduleWindow.interleavedPlan=publishedCourtProposal.plan;
+  const rebuiltCourt=G.rebuildFuture(publishedCourt,structuredClone(publishedCourt),w);
+  assert.deepEqual(rebuiltCourt.blocks.filter(block=>block.phaseIndex===0),
+    publishedCourtProposal.plan.blocks.filter(block=>block.phaseIndex===0),
+    'recomposição mantém reservas publicadas com quadras restritas');
+  assert(G.expand(rebuiltCourt,publishedCourt).every(tile=>tile.court===(tile.category==='A'?1:2)),
+    'recomposição aplica a restrição também na fase futura');
+  const conflictingCourt=structuredClone(publishedCourt);
+  conflictingCourt.scheduleWindow.categoryCourts[0].courts=[3];
+  assert.throws(()=>G.rebuildFuture(publishedCourt,conflictingCourt,w),/quadras configuradas/,
+    'recomposição não desloca reservas publicadas para satisfazer nova restrição');
   const publishedRestricted=structuredClone(t);
   publishedRestricted.scheduleWindow=structuredClone(restricted.scheduleWindow);
   publishedRestricted.currentPhaseIndex=0;
@@ -328,6 +408,7 @@ if (require.main===module) {
   G.assertPlan(legacy.t,legacy.plan,legacy.days,w);
   const legacyWithEmptyOrder=structuredClone(legacy.t);
   legacyWithEmptyOrder.scheduleWindow.categoryTimingOrders=[];
+  legacyWithEmptyOrder.scheduleWindow.categoryCourts=[];
   G.assertPlan(legacyWithEmptyOrder,legacy.plan,legacy.days,w);
   assert.equal(G.suggestProjected(legacyWithEmptyOrder,legacy.days,w).plan.inputSignature,
     G.suggestProjected(legacy.t,legacy.days,w).plan.inputSignature,

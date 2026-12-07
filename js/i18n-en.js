@@ -11,6 +11,8 @@ window._translations['en'] = {
   'scheduleOrder.add': 'Set category order',
   'scheduleOrder.remove': 'Remove order',
   'scheduleOrder.invalid': 'Review the day and categories in the order rules.',
+  'scheduleCourts.title': 'Allowed courts',
+  'scheduleCourts.court': 'Court',
   "athleteEditor.prompt": "Enter the athlete’s name.",
   "athleteEditor.name": "Athlete name",
   "athleteEditor.accounts": "Accounts found",

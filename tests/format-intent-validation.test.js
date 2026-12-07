@@ -487,6 +487,18 @@ const configHandler = new Function('onCall', 'HttpsError', 'db', '_CAMPOS_CONFIG
       before:'Fem Diamante',after:'Fem Ouro',boundary:'end'}]}}}});
   assert.equal(timingOrderSaved.ok,true,'ordem entre categorias é gravada pela porta real');
   assert.equal(configTournament.scheduleWindow.categoryTimingOrders[0].boundary,'end');
+  const courtSaved=await configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
+    patch:{scheduleWindow:{categoryCourts:[{category:'Fem Diamante',day:gridDays[0].day,courts:[1]}]}}}});
+  assert.equal(courtSaved.ok,true,'quadras por categoria são gravadas pela porta real');
+  assert.deepEqual(configTournament.scheduleWindow.categoryCourts[0].courts,[1]);
+  await assert.rejects(configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
+    patch:{courtCount:1}}}),{code:'invalid-argument'},
+  'reduzir só o total de quadras revalida a restrição já salva');
+  const writesBeforeBadCourts=configWrites;
+  await assert.rejects(configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
+    patch:{scheduleWindow:{categoryCourts:[{category:'Fem Diamante',day:gridDays[0].day,courts:[1,2]}]}}}}),
+  {code:'invalid-argument'},'linha redundante com todas as quadras é rejeitada');
+  assert.equal(configWrites,writesBeforeBadCourts);
   const writesBeforeBadOrder=configWrites;
   await assert.rejects(configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
     patch:{scheduleWindow:{categoryTimingOrders:[
@@ -541,6 +553,9 @@ const configHandler = new Function('onCall', 'HttpsError', 'db', '_CAMPOS_CONFIG
     patch:{ scheduleWindow:{categoryDistribution:[{category:'Fem Diamante',mode:'spread'}]} } } }),
   {code:'failed-precondition'},'preferência de categoria não muda após publicar jogos');
   assert.equal(configWrites,beforeDistributionAfterDraw);
+  await assert.rejects(configHandler({ auth:{ uid:'owner' }, data:{ tournamentId:'tour_test',
+    patch:{ scheduleWindow:{categoryCourts:[{category:'Fem Diamante',day:gridDays[0].day,courts:[1]}]} } } }),
+  {code:'failed-precondition'},'quadras por categoria não mudam após publicar jogos');
   await assert.rejects(configHandler({ auth:{ uid:'owner' }, data:{ tournamentId:'tour_test',
     patch:{ scheduleWindow:{categoryTimingOrders:[{day:gridDays[0].day,
       before:'Fem Diamante',after:'Fem Ouro',boundary:'start'}]} } } }),
