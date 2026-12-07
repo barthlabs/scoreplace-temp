@@ -18,7 +18,7 @@ const root=path.resolve(__dirname,'..');
    window._isUserOrgOrCoHost=(t,user)=>!!(t&&user&&t.creatorUid===user.uid);
    window.alerts=[];window.saves=[];window.showNotification=()=>{};
   });
-  for(const file of ['ui','domain/standings','domain/team-competition','domain/phase-grid-plan'])
+  for(const file of ['ui','domain/standings','domain/team-competition','domain/phase-grid-plan','domain/regulation-upload-policy'])
    await page.addScriptTag({path:path.join(root,'js/'+file+'.js')});
   for(const file of ['gender-ratio-core','sport-rules','standings-core','super-eight-core','format2',
    'tournaments-categories','bracket-model','chaves','chaves-adapter','phases-engine','tournaments-utils',
@@ -154,6 +154,20 @@ const root=path.resolve(__dirname,'..');
   assert.equal(await page.evaluate(()=>legacyFormatScrolls),1,'link antigo leva aos controles de formato');
   await open('synthetic-a');
   assert.equal(await page.evaluate(()=>legacyFormatScrolls),1,'rolagem do link antigo é consumida uma vez');
+  assert.equal(await field('regulation-upload-policy').inputValue(),'organization');
+  assert.equal(await field('regulation-upload-policy').getAttribute('data-explicit'),'0','edição legada não materializa permissão sem escolha');
+  await field('regulation-upload-policy').selectOption('organization_referees');
+  let regulationSave=await save();
+  assert.equal(regulationSave.saves[0]?.regulationUploadPolicy,'organization_referees','escolha do organizador segue no payload');
+  await page.evaluate(()=>{_findTournamentById('synthetic-a').regulationUploadPolicy='organization_referees';});
+  await open('synthetic-a');
+  assert.equal(await field('regulation-upload-policy').inputValue(),'organization_referees','reabertura usa valor persistido');
+  await page.evaluate(()=>{_findTournamentById('synthetic-a').regulationUploadPolicy='invalid';});
+  await open('synthetic-a');
+  assert.equal(await field('regulation-upload-policy-warning').isVisible(),true,'valor inválido avisa que envio está bloqueado');
+  await field('regulation-upload-policy').selectOption('organization_referees');
+  assert.equal(await field('regulation-upload-policy-warning').isVisible(),false,'escolha explícita limpa o aviso');
+  await page.evaluate(()=>{_findTournamentById('synthetic-a').regulationUploadPolicy='organization_referees';});
   await page.evaluate(()=>{
     AppStore.currentUser={uid:'visitor'};
     _editRouteFreshId='synthetic-a';
@@ -166,6 +180,7 @@ const root=path.resolve(__dirname,'..');
   await open(null);
   assert.equal(await field('edit-tournament-id').inputValue(),'');
   assert.equal(await field('tourn-name').inputValue(),'','creation does not inherit edited name');
+  assert.equal(await field('regulation-upload-policy').inputValue(),'organization','criação começa com política padrão');
   await field('tourn-name').fill('Creation draft');
   await open(null,false);
   assert.equal(await field('tourn-name').inputValue(),'Creation draft');

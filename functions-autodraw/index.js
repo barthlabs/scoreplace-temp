@@ -52,6 +52,7 @@ const _phaseGridPlan = require('./vendor/phase-grid-plan.js');
 const _monarchCourtSeries = require('./monarch-court-series.js');
 const _courtCapabilityDigest = require('./court-capability-digest.js');
 const ScoreplaceRefereeRoster = require('./vendor/referee-roster.js');
+const _regulationUploadPolicy = require('./vendor/regulation-upload-policy.js');
 const _isConfirmedTournamentReferee = (t, uid) =>
   ScoreplaceRefereeRoster.sanitizeAll(t && t.arbitros).some(e => e.uid === uid && e.status === 'confirmed');
 const _competitionAssignments = require('./competition-assignment-core.js');
@@ -6229,7 +6230,7 @@ const _CAMPOS_CONFIG_TORNEIO = new Set([
   // em maxParticipants para os fluxos legados de inscrição. Os dois precisam passar
   // pela mesma porta de edição, senão a ficha salva recusaria 16 × 6 = 96.
   'maxParticipants','maxParticipantsPerCategory','maxParticipantsByCategory','autoCloseOnFull','enrollmentLimitMode','targetSlots','callPolicy','waitlistCapacity','waitlistCallPolicy',
-  'resultEntry','woScope','lateEnrollment','newMatchups','venue','venueAccess','venueLat',
+  'resultEntry','regulationUploadPolicy','woScope','lateEnrollment','newMatchups','venue','venueAccess','venueLat',
   'venueLon','venueAddress','venuePlaceId','venueCity','venueState','venueCountry',
   'venuePhotoUrl','coverUrl','coverMode','coverColor','coverGradientColor','coverGradientEnabled','coverGradientAngle','coverGradientBalance','coverGradientBlend','titleColor','dateCardColors','logoUrl','logoLocked','logoShape','logoRadius','logoAspect','courtCount',
   'courtNames','courtOrder','callTime','warmupTime','gameDuration','scoring','swissRounds',
@@ -6430,6 +6431,9 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
   keys.forEach(key => {
     if (!_CAMPOS_CONFIG_TORNEIO.has(key)) {
       throw new HttpsError('permission-denied', 'Este campo não pode ser alterado pela ficha do torneio.');
+    }
+    if (key === 'regulationUploadPolicy' && !_regulationUploadPolicy.valid(raw[key])) {
+      throw new HttpsError('invalid-argument', 'Permissão de envio do regulamento inválida.');
     }
     if (key === 'tvLayout') {
       try { patch[key] = require('./tv-layout-core').normalize(raw[key]); }

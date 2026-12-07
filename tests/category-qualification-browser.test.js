@@ -10,6 +10,7 @@ const {chromium}=require(root+'/node_modules/@playwright/test');
   await page.setContent('<section id="category-capacity-section"><input id="tourn-max-per-category" value="16"><div id="category-capacity-grid"><label>Alpha<input data-category="Alpha" value="16"></label><label>Beta<input data-category="Beta" value="32"></label></div></section><main id="f2-config-mount"></main>');
   await page.addStyleTag({path:root+'/css/components.css'});
   await page.addScriptTag({path:root+'/js/domain/standings.js'});
+  await page.addScriptTag({path:root+'/js/domain/regulation-upload-policy.js'});
   for(const name of ['sport-rules','standings-core','super-eight-core','format2','tournaments-categories','bracket-model','chaves','chaves-adapter','phases-engine','tournaments-utils','bracket-logic','bracket-policy','tournaments-draw','schedule-poll','format2-ui','create-tournament']) await page.addScriptTag({path:root+'/js/views/'+name+'.js'});
   const source=require('node:fs').readFileSync(root+'/js/views/create-tournament.js','utf8');
   const start=source.indexOf('window._renderPhaseEstimate = function () {');
@@ -167,11 +168,12 @@ const {chromium}=require(root+'/node_modules/@playwright/test');
    window.showAlertDialog=(...args)=>{window.templateAlerts=(window.templateAlerts||[]).concat([args]);};
    window._error=(...args)=>{window.templateError=String(args[1]?.stack||args[0]);};
   });
+  await tp.addScriptTag({path:root+'/js/domain/regulation-upload-policy.js'});
   for(const name of ['sport-rules','format2','format2-ui','create-tournament']) await tp.addScriptTag({path:root+'/js/views/'+name+'.js'});
   await tp.evaluate(()=>{
    setupCreateTournamentModal();_f2MountInEditForm();
    const cfg=FORMAT2.defaultConfig('Beach Tennis');cfg.eliminatoria.ativa=true;
-   window.templateFixture={name:'Confra sintética',sport:'Beach Tennis',format:'Liga',fmt2:cfg,
+   window.templateFixture={name:'Confra sintética',sport:'Beach Tennis',format:'Liga',fmt2:cfg,regulationUploadPolicy:'organization_referees',
     scoring:{type:'sets',setsToWin:1,gamesPerSet:4,tiebreakEnabled:false,tieRule:'decider',countingType:'tennis'}};
    window._applyTemplate=()=>window.templateFixture;
    window.originalFields=['tourn-start-date','gsm-gamesPerSet','category-capacity-section'].map(id=>document.getElementById(id));
@@ -181,6 +183,7 @@ const {chromium}=require(root+'/node_modules/@playwright/test');
   });
   for(let i=0;i<3;i++){
    await tp.evaluate(()=>_applyTemplateInCreate(0));
+   assert.equal(await tp.locator('#regulation-upload-policy').inputValue(),'organization_referees','template restaura permissão do regulamento');
    assert.equal(await tp.locator('#tourn-name').inputValue(),'Finals Ranking Social Paineiras 2026');
    assert.equal(await tp.evaluate(()=>originalFields.every(el=>el&&el===document.getElementById(el.id))),true,'mesmos nós sobrevivem ao template');
    assert.equal(await tp.evaluate(()=>[...document.querySelectorAll('[id]')].every(el=>document.querySelectorAll('[id="'+el.id+'"]').length===1)),true,'sem IDs duplicados');

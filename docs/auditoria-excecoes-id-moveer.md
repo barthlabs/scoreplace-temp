@@ -8,7 +8,7 @@ Leitura estática de `js/` e `functions-autodraw/` em 07/12/2026, excluindo cóp
 | --- | --- | --- |
 | `functions-autodraw/index.js` (desempate de títulos) | A leitura histórica ainda define o corte do segundo lugar quando falta `fmt2.titleRankingAwards` | A lista configurável já define as posições premiadas e as fronteiras do desempate em novos torneios; falta migrar o documento histórico. |
 | `js/views/tournament-titles.js` | Na ausência de políticas explícitas, conserva “Rei” e “Príncipe” e a conversão histórica da dupla campeã selecionada por ID e prefixo da categoria | `fmt2.titleRankingAwards` e `fmt2.finalPairIndividualAwards` já permitem configurar as duas decisões em qualquer ID; falta migrar o documento histórico antes de remover os fallbacks. A exibição de `titleAwards` persistidos em `js/store.js` já não depende do ID. |
-| `js/views/rules.js` | Dá a árbitro confirmado acesso ao envio de regulamento | Permissão configurável por papel, verificada também na porta de gravação do servidor. |
+| `js/domain/regulation-upload-policy.js` | Na ausência do campo, conserva o acesso de árbitro confirmado ao envio de regulamento no ID histórico | `regulationUploadPolicy` já configura a permissão em qualquer ID na criação, edição, cliente e servidor; falta migrar o documento histórico para retirar o fallback. Contrato em [spec-permissao-regulamento.md](spec-permissao-regulamento.md). |
 
 ## Apresentação e operação próprias do evento
 

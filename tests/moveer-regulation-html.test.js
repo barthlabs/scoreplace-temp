@@ -20,6 +20,7 @@ const sha=crypto.createHash('sha256').update(pdf).digest('hex');
    return route.fulfill({contentType:file.endsWith('.ttf')?'font/ttf':'text/html',body:fs.readFileSync(file)});
   });
   await page.goto('https://scoreplace.test/');
+  await page.addScriptTag({path:path.join(root,'js/domain/regulation-upload-policy.js')});
   await page.addScriptTag({path:path.join(root,'js/views/rules.js')});
   await page.evaluate(({sha,base64,size})=>{
    const t={id:'tour_1795032904592_b767e74d477070775d1086045c6bfe12',arbitros:[{uid:'ref',status:'confirmed'},{uid:'inv',status:'invited'}]};
@@ -50,6 +51,10 @@ const sha=crypto.createHash('sha256').update(pdf).digest('hex');
   assert.equal(await page.locator('[data-regulation-upload]').count(),0,'árbitro de outro torneio não ganha o controle MOVEER');
   await page.evaluate(()=>{AppStore.currentUser={uid:'inv'};const {t,r}=_moveerTest;document.querySelector('#view').innerHTML=_regulationControls(t,r)});
   assert.equal(await page.locator('[data-regulation-upload]').count(),0,'árbitro convidado não pode substituir');
+  await page.evaluate(()=>{AppStore.currentUser={uid:'ref'};const {t,r}=_moveerTest;document.querySelector('#view').innerHTML=_regulationControls({...t,id:'tour_1790000000000_0123456789abcdef0123456789abcdef',regulationUploadPolicy:'organization_referees'},r)});
+  assert.equal(await page.locator('[data-regulation-upload]').count(),1,'política explícita funciona em outro torneio');
+  await page.evaluate(()=>{const {t,r}=_moveerTest;document.querySelector('#view').innerHTML=_regulationControls({...t,regulationUploadPolicy:'organization'},r)});
+  assert.equal(await page.locator('[data-regulation-upload]').count(),0,'política explícita prevalece sobre exceção histórica');
   console.log('PASS MOVEER HTML: texto e tabelas, largura responsiva, Carlito, baixar/imprimir e papéis.');
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

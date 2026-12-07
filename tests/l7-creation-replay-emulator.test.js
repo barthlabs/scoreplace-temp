@@ -44,6 +44,16 @@ const {getFirestore}=require('module').createRequire(path.join(ROOT,'functions-a
  assert.equal(responses.filter(r=>r.changed).length,1);
  const doc=db.doc('tournaments/'+id),created=(await doc.get()).data();
  assert.equal(created.creatorUid,uid);assert(created._nascidoEm.toMillis()>0);assert.deepEqual(created.matches,[]);
+ assert.equal(created.regulationUploadPolicy,'organization','criação antiga recebe padrão explícito');
+ await assert.rejects(functions.updateTournamentConfiguration.run({auth:{uid},data:{tournamentId:id,patch:{regulationUploadPolicy:'invalid'}}}),{code:'invalid-argument'});
+ assert.equal((await doc.get()).data().regulationUploadPolicy,'organization','valor inválido não persiste');
+ await functions.updateTournamentConfiguration.run({auth:{uid},data:{tournamentId:id,patch:{regulationUploadPolicy:'organization_referees'}}});
+ assert.equal((await doc.get()).data().regulationUploadPolicy,'organization_referees');
+ await functions.updateTournamentConfiguration.run({auth:{uid},data:{tournamentId:id,patch:{name:'Copa editada'}}});
+ assert.equal((await doc.get()).data().regulationUploadPolicy,'organization_referees','edição sem campo preserva a decisão');
+ const invalidId='tour_'+Date.now()+'_'+'d'.repeat(32);
+ await assert.rejects(functions.createTournament.run({auth:{uid,token:{}},data:{tournamentId:invalidId,config:{name:'Inválido',sport:'Tênis',format:'Eliminatórias Simples',regulationUploadPolicy:'invalid'}}}),{code:'invalid-argument'});
+ assert.equal((await db.doc('tournaments/'+invalidId).get()).exists,false);
  const jogo={id:'m',p1:'A',p2:'B',p1Uid:'player',p2Uid:'opponent',scoreP1:6,scoreP2:4,winner:'A'};
  await doc.update({_nJogos:1,'_nPartes.matches':1});
  await doc.collection('matches').doc('m').set({_chave:'m',_loc:{tipo:'matches',mi:0},jogo,playerUids:['player','opponent']});

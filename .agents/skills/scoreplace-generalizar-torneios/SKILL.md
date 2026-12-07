@@ -13,6 +13,8 @@ Consulte `docs/spec-fronteira-configuracao-torneio.md` para rastrear a decisão 
 
 Quando o usuário disser que um ajuste ficou certo, registre o padrão no código ou no componente compartilhado e nos testes relevantes durante o mesmo trabalho. Ao criar ou copiar um template, confira que ele preserva as novas opções e deixa o organizador revisá-las antes de salvar. Não copie participantes, resultados, IDs ou dados reais do evento modelo.
 
+Permissões operacionais também são configuração do torneio. Para envio do regulamento, consulte `docs/spec-permissao-regulamento.md`: `regulationUploadPolicy` é a escolha do organizador, validada nas portas de criação e edição e aplicada pela mesma função pura no cliente e servidor. Um documento legado sem campo conserva sua leitura histórica até migração verificada; salvar outra escolha não deve materializar o campo implicitamente. Um valor explícito prevalece sobre qualquer ID, e um valor inválido falha fechado. Teste a revogação entre as duas transações de upload.
+
 Verifique o caminho completo no exemplo original e em outro torneio com nome e configuração próprios. Para decisões de jogo, prove configuração → sorteio → partida/placar → classificação → avanço/encerramento, conforme o trecho afetado. Preserve torneios publicados e regras históricas segundo `CLAUDE.md`; não altere dados de produção por inferência.
 
 Só declare o ajuste concluído quando puder mostrar onde o organizador o configura e demonstrar que um novo torneio reproduz o comportamento sem edição específica de código. Se houver trabalho de produto ainda pendente, identifique exatamente a opção ou o consumidor que falta.

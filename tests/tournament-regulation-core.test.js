@@ -45,6 +45,28 @@ const limit=Buffer.alloc(LIMIT);pdf.copy(limit);assert.equal(readFile(payload(li
  docs.set('tournaments/'+moveerTid,{...original,name:'MOVEER FINALS'});
  const moveerUpload={...payload(),tournamentId:moveerTid};
  result=await call(moveerUpload,'referee');assert.equal(result.regulation.revision,moveerUpload.requestId);
+ // A escolha explícita funciona por configuração em qualquer ID e prevalece no legado.
+ docs.get(parentPath).regulationUploadPolicy='organization_referees';
+ const genericReferee={...payload(),expectedRevision:administrative.regulation.revision};
+ result=await call(genericReferee,'referee');assert.equal(result.regulation.revision,genericReferee.requestId);
+ await assert.rejects(call({...payload(),expectedRevision:genericReferee.requestId},'invited'),e=>e.code==='permission-denied');
+ docs.get(parentPath).regulationUploadPolicy='organization';
+ await assert.rejects(call({...payload(),expectedRevision:genericReferee.requestId},'referee'),e=>e.code==='permission-denied');
+ docs.get('tournaments/'+moveerTid).regulationUploadPolicy='organization';
+ await assert.rejects(call({...payload(),tournamentId:moveerTid,expectedRevision:moveerUpload.requestId},'referee'),e=>e.code==='permission-denied');
+ docs.get(parentPath).regulationUploadPolicy='unknown';
+ await assert.rejects(call({...payload(),expectedRevision:genericReferee.requestId},'owner'),e=>e.code==='permission-denied');
+ docs.get(parentPath).regulationUploadPolicy='organization_referees';
+ onSaved=()=>{docs.get(parentPath).regulationUploadPolicy='organization';};
+ await assert.rejects(call({...payload(),expectedRevision:genericReferee.requestId},'referee'),e=>e.code==='permission-denied','revogação entre as duas transações');
+ docs.get(parentPath).regulationUploadPolicy='organization_referees';
+ onSaved=()=>{docs.get(parentPath).arbitros=[{uid:'referee',status:'invited'}];};
+ await assert.rejects(call({...payload(),expectedRevision:genericReferee.requestId},'referee'),e=>e.code==='permission-denied','confirmação revogada entre as transações');
+ const sandboxId='sb_regulation_policy';
+ docs.set('sandboxes/'+sandboxId,{isSandbox:true,sandboxOwnerUid:'owner',regulationUploadPolicy:'organization_referees',arbitros:[{uid:'referee',status:'confirmed'}]});
+ const sandboxUpload={...payload(),tournamentId:sandboxId,sandbox:true};
+ await assert.rejects(call(sandboxUpload,'referee'),e=>e.code==='permission-denied','árbitro não ganha acesso ao sandbox');
+ assert((await call(sandboxUpload,'owner')).ok,'dono do sandbox pode enviar');
 
  console.log('PASS regulamento core: PDF/JPEG, limite, assinatura, autorização, CAS, idempotência, retry suplantado, falha e ator administrativo explícito.');
 })().catch(e=>{console.error(e);process.exitCode=1});

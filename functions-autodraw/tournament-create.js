@@ -1,5 +1,6 @@
 'use strict';
 const { createHash } = require('crypto');
+const regulationPolicy = require('./vendor/regulation-upload-policy');
 const Split = require('./vendor/tournament-split-core.js');
 const LegacyCategories = require('./vendor/legacy-category-definition-core.js');
 const { DEFAULT_SERVICE_FEE_CENTS } = require('./tournament-fee-simulator.js');
@@ -76,6 +77,9 @@ function makeCreateTournament({ db, HttpsError, FieldValue, fields, cloneConfig,
       catch (error) { fail('invalid-argument', error.message); }
     });
     checkNested(config, fail);
+    if (Object.hasOwn(config, 'regulationUploadPolicy') && !regulationPolicy.valid(config.regulationUploadPolicy))
+      fail('invalid-argument', 'Permissão de envio do regulamento inválida.');
+    if (!Object.hasOwn(config, 'regulationUploadPolicy')) config.regulationUploadPolicy = 'organization';
     if ('dateCardColors' in config) {
       try { require('./date-card-colors-core').validate(config.dateCardColors); }
       catch (error) { fail('invalid-argument', error.message); }
