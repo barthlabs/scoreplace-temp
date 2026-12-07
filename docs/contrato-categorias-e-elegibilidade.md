@@ -4,6 +4,8 @@ A [auditoria transversal de identidade](contrato-identidade-categoria-configurac
 
 A [auditoria da exclusão de categoria inscrita](auditoria-exclusao-categoria-inscrita.md) separa o botão “excluir vazia” da transição canônica que pode retirar uma categoria usada antes do sorteio: o núcleo marca a inscrição antiga como retirada e cria uma inscrição confirmada sem categoria. O resultado preserva a pessoa, mas a autorização e a apresentação dessa mudança ainda exigem contrato explícito.
 
+A [auditoria da espera em categorias paralelas](auditoria-espera-categorias-paralelas.md) mostra que o núcleo calcula um único estado para um pedido com várias categorias: se A está cheia e B tem vaga, pedir as duas juntas põe ambas em espera; pedir B sozinha a confirma. A decisão entre pedido indivisível e capacidade independente por categoria ainda precisa ser fechada como política de produto.
+
 **Estado do documento:** o diagnóstico e a sequência abaixo registram a etapa anterior à materialização das inscrições. A [auditoria de 07/12/2026](auditoria-inscricao-presenca-sorteio.md) localiza as portas canônicas já em uso e reproduz uma divergência: o limite por categoria continua indexado pelo rótulo, embora a inscrição use ID. Não interpretar os passos futuros abaixo como estado atual completo.
 
 Este contrato define a fronteira que antecede a migração de inscrição para o
