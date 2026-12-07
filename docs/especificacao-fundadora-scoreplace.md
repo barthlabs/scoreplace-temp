@@ -1,6 +1,6 @@
 # Especificação fundadora reconstruída do Scoreplace
 
-Base de leitura: commit `99db23b4e`, 07/12/2026. Este documento organiza **o produto que o proprietário descreveu**, o comportamento que o repositório permite verificar e as decisões ainda abertas. Não aprova a ordem do editor, não autoriza migração e não substitui os contratos detalhados ligados abaixo. A reconstrução é incremental: cobertura de código e de histórico é registrada no fim; uma área não auditada permanece explicitamente aberta.
+Base de leitura: commit `99db23b4e`, 07/12/2026. Este documento organiza **o produto que o proprietário descreveu**, o comportamento que o repositório permite verificar e as decisões ainda abertas. Não aprova a ordem do editor, não autoriza migração e não substitui os contratos detalhados ligados abaixo. A reconstrução é incremental: a [cobertura por módulo](cobertura-reconstrucao-modulos.md) registra o censo inicial e seus limites; cobertura de código e de histórico também é descrita no fim. Uma área não auditada permanece explicitamente aberta.
 
 ## Finalidade do produto
 
@@ -82,7 +82,7 @@ A [auditoria da aparência única](auditoria-tema-unico-e-digest.md) confirma qu
 
 ## Auditoria por módulo neste corte
 
-“Lido” significa trecho examinado nesta reconstrução, não revisão linha por linha do arquivo. O inventário do repositório contém mais áreas que a tabela; a ausência da tabela não é aprovação tácita. Cópias `vendor` são artefatos derivados e devem ser comparadas à fonte quando a área for auditada.
+“Lido” significa trecho examinado nesta reconstrução, não revisão linha por linha do arquivo. O [manifesto de 395 fontes selecionadas](inventario-fontes-reconstrucao.tsv) e sua [metodologia de cobertura](cobertura-reconstrucao-modulos.md) tornam explícito o recorte maior que esta tabela; menção ao caminho não significa auditoria. A ausência da tabela não é aprovação tácita. Cópias `vendor` são artefatos derivados e devem ser comparadas à fonte quando a área for auditada.
 
 | Área / módulos de entrada | Cobertura nesta reconstrução | Próxima prova necessária |
 | --- | --- | --- |

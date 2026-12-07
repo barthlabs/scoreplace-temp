@@ -1,0 +1,43 @@
+# Cobertura verificável da reconstrução
+
+Inventário do checkout local em 07/12/2026, após `91316c5ae`. O [manifesto por arquivo](inventario-fontes-reconstrucao.tsv) é um censo mecânico de fontes selecionadas, **não** um certificado de revisão linha por linha. Cada linha tem caminho, família, número de linhas físicas e presença literal do caminho completo em `docs/spec-*`, `docs/auditoria-*`, `docs/contrato-*` ou `docs/especificacao-*`.
+
+## Alcance medido
+
+Usei `rg --files` em `js`, `functions`, `functions-autodraw`, `functions-stripe`, `src`, `extension`, `css`, `ios`, `android` e entradas principais (`index.html`, `sw.js`, Rules e `capacitor.config.json`). Mantive JS, TS, CSS, HTML, Rules, Swift, Kotlin, Java e XML pertinente. Excluí `vendor`, `node_modules`, diretórios de build e arquivos de teste. O censo ainda não inclui `scripts/`, testes, assets binários, projeto Xcode/Gradle, configurações de hosting além das entradas nomeadas, nem todos os arquivos de outras extensões. Não é o tamanho total do repositório.
+
+| Família | Arquivos | Linhas físicas | Caminho completo mencionado nas specs |
+| --- | ---: | ---: | ---: |
+| `js/views` | 88 | 166.079 | 34 |
+| Outros `js` | 33 | 43.357 | 19 |
+| `js/domain` gerado | 23 | 4.983 | 6 |
+| `functions` | 129 | 32.230 | 30 |
+| `functions-autodraw` | 49 | 21.117 | 11 |
+| `functions-stripe` | 2 | 214 | 0 |
+| `src` | 9 | 2.179 | 2 |
+| `extension` | 10 | 4.032 | 3 |
+| `css` | 8 | 7.997 | 3 |
+| iOS | 13 | 3.093 | 0 |
+| Android | 26 | 3.287 | 0 |
+| Entradas e Rules | 5 | 3.543 | 5 |
+| **Total deste recorte** | **395** | **292.111** | **113** |
+
+“113 mencionados” significa apenas ocorrência literal do caminho completo. Um documento pode citar `bracket-logic.js` sem o prefixo `js/views/`; nesse caso o manifesto marca “não”. Um caminho citado pode ter sido examinado em um único trecho, não por inteiro. Portanto **não** uso `113/395` como percentual de cobertura. Os 23 arquivos `js/domain` são espelhos gerados; sua fonte deve ser rastreada em `src` e a paridade conferida pelo build, sem contar cópia como especificação independente.
+
+## Escala de evidência por capacidade
+
+| Nível | O que precisa existir | O que ainda não autoriza afirmar |
+| --- | --- | --- |
+| I — inventariado | Caminho, papel provável, origem própria/gerada/externa e entradas no produto. | Que o módulo foi lido ou que está ativo. |
+| T — trilha localizada | Escritores, leitores, fonte do fato, portas e trechos relevantes identificados. | Que todos os caminhos têm o mesmo comportamento. |
+| C — contrato reconstruído | Intenção do proprietário, comportamento observado, estados, invariantes e contradições separados, com referências ao código. | Que a implementação atende ao contrato. |
+| P — prova dirigida | Contraexemplo ou teste significativo executado na autoridade adequada, com entradas e resultado registrados. | Que funciona em integração, dispositivo ou produção. |
+| G — integração e regressão | Rules/Functions/cliente, concorrência, dados históricos e superfícies afetadas verificados no estado pertinente. | Que uma mudança futura não exigirá atualizar contrato e prova. |
+
+O nível é atribuído **à capacidade e ao cenário**, não automaticamente ao arquivo: um módulo grande pode conter vários contratos em níveis diferentes. O manifesto só preenche I. A [especificação fundadora](especificacao-fundadora-scoreplace.md) e o [mapa de capacidades](mapa-rastreabilidade-capacidades.md) contêm os contratos já localizados; suas limitações continuam válidas. O histórico em `CHANGELOG.md` explica decisões, mas não substitui leitura do código atual.
+
+## Próximas passagens de maior acoplamento
+
+O censo destaca módulos volumosos sem caminho completo nas specs atuais: `js/views/bracket-logic.js` (8.514 linhas), `tournaments-enrollment-report.js` (6.681), `tournaments-utils.js` (3.905), `tournaments-draw-prep.js` (3.654) e `tournaments-categories.js` (3.504). Há menções por nome curto a trechos dos dois primeiros; não os chamo de inéditos. A prioridade não decorre só do tamanho: esses módulos atravessam classificação, sorteio, identidade de participante, categorias e apresentação. iOS/Android e `functions-stripe` também exigem trilha explícita, mesmo tendo menos linhas.
+
+Cada passagem seguinte deve escolher uma capacidade, fixar o commit, mapear **todos os caminhos do fato** nesses módulos e nos servidores, executar caso sintético onde possível e atualizar spec, manifesto de evidências e skill. Não criar uma spec por arquivo sem relacionar comportamentos que atravessam módulos. A ordem do editor do organizador continua pendente da construção do design system com o proprietário; este inventário não a determina.
