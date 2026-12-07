@@ -1,5 +1,7 @@
 # Ciclo de decisões do pré-sorteio — contrato canônico
 
+> **Revisão de 07/12/2026:** as seções abaixo são uma fotografia histórica do fluxo. A [auditoria atual da fronteira inscrição → presença → sorteio](auditoria-inscricao-presenca-sorteio.md) verificou que `scope:'all'` preserva os quatro inscritos do cenário sintético e `scope:'present'` move os não presentes para espera no núcleo compartilhado. Portanto, o diagnóstico antigo de três tratamentos divergentes não pode ser tomado como estado atual sem nova reprodução. A ordem visual do fluxo tampouco está aprovada; o proprietário rejeitou a proposta anterior de decisões do organizador.
+
 > Atualizado em outubro de 2026. Este documento descreve o contrato atual;
 > campos como `p2Resolution: 'swiss'` e `swissRounds` são lidos somente para
 > migrar documentos ou requests antigos. Nenhum torneio novo os grava.

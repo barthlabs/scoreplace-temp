@@ -14,6 +14,19 @@ Leitura estática e testes locais em 07/12/2026. Esta auditoria atualiza o [cont
 
 `getCanonicalTournamentRoster` expõe à tela uma projeção autorizada, não os documentos privados. A migração física tem prévia e aplicação próprias, também em lote, com fingerprint; a ferramenta não aparece como botão de conversão na lista comum do organizador. A existência dessa capacidade não implica que algum torneio real tenha sido convertido.
 
+## Escolha de presença no pré-sorteio atual
+
+`js/views/tournaments.js` oferece `scope:'all'` ou `scope:'present'` para o sorteio presencial; competição por times reúne essa escolha com outras decisões em uma tela. `draw-core.js` chama o mesmo `_applyDrawDecisions` vendorizado no servidor antes de formar a chave. O teste de núcleo `tests/draw-scope-all-ignores-presence.test.js` passou com 14 asserções:
+
+| Pacote | Elenco de entrada sintético | Resultado do núcleo |
+| --- | --- | --- |
+| `scope:'all'` | Quatro pessoas, duas com check-in, uma marcada ausente. | As quatro permanecem no elenco; ninguém vai à espera por presença. |
+| `scope:'present'` | Mesma entrada. | Só as duas com check-in permanecem; as outras duas vão à espera. |
+| Sem `scope` | Mesma entrada. | A pessoa marcada ausente vai para `standbyParticipants`; a pessoa sem check-in e sem marca de ausência permanece. É compatibilidade de pacote vazio, não default aprovado para nova escolha presencial. |
+| `absentees:'waitlist'` | Mesma entrada. | O núcleo filtra por check-in e move as outras duas para espera. |
+
+Para dupla, `_entryIsPresent` exige todos os integrantes presentes; `_isParticipantPresent` também recusa a entrada se qualquer integrante estiver marcado ausente. Esta regra foi localizada no módulo compartilhado, mas falta nesta passagem uma matriz executada com dupla, presença vencida e cada tipo de espera. As mudanças de elenco feitas para gerar a chave são projeção de trabalho: `_preserveCanonicalRosterProjection` impede que a lista temporária substitua `registrations` na gravação. O jogo gerado registra quem entrou; a inscrição original não é apagada por uma decisão de presença.
+
 ## Contrato alvo
 
 1. **Uma autoridade por torneio.** Sem marcador, o legado é explícito; com marcador, `registrations` define o elenco e o array `participants` é só projeção transitória. Contagem divergente bloqueia mutação e sorteio.
@@ -24,11 +37,11 @@ Leitura estática e testes locais em 07/12/2026. Esta auditoria atualiza o [cont
 
 ## Lacunas verificáveis
 
-- O documento histórico de pré-sorteio registra tratamentos divergentes de ausentes em três entradas. O código atual já aplica decisões em `drawRound`, mas esta passagem não reexecutou a matriz completa **escolha × presente/ausente × dupla × espera × fase**. Não declarar a divergência antiga resolvida nem ainda ativa sem essa prova.
+- O documento histórico de pré-sorteio registra tratamentos divergentes de ausentes em três entradas. O caminho atual de `scope:'all'` e `scope:'present'` foi conferido no núcleo e já difere daquele retrato. Falta a matriz integrada **escolha × presente/ausente × dupla × espera × fase**, inclusive pacotes contraditórios como `scope:'all'` junto de `absentees:'waitlist'` e caminhos automáticos sem escolha de UI.
 - `canonical-enrollment-core.js` consulta `maxParticipantsByCategory` pelo **rótulo** da categoria, enquanto a inscrição usa `categoryId`. Contraexemplo sintético executado no núcleo: uma inscrição confirmada em `cat-a`, limite `{ 'Categoria A': 1 }` e pedido de outra pessoa para `cat-a` produzem `capacityFull`. Mudando apenas o label da definição para `Categoria Renomeada`, com o mesmo ID e mapa de limite, o núcleo devolve `enrolled`. Isto prova dependência do rótulo no núcleo; não prova que o editor permita salvar exatamente essa combinação sem ajustar o mapa. A política deve ser ancorada e testada pelo ID estável.
 - Verificar ponta a ponta que a ficha escolhe a porta inaugural apenas para torneio novo e depois usa a inscrição normal; estados `pending`, `waitlisted`, pagamento e confirmação precisam corresponder ao que a pessoa vê.
 - Testes de núcleo e inspeção de código não comprovam concorrência, Rules, rascunho/publicação e leitura de torneio dividido no emulador. Também não provam que todas as telas usam a projeção autorizada.
 
 ## Evidência desta passagem
 
-Lidos `functions/index.js::requestCanonicalRegistration`, `::enrollParticipant`, `_loadCanonicalRosterForMutation`, `getCanonicalTournamentRoster`, `functions/canonical-enrollment-core.js`, `canonical-registration-boundary-core.js`, `registration-mutations-core.js`, `functions-autodraw/index.js::_leTorneio` e `::drawRound`, `firestore.rules` e testes relacionados. Passaram `functions/test-canonical-registration-boundary-core.js` (17), `test-registration-mutations-core.js` (36), `tests/l7-canonical-registration-cf-only.test.js`, `tests/materializacao-inscricoes-organizador.test.js` (8) e `tests/inscricoes-e-sorteio-vagas-cf-only.test.js`. O contraexemplo de capacidade foi executado em memória com `node`, sem Firebase. Não foi executado emulador nesta passagem.
+Lidos `functions/index.js::requestCanonicalRegistration`, `::enrollParticipant`, `_loadCanonicalRosterForMutation`, `getCanonicalTournamentRoster`, `functions/canonical-enrollment-core.js`, `canonical-registration-boundary-core.js`, `registration-mutations-core.js`, `functions-autodraw/index.js::_leTorneio`, `_preserveCanonicalRosterProjection` e `::drawRound`, `functions-autodraw/draw-core.js`, `js/views/draw-decisions.js`, `tournaments.js`, `firestore.rules` e testes relacionados. Passaram `functions/test-canonical-registration-boundary-core.js` (17), `test-registration-mutations-core.js` (36), `tests/l7-canonical-registration-cf-only.test.js`, `tests/materializacao-inscricoes-organizador.test.js` (8), `tests/inscricoes-e-sorteio-vagas-cf-only.test.js` e `tests/draw-scope-all-ignores-presence.test.js` (14 asserções). O contraexemplo de capacidade foi executado em memória com `node`, sem Firebase. Não foi executado emulador nesta passagem.
