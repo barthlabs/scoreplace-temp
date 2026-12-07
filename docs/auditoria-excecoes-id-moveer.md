@@ -6,8 +6,8 @@ Leitura estática de `js/` e `functions-autodraw/` em 07/12/2026, excluindo cóp
 
 | Local | Decisão hoje selecionada pelo ID | Campo ou capacidade a especificar |
 | --- | --- | --- |
-| `functions-autodraw/index.js` (desempate de títulos) | Define campeão e vice do ranking individual | Mapeamento configurável de posições para títulos e regras de desempate. |
-| `js/views/tournament-titles.js` | Gera “Rei” e “Príncipe” por categoria; converte uma dupla campeã em títulos individuais ao inferir sexo pelo texto da categoria | Política de títulos por categoria, unidade premiada e posição, com origem do resultado declarada. A exibição de `titleAwards` persistidos em `js/store.js` já não depende do ID. |
+| `functions-autodraw/index.js` (desempate de títulos) | A leitura histórica ainda define o corte do segundo lugar quando falta `fmt2.titleRankingAwards` | A lista configurável já define as posições premiadas e as fronteiras do desempate em novos torneios; falta migrar o documento histórico. |
+| `js/views/tournament-titles.js` | Na ausência de políticas explícitas, conserva “Rei” e “Príncipe” e a conversão histórica da dupla campeã selecionada por ID e prefixo da categoria | `fmt2.titleRankingAwards` e `fmt2.finalPairIndividualAwards` já permitem configurar as duas decisões em qualquer ID; falta migrar o documento histórico antes de remover os fallbacks. A exibição de `titleAwards` persistidos em `js/store.js` já não depende do ID. |
 | `js/views/rules.js` | Dá a árbitro confirmado acesso ao envio de regulamento | Permissão configurável por papel, verificada também na porta de gravação do servidor. |
 
 ## Apresentação e operação próprias do evento
@@ -26,4 +26,4 @@ As janelas, a distribuição, as relações de horário, as quadras permitidas p
 
 A seleção da tabela A–H pelo ID também saiu da montagem de novos sorteios. O organizador pode escolher `fmt2.rotationTable:'fixed_eight_ah'` tanto no rodízio de oito quanto no rodízio por categoria, sujeito às regras de oito pessoas, cinco ou sete rodadas e parceiros não repetidos. Partidas já sorteadas não são refeitas; o ramo de leitura de `rotationTemplate:'moveer-2026'` continua para documentos que tragam explicitamente esse campo. Não houve migração de configuração ou de partidas reais.
 
-A exibição de títulos de categoria usa o prêmio persistido (`titleAwards`) em qualquer torneio de contrato 2, sem selecionar pelo ID. A atribuição de títulos e as fronteiras de desempate ainda têm regras por ID; [spec-premiacao-configuravel.md](spec-premiacao-configuravel.md) separa o contrato atual da política configurável pendente.
+A exibição de títulos de categoria usa o prêmio persistido (`titleAwards`) em qualquer torneio de contrato 2, sem selecionar pelo ID. A atribuição de títulos e as fronteiras de desempate já possuem políticas configuráveis; a seleção por ID permanece apenas como compatibilidade de documentos sem essas políticas. [spec-premiacao-configuravel.md](spec-premiacao-configuravel.md) delimita a migração pendente.
