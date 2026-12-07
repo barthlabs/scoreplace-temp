@@ -9,6 +9,8 @@ Fixe o commit examinado. Inventarie os módulos próprios e registre quais foram
 
 Para cada requisito, separe **intenção aprovada**, **comportamento observado**, **prova** e **lacuna**. Vincule a afirmação aos trechos de código, dados, telas e testes relevantes. Um teste que passa confirma apenas seu caso; código existente não aprova a própria regra. Marque explicitamente os pontos ainda sem decisão do proprietário e as contradições entre contratos.
 
+Ao declarar uma proteção ausente ou uma contradição entre tela e servidor, execute um contraexemplo sintético no ponto autoritativo sempre que possível. Registre payload, configuração, resultado e alcance da prova: teste de núcleo em memória não é teste de transação, Rule, dispositivo ou produção. Verifique todas as portas da mesma operação, inclusive aprovação, correção, fila e clientes antigos; um filtro da tela não prova validação no servidor. Não transforme a reprodução de uma falha em uma correção de código antes de fechar o contrato do domínio.
+
 Ao auditar capacidades de torneio, rastreie a opção configurável pelo organizador até persistência, validação, sorteio, placar, classificação, avanço, template e dados históricos. Trate eventos reais como casos de prova, nunca como seletores de regra. Não conclua que uma capacidade é geral por funcionar apenas num evento ou depois de aplicar um template.
 
 O fluxo anterior de decisões do organizador foi rejeitado. A seção de `docs/contrato-fases-e-sorteios.md` está marcada como pendente; não derive a nova ordem do código. A sequência e a apresentação serão construídas com o proprietário durante o design system. O inventário pode registrar capacidades e dependências sem antecipar essa decisão.

@@ -6,7 +6,7 @@ Leitura estática do código em 07/12/2026. Primeira passagem pelo lançamento d
 
 | Passo | Fonte/porta | Efeito e limite |
 | --- | --- | --- |
-| Entrada | `js/views/bracket.js` compõe o placar; `js/store.js::commitResultTx` chama `applyMatchResult`. | O cliente interpreta inputs e monta `payload`; o servidor deve validar o resultado efetivo contra a configuração, além de autorizar. O teste desta passagem não provou todas as formas de pontuação nem todos os estados de partida. |
+| Entrada | `js/views/bracket.js` compõe o placar; `js/store.js::commitResultTx` chama `applyMatchResult`. | O cliente interpreta inputs e monta `payload`. A [auditoria da validação](auditoria-validacao-placar.md) reproduziu aceitação de set legado impossível e vencedor contraditório com os sets; a validação esportiva no servidor é parcial. |
 | Autoridade | `functions-autodraw/result-core.js::authorize` lê `resultEntry` da fase; o ator é identificado por UID. | Organizador/coorganizador lança; jogador só se permitido e pertencente ao jogo; árbitro confirmado só se a fase permite e ele não joga. Disputa fica para organização. Não atribuir autoridade pelo nome exibido. |
 | Consenso | `applyResult` distingue `pending`, `counter-pending`, `approve-pending`, `contest-pending`, `in-progress` e `applied`. | Set em progresso ainda não é vitória. Proposta de um lado exige confirmação do outro quando aplicável; contraproposta preserva a anterior; contestação não aceita placar novo. Resultado ao vivo tem caminho próprio. |
 | Persistência | `functions-autodraw/index.js::_aplicaPlacarNaTransacao` lê torneio fresco, hidrata partes, aplica motor, reconcilia agenda/quadra/desempate/títulos e grava pelo boundary. | O jogo físico em `tournaments/{id}/matches/{matchId}` é a fonte canônica para torneios divididos. A mesma transação grava `scoreAudit`, recibo de operação e caixa de saída de notificação quando cabível. `firestore.rules` nega escrita direta do cliente na subcoleção de jogos. |
@@ -29,7 +29,7 @@ Leitura estática do código em 07/12/2026. Primeira passagem pelo lançamento d
 
 ## Próximas provas necessárias
 
-1. Matriz configuração de pontuação → payload → validação server-side → vencedor, cobrindo sets parciais, tie-break, W.O. e formatos por fase. Esta leitura não demonstrou validação integral do placar no servidor; o comentário do `result-core.js` atribui interpretação ao cliente.
+1. Completar a [matriz configuração → payload → validação → vencedor](auditoria-validacao-placar.md), cobrindo sets parciais, tie-break, W.O. e formatos por fase. A leitura e a reprodução já demonstraram que a validação esportiva no servidor é parcial; o comentário do `result-core.js` atribui interpretação ao cliente.
 2. Rodada completa desde um jogo de cada topologia até classificação, avanço, título e correção, inclusive grupos, fase intercalada e torneio dividido. O teste de playthrough atual cobre topologias selecionadas, sem Firestore.
 3. Teste de concorrência com dois autores, repetição do mesmo `operationId`, perda da resposta da callable e correção seguida de notificação; comparar jogo físico, recibo, auditoria, classificação e tela.
 4. Decisão e teste da experiência offline, porque a fila está implementada mas não conectada ao `commitResultTx` atual.
