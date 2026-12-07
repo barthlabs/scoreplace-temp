@@ -6,6 +6,8 @@ Leitura estática do código em 07/12/2026. Primeira passagem pelo aceite de ter
 
 A [auditoria de bloqueio e denúncia](auditoria-bloqueio-denuncia-conteudo.md) detalha o alcance do filtro de avaliações, a leitura pública que permanece e a promessa de triagem em 24 horas sem execução interna localizada. Revisão manual fora do repositório ainda não foi verificada.
 
+A [auditoria da versão do aceite](auditoria-versao-aceite-termos.md) mostra uma alteração histórica do texto público sem alteração da versão `1.0` e reproduz o caminho em que uma conta com aceite de versão anterior recebe `grandfather` para a versão atual antes de ver o modal.
+
 | Fato | Fonte e porta | Comportamento e limite |
 | --- | --- | --- |
 | Documentos públicos | `js/views/terms.js` e `privacy.js` renderizam textos de `js/i18n-pt.js`/`i18n-en.js` nas rotas públicas `#terms` e `#privacy`. | Há datas de atualização exibidas no código; não há neste corte prova de revisão jurídica atual nem vínculo automático entre o conteúdo exibido e a versão de aceite. |
