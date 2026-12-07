@@ -571,6 +571,7 @@
     if (first.superEight === true || tournament.superEight === true) cfg.parceria = 'super_eight';
     if (first.partnerRotation === 'unique_8' || tournament.partnerRotation === 'unique_8') {
       cfg.parceria = 'rotation_groups_8';
+      if (classif.rotationTable != null) cfg.rotationTable = classif.rotationTable;
       if (typeof first.classification?.rotationAllowRepeatPartners === 'boolean') cfg.rotationAllowRepeatPartners = first.classification.rotationAllowRepeatPartners;
       cfg.rodadas.n = parseInt(first.rotationRounds || tournament.rotationRounds || 5, 10) || 5;
     }
@@ -760,7 +761,8 @@
     // Super 8 descreve o elenco e a rotação de parceiros; a organização escolhe
     // quantas rodadas cada atleta joga (1–7). Sete continua sendo o padrão.
     if (out.parceria === 'super_eight') out.rodadas.n = Math.max(1, Math.min(7, out.rodadas.n));
-    if (out.parceria === 'rotation_groups_8') out.rodadas.n = Math.max(1, Math.min(out.rotationAllowRepeatPartners === true ? 128 : 7, out.rodadas.n));
+    if (out.parceria === 'rotation_groups_8' && out.rotationTable !== 'fixed_eight_ah')
+      out.rodadas.n = Math.max(1, Math.min(out.rotationAllowRepeatPartners === true ? 128 : 7, out.rodadas.n));
     // Agendamento dos sorteios (só relevante no modo "nº de rodadas").
     out.rodadas.drawFirstDate = out.rodadas.drawFirstDate || '';
     out.rodadas.drawFirstTime = out.rodadas.drawFirstTime || '19:00';
@@ -936,6 +938,7 @@
     }
     parts.push(groupLabel);
     if (cfg.disputa === 'dupla') {
+      if (cfg.rotationTable === 'fixed_eight_ah') parts.push('Tabela fixa A–H');
       if (cfg.parceria === 'super_eight') parts.push('Super 8 individual · todas as parcerias');
       else if (cfg.rotationCategoryRules) {
         parts.push((cfg.parceria === 'rotation_groups' ? 'Rodízio · ' : 'Rodízio A–H · ') + cfg.rotationCategoryRules.map(function (rule) {
@@ -1125,10 +1128,30 @@
       destination:defaultDestination || (config.eliminatoria && !config.eliminatoria.ativa ? 'ranking' : 'elimination') };
   }
 
+  function rotationTableError(cfg) {
+    if (!cfg || cfg.rotationTable == null) return '';
+    if (cfg.rotationTable !== 'fixed_eight_ah') return 'Tabela de rodízio desconhecida.';
+    if (cfg.classifAtiva !== true || cfg.parceria !== 'rotation_groups_8' || cfg.rotationAllowRepeatPartners === true)
+      return 'A tabela fixa A–H exige classificatória com rodízio de oito sem repetição de parceiros.';
+    var rules = Array.isArray(cfg.rotationCategoryRules) ? cfg.rotationCategoryRules : [];
+    var rounds = rules.length ? rules.map(function (rule) { return rule.rounds; }) : [cfg.rodadas && cfg.rodadas.n];
+    if (rounds.some(function (count) { return ![5, 7].includes(Number(count)); }))
+      return 'A tabela fixa A–H admite cinco ou sete rodadas por categoria.';
+    if (rules.some(function (rule) { return rule.allowRepeatPartners === true; }))
+      return 'A tabela fixa A–H não admite repetição de parceiros.';
+    var formations = [cfg.groupFormation].concat(rules.map(function (rule) { return rule.groupFormation; }),
+      (Array.isArray(cfg.groupCategoryRules) ? cfg.groupCategoryRules : []).map(function (rule) { return rule.groupFormation; }));
+    if (formations.some(function (formation) { return formation && formation.mode === 'size' && Number(formation.value) !== 8; }))
+      return 'A tabela fixa A–H exige grupos de oito atletas.';
+    return '';
+  }
+
   // COMPILADOR: config → { topLevel: {t.* p/ stage-0}, phases: [p0 (+p1 elim)] }.
   // A cota pertence à classificatória de origem. A próxima fase consome o corte
   // a partir de cada grupo da categoria, inclusive quando ela é outra classificatória.
   function compileToPhases(cfg, opts) {
+    var tableError=rotationTableError(cfg);
+    if(tableError) throw new Error(tableError);
     var crossError=groupCrossError(cfg);
     if(crossError) throw new Error(crossError);
     var result = compileBasePhases(cfg, opts);
@@ -1390,6 +1413,7 @@
       var _classification = { structure: 'groups' };
       if (isGroupRotation(cfg.parceria)) {
         _classification.partnerRotation = top.partnerRotation;
+        if (cfg.rotationTable != null) _classification.rotationTable = cfg.rotationTable;
         if (typeof cfg.rotationAllowRepeatPartners === 'boolean') _classification.rotationAllowRepeatPartners = cfg.rotationAllowRepeatPartners;
         _classification.rotationRounds = cfg.rodadas.n;
         if (cfg.rotationCategoryRules) _classification.rotationCategoryRules = cfg.rotationCategoryRules;
@@ -1709,6 +1733,7 @@
     resolveGroupFormation: resolveGroupFormation,
     isGroupRotation:isGroupRotation,
     rotationRuleForCategory: rotationRuleForCategory,
+    rotationTableError: rotationTableError,
     groupPlanForCategory: groupPlanForCategory,
     superEightVariant: superEightVariant
   };

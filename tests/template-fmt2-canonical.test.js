@@ -77,6 +77,14 @@ choices.eliminatoria.lineAssignment = 'rank_ranges';
 choices.eliminatoria.lineRankRanges = [{ from: 1, to: 4 }, { from: 5, to: 8 }];
 choices.eliminatoria.bestNextByGroup = { count: 1, metric: 'win_rate', destIndex: 1 };
 const replay = copy(choices);
+const rotationChoice = formatWindow.FORMAT2.defaultConfig('Beach Tennis');
+rotationChoice.parceria = 'rotation_groups_8';
+rotationChoice.rotationTable = 'fixed_eight_ah';
+rotationChoice.rodadas.n = 5;
+const copiedRotation = copy(formatWindow.FORMAT2.normalize(rotationChoice, 'Beach Tennis'));
+assert.strictEqual(copiedRotation.rotationTable, 'fixed_eight_ah');
+assert.strictEqual(formatWindow.FORMAT2.compileToPhases(copiedRotation, { sport: 'Beach Tennis' }).phases[0].classification.rotationTable,
+  'fixed_eight_ah', 'template preserva escolha até a fase compilada');
 for (const key of ['rankingRemainderPolicy', 'rankingSitOutScoring', 'tieResolution', 'tieSinglesPoints', 'tieSinglesMargin'])
   assert.strictEqual(JSON.stringify(replay[key]), JSON.stringify(choices[key]), `template preserva ${key}`);
 for (const key of ['finalSeriesBestOf', 'semeadura', 'grandFinalReset', 'lineAssignment', 'lineRankRanges', 'bestNextByGroup'])

@@ -8,11 +8,11 @@ const annex=[
  ['DH/EG','CF/AB'],['EH/AF','DG/BC'],['FH/BG','AE/CD'],['GH/AC','BF/DE']
 ];
 for(const rounds of [5,7]){
- const actual=core.buildMoveer(letters,rounds).rounds.map(round=>round.map(game=>game.map(team=>team.join('')).join('/')));
+ const actual=core.buildFixedEightTable(letters,rounds).rounds.map(round=>round.map(game=>game.map(team=>team.join('')).join('/')));
  assert.deepEqual(actual,annex.slice(0,rounds),'ordem de rodadas, jogos, duplas e lados deve reproduzir o Anexo I');
  const partners=Object.fromEntries(letters.map(x=>[x,new Set()]));
  const opponents=Object.fromEntries(letters.map(x=>[x,{}]));
- core.buildMoveer(letters,rounds).rounds.flat().forEach(([left,right])=>{
+ core.buildFixedEightTable(letters,rounds).rounds.flat().forEach(([left,right])=>{
   for(const team of [left,right]){partners[team[0]].add(team[1]);partners[team[1]].add(team[0]);}
   left.forEach(a=>right.forEach(b=>{opponents[a][b]=(opponents[a][b]||0)+1;opponents[b][a]=(opponents[b][a]||0)+1;}));
  });
@@ -24,12 +24,12 @@ for(const rounds of [5,7]){
   if(rounds===7) assert(Object.values(opponents[a]).every(n=>n===2));
  });
 }
-assert.throws(()=>core.buildMoveer(letters,6),/cinco ou sete/);
+for (const rounds of [1,2,3,4,6]) assert.throws(()=>core.buildFixedEightTable(letters,rounds),/cinco ou sete/);
 for(const rounds of [5,7]){
  const pool=letters.map(letter=>({uid:'uid-'+letter,displayName:letter}));
  const generated=draw._window._phasesEngine.genGroupsFromPool(pool,{
   gruposCount:1, groupFormation:{mode:'count',value:1},
-  classification:{partnerRotation:'unique_8',rotationRounds:rounds,rotationTemplate:'moveer-2026'}
+  classification:{partnerRotation:'unique_8',rotationRounds:rounds,rotationTable:'fixed_eight_ah'}
  },'moveer-integration');
  assert.equal(generated.matches.length,rounds*2);
  const byName=Object.fromEntries(generated.groups[0].superEightLetters.map(entry=>[entry.name,entry.letter]));

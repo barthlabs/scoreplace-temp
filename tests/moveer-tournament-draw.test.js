@@ -11,6 +11,7 @@ const categories=[
 ];
 const cfg=format.defaultConfig('beach_tennis');
 cfg.parceria='rotation_groups_8';
+cfg.rotationTable='fixed_eight_ah';
 cfg.groupFormation={mode:'size',value:8};
 cfg.classifScope='per_group';
 cfg.classificados=2;
@@ -27,6 +28,18 @@ assert.equal(draw.compileFromFmt2(tournament).ok,true);
 const result=draw.drawInitial(tournament,{idStamp:1796547600000});
 assert.equal(result.ok,true,result.reason);
 assert.equal(result.matchCount,116,'fase classificatória: 60 jogos femininos e 56 masculinos');
+const another=structuredClone(tournament);
+another.id='synthetic-other-id'; another.name='Outro torneio';
+another.matches=[]; another.rounds=[];
+assert.equal(draw.compileFromFmt2(another).ok,true);
+const anotherResult=draw.drawInitial(another,{idStamp:1796547600000});
+assert.equal(anotherResult.ok,true,anotherResult.reason);
+const semantic=event=>engine.prevPhaseGroups(event).flatMap(group=>{
+ const letters=Object.fromEntries(group.matches[0].groupLetterAssignments.map(item=>[item.name,item.letter]));
+ return group.matches.map(match=>[group.category,group.name,match.round,
+   match.team1.map(name=>letters[name]).join(''),match.team2.map(name=>letters[name]).join('')]);
+}).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+assert.deepEqual(semantic(another),semantic(tournament),'mesma configuração produz a mesma tabela A–H em IDs e nomes diferentes');
 const groups=engine.prevPhaseGroups(tournament);
 assert.equal(groups.length,10);
 for(const [category,size,rounds] of categories){

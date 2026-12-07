@@ -45,6 +45,8 @@ window._translations['pt'] = {
   'format2.scheduleConfirmTitle': 'Confirmar agenda de grupos?',
   'format2.scheduleUnitPair': 'dupla',
   'format2.scheduleUnitPerson': 'participante',
+  'format2.rotationTableTitle': 'Tabela de confrontos',
+  'format2.fixedEightTable': 'Tabela fixa A–H para grupos de oito (5 ou 7 rodadas)',
   "nativeUpdate.requiredTitle": "Atualize para continuar",
   "nativeUpdate.noticeTitle": "Atualização necessária",
   "nativeUpdate.requiredBody": "Atualize o scoreplace pela loja para continuar.",

@@ -134,6 +134,8 @@ const SUITES = [
   'tests/tournament-regulation-browser.test.js',
   'tests/moveer-regulation-html.test.js',
   'tests/moveer-rotation.test.js',
+  'tests/rotation-table-config.test.js',
+  'tests/rotation-table-editor-browser.test.js',
   'tests/scoreplace-skills-catalog.test.js',
   'tests/moveer-tournament-draw.test.js',
   'tests/external-official-draw-core.test.js',

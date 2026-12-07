@@ -12,6 +12,22 @@ proposta para auditoria. A ordem das decisões será desenhada com o proprietár
 linha a linha, durante o novo design system. Até essa aprovação, este documento
 descreve conceitos de domínio, sem prescrever a ordem de apresentação.
 
+## Decisões de configuração confirmadas pelo proprietário em 07/12/2026
+
+O organizador combina escolhas coerentes de fases, rodadas, formação de duplas,
+confrontos, classificação, avanço, eliminatória e pontuação por fase. Cada
+decisão é tomada uma vez e alimenta os consumidores do mesmo contrato. A lista
+é ilustrativa; não define sozinha a ordem final das telas.
+
+Uma classificatória pode formar novos grupos a cada rodada; a regra e a
+composição de cada rodada precisam ser configuráveis e rastreáveis. Uma
+eliminatória pode começar com uma rodada de entrada que define quais duplas
+avançam e a qual parte da chave cada uma vai. A configuração precisa distinguir
+essa rodada dos confrontos seguintes e declarar os critérios de avanço e
+destino. Essas possibilidades não são exclusivas de um evento nem implícitas
+no seu nome. Esta seção registra requisitos; a cobertura de implementação
+deve ser auditada separadamente.
+
 ## Fases
 
 Um torneio contém uma ou mais fases ordenadas. Só existem dois tipos:

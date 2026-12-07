@@ -45,6 +45,8 @@ window._translations['en'] = {
   'format2.scheduleConfirmTitle': 'Confirm group schedule?',
   'format2.scheduleUnitPair': 'pair',
   'format2.scheduleUnitPerson': 'player',
+  'format2.rotationTableTitle': 'Match table',
+  'format2.fixedEightTable': 'Fixed A–H table for groups of eight (5 or 7 rounds)',
   "nativeUpdate.requiredTitle": "Update to continue",
   "nativeUpdate.noticeTitle": "Update required",
   "nativeUpdate.requiredBody": "Update scoreplace from the store to continue.",

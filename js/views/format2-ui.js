@@ -1081,6 +1081,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
   }
   window._f2SliderPartnership=function (rotate) {
     if (!S || _hasDrawnGames()) return;
+    delete S.cfg.rotationTable;
     var rules=_sliderRules(0);
     S.fixedClassification=!rotate; S.sliderModes={};
     if (rotate) { S.cfg.parceria='rotation_groups'; }
@@ -1427,6 +1428,8 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
   window._f2RotationSliderDone=function () { if (S) { _norm(); _rerender(); if(typeof window._renderPhaseEstimate==='function') window._renderPhaseEstimate(); } };
   window._f2RotationConfigError=function () {
     if (!S) return '';
+    var tableError=window.FORMAT2.rotationTableError(S.cfg);
+    if (tableError) return tableError;
     for (var phase of [0,1]) {
       var cfg=S.cfg, names=_sliderCategories(), rules;
       if (phase) rules=cfg.eliminatoria.formationCategoryRules;
@@ -1559,6 +1562,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       delete S.cfg.rotationAllowRepeatPartners;
       S.cfg.rodadas.modo = 'todos';
     } else return;
+    if (S.cfg.parceria !== 'rotation_groups_8') delete S.cfg.rotationTable;
     _norm(); _rerender();
   };
 
@@ -1649,6 +1653,11 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     var isQueen = cfg.parceria === 'rei_rainha';
     structureControls += _sec('Formação dos grupos',
       '<div id="f2-category-capacity-slot"></div>'+_rotationSliderCards(0));
+    if (cfg.classifAtiva && cfg.parceria === 'rotation_groups_8') {
+      structureControls += _sec(window._t('format2.rotationTableTitle'),
+        _sliderToggle('f2-fixed-eight-table',window._t('format2.fixedEightTable'),cfg.rotationTable === 'fixed_eight_ah',
+          'window._f2RotationTable(this.checked)',_classifLocked));
+    }
 
     // (A FORMAÇÃO das duplas — participantes montam × organizador, + times sorteados vs
     //  montados — fica nos toggles detalhados da seção "Formação de Duplas" abaixo do form.)
@@ -2117,6 +2126,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
 
   // ── Handlers globais (form + page) ──
   window._f2Disputa = function (v) { if (_hasDrawnGames()) return;
+    if (v === 'individual') delete S.cfg.rotationTable;
     if (v === 'individual' && S.cfg.parceria === 'rotation_groups') S.cfg.rotationCategoryRules = null;
     if (v === 'individual' && S.cfg.eliminatoria.formationCategoryRules) S.cfg.eliminatoria.formationCategoryRules = null;
     S.fixedClassification=false; S.sliderModes={}; S.cfg.disputa = v; _norm(); _rerender(); };
@@ -2297,6 +2307,13 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       if (!('rotationAllowRepeatPartners' in S.cfg)) S.cfg.rotationAllowRepeatPartners = false;
       if (!Number.isInteger(Number(S.cfg.rodadas.n)) || Number(S.cfg.rodadas.n) < 1) S.cfg.rodadas.n = 5;
     }
+    if (v !== 'rotation_groups_8') delete S.cfg.rotationTable;
+    _norm(); _rerender();
+  };
+  window._f2RotationTable = function (checked) {
+    if (!S || _faseLockState(S).classifLocked || S.cfg.parceria !== 'rotation_groups_8') return;
+    if (checked) S.cfg.rotationTable = 'fixed_eight_ah';
+    else delete S.cfg.rotationTable;
     _norm(); _rerender();
   };
   function _currentRotationRules() {
@@ -2706,6 +2723,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
   };
   window._f2ClassifAtiva = function (checked) {
     if (!S || _faseLockState(S).classifToggleLocked || (!checked && !S.cfg.eliminatoria.ativa)) { _rerender(); return; }
+    if (!checked) delete S.cfg.rotationTable;
     if (!checked && S.cfg.parceria==='rotation_groups') { S.cfg.rotationCategoryRules=null; S.cfg.parceria='fixa'; }
     if (!checked && S.cfg.eliminatoria.formationCategoryRules) S.cfg.eliminatoria.formationCategoryRules=null;
     S.cfg.classifAtiva = !!checked;

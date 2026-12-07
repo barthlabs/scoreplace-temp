@@ -9,6 +9,10 @@ O sistema de design inclui a compreensão das opções e do estado pelo usuário
 
 O fluxo anterior de decisões do organizador, registrado historicamente em `docs/contrato-fases-e-sorteios.md`, foi rejeitado pelo proprietário. Não o reutilize como referência de ordem ou desenho. A nova ordem será construída com ele, linha a linha, no trabalho do design system; até lá, marque-a como pendente. Não apresente como aprovado um fluxo inferido de telas ou código existentes.
 
+Nesse trabalho, cada decisão configurável deve aparecer uma vez e ter uma fonte persistida. Organize o percurso por dependências compreensíveis: existência e estrutura das fases, formação de participantes/equipes e confrontos, critérios de classificação e avanço, configuração da eliminatória e pontuação própria de cada fase. Rei/Rainha, Super 8 e torneios reais são combinações ou exemplos, não caminhos que selecionam regras pelo nome. A ordem detalhada e as condições de cada escolha ainda precisam ser construídas com o proprietário.
+
+Preveja decisões condicionais para refazer grupos a cada rodada classificatória e para uma rodada inicial da eliminatória que determina o avanço e o destino das duplas. Não force esses passos quando o formato escolhido não os usa; não deduza que as telas atuais já implementam o contrato completo.
+
 Comece pelos tokens, estilos e componentes do repositório. `css/style.css` define variáveis de tema e fontes; `css/components.css` contém componentes compartilhados. Antes de mudar uma cor, fonte ou dimensão, encontre onde ela é definida e quais telas a consomem. Reutilize `scoreplace-interface-canonica` para geometria e comportamento já aprovados.
 
 Quando o organizador precisar escolher cores, fontes ou identidade de um torneio, implemente a opção no editor, persista um conjunto limitado e validado de valores, aplique-o aos consumidores pertinentes e faça o template preservar a escolha. Separe a identidade do torneio do tema global do aplicativo. Mantenha um padrão legível quando não houver configuração. Não suponha que uma variável CSS existente já é uma opção disponível ao organizador.
