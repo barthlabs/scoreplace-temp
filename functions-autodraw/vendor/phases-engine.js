@@ -1647,7 +1647,7 @@
 
     var groups = [];
     for (var gi = 0; gi < nGroups; gi++) groups.push({
-      name: rotationCfg && ((rotationCfg.partnerRotation === 'unique_8' && rotationCfg.rotationTable === 'fixed_eight_ah') || rotationCfg.rotationTemplate === 'moveer-2026')
+      name: rotationCfg && (rotationCfg.rotationTable === 'fixed_eight_ah' || rotationCfg.rotationTemplate === 'moveer-2026')
         ? 'Grupo ' + (gi + 1) : 'Grupo ' + String.fromCharCode(65 + gi),
       groupIdx: gi, players: [], matches: []
     });
@@ -1735,7 +1735,9 @@
       var entryUid = function (entry) { return entry && typeof entry === 'object' ? (entry.uid || null) : null; };
       groups.forEach(function (g) {
         if (!flexible && g.players.length !== 8) throw new Error('Cada grupo de rodízio precisa ter exatamente oito atletas.');
-        var plan = rotationCfg.rotationTable === 'fixed_eight_ah' && rotationCfg.partnerRotation === 'unique_8' && g.players.length === 8
+        if (rotationCfg.rotationTable === 'fixed_eight_ah' && g.players.length !== 8)
+          throw new Error('A tabela fixa A–H exige grupos de oito atletas.');
+        var plan = rotationCfg.rotationTable === 'fixed_eight_ah'
           ? rotationCore.buildFixedEightTable(g.players, rotationRounds)
           : rotationCfg.rotationTemplate === 'moveer-2026' && g.players.length === 8
           ? rotationCore.buildFixedEightTable(g.players, rotationRounds)

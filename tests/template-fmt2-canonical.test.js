@@ -85,6 +85,14 @@ const copiedRotation = copy(formatWindow.FORMAT2.normalize(rotationChoice, 'Beac
 assert.strictEqual(copiedRotation.rotationTable, 'fixed_eight_ah');
 assert.strictEqual(formatWindow.FORMAT2.compileToPhases(copiedRotation, { sport: 'Beach Tennis' }).phases[0].classification.rotationTable,
   'fixed_eight_ah', 'template preserva escolha até a fase compilada');
+const groupedRotation = formatWindow.FORMAT2.defaultConfig('Beach Tennis');
+groupedRotation.parceria='rotation_groups';groupedRotation.rotationTable='fixed_eight_ah';
+groupedRotation.rotationCategoryRules=[{category:'A',rounds:5,
+  groupFormation:{mode:'size',value:8},allowRepeatPartners:false}];
+const copiedGroupedRotation=copy(formatWindow.FORMAT2.normalize(groupedRotation,'Beach Tennis'));
+assert.strictEqual(formatWindow.FORMAT2.compileToPhases(copiedGroupedRotation,
+  {sport:'Beach Tennis',categories:['A']}).phases[0].classification.rotationTable,'fixed_eight_ah',
+  'template preserva a tabela fixa também no rodízio por categoria');
 for (const key of ['rankingRemainderPolicy', 'rankingSitOutScoring', 'tieResolution', 'tieSinglesPoints', 'tieSinglesMargin'])
   assert.strictEqual(JSON.stringify(replay[key]), JSON.stringify(choices[key]), `template preserva ${key}`);
 for (const key of ['finalSeriesBestOf', 'semeadura', 'grandFinalReset', 'lineAssignment', 'lineRankRanges', 'bestNextByGroup'])

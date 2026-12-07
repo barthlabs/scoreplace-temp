@@ -2576,10 +2576,6 @@ window._buildPhase0Cfg = function (t) {
         categories: (Array.isArray(t.combinedCategories) && t.combinedCategories.length) ? t.combinedCategories.slice() : null,
         source: { type: 'enrollment' }
     };
-    if (t.id === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12' && cfg.classification &&
-        ['unique_8','groups'].includes(cfg.classification.partnerRotation)) {
-        cfg.classification.rotationTemplate = 'moveer-2026';
-    }
     if (code === 'liga') cfg.ligaCadence = ((phase0 && phase0.ligaDrawMode) || t.ligaDrawMode) === 'round_robin' ? 'round_robin' : 'incremental';
     // v4.4.x: ida-e-volta em Fase de Grupos (tabela única de duplas fixas) — propaga o
     // turnos pro genGroupsFromPool. Ausente/ida = single-RR (legado). Ver format2.

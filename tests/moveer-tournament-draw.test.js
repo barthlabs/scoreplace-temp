@@ -40,6 +40,22 @@ const semantic=event=>engine.prevPhaseGroups(event).flatMap(group=>{
    match.team1.map(name=>letters[name]).join(''),match.team2.map(name=>letters[name]).join('')]);
 }).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
 assert.deepEqual(semantic(another),semantic(tournament),'mesma configuração produz a mesma tabela A–H em IDs e nomes diferentes');
+const flexible=structuredClone(tournament);
+flexible.matches=[];flexible.rounds=[];flexible.groups=[];
+delete flexible.phases;delete flexible.fmt2.rotationTable;
+assert.equal(draw.compileFromFmt2(flexible).ok,true);
+assert.equal(draw.drawInitial(flexible,{idStamp:1796547600000}).ok,true);
+const flexibleOther=structuredClone(flexible);
+flexibleOther.id='synthetic-flexible-id';flexibleOther.name='Outro evento';
+flexibleOther.matches=[];flexibleOther.rounds=[];flexibleOther.groups=[];
+assert.equal(draw.compileFromFmt2(flexibleOther).ok,true);
+assert.equal(draw.drawInitial(flexibleOther,{idStamp:1796547600000}).ok,true);
+assert.deepEqual(semantic(flexibleOther),semantic(flexible),
+  'sem tabela fixa, o mesmo rodízio flexível vale em ambos os IDs');
+assert.notDeepEqual(semantic(flexible),semantic(tournament),
+  'a tabela A–H depende da escolha explícita no formato');
+assert.equal(draw.drawInitial(tournament,{idStamp:1796547600000}).reason,'already-drawn',
+  'partidas da fase inicial já publicada não são sorteadas novamente');
 const groups=engine.prevPhaseGroups(tournament);
 assert.equal(groups.length,10);
 for(const [category,size,rounds] of categories){

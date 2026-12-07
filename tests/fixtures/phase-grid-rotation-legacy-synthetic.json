@@ -1,0 +1,197 @@
+{
+  "schema": 2,
+  "editorVersion": 2,
+  "timingVersion": 2,
+  "allowOverflow": true,
+  "categoryPlacement": "grid",
+  "day": "2026-12-01",
+  "days": [
+    {
+      "day": "2026-12-01",
+      "startTime": "08:00",
+      "endTime": "22:00"
+    }
+  ],
+  "courts": 6,
+  "totalGames": 10,
+  "capacities": [
+    8
+  ],
+  "schedulePolicyVersion": 1,
+  "inputSignature": "34799ab2",
+  "groupAssignments": [
+    {
+      "phaseIndex": 0,
+      "category": "Categoria A",
+      "groupNumber": 1,
+      "label": "A1",
+      "entry": 1,
+      "courts": [
+        1,
+        2
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Categoria A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-01",
+      "startTime": "08:00",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Categoria A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-01",
+      "startTime": "08:00",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Categoria A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-01",
+      "startTime": "08:20",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Categoria A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-01",
+      "startTime": "08:20",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Categoria A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-01",
+      "startTime": "08:35",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Categoria A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-01",
+      "startTime": "08:35",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Categoria A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-01",
+      "startTime": "08:50",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Categoria A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-01",
+      "startTime": "08:50",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Categoria A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-01",
+      "startTime": "09:05",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Categoria A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-01",
+      "startTime": "09:05",
+      "courts": [
+        2
+      ]
+    }
+  ]
+}

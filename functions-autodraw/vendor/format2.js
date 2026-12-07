@@ -571,7 +571,6 @@
     if (first.superEight === true || tournament.superEight === true) cfg.parceria = 'super_eight';
     if (first.partnerRotation === 'unique_8' || tournament.partnerRotation === 'unique_8') {
       cfg.parceria = 'rotation_groups_8';
-      if (classif.rotationTable != null) cfg.rotationTable = classif.rotationTable;
       if (typeof first.classification?.rotationAllowRepeatPartners === 'boolean') cfg.rotationAllowRepeatPartners = first.classification.rotationAllowRepeatPartners;
       cfg.rodadas.n = parseInt(first.rotationRounds || tournament.rotationRounds || 5, 10) || 5;
     }
@@ -581,6 +580,7 @@
     } else if (cfg.parceria === 'super_eight') cfg.superEightDrawMode = first.superEightDrawMode || tournament.superEightDrawMode || 'rounds';
     else if (pairing.strategy === 'monarch_groups') cfg.parceria = 'rei_rainha';
     else if (cfg.disputa === 'dupla') cfg.parceria = pairing.entryMode === 'fixed' ? 'fixa' : 'sorteio_rodada';
+    if (isGroupRotation(cfg.parceria) && classif.rotationTable != null) cfg.rotationTable = classif.rotationTable;
     if (cfg.grupos === 1 && classif.structure !== 'groups') {
       var rounds = parseInt(first.rounds || tournament.swissRounds, 10);
       if (rounds > 0) { cfg.rodadas.modo = 'fixo'; cfg.rodadas.n = rounds; }
@@ -1131,9 +1131,11 @@
   function rotationTableError(cfg) {
     if (!cfg || cfg.rotationTable == null) return '';
     if (cfg.rotationTable !== 'fixed_eight_ah') return 'Tabela de rodízio desconhecida.';
-    if (cfg.classifAtiva !== true || cfg.parceria !== 'rotation_groups_8' || cfg.rotationAllowRepeatPartners === true)
+    if (cfg.classifAtiva !== true || !isGroupRotation(cfg.parceria) || cfg.rotationAllowRepeatPartners === true)
       return 'A tabela fixa A–H exige classificatória com rodízio de oito sem repetição de parceiros.';
     var rules = Array.isArray(cfg.rotationCategoryRules) ? cfg.rotationCategoryRules : [];
+    if (cfg.parceria === 'rotation_groups' && !rules.length)
+      return 'A tabela fixa A–H exige regras de rodízio por categoria.';
     var rounds = rules.length ? rules.map(function (rule) { return rule.rounds; }) : [cfg.rodadas && cfg.rodadas.n];
     if (rounds.some(function (count) { return ![5, 7].includes(Number(count)); }))
       return 'A tabela fixa A–H admite cinco ou sete rodadas por categoria.';

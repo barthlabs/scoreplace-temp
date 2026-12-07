@@ -34,9 +34,16 @@ fixedTable.groupFormation = {mode:'size',value:8};
 fixedTable.rotationTable = 'fixed_eight_ah';
 fixedTable.rodadas.n = 5;
 assert.doesNotThrow(() => validateNewFormatIntent(structuredClone(fixedTable), HttpsError));
+const groupedFixedTable=structuredClone(fixedTable);
+groupedFixedTable.parceria='rotation_groups';
+groupedFixedTable.rotationCategoryRules=[{category:'',rounds:5,destination:'ranking',
+  groupFormation:{mode:'size',value:8},allowRepeatPartners:false}];
+assert.doesNotThrow(()=>validateNewFormatIntent(groupedFixedTable,HttpsError),
+  'servidor aceita tabela fixa em rodízio por categoria');
 for (const mutate of [
   cfg => { cfg.rotationTable = 'unknown'; },
-  cfg => { cfg.parceria = 'rotation_groups'; },
+  cfg => { cfg.parceria = 'rotation_groups'; cfg.rotationCategoryRules=[{category:'',rounds:6,destination:'ranking',
+    groupFormation:{mode:'size',value:8},allowRepeatPartners:false}]; },
   cfg => { cfg.rodadas.n = 4; },
   cfg => { cfg.rotationAllowRepeatPartners = true; }
 ]) {

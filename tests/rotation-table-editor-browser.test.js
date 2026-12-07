@@ -27,6 +27,18 @@ const {chromium}=require('playwright');
     await toggle.check();
     assert.equal(await page.evaluate(()=>_f2GetConfig().rotationTable),'fixed_eight_ah');
     assert.equal(await page.evaluate(()=>_f2RotationConfigError()),'');
+    await page.evaluate(()=>_f2SliderPartnership(true));
+    assert.equal(await page.evaluate(()=>_f2GetConfig().parceria),'rotation_groups');
+    assert(await toggle.isChecked(),'tabela fixa permanece escolhida no rodízio por categoria');
+    assert.equal(await page.evaluate(()=>_f2RotationConfigError()),'',
+      'a escolha continua válida ao alternar o modo');
+    await page.evaluate(()=>_f2TeamForm('rotation_groups_8'));
+    assert(await toggle.isChecked(),'tabela fixa permanece ao voltar ao rodízio de oito');
+    await page.evaluate(()=>_f2TeamForm('montadas'));
+    assert.equal(await page.evaluate(()=>_f2GetConfig().rotationTable),undefined,
+      'sair do rodízio remove a tabela fixa');
+    await page.evaluate(()=>_f2TeamForm('rotation_groups_8'));
+    await toggle.check();
     await page.evaluate(()=>_f2MountInForm(document.querySelector('main'),fixture.sport,_f2GetConfig(),fixture));
     assert(await page.locator('#f2-fixed-eight-table').isChecked(),'escolha reaparece ao abrir');
     await page.evaluate(()=>_f2MountInForm(document.querySelector('main'),fixture.sport,_f2GetConfig(),

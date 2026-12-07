@@ -71,6 +71,14 @@ ter sido parceiro dos outros sete uma vez; o sorteio minimiza reencontros como
 adversários. O nome não seleciona regras por si só: formação, quantidade,
 agenda e pontuação são decisões explícitas.
 
+No rodízio individual em grupos de oito, `fmt2.rotationTable='fixed_eight_ah'`
+seleciona a tabela A–H para cinco ou sete rodadas por categoria, sem repetição
+de parceiros. A mesma escolha vale nos modos `rotation_groups_8` e
+`rotation_groups`; o segundo permite regras diferentes por categoria. Sem a
+escolha, o sorteio usa a política flexível configurada. ID e nome do torneio
+não selecionam a tabela em sorteios novos. Jogos já materializados permanecem
+como registros oficiais e não são refeitos por essa escolha.
+
 ## Sorteio
 
 O sorteio é um plano de fase, nunca um terceiro caminho de torneio. Ele pode:

@@ -6,7 +6,6 @@ Leitura estática de `js/` e `functions-autodraw/` em 07/12/2026, excluindo cóp
 
 | Local | Decisão hoje selecionada pelo ID | Campo ou capacidade a especificar |
 | --- | --- | --- |
-| `js/views/tournaments-draw.js` | Impõe `rotationTemplate:'moveer-2026'` à classificação | Escolha explícita da tabela de rotação no formato; prova de equivalência de confrontos para um torneio novo com a mesma configuração. |
 | `functions-autodraw/index.js` (desempate de títulos) | Define campeão e vice do ranking individual | Mapeamento configurável de posições para títulos e regras de desempate. |
 | `js/views/tournament-titles.js` e `js/store.js` | Gera e exibe “Rei” e “Príncipe” por categoria; ajusta título feminino | Política de títulos por categoria, sexo e posição, com origem do resultado declarada. |
 | `js/views/rules.js` | Dá a árbitro confirmado acesso ao envio de regulamento | Permissão configurável por papel, verificada também na porta de gravação do servidor. |
@@ -24,3 +23,5 @@ Leitura estática de `js/` e `functions-autodraw/` em 07/12/2026, excluindo cóp
 3. Traduzir a configuração do evento existente sem alterar jogos ou resultados; verificar assinatura, partidas e permissões antes e depois. Retirar os seletores por ID somente depois dessa prova.
 
 As janelas, a distribuição, as relações de horário, as quadras permitidas por categoria/dia e as reservas de abertura simultâneas já são opções genéricas da agenda. `categoryOpenings` fixa o minuto e as quadras das primeiras reservas sem deduzir horários de nomes. A seleção por ID na geração de novas propostas saiu em 07/12/2026. Planos `schema:2` anteriores, sem `schedulePolicyVersion`, continuam interpretados pelo contrato histórico; uma configuração que os invalide precisa de revisão explícita da grade. Esta mudança não migra dados reais nem retira os demais seletores da tabela.
+
+A seleção da tabela A–H pelo ID também saiu da montagem de novos sorteios. O organizador pode escolher `fmt2.rotationTable:'fixed_eight_ah'` tanto no rodízio de oito quanto no rodízio por categoria, sujeito às regras de oito pessoas, cinco ou sete rodadas e parceiros não repetidos. Partidas já sorteadas não são refeitas; o ramo de leitura de `rotationTemplate:'moveer-2026'` continua para documentos que tragam explicitamente esse campo. Não houve migração de configuração ou de partidas reais.

@@ -1081,7 +1081,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
   }
   window._f2SliderPartnership=function (rotate) {
     if (!S || _hasDrawnGames()) return;
-    delete S.cfg.rotationTable;
+    if (!rotate) delete S.cfg.rotationTable;
     var rules=_sliderRules(0);
     S.fixedClassification=!rotate; S.sliderModes={};
     if (rotate) { S.cfg.parceria='rotation_groups'; }
@@ -1562,7 +1562,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       delete S.cfg.rotationAllowRepeatPartners;
       S.cfg.rodadas.modo = 'todos';
     } else return;
-    if (S.cfg.parceria !== 'rotation_groups_8') delete S.cfg.rotationTable;
+    if (!['rotation_groups_8','rotation_groups'].includes(S.cfg.parceria)) delete S.cfg.rotationTable;
     _norm(); _rerender();
   };
 
@@ -1653,7 +1653,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     var isQueen = cfg.parceria === 'rei_rainha';
     structureControls += _sec('Formação dos grupos',
       '<div id="f2-category-capacity-slot"></div>'+_rotationSliderCards(0));
-    if (cfg.classifAtiva && cfg.parceria === 'rotation_groups_8') {
+    if (cfg.classifAtiva && ['rotation_groups_8','rotation_groups'].includes(cfg.parceria)) {
       structureControls += _sec(window._t('format2.rotationTableTitle'),
         _sliderToggle('f2-fixed-eight-table',window._t('format2.fixedEightTable'),cfg.rotationTable === 'fixed_eight_ah',
           'window._f2RotationTable(this.checked)',_classifLocked));
@@ -2307,11 +2307,11 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       if (!('rotationAllowRepeatPartners' in S.cfg)) S.cfg.rotationAllowRepeatPartners = false;
       if (!Number.isInteger(Number(S.cfg.rodadas.n)) || Number(S.cfg.rodadas.n) < 1) S.cfg.rodadas.n = 5;
     }
-    if (v !== 'rotation_groups_8') delete S.cfg.rotationTable;
+    if (!['rotation_groups_8','rotation_groups'].includes(S.cfg.parceria)) delete S.cfg.rotationTable;
     _norm(); _rerender();
   };
   window._f2RotationTable = function (checked) {
-    if (!S || _faseLockState(S).classifLocked || S.cfg.parceria !== 'rotation_groups_8') return;
+    if (!S || _faseLockState(S).classifLocked || !['rotation_groups_8','rotation_groups'].includes(S.cfg.parceria)) return;
     if (checked) S.cfg.rotationTable = 'fixed_eight_ah';
     else delete S.cfg.rotationTable;
     _norm(); _rerender();
