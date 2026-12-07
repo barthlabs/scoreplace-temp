@@ -77,6 +77,38 @@ sections = W._categoryFinalPlacements(t);
 assert(sections.every(section => section.entries.length === 12), 'terceiros e quartos lugares ficam definidos');
 for (const fixture of [a, b]) fixture.final.winner = fixture.pairs[0].label;
 t.status = 'finished';
+const namedAwards=[
+  {scope:'category',label:'Categoria A',titleName:'Campeã <A>',winnerName:'Ana <atleta>'},
+  {scope:'group',label:'Categoria A',titleName:'Líder do grupo',winnerName:'Outro'},
+  {scope:'line',label:'Categoria A',titleName:'Líder da chave',winnerName:'Terceiro'}
+];
+for(const id of ['evento-sintetico-a','evento-sintetico-b']) {
+  const html=W._renderPodiumsAndClassif({...t,id,titleAwards:namedAwards});
+  assert.equal((html.match(/Campeã &lt;A&gt;/g)||[]).length,1,
+    'o nome persistido aparece uma vez na seção da categoria em qualquer torneio');
+  assert(html.includes('Ana &lt;atleta&gt;'),'o nome da vencedora é escapado');
+  assert(!html.includes('Líder do grupo') && !html.includes('Líder da chave'),
+    'prêmios de outro escopo não entram na seção só por terem o mesmo label');
+}
+const legacyAwardsHtml=W._renderPodiumsAndClassif({...t,rulesContractVersion:1,titleAwards:namedAwards});
+assert(!legacyAwardsHtml.includes('Campeã &lt;A&gt;'),'contrato antigo não ganha título novo por inferência');
+const titleResolver=require('../js/views/tournament-titles.js');
+const actualAwardShape=titleResolver.resolve({
+  id:'tour_1795032904592_b767e74d477070775d1086045c6bfe12',
+  phases:[{kind:'classification',classification:{rotationCategoryRules:[{category:'Categoria A'}]}}],
+  currentPhaseIndex:0
+},{engine:{phaseComplete:()=>true,rotationRankingPools:()=>[{
+  id:'ranking-0',group:{category:'Categoria A'},
+  rows:[{uid:'synthetic-u1',name:'Campeã sintética'}],titleTie:false
+}]}});
+assert.equal(actualAwardShape.ok,true);
+assert(W._renderPodiumsAndClassif({...t,id:'novo-evento',titleAwards:actualAwardShape.titles})
+  .includes('Rei da Categoria'),
+  'prêmio no formato produzido pelo resolvedor histórico aparece em outro ID');
+const fallbackAwards=W._renderPodiumsAndClassif({id:'sem-jogos',rulesContractVersion:2,
+  status:'finished',phases:[],matches:[],titleAwards:[namedAwards[0]]});
+assert.equal((fallbackAwards.match(/Campeã &lt;A&gt;/g)||[]).length,1,
+  'fallback sem jogos exibe o prêmio persistido uma vez');
 sections = W._categoryFinalPlacements(t);
 for (const section of sections) {
   assert.equal(section.entries.length, 16, 'classificação final inclui todos os atletas');

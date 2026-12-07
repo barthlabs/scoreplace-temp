@@ -16634,11 +16634,12 @@ window._renderPodiumsAndClassif = function (t) {
       label: '📊 Classificação · ' + window._safeHtml(heading), color: color,
       open: false, mode: 'individual', definedCount: section.entries.length
     });
-    var moveerAwards = t.id === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12'
-      ? (t.titleAwards || []).filter(function (award) { return award.label === section.category && award.titleName; }) : [];
-    var titles = moveerAwards.map(function (award) {
-      var name = award.titleName || (award.rank === 2 ? 'Príncipe da Categoria' : 'Rei da Categoria');
-      return '<div><strong>' + window._safeHtml(name) + ':</strong> ' + window._safeHtml(award.winnerName || '') + '</div>';
+    var categoryAwards = t.rulesContractVersion >= 2 && Array.isArray(t.titleAwards)
+      ? t.titleAwards.filter(function (award) { return award && award.scope === 'category' &&
+        award.label === section.category && award.titleName; }) : [];
+    var titles = categoryAwards.map(function (award) {
+      return '<div><strong>' + window._safeHtml(award.titleName) + ':</strong> ' +
+        window._safeHtml(award.winnerName || '') + '</div>';
     }).join('');
     return '<div style="margin-bottom:1.25rem;">' + (titles ? '<div class="tournament-title-awards" style="margin:10px 0;">' + titles + '</div>' : '') + pod + cls + '</div>';
   }).join('');
@@ -16654,7 +16655,7 @@ window._renderPodiumsAndClassif = function (t) {
         award.scope === 'line' ? 'Campeão da chave' : 'Campeão geral');
       var label = award.label ? ' · ' + escapeTitle(award.label) : '';
       return '<div style="padding:14px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-dark);">' +
-        '<div style="font-size:0.78rem;color:var(--text-muted);">🏆 ' + scope + label + '</div>' +
+        '<div style="font-size:0.78rem;color:var(--text-muted);">🏆 ' + escapeTitle(scope) + label + '</div>' +
         '<div style="font-weight:800;font-size:1.05rem;">' + escapeTitle(award.winnerName) + '</div></div>';
     }).join('') + '</div>';
   }
