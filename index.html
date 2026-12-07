@@ -583,8 +583,8 @@
        única forma confiável de garantir que i18n-{pt,en}.js executem antes
        das views que usam _t(). -->
   <script src="js/i18n.js?v=2.0.118" defer></script>
-  <script src="js/i18n-pt.js?v=2.7.86" defer></script>
-  <script src="js/i18n-en.js?v=2.7.86" defer></script>
+  <script src="js/i18n-pt.js?v=2.7.149" defer></script>
+  <script src="js/i18n-en.js?v=2.7.149" defer></script>
 
   <script src="js/notification-catalog.js?v=2.5.31" defer></script>
   <!-- Contrato tipado de identidade. O adaptador clássico e o motor de sorteio usam esta
@@ -614,7 +614,7 @@
   <!-- Contrato tipado da classificação: critérios, confronto direto, ordem da chave e tie-break. -->
   <script src="js/domain/standings.js?v=2.6.10" defer></script>
   <!-- Contrato da tabela por times: duplas jogam por categoria; o time agrega pontos. -->
-  <script src="js/domain/team-competition.js?v=2.7.58" defer></script>
+  <script src="js/domain/team-competition.js?v=2.7.149" defer></script>
   <!-- Contrato de frescor: cache local nunca confirma estado operacional. -->
   <script src="js/domain/realtime-freshness.js?v=2.3.24" defer></script>
   <!-- Ponte compatível da classificação para browser, testes e motor de sorteio. -->
@@ -656,7 +656,7 @@
   <script src="js/domain/next-match.js?v=2.7.101" defer></script>
   <script src="js/domain/group-alternation.js?v=2.7.130" defer></script>
   <script src="js/domain/phase-call-order.js?v=2.7.59" defer></script>
-  <script src="js/domain/phase-grid-plan.js?v=2.7.109" defer></script>
+  <script src="js/domain/phase-grid-plan.js?v=2.7.149" defer></script>
   <script src="js/domain/scheduled-elimination-preview.js?v=2.7.130" defer></script>
   <script src="js/views/dashboard.js?v=2.7.132" defer></script>
   <script src="js/views/presence.js?v=2.5.30" defer></script>
@@ -684,11 +684,11 @@
   <script src="js/views/tournament-role-invite.js?v=2.5.109" defer></script>
   <script src="js/views/tournaments-enrollment-report.js?v=2.7.86" defer></script>
   <script src="js/views/opinion-poll.js?v=2.7.64" defer></script>
-  <script src="js/views/schedule-poll.js?v=2.7.106" defer></script>
+  <script src="js/views/schedule-poll.js?v=2.7.149" defer></script>
   <script src="js/views/schedule-organizer.js?v=2.7.67" defer></script>
   <script src="js/views/wa-group.js?v=2.7.29" defer></script>
   <script src="js/views/tournaments-draw-prep.js?v=2.5.90" defer></script>
-  <script src="js/views/tournaments-draw.js?v=2.7.102" defer></script>
+  <script src="js/views/tournaments-draw.js?v=2.7.149" defer></script>
   <!-- Núcleos PUROS da aplicação das decisões do pré-sorteio (resto/pow2/ímpar/sem-dupla/
        chamada). Os painéis chamam DAQUI e a Cloud Function drawRound carrega o MESMO
        arquivo (vendorado) — um dono só pra cada conta. Ver docs/sorteio-ciclo-decisoes.md -->
@@ -696,13 +696,13 @@
   <!-- L6.R2.1: tipo canônico do local do evento (number|null) + espelho do resolvedor de fuso, só pro aviso da tela. ANTES de create-tournament.js, que o usa. -->
   <script src="js/views/venue-geo-core.js?v=2.1.81" defer></script>
   <script src="js/tv-layout-core.js?v=2.7.109" defer></script>
-  <script src="js/views/create-tournament.js?v=2.7.95" defer></script>
-  <script src="js/views/phase-grid-editor.js?v=2.7.105" defer></script>
+  <script src="js/views/create-tournament.js?v=2.7.149" defer></script>
+  <script src="js/views/phase-grid-editor.js?v=2.7.149" defer></script>
   <!-- v4.4.x — reescrita do motor de formato: configurador único (substitui empilhamento de fases) -->
-  <script src="js/views/format2.js?v=2.7.79" defer></script>
-  <script src="js/views/tournament-titles.js?v=2.7.102" defer></script>
-  <script src="js/views/super-eight-core.js?v=2.7.102" defer></script>
-  <script src="js/views/format2-ui.js?v=2.7.109" defer></script>
+  <script src="js/views/format2.js?v=2.7.149" defer></script>
+  <script src="js/views/tournament-titles.js?v=2.7.149" defer></script>
+  <script src="js/views/super-eight-core.js?v=2.7.149" defer></script>
+  <script src="js/views/format2-ui.js?v=2.7.149" defer></script>
   <script src="js/views/bracket-logic.js?v=2.7.140" defer></script>
   <script src="js/views/bracket-model.js?v=2.7.61" defer></script>
   <script src="js/domain/match-timing.js?v=2.7.101" defer></script>
@@ -720,7 +720,7 @@
        Precisa vir ANTES de phases-engine.js, que consome window._chavesAdapter. -->
   <script src="js/views/chaves.js?v=2.4.50" defer></script>
   <script src="js/views/chaves-adapter.js?v=2.5.88" defer></script>
-  <script src="js/views/phases-engine.js?v=2.7.102" defer></script>
+  <script src="js/views/phases-engine.js?v=2.7.149" defer></script>
   <script src="js/views/team-formation.js?v=2.5.95" defer></script>
   <!-- wo-log ANTES de liga-substitution: é o REGISTRO de W.O. (fonte única do histórico),
        e quem aplica/reverte grava nele no ato. Puro, sem DOM. -->
@@ -764,7 +764,7 @@
   <!-- Árbitros do torneio (v1.6.1-beta) -->
   <script src="js/views/arbitros.js?v=2.5.78" defer></script>
 
-<script src="js/router.js?v=2.6.50" defer></script>
+<script src="js/router.js?v=2.7.149" defer></script>
   <script src="js/main.js?v=2.7.3" defer></script>
   <script src="js/native-update-policy-core.js?v=2.2.67" defer></script>
   <script src="js/native-update.js?v=2.2.67" defer></script>

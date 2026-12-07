@@ -70,7 +70,6 @@ const TABELA = [
   { nome: "applyLigaGroupWO", regiao: "us-central1", modo: "sondavel", origemRegiao: {"tipo":"default"} },
   { nome: "applyMatchResult", regiao: "us-central1", modo: "sondavel", origemRegiao: {"tipo":"default"} },
   { nome: "applyMonarchGroupWO", regiao: "us-central1", modo: "sondavel", origemRegiao: {"tipo":"default"} },
-  { nome: "applyTournamentFormat", regiao: "us-central1", modo: "sondavel", origemRegiao: {"tipo":"default"} },
   { nome: "applyTournamentImportBlock", regiao: "us-central1", modo: "sondavel", origemRegiao: {"tipo":"literal"} },
   { nome: "applyTournamentWO", regiao: "us-central1", modo: "sondavel", origemRegiao: {"tipo":"default"} },
   { nome: "assignCanonicalPlaceholderCategoryBatch", regiao: "us-central1", modo: "sondavel", origemRegiao: {"tipo":"literal"} },
