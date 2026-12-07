@@ -6494,6 +6494,7 @@ function setupCreateTournamentModal() {
     window._renderRegistrationPrices(_regSettingsEdit && _regSettingsEdit.pricing);
     if (typeof window._tvEditorSetLayout === 'function') window._tvEditorSetLayout(t.tvLayout || null);
     if (typeof window._tvEditorSetScreens === 'function') window._tvEditorSetScreens(t.tvScreens || null);
+    if (typeof window._tvEditorSetResultVisibility === 'function') window._tvEditorSetResultVisibility(t.tvResultVisibility, t);
     if (typeof window._tvEditorSetRotation === 'function') window._tvEditorSetRotation(t.tvRotation, t.id);
     if (typeof window._tvEditorSetActiveScreen === 'function') window._tvEditorSetActiveScreen(t.tvActiveScreen);
     // W.O. não é mais configuração: sempre inicia em individual; a organização escolhe
@@ -7578,6 +7579,10 @@ window._saveTournamentClickHandler = async function(event) {
           organizerOnly: visibilityVal === 'organizers',
           tvLayout: (typeof window._tvEditorReadLayout === 'function') ? window._tvEditorReadLayout() : null,
           tvScreens: (typeof window._tvEditorReadScreens === 'function') ? window._tvEditorReadScreens() : null,
+          ...((function () {
+            var value = typeof window._tvEditorReadResultVisibility === 'function' ? window._tvEditorReadResultVisibility() : undefined;
+            return value ? {tvResultVisibility:value} : editId ? {} : {tvResultVisibility:window.ScoreplaceTvResultVisibility.empty()};
+          })()),
           format,
           sport: sportClean,
           startDate: startDateVal,
@@ -9453,6 +9458,8 @@ window._prefillFromTemplate = function(tpl) {
   }
   if (typeof window._tvEditorSetLayout === 'function') window._tvEditorSetLayout(tpl.tvLayout || null);
   if (typeof window._tvEditorSetScreens === 'function') window._tvEditorSetScreens(tpl.tvScreens || null);
+  if (typeof window._tvEditorSetResultVisibility === 'function')
+    window._tvEditorSetResultVisibility(tpl.tvResultVisibility === undefined ? window.ScoreplaceTvResultVisibility.empty() : tpl.tvResultVisibility);
   // Tipo de jogo, lotação, lançamento de resultado, W.O. já tratado, encerrar ao lotar
   _setV('tourn-game-types', tpl.gameTypes);
   // Lançamento de Resultados — v2.6.62: hidden + render canônica.
@@ -10043,6 +10050,15 @@ window._saveCurrentFormAsTemplate = function(saveButton) {
   var scoring = window._gsmReadHidden();
   // v2.1.32: o template grava ABSOLUTAMENTE TODAS as configs (menos dados de
   // instância: nome do torneio, datas, organizador, inscritos, logo gerada).
+  var tvResultsForTemplate;
+  try {
+    tvResultsForTemplate = typeof window._tvEditorReadEffectiveResultVisibility === 'function'
+      ? window._tvEditorReadEffectiveResultVisibility()
+      : (typeof window._tvEditorReadResultVisibility === 'function' && window._tvEditorReadResultVisibility()) || window.ScoreplaceTvResultVisibility.empty();
+  } catch (error) {
+    if (typeof showNotification === 'function') showNotification('Modelo de torneio', 'Revise a seleção de resultados da TV antes de salvar o modelo.', 'error');
+    return;
+  }
   var ageCats = (get('tourn-age-categories') || '').split(',').map(function(s){return s.trim();}).filter(Boolean);
   var categorySnapshot = (window._getCreateFormCategoryData && window._getCreateFormCategoryData()) || {};
   if (typeof showInputDialog !== 'function') return;
@@ -10059,6 +10075,7 @@ window._saveCurrentFormAsTemplate = function(saveButton) {
       organizerOnly: get('tourn-visibility') === 'organizers',
       tvLayout: (typeof window._tvEditorReadLayout === 'function') ? window._tvEditorReadLayout() : null,
       tvScreens: (typeof window._tvEditorReadScreens === 'function') ? window._tvEditorReadScreens() : null,
+      tvResultVisibility: tvResultsForTemplate,
       scoring: scoring,
       genderCategories: genderCats,
       skillCategories: skillCats,
@@ -10281,6 +10298,11 @@ window._applyTemplateInCreate = function(index) {
   var typedName = nameField ? nameField.value : '';
   if (tpl.fmt2 && document.getElementById('f2-config-mount') && typeof window._f2StashExtSections !== 'function') {
     if (typeof showAlertDialog === 'function') showAlertDialog('Modelo de torneio', 'Reabra o formulário para carregar o configurador antes de aplicar o modelo.');
+    return;
+  }
+  try { window.ScoreplaceTvResultVisibility.normalize(tpl.tvResultVisibility === undefined ? window.ScoreplaceTvResultVisibility.empty() : tpl.tvResultVisibility); }
+  catch (error) {
+    if (typeof showAlertDialog === 'function') showAlertDialog('Modelo de torneio', 'A seleção de resultados da TV é inválida. Revise o modelo antes de aplicar.');
     return;
   }
   if (form) form.reset();

@@ -41,6 +41,8 @@ window._cloneTournament = async function(tournamentId) {
         coverGradientBlend: t.coverGradientBlend != null ? t.coverGradientBlend : null,
         tvLayout: t.tvLayout || null,
         tvScreens: t.tvScreens || null,
+        tvResultVisibility: window.ScoreplaceTvResultVisibility.effective(t,
+            !!(window.ScoreplaceTvLayout && window.ScoreplaceTvLayout.isGroupVariant(t.tvLayout))).value,
         ...(t.tvRotation ? { _tvRotationSourceId:t.id } : {}),
         logoLocked: t.logoLocked || false,
         logoShape: t.logoShape || 'square',
@@ -1508,6 +1510,8 @@ window._saveAsTemplate = function(tId) {
         name: templateName.trim(),
         sport: t.sport || '',
         format: t.format || '',
+        tvResultVisibility: window.ScoreplaceTvResultVisibility.effective(t,
+          !!(window.ScoreplaceTvLayout && window.ScoreplaceTvLayout.isGroupVariant(t.tvLayout))).value,
         fmt2: templateFmt2,
         phase1Name: t.phase1Name || '',
         drawMode: t.drawMode || 'sorteio',
@@ -1537,6 +1541,10 @@ window._saveAsTemplate = function(tId) {
         venueAddress: t.venueAddress || '',
         teamSize: t.teamSize || 1
       };
+      if (!template.tvResultVisibility) {
+        if (typeof showNotification === 'function') showNotification('Modelo de torneio', 'Revise a seleção de resultados da TV antes de salvar o modelo.', 'error');
+        return;
+      }
       if (!template.fmt2) delete template.fmt2;
       window._saveTemplate(template).then(function(result) {
         if (result === 'ok') {

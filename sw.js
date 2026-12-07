@@ -161,6 +161,7 @@ var STATIC_ASSETS = [
   '/js/domain/match-timing.js',
   '/js/domain/court-occupancy.js',
   '/js/views/tv-live.js',
+  '/js/domain/tv-result-visibility.js',
   '/js/views/phases-engine.js',
   '/js/views/team-formation.js',
   '/js/views/liga-substitution.js',

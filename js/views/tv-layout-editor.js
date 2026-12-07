@@ -3,11 +3,25 @@
   'use strict';
   var Core = window.ScoreplaceTvLayout;
   if (!Core) return;
+  var ResultPolicy = window.ScoreplaceTvResultVisibility;
   var labels = { header: 'Cabeçalho', courts: 'Em quadra', upcoming: 'Próximos jogos', rankings: 'Classificação', results: 'Últimos resultados', qr: 'QR do aplicativo', logo: 'Logo do torneio',
     live1: 'Partida 1', live2: 'Partida 2', live3: 'Partida 3', live4: 'Partida 4',
     standing1: 'Classificação 1', standing2: 'Classificação 2', standing3: 'Classificação 3', standing4: 'Classificação 4' };
   var cardLabels = { court: 'Quadra', number: 'Número do jogo', category: 'Categoria', teams: 'Times', players: 'Atletas', score: 'Placar', timer: 'Relógio' };
   var draft = null, screens = null, activePhase = 0, activeLiveScreen = null, savedActiveLiveScreen = null, touched = false, mounted = null, pendingSet = false, resizeObserver = null, snapshot = null, savedBaseline = '', savedDefaultLayout = '';
+  var resultConfig = ResultPolicy && ResultPolicy.empty(), resultBaseline = '', resultExplicit = false, resultSavedExplicit = false, resultInvalid = false, resultPanelOpen = false;
+  function setResultPolicy(value, tournament) {
+    resultExplicit = !!(tournament && Object.prototype.hasOwnProperty.call(tournament, 'tvResultVisibility')) || value !== undefined;
+    var resolved = ResultPolicy.effective(value === undefined ? tournament || {} : {tvResultVisibility:value},
+      !!(tournament && Core.isGroupVariant(tournament.tvLayout)));
+    resultInvalid = !!resolved.error;
+    resultConfig = resolved.value;
+    resultBaseline = JSON.stringify(resultConfig);
+    resultSavedExplicit = resultExplicit;
+  }
+  function resultChanged() {
+    return resultExplicit && (!resultSavedExplicit || JSON.stringify(resultConfig) !== resultBaseline);
+  }
   function esc(value) {
     return String(value).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -267,6 +281,7 @@
       coverGradientEnabled: (document.getElementById('tourn-cover-gradient-enabled') || {}).checked ?? t.coverGradientEnabled,
       titleColor: field('tourn-title-color', t.titleColor),
       logoUrl: field('tourn-logo-data', t.logoUrl || t.logoData), logoData: field('tourn-logo-data', t.logoData) });
+    if (resultExplicit) currentEdit.tvResultVisibility = resultConfig;
     try { return window._tvLiveBuildSnapshot(currentEdit, Date.now()); }
     catch (e) { if (window._warn) window._warn('Prévia da TV indisponível', e); return null; }
     finally { previous.forEach(function (p) { if (p.had) p.game._gameNum = p.value; else delete p.game._gameNum; }); }
@@ -326,6 +341,24 @@
     draft = selected.layout;
     var layout = draft;
     var names = phaseNames();
+    var categoryData = typeof window._getCreateFormCategoryData === 'function' ? window._getCreateFormCategoryData() : null;
+    var categories = (categoryData && categoryData.combinedCategories) || (window._editingTournament && window._editingTournament.combinedCategories) || [];
+    categories = Array.from(new Set(categories.filter(function (value) { return typeof value === 'string' && value.length; })));
+    var hiddenRows = resultConfig && resultConfig.hidden || [];
+    var rowChoices = [];
+    for (var phaseIndex = 0; phaseIndex < Math.min(12, Math.max(names.length, 1)); phaseIndex++)
+      categories.forEach(function (category) { rowChoices.push({phaseIndex:phaseIndex,category:category}); });
+    var orphanRows = hiddenRows.filter(function (row) { return !rowChoices.some(function (choice) {
+      return choice.phaseIndex === row.phaseIndex && choice.category === row.category;
+    }); });
+    var resultControls = resultInvalid ? '<p role="alert">Seleção de resultados inválida. Escolha restaurar para revisar a TV.</p>' :
+      '<p style="font-size:.8rem;color:var(--text-muted)">A seleção muda somente o painel “Últimos resultados” da TV. Os placares e a classificação continuam válidos.</p>' +
+      (rowChoices.length ? rowChoices.map(function (row) { var hidden = hiddenRows.some(function (item) { return item.phaseIndex === row.phaseIndex && item.category === row.category; });
+        return '<label style="display:inline-flex;align-items:center;gap:.3rem;margin:.25rem .7rem .25rem 0"><input type="checkbox" data-tv-result-phase="' + row.phaseIndex + '" data-tv-result-category="' + esc(row.category) + '"' + (hidden ? '' : ' checked') + '> ' + esc(names[row.phaseIndex] || 'Fase ' + (row.phaseIndex + 1)) + ' · ' + esc(row.category) + '</label>';
+      }).join('') : '<p>Defina as categorias e fases para escolher os resultados.</p>') +
+      (orphanRows.length ? '<p role="status">Exclusões de categorias que não estão mais na configuração:</p>' + orphanRows.map(function (row) {
+        return '<label style="display:inline-flex;align-items:center;gap:.3rem;margin:.25rem .7rem .25rem 0"><input type="checkbox" data-tv-result-orphan="1" data-tv-result-phase="' + row.phaseIndex + '" data-tv-result-category="' + esc(row.category) + '"> ' + esc(names[row.phaseIndex] || 'Fase ' + (row.phaseIndex + 1)) + ' · ' + esc(row.category) + '</label>';
+      }).join('') : '');
     var occupied = new Set(screens.map(function (screen) { return screen.phaseIndex; }));
     var count = Math.min(12, Math.max(names.length, activePhase + 1, screens.length + 1));
     var phaseOptions = Array.from({ length: count }, function (_, i) {
@@ -377,9 +410,23 @@
       '<fieldset style="border:1px solid #475569;border-radius:8px"><legend>Informações nos cards em quadra</legend><div style="display:flex;flex-wrap:wrap;gap:.7rem;font-size:.8rem">' +
       Core.CARD_IDS.map(function (id) { return '<label><input type="checkbox" data-tv-card="' + id + '" ' + (layout.card[id] ? 'checked' : '') + '> ' + cardLabels[id] + '</label>'; }).join('') + '</div></fieldset>' +
       '<fieldset data-tv-rotation style="min-width:0;border:1px solid #475569;border-radius:8px;margin:.8rem 0"></fieldset>' +
+      '<details data-tv-result-policy style="border:1px solid #475569;border-radius:8px;padding:.7rem;margin:.8rem 0"' + (resultPanelOpen ? ' open' : '') + '><summary>Últimos resultados: ' + (resultInvalid ? 'revisar configuração' : hiddenRows.length ? hiddenRows.length + ' seleção(ões) oculta(s)' : 'todos') + '</summary><div style="margin-top:.6rem">' + resultControls + '<div><button type="button" data-tv-result-reset class="btn btn-secondary">Mostrar todos os resultados</button></div></div></details>' +
       '<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.8rem 0"><button type="button" data-tv-save-live class="btn btn-primary">Salvar tela No ar</button><button type="button" data-tv-default class="btn btn-secondary">Restaurar padrão</button><button type="button" data-tv-save-template class="btn btn-primary">Salvar modelo de TV</button><select data-tv-template-list aria-label="Modelos de TV" style="max-width:220px;background:#0f172a;color:white;border:1px solid #64748b"><option value="">Modelos de TV...</option></select><button type="button" data-tv-load-template class="btn btn-secondary">Usar modelo</button><button type="button" data-tv-delete-template class="btn btn-secondary">Excluir modelo</button></div></div>';
     if (rotation === undefined) resetRotation(null);
     paintRotation(host);
+    var resultPanel = host.querySelector('[data-tv-result-policy]');
+    resultPanel.ontoggle = function () { resultPanelOpen = resultPanel.open; };
+    resultPanel.querySelectorAll('[data-tv-result-phase]').forEach(function (input) { input.onchange = function () {
+      var row = {phaseIndex:Number(input.dataset.tvResultPhase),category:input.dataset.tvResultCategory};
+      var next = (resultConfig || ResultPolicy.empty()).hidden.filter(function (item) { return item.phaseIndex !== row.phaseIndex || item.category !== row.category; });
+      if (!input.checked) next.push(row);
+      try { resultConfig = ResultPolicy.normalize({version:1,hidden:next}); }
+      catch (error) { input.checked = !input.checked; if (window.showNotification) window.showNotification('Limite da seleção da TV', error.message, 'warning'); return; }
+      resultExplicit = true; resultInvalid = false; resultPanelOpen = true; render();
+    }; });
+    resultPanel.querySelector('[data-tv-result-reset]').onclick = function () {
+      resultConfig = ResultPolicy.empty(); resultExplicit = true; resultInvalid = false; resultPanelOpen = true; render();
+    };
     var frame = host.querySelector('[data-tv-frame]');
     if (frame) {
       frame.onload = function () { scale(host); fitPreview(frame.contentDocument); };
@@ -656,6 +703,12 @@
     pendingSet = true;
     if (mounted && mounted.isConnected) { pendingSet = false; render(); }
   };
+  window._tvEditorSetResultVisibility = function (value, tournament) {
+    setResultPolicy(value, tournament);
+    if (mounted && mounted.isConnected) render();
+  };
+  window._tvEditorReadResultVisibility = function () { return resultExplicit ? ResultPolicy.normalize(resultConfig) : undefined; };
+  window._tvEditorReadEffectiveResultVisibility = function () { return ResultPolicy.normalize(resultConfig); };
   window._tvEditorPrepareRotation = prepareRotation;
   window._tvEditorSetRotation = function (value, id) {
     resetRotation(value, id);
@@ -667,7 +720,7 @@
   };
   window._tvEditorReadLayout = function () { return touched ? Core.normalize(screens[0].layout) : null; };
   window._tvEditorReadScreens = function () { return touched ? Core.normalizeScreens(screens) : null; };
-  window._tvEditorHasChanges = function () { return !!screens && (JSON.stringify(screens) !== savedBaseline || activeLiveScreen !== savedActiveLiveScreen || rotationChanged()); };
+  window._tvEditorHasChanges = function () { return !!screens && (JSON.stringify(screens) !== savedBaseline || activeLiveScreen !== savedActiveLiveScreen || rotationChanged() || resultChanged()); };
   window._tvEditorSaveChanges = async function () {
     var t = window._editingTournament;
     if (!t || !t.id || !window.AppStore) throw new Error('Torneio indisponível para salvar a tela.');
@@ -676,6 +729,7 @@
     if (JSON.stringify(screens) !== savedBaseline) patch.tvScreens = window._tvEditorReadScreens();
     if (JSON.stringify(screens[0].layout) !== savedDefaultLayout) patch.tvLayout = window._tvEditorReadLayout();
     if (activeLiveScreen !== savedActiveLiveScreen) patch.tvActiveScreen = activeLiveScreen == null ? 0 : activeLiveScreen;
+    if (resultChanged()) patch.tvResultVisibility = ResultPolicy.normalize(resultConfig);
     var editingRotation = rotation, editingScreens = screens, selectedScreen = activeLiveScreen;
     var screenBaseline = JSON.stringify(screens), layoutBaseline = JSON.stringify(screens[0].layout);
     var prepared = prepareRotation(), rotationBaseline = JSON.stringify(rotation);
@@ -686,6 +740,9 @@
     savedBaseline = screenBaseline;
     savedDefaultLayout = layoutBaseline;
     savedActiveLiveScreen = selectedScreen;
+    if (patch.tvResultVisibility && JSON.stringify(resultConfig) === JSON.stringify(patch.tvResultVisibility)) {
+      resultBaseline = JSON.stringify(resultConfig); resultSavedExplicit = true;
+    }
     return true;
   };
   window._tvEditorRefreshPreview = function () { if (mounted && mounted.isConnected) render(); };
@@ -706,10 +763,12 @@
     if (!pendingSet) {
       resetRotation(null);
       setState(null, null);
+      setResultPolicy(undefined, null);
       var editField = document.getElementById('edit-tournament-id');
       if (window._editingTournament && (!editField || String(editField.value || '') === String(window._editingTournament.id || ''))) {
         try { resetRotation(window._editingTournament.tvRotation, window._editingTournament.id);
           setState(window._editingTournament.tvLayout || null, window._editingTournament.tvScreens || null);
+          setResultPolicy(window._editingTournament.tvResultVisibility, window._editingTournament);
           activeLiveScreen = savedActiveLiveScreen = Number.isInteger(window._editingTournament.tvActiveScreen) ? window._editingTournament.tvActiveScreen : null; }
         catch (e) { setState(null, null); }
       }

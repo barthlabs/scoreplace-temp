@@ -7,6 +7,7 @@ const assert = require('assert');
 const root = path.join(__dirname, '..');
 const create = fs.readFileSync(path.join(root, 'js/views/create-tournament.js'), 'utf8');
 const organizer = fs.readFileSync(path.join(root, 'js/views/tournaments-organizer.js'), 'utf8');
+const tvResultPolicy = require('../js/domain/tv-result-visibility.js');
 const start = create.indexOf('window._f2TemplateCopy = function(');
 const end = create.indexOf('// ─── Pre-fill form from a saved template', start);
 assert(start >= 0 && end > start, 'helper real localizado');
@@ -194,7 +195,8 @@ function functionBlock(source, beginning, ending) {
 async function integration() {
   // Loader real: um template já salvo pelo formulário antigo continha datas.
   const loadWindow = { _f2TemplateCopy: copy, _blankTournamentDates: () => {},
-    _f2MountInEditForm: () => {} };
+    _f2MountInEditForm: () => {}, ScoreplaceTvResultVisibility:tvResultPolicy,
+    _tvEditorSetResultVisibility: value => { loadWindow.loadedTvResults=value; } };
   const loadContext = { window: loadWindow, document: {
     getElementById: () => null, querySelectorAll: () => []
   }, Array, Object, JSON };
@@ -206,15 +208,21 @@ async function integration() {
   loadWindow._f2PendingTemplateCfg = undefined;
   loadWindow._prefillFromTemplate({ format: 'Liga' });
   assert.strictEqual(loadWindow._f2PendingTemplateCfg, undefined, 'template sem fmt2 não fabrica configuração');
+  assert.deepStrictEqual(loadWindow.loadedTvResults,{version:1,hidden:[]},'template antigo mostra todos os resultados');
+  const chosenTvResults={version:1,hidden:[{phaseIndex:0,category:'Fem C'}]};
+  loadWindow._prefillFromTemplate({format:'Liga',tvResultVisibility:chosenTvResults});
+  assert.deepStrictEqual(loadWindow.loadedTvResults,chosenTvResults,'template restaura a escolha da TV');
 
   // Producer real do organizer: nem legados nem templates canônicos gravam torneios.
   const saved = [];
   const orgWindow = {
     _f2TemplateCopy: copy,
+    ScoreplaceTvResultVisibility:tvResultPolicy,
     _t: key => key,
     _saveTemplate: async tpl => { saved.push(tpl); return 'ok'; },
     AppStore: { tournaments: [{ id: 'old', name: 'Antigo', format: 'Liga' },
       { id: 'new', name: 'Novo', format: 'Liga', fmt2: savedByOldForm,
+        tvResultVisibility:{version:1,hidden:[{phaseIndex:0,category:'Fem C'}]},
         gruposCount: 99, gruposClassified: 99 }] }
   };
   const orgContext = { window: orgWindow, showInputDialog: (label, name, cb) => cb(name),
@@ -230,6 +238,33 @@ async function integration() {
   assert.strictEqual(saved[1].gruposClassified, copied.classificados);
   assert.strictEqual(saved[1].fmt2.rodadas.drawFirstDate, '');
   assert.strictEqual(saved[1].fmt2.eliminatoria.endDate, '');
+  assert.deepStrictEqual(saved[0].tvResultVisibility,{version:1,hidden:[]},'modelo de torneio antigo mostra todos');
+  assert.deepStrictEqual(saved[1].tvResultVisibility,{version:1,hidden:[{phaseIndex:0,category:'Fem C'}]},
+    'modelo salvo da lista conserva a seleção da TV');
+  orgWindow.AppStore.tournaments.push({id:'invalid-tv',name:'Inválido',tvResultVisibility:null});
+  orgWindow._saveAsTemplate('invalid-tv');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.strictEqual(saved.length,2,'modelo com seleção inválida não é salvo');
+
+  const tvLayoutCore=require('../js/tv-layout-core.js');
+  const historicalId='tour_1795032904592_b767e74d477070775d1086045c6bfe12';
+  const historical={id:historicalId,name:'Evento anterior',format:'Liga',tvLayout:tvLayoutCore.groupVariantPreset()};
+  const copiedTournaments=[];
+  const cloneWindow={ScoreplaceTvResultVisibility:tvResultPolicy,ScoreplaceTvLayout:tvLayoutCore,
+    _t:key=>key,_tourLogoSrc:()=>'',_tourCoverSrc:()=>'',location:{hash:''},
+    AppStore:{currentUser:{uid:'owner'},tournaments:[historical,
+      {id:'outro',name:'Outro evento',format:'Liga',tvResultVisibility:{version:1,hidden:[{phaseIndex:1,category:'Masc A'}]}}],
+      addTournament:async data=>{copiedTournaments.push(data);return 'novo';}}};
+  vm.runInNewContext(functionBlock(organizer,'window._cloneTournament = async function(tournamentId)',
+    '/**\n * Resolve the organizer uid of a tournament.'),{window:cloneWindow,showNotification:()=>{}});
+  await cloneWindow._cloneTournament(historicalId);
+  await cloneWindow._cloneTournament('outro');
+  assert.strictEqual(copiedTournaments.length,2);
+  assert.strictEqual(Object.hasOwn(copiedTournaments[0],'id'),false,'clone não herda ID histórico');
+  assert.deepStrictEqual(copiedTournaments[0].tvResultVisibility.hidden.map(row=>row.category),
+    ['Fem B','Fem C','Masc C','Masc PROFESSORES'],'clone materializa a apresentação histórica sem ID');
+  assert.deepStrictEqual(copiedTournaments[1].tvResultVisibility,
+    {version:1,hidden:[{phaseIndex:1,category:'Masc A'}]},'clone genérico conserva a escolha explícita');
 
   // O botão da ficha é montado junto ao configurador canônico. Se ele não
   // iniciou (modo diferente de form), bloquear é mais seguro que salvar legado.
@@ -237,6 +272,8 @@ async function integration() {
   let alerted = false, dialogOpened = false;
   const formWindow = {
     AppStore: { currentUser: { uid: 'owner' } },
+    ScoreplaceTvResultVisibility:tvResultPolicy,
+    _tvEditorReadResultVisibility:()=>({version:1,hidden:[{phaseIndex:0,category:'Fem C'}]}),
     _f2TemplateCopy: copy,
     _f2GetConfig: () => null
   };
@@ -263,8 +300,22 @@ async function integration() {
   assert.strictEqual(formSaved.scoring.gamesPerSet, 4);
   assert.strictEqual(formSaved.scoring.tieRule, 'decider');
   assert.strictEqual(formSaved.dateCardColors.month, '#ffc400', 'modelo preserva as cores da data');
+  assert.deepStrictEqual(formSaved.tvResultVisibility,chosenTvResults,'modelo copia a escolha editorial da TV');
   assert.strictEqual(formSaved.fmt2.rodadas.drawFirstDate, '');
   assert.strictEqual(formSaved.fmt2.eliminatoria.endDate, '');
+  let resets=0, invalidNotices=0;
+  const invalidTemplateWindow={ScoreplaceTvResultVisibility:tvResultPolicy,
+    _applyTemplate:()=>({name:'Modelo inválido',tvResultVisibility:null})};
+  vm.runInNewContext(functionBlock(create, 'window._applyTemplateInCreate = function(index)',
+    'window._deleteTemplateInCreate = async function(templateId)'), {
+    window:invalidTemplateWindow,
+    document:{querySelector:()=>null,getElementById:id=>id==='form-create-tournament'
+      ? {reset:()=>{resets++;},querySelector:()=>null} : null},
+    showAlertDialog:()=>{invalidNotices++;}
+  });
+  invalidTemplateWindow._applyTemplateInCreate(0);
+  assert.strictEqual(resets,0,'modelo inválido não apaga a ficha em andamento');
+  assert.strictEqual(invalidNotices,1,'modelo inválido explica a recusa');
 }
 
 // Atalhos dos modelos aparecem logo após o nome e reutilizam a ação de aplicar.

@@ -10,6 +10,7 @@ const headless = require('./headless');
 headless.load('../domain/match-timing.js');
 headless.load('../domain/next-match.js');
 headless.load('../domain/match-day.js');
+headless.load('../domain/tv-result-visibility.js');
 headless.load('../tv-layout-core.js');
 headless.load('tv-live.js');
 

@@ -12,6 +12,7 @@ const { chromium } = require('@playwright/test');
     await page.addScriptTag({ path: source('domain/match-day.js') });
     await page.addScriptTag({ path: source('domain/match-timing.js') });
     await page.addScriptTag({ path: source('domain/team-competition.js') });
+    await page.addScriptTag({ path: source('domain/tv-result-visibility.js') });
     await page.addScriptTag({ path: source('tv-layout-core.js') });
     await page.evaluate(() => {
       window._collectAllMatches = t => t.matches;
@@ -635,6 +636,49 @@ const { chromium } = require('@playwright/test');
     await page.waitForFunction(()=>!!window.artPatch);
     assert.equal(await page.evaluate(()=>Object.hasOwn(window.artPatch,'tvRotation')),false);
     assert.equal(await page.evaluate(()=>window._editingTournament.tvRotation.placement),'court');
+    assert.equal(await page.locator('[data-tv-result-policy] summary').textContent(), 'Últimos resultados: todos');
+    await page.locator('[data-tv-result-policy] summary').click();
+    const firstResult = page.locator('[data-tv-result-phase="0"][data-tv-result-category="Fem Diamante"]');
+    await firstResult.uncheck();
+    assert.deepEqual(await page.evaluate(() => window._tvEditorReadResultVisibility().hidden),
+      [{phaseIndex:0,category:'Fem Diamante'}]);
+    assert.equal(await page.locator('[data-tv-result-policy] summary').textContent(), 'Últimos resultados: 1 seleção(ões) oculta(s)');
+    await page.evaluate(() => {
+      window._tvEditorSetResultVisibility(undefined, window._editingTournament);
+      window.AppStore.addTournament = async patch => { window.resultPatch=patch; Object.assign(window._editingTournament,patch); };
+    });
+    assert.equal(await page.evaluate(() => window._tvEditorReadResultVisibility()), undefined,
+      'torneio antigo sem escolha conserva a ausência ao abrir');
+    await page.locator('[data-tv-result-reset]').click();
+    await page.evaluate(() => window._tvEditorSaveChanges());
+    assert.deepEqual(await page.evaluate(() => window.resultPatch.tvResultVisibility), {version:1,hidden:[]},
+      'uma escolha explícita salva a política mesmo no torneio antigo');
+    await page.evaluate(() => window._tvEditorSetResultVisibility(window.resultPatch.tvResultVisibility, window._editingTournament));
+    assert.deepEqual(await page.evaluate(() => window._tvEditorReadResultVisibility()), {version:1,hidden:[]},
+      'reabertura mantém a escolha');
+    await page.locator('[data-tv-result-phase="0"][data-tv-result-category="Fem Diamante"]').uncheck();
+    await page.evaluate(() => {
+      window.AppStore.addTournament = patch => new Promise(resolve => {
+        window.finishTvSave = () => { Object.assign(window._editingTournament,patch); resolve(); };
+      });
+      window.pendingTvSave = window._tvEditorSaveChanges();
+    });
+    await page.locator('[data-tv-result-phase="0"][data-tv-result-category="Fem Ouro"]').uncheck();
+    await page.evaluate(async () => { window.finishTvSave(); await window.pendingTvSave; });
+    assert.equal(await page.evaluate(() => window._tvEditorHasChanges()), true,
+      'mudança feita durante o salvamento continua pendente');
+    const legacyTemplate = await page.evaluate(() => {
+      const historical={id:'tour_1795032904592_b767e74d477070775d1086045c6bfe12',
+        tvLayout:window.ScoreplaceTvLayout.groupVariantPreset()};
+      window._tvEditorSetResultVisibility(undefined,historical);
+      return {explicit:window._tvEditorReadResultVisibility(),
+        effective:window._tvEditorReadEffectiveResultVisibility()};
+    });
+    assert.equal(legacyTemplate.explicit,undefined,'abrir um documento histórico não materializa a escolha');
+    assert.equal(legacyTemplate.effective.hidden.length,4,'modelo da ficha copia a apresentação histórica resolvida');
+    await page.setViewportSize({width:390,height:844});
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true,
+      'a seleção de resultados cabe na largura de 390 px');
     console.log('✓ editor TV: dados reais, layout, upload múltiplo, prévia, ordem e configuração persistida');
   } finally { await browser.close(); }
 })().catch(err => { console.error(err); process.exitCode = 1; });

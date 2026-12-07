@@ -1,17 +1,17 @@
 # Resultados mostrados na TV
 
-Leitura estática de `js/views/tv-live.js` em 07/12/2026. Trata-se da seleção editorial dos jogos exibidos em “Últimos resultados”, separada do placar e da classificação oficiais.
+Contrato implementado em 07/12/2026. Trata-se da seleção editorial dos jogos exibidos em “Últimos resultados”, separada do placar e da classificação oficiais.
 
 ## Contrato observado
 
-O snapshot escolhe o dia operacional do resultado mais recente, filtra jogos concluídos, folgas e descansos e ordena os resultados por horário. Para um ID histórico, quando o layout de grupos está ativo, remove da lista os jogos da fase classificatória de quatro categorias nomeadas no código: `Fem B`, `Fem C`, `Masc C` e `Masc PROFESSORES`. O mesmo snapshot entrega resultados à TV. O filtro não é uma regra de avanço esportivo, mas faz a tela ocultar placares válidos. Layout, dia e categoria são fatos do torneio; o ID não deveria decidir essa apresentação.
+O snapshot escolhe o dia operacional do resultado mais recente, filtra jogos concluídos, folgas e descansos e ordena os resultados por horário. A escolha `tvResultVisibility:{version:1,hidden:[{phaseIndex,category}]}` oculta apenas combinações explícitas de fase e categoria, por comparação exata. Lista vazia mostra todos. O filtro não muda jogos, placares, classificação ou encerramento. O editor da TV apresenta as combinações das categorias e fases atuais, preserva exclusões órfãs para revisão e permite mostrar todos. A mesma escolha é salva na criação, edição, modelos de torneio e clonagem. A cópia de um documento histórico sem campo materializa a apresentação resolvida como configuração explícita, sem herdar seu ID.
 
-## Capacidade a especificar
+## Validação e compatibilidade
 
-O organizador deve poder escolher na configuração da TV quais resultados aparecem: todas as categorias por padrão ou exclusões explícitas por fase e categoria. A escolha deve usar categorias canônicas do torneio, ter validação no servidor e ser visível na edição/reabertura e nos templates. Um filtro editorial não altera resultados persistidos, tabelas nem encerramento. Uma configuração explícita deve prevalecer em qualquer ID; ausência no documento histórico conserva a apresentação atual até migração verificada. A escolha deve ser mostrada com consequência clara: o resultado continua válido, apenas deixa de aparecer no painel “Últimos resultados”.
+O núcleo `js/domain/tv-result-visibility.js` valida a escolha e é vendorizado para as portas de criação, edição e salvamento de modelos no servidor. Aceita até 64 combinações únicas com fase 0..11 e categoria não vazia de até 160 caracteres. Valor explícito inválido é recusado na escrita; na leitura, o painel da TV mostra um aviso e não exibe resultados. O cliente novo e o servidor gravam lista vazia na criação. Edição de documento antigo sem tocar a escolha conserva a ausência do campo. Modelo antigo sem campo continua aceito; modelo com campo inválido é recusado antes de gravar.
 
-O controle pertence à configuração da TV já existente; sua posição final no design system ainda não foi definida. Antes de implementar, verificar se `tvScreens` ou outro contrato de tela já contém uma política equivalente, para não criar duas fontes. A lista vazia deve significar “mostrar todos”. Categorias renomeadas ou excluídas precisam de tratamento explícito para evitar filtros órfãos que ocultem dados inesperados.
+Somente o documento histórico sem o campo e com layout de grupos conserva a exclusão anterior das quatro categorias (`Fem B`, `Fem C`, `Masc C`, `Masc PROFESSORES`) na fase 0. Uma lista explícita, inclusive vazia, prevalece para qualquer ID. A posição definitiva do controle no design system ainda não foi aprovada; `tvScreens` continua responsável apenas pelos layouts por fase.
 
 ## Prova e saída do legado
 
-Testar dois IDs sintéticos com a mesma política, a política explícita vazia no ID histórico, jogos de classificatória e eliminatória na mesma categoria, múltiplos dias, renomeação de categoria e ausência do campo. Depois de migração autorizada do documento histórico, remover o ramo por ID e conservar o mesmo snapshot de resultados. `tests/tv-live-snapshot.test.js` já cobre a seleção de dia e a apresentação histórica; falta prova da escolha configurável.
+`tests/tv-result-visibility.test.js`, `tests/tv-live-snapshot.test.js`, `tests/tv-layout-editor.test.js`, `tests/template-fmt2-canonical.test.js`, `functions/test-own-library-core.js` e `tests/l7-creation-replay-emulator.test.js` exercitam o núcleo, snapshot, editor, modelos, clone e portas do servidor. Depois de migração autorizada do documento histórico e equivalência verificada, remover o único fallback por ID do núcleo.

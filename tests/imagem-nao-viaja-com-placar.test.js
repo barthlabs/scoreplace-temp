@@ -93,13 +93,14 @@ console.log('\nIMAGEM NÃO VIAJA JUNTO COM PLACAR');
     const jogoComTelaAntiga = torneio();
     jogoComTelaAntiga.tvLayout = { sections: { courts: { w: 97.9 } } };
     jogoComTelaAntiga.tvScreens = [{ phaseIndex: 0, layout: jogoComTelaAntiga.tvLayout }];
+    jogoComTelaAntiga.tvResultVisibility = {version:1,hidden:[{phaseIndex:0,category:'Fem C'}]};
     await FDB.saveTournament(jogoComTelaAntiga);
     ok(escritas.length === 1, 'o save comum gravou uma vez');
     const enviado = escritas[0].data || {};
     ok(!('logoData' in enviado), 'o save comum NÃO reenvia `logoData`');
     ok(!('coverPhotoData' in enviado), 'o save comum NÃO reenvia `coverPhotoData`');
-    ok(!('tvLayout' in enviado) && !('tvScreens' in enviado),
-       'o save do jogo não reenvia layout de TV antigo');
+    ok(!('tvLayout' in enviado) && !('tvScreens' in enviado) && !('tvResultVisibility' in enviado),
+       'o save do jogo não reenvia configuração de TV antiga');
 
     // é o `merge:true` que torna a omissão segura (o banco preserva o campo ausente).
     ok(escritas[0].opts && escritas[0].opts.merge === true,

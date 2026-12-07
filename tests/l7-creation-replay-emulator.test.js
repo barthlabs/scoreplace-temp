@@ -45,15 +45,28 @@ const {getFirestore}=require('module').createRequire(path.join(ROOT,'functions-a
  const doc=db.doc('tournaments/'+id),created=(await doc.get()).data();
  assert.equal(created.creatorUid,uid);assert(created._nascidoEm.toMillis()>0);assert.deepEqual(created.matches,[]);
  assert.equal(created.regulationUploadPolicy,'organization','criação antiga recebe padrão explícito');
+ assert.deepEqual(created.tvResultVisibility,{version:1,hidden:[]},'criação antiga mostra todos os resultados na TV');
+ for(const invalid of [null,{version:1,hidden:[{phaseIndex:12,category:'Fem C'}]}]) {
+  await assert.rejects(functions.updateTournamentConfiguration.run({auth:{uid},data:{tournamentId:id,patch:{tvResultVisibility:invalid}}}),{code:'invalid-argument'});
+  assert.deepEqual((await doc.get()).data().tvResultVisibility,{version:1,hidden:[]},'patch inválido não altera a TV');
+ }
+ const selectedResults={version:1,hidden:[{phaseIndex:0,category:'Fem C'}]};
+ await functions.updateTournamentConfiguration.run({auth:{uid},data:{tournamentId:id,patch:{tvResultVisibility:selectedResults}}});
+ assert.deepEqual((await doc.get()).data().tvResultVisibility,selectedResults);
  await assert.rejects(functions.updateTournamentConfiguration.run({auth:{uid},data:{tournamentId:id,patch:{regulationUploadPolicy:'invalid'}}}),{code:'invalid-argument'});
  assert.equal((await doc.get()).data().regulationUploadPolicy,'organization','valor inválido não persiste');
  await functions.updateTournamentConfiguration.run({auth:{uid},data:{tournamentId:id,patch:{regulationUploadPolicy:'organization_referees'}}});
  assert.equal((await doc.get()).data().regulationUploadPolicy,'organization_referees');
  await functions.updateTournamentConfiguration.run({auth:{uid},data:{tournamentId:id,patch:{name:'Copa editada'}}});
  assert.equal((await doc.get()).data().regulationUploadPolicy,'organization_referees','edição sem campo preserva a decisão');
+ assert.deepEqual((await doc.get()).data().tvResultVisibility,selectedResults,'edição sem campo preserva a seleção da TV');
  const invalidId='tour_'+Date.now()+'_'+'d'.repeat(32);
  await assert.rejects(functions.createTournament.run({auth:{uid,token:{}},data:{tournamentId:invalidId,config:{name:'Inválido',sport:'Tênis',format:'Eliminatórias Simples',regulationUploadPolicy:'invalid'}}}),{code:'invalid-argument'});
  assert.equal((await db.doc('tournaments/'+invalidId).get()).exists,false);
+ for(const invalid of [null,{version:1,hidden:[{phaseIndex:0,category:''}]}]) {
+  await assert.rejects(functions.createTournament.run({auth:{uid,token:{}},data:{tournamentId:invalidId,config:{name:'Inválido',sport:'Tênis',format:'Eliminatórias Simples',tvResultVisibility:invalid}}}),{code:'invalid-argument'});
+  assert.equal((await db.doc('tournaments/'+invalidId).get()).exists,false);
+ }
  const jogo={id:'m',p1:'A',p2:'B',p1Uid:'player',p2Uid:'opponent',scoreP1:6,scoreP2:4,winner:'A'};
  await doc.update({_nJogos:1,'_nPartes.matches':1});
  await doc.collection('matches').doc('m').set({_chave:'m',_loc:{tipo:'matches',mi:0},jogo,playerUids:['player','opponent']});

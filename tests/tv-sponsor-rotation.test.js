@@ -13,7 +13,7 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
       : route.fulfill({ body:'<button id="open">No ar</button>', contentType:'text/html' }));
     const page = await context.newPage();
     await page.goto(origin);
-    for (const file of ['js/domain/match-day.js','js/domain/match-timing.js','js/domain/next-match.js','js/tv-layout-core.js','js/views/tv-live.js'])
+    for (const file of ['js/domain/match-day.js','js/domain/match-timing.js','js/domain/next-match.js','js/domain/tv-result-visibility.js','js/tv-layout-core.js','js/views/tv-live.js'])
       await page.addScriptTag({ path:file });
     await page.evaluate(() => {
       window._warn = (area,error) => { window.lastTvError = String(area)+' '+(error && error.stack); };

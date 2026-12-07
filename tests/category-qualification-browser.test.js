@@ -169,6 +169,7 @@ const {chromium}=require(root+'/node_modules/@playwright/test');
    window._error=(...args)=>{window.templateError=String(args[1]?.stack||args[0]);};
   });
   await tp.addScriptTag({path:root+'/js/domain/regulation-upload-policy.js'});
+  await tp.addScriptTag({path:root+'/js/domain/tv-result-visibility.js'});
   for(const name of ['sport-rules','format2','format2-ui','create-tournament']) await tp.addScriptTag({path:root+'/js/views/'+name+'.js'});
   await tp.evaluate(()=>{
    setupCreateTournamentModal();_f2MountInEditForm();

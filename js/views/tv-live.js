@@ -932,9 +932,9 @@
     // mais recente que já tenha placar, mesmo em uma simulação antecipada.
     var elapsedResultDays = resultDays.filter(function (day) { return day <= today; });
     var resultDay = elapsedResultDays[elapsedResultDays.length - 1] || resultDays[resultDays.length - 1] || today;
+    var resultsPolicy = window.ScoreplaceTvResultVisibility.effective(t, groupVariant);
     var results = matches.concat(tieMatches).filter(function (m) { return m && occupancy.isFinished(m) && !m.isBye && !m.isSitOut &&
-      matchDay(m, zone) === resultDay && !(String(t.id) === MOVEER_FINALS_ID && groupVariant &&
-        Number(m.phaseIndex || 0) === 0 && /^(?:Fem B|Fem C|Masc C|Masc PROFESSORES)$/.test(String(m.category || ''))); })
+      matchDay(m, zone) === resultDay && window.ScoreplaceTvResultVisibility.visible(resultsPolicy, m); })
       .sort(function (a, b) { return timestamp(b.resultAt || b.completedAt || b.scheduledAt) - timestamp(a.resultAt || a.completedAt || a.scheduledAt); })
       .map(function (m) {
         var ended = timestamp(m.resultAt || m.completedAt);
@@ -1084,6 +1084,7 @@
         'https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=' + encodeURIComponent(qrUrl) + '&bgcolor=ffffff&color=1a1e2e&margin=10',
       courts: courtCards, nextGame: nextGame, nextGames: nextGames, tournamentComplete:tournamentComplete, waitingForTie:!!(nextSelection && nextSelection.waitingForTie),
       rankings: rankingSections(t, matches, teams), results: results, resultDay: resultDay,
+      resultsVisibilityError: !!resultsPolicy.error,
       finalPlacements: typeof window._categoryFinalPlacements === 'function'
         ? window._categoryFinalPlacements(t).filter(function (section) {
           return !groupVariant || moveerCompletedCategories.has(String(section.category || ''));
@@ -1380,6 +1381,8 @@
   function resultsContentHtml(snapshot, reserve) {
     var style = reserve == null ? '' : ' style="padding-right:' + reserve + '%"';
     var day = ' data-result-day="' + esc(snapshot.resultDay) + '"';
+    if (snapshot.resultsVisibilityError) return '<div class="tv-results-list"' + style + day +
+      '><p role="alert">Seleção de resultados indisponível. A organização deve revisar a configuração da TV.</p></div>';
     var finals = snapshot.moveerEvent && snapshot.groupVariant ? snapshot.results.filter(function (result) {
       return result.phaseIndex > 0 && /^(?:Fem A|Fem B|Fem C)$/.test(result.category);
     }).sort(function (a,b) { return Number(b.number) - Number(a.number); }) : [];

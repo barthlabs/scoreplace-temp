@@ -6,6 +6,7 @@
 const MAX_TEMPLATE_BYTES = 800 * 1024;
 const MAX_NOTIFICATION_IDS = 400;
 const DOCUMENT_ID = /^[A-Za-z0-9_-]{1,200}$/;
+const tvResultVisibility = require('./vendor/tv-result-visibility.js');
 
 function isPlainObject(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -26,6 +27,7 @@ function normalizeTemplate(input) {
   delete out._id;
   delete out.createdAt;
   delete out.ownerUid;
+  if (Object.hasOwn(out, 'tvResultVisibility')) out.tvResultVisibility = tvResultVisibility.normalize(out.tvResultVisibility);
   return out;
 }
 

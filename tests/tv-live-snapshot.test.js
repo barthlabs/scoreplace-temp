@@ -23,6 +23,7 @@ window.ScoreplaceTeamCompetition = context.ScoreplaceTeamCompetition;
 vm.runInContext(fs.readFileSync(path.join(root, 'js/domain/match-timing.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(root, 'js/domain/next-match.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(root, 'js/domain/match-day.js'), 'utf8'), context);
+vm.runInContext(fs.readFileSync(path.join(root, 'js/domain/tv-result-visibility.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(root, 'js/tv-layout-core.js'), 'utf8'), context);
 const directBracketSource = fs.readFileSync(path.join(root, 'js/views/bracket.js'), 'utf8');
 vm.runInContext(directBracketSource.slice(directBracketSource.indexOf('window._directBracketSlotSource = function'),
@@ -1775,6 +1776,26 @@ assert.equal(require('node:crypto').createHash('sha256').update(camisHtml).diges
     'placares classificatórios da categoria da manhã saem dos últimos resultados');
   assert.equal(after.results.some(result=>result.category==='Fem C' && result.phaseIndex===1),true,
     'o placar da final permanece nos últimos resultados');
+  const withClassificationResult={...done,matches:done.matches.map((game,index)=>index===0
+    ? {...game,winner:'p1',scoreP1:6,scoreP2:3,resultAt:'2026-10-22T21:09:00Z'} : game)};
+  for (const id of ['tour_1790000000000_0123456789abcdef0123456789abcdef',
+    'tour_1790000000001_0123456789abcdef0123456789abcdef']) {
+    const configured=window._tvLiveBuildSnapshot({...withClassificationResult,id,tvResultVisibility:{version:1,hidden:[{phaseIndex:0,category:'Fem C'}]}},
+      Date.parse('2026-10-22T21:11:00Z'),{moveerOnAir:true});
+    assert.equal(configured.results.some(result=>result.category==='Fem C' && result.phaseIndex===0),false);
+    assert.equal(configured.results.some(result=>result.category==='Fem C' && result.phaseIndex===1),true);
+  }
+  const legacyResults=window._tvLiveBuildSnapshot(withClassificationResult,Date.parse('2026-10-22T21:11:00Z'),{moveerOnAir:true});
+  assert.equal(legacyResults.results.some(result=>result.category==='Fem C' && result.phaseIndex===0),false,
+    'documento histórico sem escolha conserva a ocultação');
+  const explicitAll=window._tvLiveBuildSnapshot({...withClassificationResult,tvResultVisibility:{version:1,hidden:[]}},
+    Date.parse('2026-10-22T21:11:00Z'),{moveerOnAir:true});
+  assert.equal(explicitAll.results.some(result=>result.category==='Fem C' && result.phaseIndex===0),true,
+    'lista explícita vazia vence a exceção histórica');
+  const invalidVisibility=window._tvLiveBuildSnapshot({...withClassificationResult,tvResultVisibility:{version:1,hidden:null}},
+    Date.parse('2026-10-22T21:11:00Z'),{moveerOnAir:true});
+  assert.equal(invalidVisibility.results.length,0,'configuração persistida inválida não publica seleção fabricada');
+  assert.match(window._tvLiveBodyHtml(invalidVisibility),/Seleção de resultados indisponível/);
   assert.match(window._tvLiveBodyHtml(after),/CLASSIFICAÇÃO FINAL · POSIÇÕES DEFINIDAS[\s\S]*Vencedora C/,
     'categoria finalizada permanece acessível nos últimos resultados');
   const withoutGroupRows={...done,scheduleWindow:{}};
