@@ -1,0 +1,27 @@
+# Auditoria de decisões selecionadas pelo ID do MOVEER
+
+Leitura estática de `js/` e `functions-autodraw/` em 07/12/2026, excluindo cópias geradas em `vendor/` e arquivos de teste. Esta é uma lista do ID desse evento, não um censo de todos os IDs especiais do Scoreplace. Nenhum dado real foi alterado.
+
+## Regras de produto que precisam virar configuração
+
+| Local | Decisão hoje selecionada pelo ID | Campo ou capacidade a especificar |
+| --- | --- | --- |
+| `js/domain/phase-grid-plan.js` | Faixas de início por categoria, seis quadras e pares de quadras fixos; plano novo sem `schedulePolicyVersion` | Janelas e alocação de quadras por categoria, editáveis pelo organizador. Preservar a assinatura e as reservas de planos já publicados até migração comprovada. |
+| `js/views/tournaments-draw.js` | Impõe `rotationTemplate:'moveer-2026'` à classificação | Escolha explícita da tabela de rotação no formato; prova de equivalência de confrontos para um torneio novo com a mesma configuração. |
+| `functions-autodraw/index.js` (desempate de títulos) | Define campeão e vice do ranking individual | Mapeamento configurável de posições para títulos e regras de desempate. |
+| `js/views/tournament-titles.js` e `js/store.js` | Gera e exibe “Rei” e “Príncipe” por categoria; ajusta título feminino | Política de títulos por categoria, sexo e posição, com origem do resultado declarada. |
+| `js/views/rules.js` | Dá a árbitro confirmado acesso ao envio de regulamento | Permissão configurável por papel, verificada também na porta de gravação do servidor. |
+
+## Apresentação e operação próprias do evento
+
+`js/views/tv-live.js`, `js/views/tv-layout-editor.js`, `js/views/tournament-date-card.js`, `js/views/tournaments.js` e `js/views/dashboard.js` selecionam arte, patrocinadores, layout ou cartão visual pelo ID. O conteúdo visual pode ser dado do evento, mas o mecanismo de seleção deve aceitar a configuração de qualquer organizador e validar os recursos enviados. `js/views/rules.js` seleciona HTML de um regulamento específico por ID e hash do arquivo; o vínculo com o documento pode permanecer como dado, enquanto a renderização precisa seguir uma regra genérica por tipo e integridade do recurso.
+
+`functions-autodraw/index.js` também contém `importExternalOfficialDraw`, uma operação administrativa restrita a esse ID e ao proprietário. Ela é uma autorização de importação delimitada, não um formato de torneio; remover ou generalizar exige decisão e auditoria de segurança próprias.
+
+## Ordem segura da correção
+
+1. Congelar os documentos e planos publicados afetados, com censo, cópia verificável e casos de equivalência. A leitura estática não prova quais exceções ainda são usadas em produção.
+2. Definir campos genéricos e a validação do servidor para cada decisão esportiva ou permissão. Gerar dois torneios sintéticos de IDs e nomes distintos com configuração igual e comparar agenda, confrontos, títulos e acesso.
+3. Traduzir a configuração do evento existente sem alterar jogos ou resultados; verificar assinatura, partidas e permissões antes e depois. Retirar os seletores por ID somente depois dessa prova.
+
+As janelas, a distribuição e as relações de horário já são opções genéricas da agenda. Ainda falta a alocação declarativa de quadras por categoria; a regra histórica do MOVEER não deve ser tomada como padrão para novos torneios.
