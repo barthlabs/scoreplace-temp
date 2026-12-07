@@ -202,7 +202,7 @@ travam (`bt-duplas-6-0-liso` tem um ponto no vazio de propósito).
 - `n` é sequencial POR DISPOSITIVO e POR partida — o receptor deduplica por
   `(deviceId, n)` e aplica em ordem. Reenvio de lote é idempotente.
 - `matchEpoch` identifica A PARTIDA (nasce no `start`/montagem e viaja no
-  snapshot) — evento de partida velha nunca contamina a nova (a lição do seq).
+  snapshot) — evento de partida velha não deve contaminar a nova (a lição do seq).
 - `undo` desfaz o último evento EFETIVO do diário mesclado (não "do meu lado"),
   espelhando o `_liveScoreUndoLastPoint` — inclusive atravessando o fim (1.8.64).
 - A config de pontuação (games/set, contagem, regra de tie, setsToWin, ordem de
@@ -249,6 +249,19 @@ Vetor novo = caso novo de regressão pros três motores de uma vez.
   vira CHAVE (local × celular — a Opção A vira o modo espelho); e o
   ScoreEngine.swift entrar nos targets do Xcode (cirurgia pbxproj, ver notas).
 - **Leva 3:** build nativo (gate de sempre: TestFlight primeiro, dono valida).
+
+### Estado revalidado em 07/12/2026
+
+O status acima é histórico. A fiação da Leva 2 agora existe em
+`ios/App/Watch/WatchSession.swift`, `ios/WatchApp/Sources/WatchMatchSession.swift`,
+`android/wear/.../MainActivity.java`, `WearMatchSession.java` e
+`js/watch-bridge.js`; o receptor `evlog` também existe. Isso não comprova
+instalação ou publicação de uma versão nativa. A [auditoria do diário](auditoria-diario-relogio.md)
+executou dois contraexemplos no receptor: lote antigo pode pontuar a partida
+atual, e lotes da mesma partida podem ser aplicados fora da ordem `n`. O receptor
+atual não implementa a mescla global por `t`/`deviceId` descrita na seção de
+posse. A garantia de que qualquer divergência seria apenas visual ainda não
+está demonstrada para entrega atrasada ou reordenada.
 
 Escopo honesto do 1º corte: o motor local cobre a PARTIDA AO VIVO (pontos,
 games, sets, tie, saque, desfazer, encerrar — casual e jogo de torneio). Fluxos
