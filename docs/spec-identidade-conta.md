@@ -14,6 +14,8 @@ Leitura estática do commit `51a84d428`, em 07/12/2026. Primeira passagem por ca
 
 A [comparação das portas de destino de login](auditoria-destino-vivo-login.md) reproduz A→B→C, alvo ausente e alvo marcado como excluído. Ela distingue a resolução de lápides de uma confirmação completa de conta viva e delimita a lacuna da entrada por passkey.
 
+A [auditoria da exclusão em torneio dividido](auditoria-exclusao-torneio-dividido.md) demonstra com UID e jogo sintéticos que a guarda muda de resposta quando o jogo físico é hidratado. Ela também separa a limpeza da raiz, a anonimização das inscrições e a limpeza ainda não localizada dos jogos físicos.
+
 ## Contratos que precisam ser fechados
 
 1. **UID vivo como destino.** Qualquer login por credencial vinculada ou lápide deve resolver a cadeia inteira, detectar ciclo e confirmar destino vivo antes de emitir token; a regra vale igualmente para passkey e provedores.
