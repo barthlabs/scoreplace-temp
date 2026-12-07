@@ -1,0 +1,37 @@
+# Presença: dois contratos distintos
+
+Leitura estática do commit `defa5cf2a` em 07/12/2026, sem consulta a documentos reais. “Presença” aparece em dois domínios: (A) disponibilidade social em um local e horário e (B) confirmação de um inscrito para operar um torneio. Não compartilhar identidade, autorização ou efeito entre eles apenas porque usam o mesmo nome. Esta spec registra comportamento atual e questões de produto; não autoriza mudança de Rules ou dados.
+
+## A. Presença social em local
+
+| Decisão ou operação | Código observado | Estado e limite |
+| --- | --- | --- |
+| Criar check-in ou plano | `js/presence-db.js::savePresence` grava em `presences/{auto-id}` pelo navegador. `type` usado no código é `checkin` ou `planned`; início/fim em milissegundos, modalidades em `sports[]`, local em `placeId`, `visibility` em `friends` ou `public`. | A Rule exige `request.resource.data.uid == request.auth.uid` na criação, mas não valida os demais campos. Deduplicação em memória e por consulta reduz duplicatas normais; não é unicidade transacional entre dispositivos. |
+| Editar e cancelar | `updatePresence` aceita uma lista de campos no cliente e `.update`; `cancelPresence` marca `cancelled:true`. | A Rule permite update/delete pelo UID do documento, sem validar `request.resource.data.uid` novo nem restringir os campos alterados. A lista de campos do cliente não protege contra outro cliente autenticado como o mesmo UID enviar payload diferente. |
+| Ler por local e amigos | `loadForVenueDay`, `loadForVenueSportDay`, listener de `js/views/presence.js` e `loadForFriends` consultam a coleção; UI filtra `visibility` e relação de amizade. | `firestore.rules` permite **leitura de qualquer presença a qualquer usuário autenticado**, inclusive `visibility:'friends'`. O documento gravado pelos caminhos manual e GPS inclui `email_lower`, nome, foto, local e horário. Portanto o filtro da interface não é fronteira de confidencialidade. Não afirmar que “amigos apenas” é proteção efetiva dos dados. |
+| Expiração e deduplicação | `CHECKIN_WINDOW_MS` padrão de 4 horas; listagens filtram `cancelled` e `endsAt` no cliente. `savePresence` usa registro de requisições em voo e consulta por UID/local/modalidade/janela antes do `.add`. | Não há nesta passagem prova de uma política de retenção/apagamento dos documentos expirados. A consulta de dedup falha aberta para `.add` quando a leitura dá erro; a concorrência entre dispositivos permanece uma hipótese a testar. |
+| GPS | `js/presence-geo.js` consulta locais preferidos dentro de 150 m, respeita `presenceVisibility:'off'` e silenciamento. Plano já marcado para a janela pode gerar check-in direto; sem plano, pede confirmação. | `presenceAutoCheckin` é validada e gravada como preferência, mas a busca no módulo de GPS encontrou a chave apenas nos comentários, sem leitura executável. Logo, o toggle não foi demonstrado como controle do registro automático; o fluxo efetivo usa a existência de plano. Conferir outros consumidores antes de declarar a preferência inútil no produto inteiro. |
+| Ocupação virtual de torneio | `js/views/presence.js::_tournamentOccupancy` deriva contagens de participantes de torneio no dia, sem gravar `presences`; exclui o formato Liga/Ranking. | É projeção de **participação esperada**, não check-in real. A spec de produto precisa decidir se a mesma visualização deve somá-la à ocupação do local e como rotulá-la para evitar confusão. |
+
+O schema em `docs/schemas.md` usa `type:'plan'` e inclui `visibility:'private'`; o código de escrita lido usa `planned` e `friends|public`, enquanto `off` é preferência de perfil que impede iniciar o fluxo. O schema antigo não deve ser usado como contrato vigente sem reconciliação. `functions/index.js::updateOwnPresencePreferences` valida e grava preferências no perfil por UID do token, mas isso não muda a Rule de leitura da coleção `presences`.
+
+A Rule de atualização confere o UID **anterior** do documento (`resource.data.uid`) contra o token, mas não exige que `request.resource.data.uid` permaneça igual. Portanto o dono pode alterar a atribuição do registro por escrita direta, apesar de `updatePresence` não oferecer esse campo. Identidade imutável e integridade de um check-in ainda não são garantidas na fronteira de escrita.
+
+## B. Confirmação operacional no torneio
+
+`functions/index.js::setTournamentPresence` recebe `tournamentId`, `targetKey` e uma ação fechada: `present`, `confirmed` ou `clear`. Só organização ou o próprio UID inscrito pode agir; somente a organização pode informar `legacyKey` para reconciliação. A Function relê o torneio, escreve `checkedIn`, `absent` e `checkedInConfirmed` no documento ou nas partes canônicas e usa recibo de operação quando fornecido. `present` remove ausência e confirmação azul; `confirmed` remove presença e ausência; `clear` remove presença e confirmação. Isso não cria um registro social em `presences` nem prova presença física num local.
+
+O cliente lê esses mapas para operação e sorteio (`js/views/draw-decisions.js`, `bracket.js`, `js/store.js`). A matriz completa de efeitos — quem entra no sorteio, qual estado bloqueia W.O., quando a presença caduca e como uma dupla é tratada — ainda precisa ser reconstruída por transição e fase. Os testes existentes `tests/self-presence-cf-only.test.js`, `tests/presence-mutator-idempotent.test.js` e `tests/presenca-caduca-em-24h.test.js` são pontos de prova, não cobertura geral assumida.
+
+## Requisitos a fechar
+
+- **PRE-SOC-01 — Privacidade e identidade.** Definir quem pode ler localização, horário, nome, foto e e-mail de cada visibilidade. Validar essa decisão na fronteira de leitura, não só na UI; até lá, `friends` não deve ser descrito como confidencialidade efetiva. A escrita não deve permitir trocar o UID de um registro existente.
+- **PRE-SOC-02 — Ciclo de vida.** Check-in, plano, edição, cancelamento, expiração e deduplicação devem ter estados e unicidade definidos entre dispositivos. Determinar retenção do documento depois do término.
+- **PRE-SOC-03 — GPS.** Distinguir sugestão, confirmação, plano anterior e registro automático; especificar o papel efetivo de `presenceAutoCheckin`, hoje sem leitura executável localizada no módulo de GPS, além de silenciamento e consentimento de localização.
+- **PRE-TOR-01 — Operação esportiva.** Presença, confirmação remota e ausência têm transições únicas, autoridade por UID e consequências explícitas para chamada, sorteio e W.O.; não deduzir presença esportiva da presença social nem de participação esperada.
+
+Uma decisão de acesso pode exigir mudança de modelo e migração de documentos; esta leitura não escolhe a solução. A auditoria seguinte deve confrontar cada consumidor de `presences` com a Rule, além de inventariar os campos reais gravados por todos os caminhos de criação. Nenhum dado de usuários foi acessado nesta passagem.
+
+## Verificação desta passagem
+
+Passaram `functions/test-profile-presence-core.js` (6 verificações), `tests/auto-presence-venue.test.js` (8 asserts), `tests/self-presence-cf-only.test.js`, `tests/presence-mutator-idempotent.test.js` e `tests/presence-field-write.test.js` (10 asserts). Eles verificam partes das preferências, GPS e presença **operacional de torneio**; não provam a confidencialidade de `presences`. A Rule de leitura/atualização social foi inspecionada estaticamente e não foi executada no emulador nesta passagem. `git diff --check` passou.
