@@ -4,6 +4,8 @@ Leitura estática do código em 07/12/2026. Primeira passagem pelo aceite de ter
 
 ## Fontes e fluxos observados
 
+A [auditoria de bloqueio e denúncia](auditoria-bloqueio-denuncia-conteudo.md) detalha o alcance do filtro de avaliações, a leitura pública que permanece e a promessa de triagem em 24 horas sem execução interna localizada. Revisão manual fora do repositório ainda não foi verificada.
+
 | Fato | Fonte e porta | Comportamento e limite |
 | --- | --- | --- |
 | Documentos públicos | `js/views/terms.js` e `privacy.js` renderizam textos de `js/i18n-pt.js`/`i18n-en.js` nas rotas públicas `#terms` e `#privacy`. | Há datas de atualização exibidas no código; não há neste corte prova de revisão jurídica atual nem vínculo automático entre o conteúdo exibido e a versão de aceite. |
