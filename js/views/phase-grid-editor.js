@@ -471,6 +471,10 @@
       tournament.scheduleWindow=Object.assign({},tournament.scheduleWindow || {},staged || {},{days:days});
       if (staged?.days?.length) {days=staged.days;tournament.scheduleWindow.days=days;}
       var activePlan=window._phaseCallOrderState?.plan;
+      if(options.onlyIfStale && activePlan?.schema===2 && activePlan.schedulePolicyVersion!==1) {
+        try {model.assertPlan(tournament,model.toPlan(activePlan,prior.tiles),days,window);return null;}
+        catch(error) {return fail('A grade histórica precisa de revisão. Peça uma nova proposta explicitamente para substituir os horários salvos. '+error.message);}
+      }
       if(options.onlyIfStale && activePlan?.timingVersion===2) {
         try {model.assertPlan(tournament,model.toPlan(activePlan,prior.tiles),days,window);return null;} catch(error) {}
       }

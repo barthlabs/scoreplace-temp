@@ -1,0 +1,1936 @@
+{
+  "schema": 2,
+  "editorVersion": 2,
+  "timingVersion": 2,
+  "allowOverflow": true,
+  "categoryPlacement": "grid",
+  "day": "2026-12-06",
+  "days": [
+    {
+      "day": "2026-12-06",
+      "startTime": "09:00",
+      "endTime": "23:59"
+    }
+  ],
+  "courts": 6,
+  "totalGames": 119,
+  "capacities": [
+    16,
+    16,
+    8,
+    8,
+    16,
+    8,
+    8
+  ],
+  "inputSignature": "6d1c2e0",
+  "blocks": [
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "09:00",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "09:00",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "09:00",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "09:00",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "09:00",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "09:00",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "09:35",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "09:35",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "09:35",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "09:35",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "09:35",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "09:35",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "10:10",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "10:10",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "10:10",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "10:10",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "10:10",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "10:10",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "10:45",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "10:45",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "10:45",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "10:45",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "10:45",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "10:45",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "11:20",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "11:20",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "11:20",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "11:20",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "11:20",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "11:20",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "11:55",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "11:55",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "11:55",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "11:55",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "11:55",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "11:55",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Professores",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "12:30",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Professores",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "12:30",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "12:30",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "12:30",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "12:30",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "12:30",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Professores",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "13:05",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Professores",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "13:05",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "13:05",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "13:05",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "13:05",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "13:05",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Professores",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "13:40",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Professores",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "13:40",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "13:40",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "13:40",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "14:00",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "14:00",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "14:15",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "14:15",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "14:30",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "14:30",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "14:35",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "14:35",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "14:50",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "14:50",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "15:05",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "15:05",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "15:10",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "15:10",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "15:30",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 1,
+      "wave": 1,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "15:30",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "15:40",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "15:40",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "15:45",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "15:45",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "16:05",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 2,
+      "wave": 2,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "16:05",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Professores",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "16:15",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Professores",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "16:15",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "16:20",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "16:20",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "16:40",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 3,
+      "wave": 3,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "16:40",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "16:50",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "16:50",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "16:55",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "16:55",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "17:15",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 4,
+      "wave": 4,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "17:15",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "17:25",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina C",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "17:25",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "17:30",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina B",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "17:30",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Professores",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "17:50",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Professores",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "17:50",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "18:00",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "18:00",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "18:05",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Feminina A",
+      "groupNumber": 2,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "18:05",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "18:25",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "18:25",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "18:35",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 5,
+      "wave": 5,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "18:35",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 6,
+      "wave": 6,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "18:40",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 6,
+      "wave": 6,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "18:40",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Professores",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 6,
+      "wave": 6,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "19:00",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Professores",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 6,
+      "wave": 6,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "19:00",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 6,
+      "wave": 6,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "19:10",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 6,
+      "wave": 6,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "19:10",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 6,
+      "wave": 6,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "19:15",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 6,
+      "wave": 6,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "19:15",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 7,
+      "wave": 7,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "19:35",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina C",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 7,
+      "wave": 7,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "19:35",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Professores",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 7,
+      "wave": 7,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "19:45",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Professores",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 7,
+      "wave": 7,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "19:45",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 7,
+      "wave": 7,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "19:50",
+      "courts": [
+        3
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina B",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 7,
+      "wave": 7,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "19:50",
+      "courts": [
+        4
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 7,
+      "wave": 7,
+      "sequence": 1,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "20:10",
+      "courts": [
+        1
+      ]
+    },
+    {
+      "phaseIndex": 0,
+      "kind": "groups",
+      "category": "Masculina A",
+      "groupNumber": 1,
+      "bracket": "group",
+      "round": 7,
+      "wave": 7,
+      "sequence": 2,
+      "games": 1,
+      "day": "2026-12-06",
+      "startTime": "20:10",
+      "courts": [
+        2
+      ]
+    },
+    {
+      "phaseIndex": 1,
+      "kind": "elimination",
+      "category": "Feminina C",
+      "groupNumber": 0,
+      "bracket": "main",
+      "round": 1,
+      "wave": 1,
+      "sequence": 1,
+      "games": 1,
+      "categoryAdvance": true,
+      "day": "2026-12-06",
+      "startTime": "20:20",
+      "courts": [
+        5
+      ]
+    },
+    {
+      "phaseIndex": 1,
+      "kind": "elimination",
+      "category": "Feminina B",
+      "groupNumber": 0,
+      "bracket": "main",
+      "round": 1,
+      "wave": 1,
+      "sequence": 1,
+      "games": 1,
+      "categoryAdvance": true,
+      "day": "2026-12-06",
+      "startTime": "20:20",
+      "courts": [
+        6
+      ]
+    },
+    {
+      "phaseIndex": 1,
+      "kind": "elimination",
+      "category": "Feminina A",
+      "groupNumber": 0,
+      "bracket": "main",
+      "round": 1,
+      "wave": 1,
+      "sequence": 1,
+      "games": 1,
+      "categoryAdvance": true,
+      "day": "2026-12-06",
+      "startTime": "20:25",
+      "courts": [
+        3
+      ]
+    }
+  ]
+}

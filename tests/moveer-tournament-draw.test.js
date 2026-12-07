@@ -81,32 +81,38 @@ const days=[{day:'2026-12-06',startTime:'09:00',endTime:'23:59'}];
 const scheduleTournament=Object.assign({},tournament,{courtCount:6,gameDuration:25,callTime:5,warmupTime:5,
   maxParticipantsByCategory:Object.fromEntries(categories.map(([category,size])=>[category,size])),
   scheduleWindow:{days}});
-const proposal=grid.suggestProjected(scheduleTournament,days,draw._window);
-assert.equal(proposal.error,undefined,'a grade MOVEER deve caber nas seis quadras');
-assert.equal(proposal.tiles.length,119,'a grade inclui 116 classificatórias e três finais');
-assert.equal(proposal.plan.groupAssignments,undefined,'as quadras devem ser compartilhadas entre categorias intercaladas');
+const historicalPlan=require('./fixtures/phase-grid-legacy-synthetic.json');
+const historicalTiles=grid.expand(historicalPlan,scheduleTournament);
+assert.equal(historicalPlan.schedulePolicyVersion,undefined);
+assert.equal(historicalTiles.length,119,'a grade histórica inclui 116 classificatórias e três finais');
+assert.equal(historicalPlan.groupAssignments,undefined,'as quadras históricas eram compartilhadas');
 for(const [category,start] of Object.entries(starts)) {
- const reservations=proposal.tiles.filter(tile=>tile.category===category);
+ const reservations=historicalTiles.filter(tile=>tile.category===category);
  assert.equal(reservations.map(tile=>tile.startTime).sort()[0],start,category+' começa no horário divulgado');
  assert(reservations.every(tile=>tile.day>days[0].day || tile.startTime>=start),category+' não começa cedo');
 }
-assert.equal(grid.validate(proposal.tiles,proposal.plan,days),null,'a grade não tem conflitos de quadra ou precedência');
-grid.assertPlan(scheduleTournament,proposal.plan,days,draw._window);
+assert.equal(grid.validate(historicalTiles,historicalPlan,days),null,'a grade histórica não tem conflitos');
+grid.assertPlan(scheduleTournament,historicalPlan,days,draw._window);
 const legacyWithWindows=structuredClone(scheduleTournament);
-legacyWithWindows.scheduleWindow={days,interleavedPlan:proposal.plan,
+legacyWithWindows.scheduleWindow={days,interleavedPlan:historicalPlan,
   categoryWindows:[{category:'Feminina C',day:days[0].day,startTime:'20:00',endTime:'21:00'}]};
-grid.assertPlan(legacyWithWindows,proposal.plan,days,draw._window);
-assert(grid.expand(proposal.plan,legacyWithWindows).some(tile=>tile.category==='Feminina C' && tile.startTime<'20:00'),
+grid.assertPlan(legacyWithWindows,historicalPlan,days,draw._window);
+assert(grid.expand(historicalPlan,legacyWithWindows).some(tile=>tile.category==='Feminina C' && tile.startTime<'20:00'),
   'grade histórica publicada conserva suas reservas diante de janela residual');
+const proposal=grid.suggestProjected(scheduleTournament,days,draw._window);
+assert.equal(proposal.error,undefined);
+assert.equal(proposal.plan.schedulePolicyVersion,1);
+const sameProposal=grid.suggestProjected({...scheduleTournament,id:'outro-torneio',name:'Outro'},days,draw._window);
+assert.deepEqual(sameProposal.plan,proposal.plan,'ID e nome não escolhem a grade');
 const fiveCourts=grid.suggestProjected(Object.assign({},scheduleTournament,{courtCount:5}),days,draw._window);
-assert.match(fiveCourts.error,/exige seis quadras/);
+assert.equal(fiveCourts.error,undefined,'a grade aceita cinco quadras');
 const noFemC=structuredClone(scheduleTournament);
 noFemC.combinedCategories=noFemC.combinedCategories.filter(category=>category!=='Feminina C');
 noFemC.participants=noFemC.participants.filter(person=>person.category!=='Feminina C');
 noFemC.fmt2.rotationCategoryRules=noFemC.fmt2.rotationCategoryRules.filter(rule=>rule.category!=='Feminina C');
-assert.match(grid.suggestProjected(noFemC,days,draw._window).error,/Feminina C/);
+assert.equal(grid.suggestProjected(noFemC,days,draw._window).error,undefined,'nenhuma categoria específica é obrigatória');
 const unknown=JSON.parse(JSON.stringify(scheduleTournament).replaceAll('Masculina A','Categoria X'));
-assert.match(grid.suggestProjected(unknown,days,draw._window).error,/Categoria X/);
+assert.equal(grid.suggestProjected(unknown,days,draw._window).error,undefined,'nomes de categoria não selecionam a agenda');
 const generic=grid.suggestProjected(Object.assign({},scheduleTournament,{id:'outro-torneio'}),days,draw._window);
 assert.equal(generic.error,undefined);
 assert(generic.plan.groupAssignments?.length,'a grade geral preserva a distribuição por grupos');
@@ -140,9 +146,9 @@ assert.deepEqual(assigned.tiles.map(tile=>[tile.category,tile.day,tile.startTime
   generic.tiles.map(tile=>[tile.category,tile.day,tile.startTime,tile.court]),
   'a distribuição manual não herda as janelas da sugestão inicial');
 let earlyPlan;
-for(const block of proposal.plan.blocks.filter(block=>block.category==='Feminina A'&&block.kind==='groups'&&block.wave===1)) {
+for(const block of historicalPlan.blocks.filter(block=>block.category==='Feminina A'&&block.kind==='groups'&&block.wave===1)) {
  for(let minute=9*60;minute<14*60 && !earlyPlan;minute+=5) for(let court=1;court<=6 && !earlyPlan;court++) {
-  const candidate=structuredClone(proposal.plan);
+  const candidate=structuredClone(historicalPlan);
   const target=candidate.blocks.find(row=>row.category===block.category&&row.groupNumber===block.groupNumber&&row.sequence===block.sequence&&row.wave===block.wave);
   target.startTime=grid.clock(minute);target.courts=[court];
   if(grid.validate(grid.expand(candidate,scheduleTournament),candidate,days)===null) earlyPlan=candidate;

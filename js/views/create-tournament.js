@@ -5421,7 +5421,9 @@ function setupCreateTournamentModal() {
           var arranged;
           if(activePlan?.schema===2) {
             try {model.assertPlan(estimateTournament,activePlan,schedule.days,window);arranged={tiles:model.expand(activePlan,estimateTournament)};}
-            catch(_) {arranged=model.suggestProjected(estimateTournament,schedule.days,window,projection);}
+            catch(error) {arranged=activePlan.schedulePolicyVersion!==1 ?
+              {error:'A grade histórica precisa de revisão: '+error.message} :
+              model.suggestProjected(estimateTournament,schedule.days,window,projection);}
           }else arranged=model.suggestProjected(estimateTournament,schedule.days,window,projection);
           if(arranged.error) timeLabel=arranged.error;
           else {

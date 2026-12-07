@@ -50,9 +50,15 @@ function prepare(before, incoming, context, ErrorType, drawn) {
     delete schedule.groupAlternation;
     if(schedule.interleavedPlan) {
       const effective=Object.assign({},before,patch,{scheduleWindow:schedule});
-      const proposed=context.ScoreplacePhaseGridPlan.suggestProjected(effective,schedule.days,context);
-      if(proposed.error) throw new ErrorType('failed-precondition',proposed.error);
-      schedule.interleavedPlan=proposed.plan;
+      if(schedule.interleavedPlan.schema===2 && schedule.interleavedPlan.schedulePolicyVersion!==1) {
+        try { context.ScoreplacePhaseGridPlan.assertPlan(effective,schedule.interleavedPlan,schedule.days,context); }
+        catch(error) { throw new ErrorType('failed-precondition',
+          'A configuração mudou a grade histórica. Revise a grade e peça uma nova proposta explicitamente antes de alterar a alternância. '+error.message); }
+      } else {
+        const proposed=context.ScoreplacePhaseGridPlan.suggestProjected(effective,schedule.days,context);
+        if(proposed.error) throw new ErrorType('failed-precondition',proposed.error);
+        schedule.interleavedPlan=proposed.plan;
+      }
     }
     patch.scheduleWindow=schedule;
   }

@@ -40,25 +40,6 @@
     return days.find(function (day) { return day && day.day === key; }) || overflowDay(key,plan,days);
   }
   function ordinal(tile, plan) { return String(tile.day || plan.day || '') + 'T' + tile.startTime; }
-  function moveerStart(tournament, category) {
-    if (String(tournament?.id || '') !== 'tour_1795032904592_b767e74d477070775d1086045c6bfe12') return '';
-    var name=String(category || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-    return ({'fem c':'09:00','feminina c':'09:00','fem b':'09:00','feminina b':'09:00',
-      'masc c':'09:00','masculina c':'09:00','masc professores':'12:30','masculina professores':'12:30',
-      'professores':'12:30','fem a':'14:00','feminina a':'14:00','masc b':'14:30',
-      'masculina b':'14:30','masc a':'15:30','masculina a':'15:30'})[name] || '';
-  }
-  function moveerWindows(tournament, category, days) {
-    var start=moveerStart(tournament,category);
-    return start && days?.length ? [{day:days[0].day,startTime:start,endTime:days[0].endTime}] : [];
-  }
-  function moveerAnchorCourts(category) {
-    var name=String(category || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-    if (/^(fem|feminina) c$/.test(name) || /^(masc|masculina) professores$/.test(name) || name==='professores' || /^(masc|masculina) a$/.test(name)) return [1,2];
-    if (/^(fem|feminina) b$/.test(name) || /^(fem|feminina) a$/.test(name)) return [3,4];
-    if (/^(masc|masculina) c$/.test(name) || /^(masc|masculina) b$/.test(name)) return [5,6];
-    return [];
-  }
   function categoryWindowsFor(tournament,category,days) {
     var own=(tournament?.scheduleWindow?.categoryWindows || []).filter(row=>row.category===category);
     var slots=(tournament?.categorySchedule?.slots || []).filter(row=>row.category===category);
@@ -959,14 +940,13 @@
     return (!tile.requiredDay || tile.requiredDay===day) && (!tile.windows?.length ||
       tile.windows.some(row=>row.day===day && start>=minutes(row.startTime) && start+tile.duration<=minutes(row.endTime)));
   }
-  function arrange(jobs,days,courts,spread,allowOverflow,moveer) {
+  function arrange(jobs,days,courts,spread,allowOverflow) {
     var categories=Array.from(new Set(jobs.map(job=>job.category)));
     var pending=jobs.slice().sort((a,b)=>a.phaseIndex-b.phaseIndex || a.wave-b.wave ||
-      (moveer ? minutes(a.windows?.[0]?.startTime || '09:00')-minutes(b.windows?.[0]?.startTime || '09:00') ||
-        a.groupNumber-b.groupNumber : 0) || categories.indexOf(a.category)-categories.indexOf(b.category) ||
+      categories.indexOf(a.category)-categories.indexOf(b.category) ||
       a.groupNumber-b.groupNumber || a.sequence-b.sequence);
     var anchors=[];
-    if(!moveer) for(var openingJob of jobs.filter(job=>Number.isFinite(job.openingAt))) {
+    for(var openingJob of jobs.filter(job=>Number.isFinite(job.openingAt))) {
       var openingDay=new Date(openingJob.openingAt*60000).toISOString().slice(0,10);
       var openingTime=clock(openingJob.openingAt%1440);
       var openingRange=days.find(day=>day.day===openingDay);
@@ -980,14 +960,6 @@
             minutes(openingTime)+openingJob.duration>minutes(tile.startTime)))
         return {error:'As reservas de abertura da categoria '+openingJob.category+' não cabem nas quadras e horários configurados.'};
       anchors.push(Object.assign({},openingJob,{day:openingDay,startTime:openingTime,court:openingJob.openingCourt}));
-    }
-    if (moveer) for (var category of categories) {
-      var courtsForCategory=moveerAnchorCourts(category), opening=jobs.find(job=>job.category===category)?.windows?.[0];
-      if (!courtsForCategory.length || !opening) return {error:'Categoria MOVEER sem horário de início: '+category+'.'};
-      var first=jobs.filter(job=>job.phaseIndex===0 && job.kind==='groups' && job.category===category &&
-        job.groupNumber===1 && job.wave===1).sort((a,b)=>a.sequence-b.sequence).slice(0,2);
-      if(first.length!==2) return {error:'Categoria MOVEER sem dois jogos para a largada: '+category+'.'};
-      first.forEach((job,index)=>anchors.push(Object.assign({},job,{day:opening.day,startTime:opening.startTime,court:courtsForCategory[index]})));
     }
     var anchored=new Set(anchors.map(tile=>jobs.find(job=>job.id===tile.id)));
     pending=pending.filter(job=>!anchored.has(job));
@@ -1320,11 +1292,9 @@
       var ordered=timingOrders(t);
       var openings=categoryOpenings(t);
       var categorySlots=t.categorySchedule?.slots || [];
-      var moveer=String(t?.id || '')==='tour_1795032904592_b767e74d477070775d1086045c6bfe12' &&
-        !configuredWindows.length && !configuredCourts.length && !distribution.length && !aligned.length && !ordered.length && !openings.length && !categorySlots.length;
-      if(!moveer) plan.schedulePolicyVersion=1;
-      jobs.forEach(job=>{job.windows=moveer ? [] : categoryWindowsFor(t,job.category,days);
-        if(!moveer) job.courtPools=configuredCourts.filter(row=>row.category===job.category);});
+      plan.schedulePolicyVersion=1;
+      jobs.forEach(job=>{job.windows=categoryWindowsFor(t,job.category,days);
+        job.courtPools=configuredCourts.filter(row=>row.category===job.category);});
       for(var opening of openings) {
         var first=openingPositions(jobs,opening);
         if(first.length<opening.courts.length)
@@ -1339,18 +1309,16 @@
       }
       if(jobs.some(job=>job.windows.some(row=>row.day==='0000-00-00')))
         return {error:'A categoria foi escolhida para um dia sem faixa compatível. Ajuste os dias ou horários da categoria.'};
-      if(!moveer) {
-        var spreadCategories=new Set(distribution.filter(row=>row.mode==='spread').map(row=>row.category));
-        for(var category of spreadCategories) {
-          var sequence=jobs.filter(job=>job.category===category).sort((a,b)=>a.phaseIndex-b.phaseIndex || a.wave-b.wave ||
-            a.groupNumber-b.groupNumber || a.sequence-b.sequence);
-          var windows=categoryWindowsFor(t,category,days);
-          var ranges=(windows.length ? windows : days).slice().sort((a,b)=>a.day.localeCompare(b.day) || a.startTime.localeCompare(b.startTime));
-          if(sequence.length<2 || !ranges.length) continue;
-          var first=absoluteDay(ranges[0].day)+minutes(ranges[0].startTime);
-          var last=absoluteDay(ranges.at(-1).day)+minutes(ranges.at(-1).endTime);
-          sequence.forEach((job,i)=>{job.preferredAt=Math.max(first,Math.floor(first+(last-first-job.duration)*i/(sequence.length-1)));});
-        }
+      var spreadCategories=new Set(distribution.filter(row=>row.mode==='spread').map(row=>row.category));
+      for(var category of spreadCategories) {
+        var sequence=jobs.filter(job=>job.category===category).sort((a,b)=>a.phaseIndex-b.phaseIndex || a.wave-b.wave ||
+          a.groupNumber-b.groupNumber || a.sequence-b.sequence);
+        var windows=categoryWindowsFor(t,category,days);
+        var ranges=(windows.length ? windows : days).slice().sort((a,b)=>a.day.localeCompare(b.day) || a.startTime.localeCompare(b.startTime));
+        if(sequence.length<2 || !ranges.length) continue;
+        var first=absoluteDay(ranges[0].day)+minutes(ranges[0].startTime);
+        var last=absoluteDay(ranges.at(-1).day)+minutes(ranges.at(-1).endTime);
+        sequence.forEach((job,i)=>{job.preferredAt=Math.max(first,Math.floor(first+(last-first-job.duration)*i/(sequence.length-1)));});
       }
       plan.inputSignature=signatureOf(t,projection,plan);
       var saved=t.scheduleWindow?.interleavedPlan;
@@ -1359,13 +1327,6 @@
         if(assigned.error || !aligned.length && !ordered.length) return assigned;
         return timingViolations(assigned.tiles,t).length || orderViolations(assigned.tiles,t).length ?
           {error:'A distribuição das quadras não cumpre as relações entre categorias. Revise a grade.'} : assigned;
-      }
-      if (moveer) {
-        if(courts!==6) return {error:'MOVEER Finals exige seis quadras na grade.'};
-        if(!jobs.some(job=>job.category==='Feminina C'||job.category==='Fem C')) return {error:'Categoria MOVEER sem horário de início: Feminina C.'};
-        jobs.forEach(job=>{job.windows=moveerWindows(t,job.category,days);});
-        var moveerResult=arrange(jobs,days,courts,false,true,true);
-        return moveerResult.error ? moveerResult : {tiles:moveerResult.tiles,plan:toPlan(plan,moveerResult.tiles)};
       }
       if(configuredWindows.length || configuredCourts.length || distribution.length || aligned.length || ordered.length || openings.length || categorySlots.length) {
         var constrained=aligned.length ? arrangeAligned(jobs,days,courts,t) : arrange(jobs,days,courts,false,true);

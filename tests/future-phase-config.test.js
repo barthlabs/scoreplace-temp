@@ -63,6 +63,22 @@ console.log('future-phase-config: OK');
   assert.equal(keep.patch.fmt2.eliminatoria.thirdPlaceEnabled,false,'cliente antigo não religa o terceiro');
   const leaving=F.defaultConfig('Beach Tennis');leaving.parceria='fixa';leaving.rotationCategoryRules=null;
   const undrawn=structuredClone(changed.after);undrawn.matches=[];delete undrawn.scheduleWindow.interleavedPlan;
+  const historical=structuredClone(original);
+  historical.matches=[];
+  historical.scheduleWindow.interleavedPlan=structuredClone(proposal.plan);
+  delete historical.scheduleWindow.interleavedPlan.schedulePolicyVersion;
+  const changedAlternation=structuredClone(historical.fmt2);
+  changedAlternation.rotationCategoryRules.forEach(rule=>{rule.groupAlternation=false;});
+  const savedPlan=JSON.stringify(historical.scheduleWindow.interleavedPlan);
+  assert.throws(()=>core.prepare(historical,{fmt2:changedAlternation},w,FormatError,false),
+    error=>error.code==='failed-precondition' && /grade histórica.*nova proposta/.test(error.message));
+  assert.equal(JSON.stringify(historical.scheduleWindow.interleavedPlan),savedPlan,
+    'configuração recusada não altera o plano salvo');
+  const validatingContext={...w,ScoreplacePhaseGridPlan:{...w.ScoreplacePhaseGridPlan,
+    assertPlan:()=>{},suggestProjected:()=>{throw new Error('não regenerar plano histórico válido');}}};
+  const preserved=core.prepare(historical,{fmt2:changedAlternation},validatingContext,FormatError,false);
+  assert.equal(JSON.stringify(preserved.patch.scheduleWindow.interleavedPlan),savedPlan,
+    'plano histórico validado permanece idêntico, sem nova proposta');
   leaving.qualificationCategoryRules=structuredClone(undrawn.fmt2.qualificationCategoryRules || []);
   leaving.eliminatoria.formationQualificationCategoryRules=structuredClone(undrawn.fmt2.eliminatoria.formationQualificationCategoryRules || []);
   const outside=core.prepare(undrawn,{fmt2:leaving},w,FormatError,false);
