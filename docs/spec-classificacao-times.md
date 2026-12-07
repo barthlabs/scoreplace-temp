@@ -14,6 +14,10 @@ O contrato proposto usa `teamCompetition.rankingDecisionVersion:1`. Um clique no
 
 O ramo por ID só pode ser retirado quando o documento histórico e o sandbox tiverem recebido, por migração autorizada e verificada, a marca e valores equivalentes à classificação publicada. O teste de saída deve falhar enquanto existir seleção de classificação por ID no leitor. A migração não faz parte da implementação local planejada.
 
+## Consumidores e falha segura
+
+`rankingConfigForTournament` alimenta a chave pública (`js/views/bracket.js`), a TV (`js/views/tv-live.js`), a resolução de títulos (`js/views/tournament-titles.js`) e o desempate de encerramento (`functions-autodraw/index.js`). A TV hoje volta à classificação geral quando `cfg.enabled` é falso; o resolvedor de títulos, nessa condição, pode seguir para uma classificação individual. Portanto, representar uma política marcada corrompida simplesmente como `enabled:false` seria inseguro: mostraria ou concederia um resultado de outra modalidade. A implementação precisa distinguir explicitamente “competição desativada” de “política marcada inválida”; a primeira mantém o fluxo atual, a segunda deve impedir título e exibir indisponibilidade nos leitores públicos. O servidor deve recusar a configuração inválida antes da gravação.
+
 ## Pendências separadas
 
 A identidade editorial do regulamento, do PDF e da arte de um evento não determina a classificação esportiva. O fluxo geral de decisões do organizador será definido com o proprietário no novo design system; a ordem atual do código não é spec de produto aprovada. Falta provar ponta a ponta a nova marca e migrar o documento histórico antes de retirar o fallback.
