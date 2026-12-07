@@ -527,6 +527,9 @@
     if (tournament.fmt2 && Array.isArray(tournament.fmt2.titleRankingAwards)) {
       cfg.titleRankingAwards = JSON.parse(JSON.stringify(tournament.fmt2.titleRankingAwards));
     }
+    if (tournament.fmt2 && Array.isArray(tournament.fmt2.finalPairIndividualAwards)) {
+      cfg.finalPairIndividualAwards = JSON.parse(JSON.stringify(tournament.fmt2.finalPairIndividualAwards));
+    }
     if (tournament.fmt2 && tournament.fmt2.eliminatoria &&
         typeof tournament.fmt2.eliminatoria.nome === 'string') {
       cfg.eliminatoria.nome = tournament.fmt2.eliminatoria.nome.trim().slice(0, 40);
@@ -657,6 +660,14 @@
         return { rank: index + 1, titleName: String(award && award.titleName || '').trim().slice(0, 60) };
       });
       if (!out.titleRankingAwards.length) delete out.titleRankingAwards;
+    }
+    if (Array.isArray(out.finalPairIndividualAwards)) {
+      out.finalPairIndividualAwards = out.finalPairIndividualAwards.slice(0, 32).map(function (rule) {
+        return { category: String(rule && rule.category || '').trim(),
+          source: 'previous_classification',
+          firstTitle: String(rule && rule.firstTitle || '').trim().slice(0, 60),
+          secondTitle: String(rule && rule.secondTitle || '').trim().slice(0, 60) };
+      });
     }
 
     if (out.disputa !== 'individual' && out.disputa !== 'dupla') out.disputa = 'dupla';

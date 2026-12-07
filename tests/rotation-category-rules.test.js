@@ -201,12 +201,29 @@ async function formRoundTrip(t) {
     await degree(0,5); await degree(1,7);
     const fields=page.locator('#f2-rotation-destinations fieldset');
     await fields.nth(1).locator('[data-value="ranking"]').click();
+    const individualFinal = page.locator('[data-final-pair-category-index="0"]');
+    await individualFinal.locator('input[type="checkbox"]').check();
+    await individualFinal.getByLabel('Título do 1º lugar').fill('Líder da categoria');
+    await individualFinal.getByLabel('Título do 1º lugar').dispatchEvent('change');
+    await individualFinal.getByLabel('Título do 2º lugar').fill('Vice da categoria');
+    await individualFinal.getByLabel('Título do 2º lugar').dispatchEvent('change');
     await page.locator('label:has-text("Premiar o segundo lugar") input').check();
-    await page.getByLabel('Título do 2º lugar').fill('Vice da categoria');
-    await page.getByLabel('Título do 2º lugar').dispatchEvent('change');
+    await page.locator('input[onchange*="_f2RankingAwardName(2"]').fill('Vice da categoria');
+    await page.locator('input[onchange*="_f2RankingAwardName(2"]').dispatchEvent('change');
     const saved=await page.evaluate(()=>window._f2GetConfig());
     assert.deepEqual(saved.titleRankingAwards.map(award=>award.titleName),
       ['Campeão da Categoria','Vice da categoria']);
+    assert.deepEqual(saved.finalPairIndividualAwards.map(award=>[award.category,award.firstTitle,award.secondTitle]),
+      [[t.fmt2.rotationCategoryRules[0].category,'Líder da categoria','Vice da categoria']]);
+    await page.evaluate(saved => {
+      const orphaned = structuredClone(saved);
+      orphaned.finalPairIndividualAwards[0].category = 'Categoria renomeada';
+      window._f2MountInForm(document.querySelector('main'), window.fixture.sport, orphaned, window.fixture);
+    }, saved);
+    await page.getByRole('button', {name:'Remover regra'}).click();
+    assert.deepEqual(await page.evaluate(()=>window._f2GetConfig().finalPairIndividualAwards), [],
+      'organizador pode remover regra órfã após renomear categoria');
+    await page.evaluate(saved => window._f2MountInForm(document.querySelector('main'), window.fixture.sport, saved, window.fixture), saved);
     await page.locator('label:has-text("Nomear o primeiro lugar") input').uncheck();
     assert.equal(await page.evaluate(()=>window._f2GetConfig().titleRankingAwards), null,
       'desligar a política envia remoção explícita antes do sorteio');
@@ -221,6 +238,7 @@ async function formRoundTrip(t) {
     assert(await page.locator('#f2-rotation-games-1').isDisabled());
     assert(await fields.nth(0).locator('[data-value="elimination"]').isDisabled());
     assert(await page.locator('label:has-text("Premiar o segundo lugar") input').isDisabled());
+    assert(await individualFinal.locator('input[type="checkbox"]').isDisabled());
     console.log('✓ Chromium: personalizar categorias, estimar 35 jogos, salvar, reabrir e congelar');
   } finally { await browser.close(); }
 }

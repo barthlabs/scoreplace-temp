@@ -124,6 +124,30 @@ function validateNewFormatIntent(fmt2, HttpsError, stored, requestedTeamSize, ca
       throw new HttpsError('invalid-argument', 'Títulos do ranking inválidos. Configure o primeiro e, se desejar, o segundo lugar.');
     }
   }
+  if (Array.isArray(prev?.finalPairIndividualAwards) && !Object.hasOwn(fmt2, 'finalPairIndividualAwards')) {
+    fmt2.finalPairIndividualAwards = JSON.parse(JSON.stringify(prev.finalPairIndividualAwards));
+  }
+  if (Object.hasOwn(fmt2, 'finalPairIndividualAwards')) {
+    const rules = fmt2.finalPairIndividualAwards;
+    const available = new Set(categories || stored?.combinedCategories || []);
+    const seen = new Set();
+    if (!Array.isArray(rules) || rules.length > 32 || rules.some(rule => {
+      if (!rule || typeof rule !== 'object' || Array.isArray(rule) ||
+          Object.keys(rule).some(key => !['category','source','firstTitle','secondTitle'].includes(key)) ||
+          typeof rule.category !== 'string' || !rule.category || rule.category !== rule.category.trim() ||
+          !available.has(rule.category) || seen.has(rule.category) ||
+          !Array.isArray(fmt2.rotationCategoryRules) ||
+          !fmt2.rotationCategoryRules.some(entry => entry?.category === rule.category && entry.destination === 'elimination') ||
+          fmt2.disputa !== 'dupla' || fmt2.classifAtiva === false || fmt2.eliminatoria?.ativa !== true ||
+          rule.source !== 'previous_classification') return true;
+      seen.add(rule.category);
+      return ['firstTitle','secondTitle'].some(key => typeof rule[key] !== 'string' ||
+        !rule[key].trim() || rule[key] !== rule[key].trim() || rule[key].length > 60 ||
+        /[\x00-\x1f\x7f]/.test(rule[key]));
+    })) {
+      throw new HttpsError('invalid-argument', 'Títulos individuais da final inválidos. Confira categoria, fonte e nomes.');
+    }
+  }
   if(Array.isArray(fmt2.rotationCategoryRules)) fmt2.rotationCategoryRules.forEach(rule=>{
     const old=prev?.rotationCategoryRules?.find(row=>row.category===rule.category);
     if(old && Object.hasOwn(old,'groupAlternation') && !Object.hasOwn(rule,'groupAlternation')) rule.groupAlternation=old.groupAlternation;

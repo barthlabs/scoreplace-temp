@@ -6915,6 +6915,15 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
         !_configAtiva.igual(t.fmt2?.titleRankingAwards || null, patch.fmt2?.titleRankingAwards || null)) {
       throw new HttpsError('failed-precondition', 'Os títulos do ranking estão fixados após o sorteio.');
     }
+    if (fmt2Present && Array.isArray(t.fmt2?.finalPairIndividualAwards) &&
+        patch.fmt2 && !Object.hasOwn(patch.fmt2, 'finalPairIndividualAwards')) {
+      patch.fmt2.finalPairIndividualAwards = JSON.parse(JSON.stringify(t.fmt2.finalPairIndividualAwards));
+    }
+    if (hasDraw && fmt2Present &&
+        !_configAtiva.igual(t.fmt2?.finalPairIndividualAwards || null,
+          patch.fmt2?.finalPairIndividualAwards || null)) {
+      throw new HttpsError('failed-precondition', 'Os títulos individuais da final estão fixados após o sorteio.');
+    }
     const requestedTeamSize = Object.prototype.hasOwnProperty.call(patch, 'teamSize') ? patch.teamSize : t.teamSize;
     const rotationRules = (t.fmt2 && t.fmt2.rotationCategoryRules) || (patch.fmt2 && patch.fmt2.rotationCategoryRules);
     const secondRules = t.fmt2?.eliminatoria?.formationCategoryRules || patch.fmt2?.eliminatoria?.formationCategoryRules ||

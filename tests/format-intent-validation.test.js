@@ -66,6 +66,40 @@ assert.equal(Object.hasOwn(removal,'titleRankingAwards'),false,
 assert.doesNotThrow(() => validateNewFormatIntent({...rankedTitles,
   eliminatoria:{...rankedTitles.eliminatoria,ativa:true}}, HttpsError),
   'categorias de ranking podem coexistir com categorias de eliminatória');
+const pairAwardFormat = structuredClone(groupedFixedTable);
+pairAwardFormat.eliminatoria.ativa = true;
+pairAwardFormat.rotationCategoryRules = ['Mista A','Outra'].map((category,index) => ({
+  category,rounds:5,destination:index ? 'ranking' : 'elimination',
+  groupFormation:{mode:'size',value:8},allowRepeatPartners:false
+}));
+pairAwardFormat.finalPairIndividualAwards = [{category:'Mista A',source:'previous_classification',
+  firstTitle:'Líder da categoria',secondTitle:'Vice da categoria'}];
+const pairCategories = ['Mista A','Outra'];
+assert.doesNotThrow(() => validateNewFormatIntent(structuredClone(pairAwardFormat), HttpsError,
+  null,2,pairCategories));
+assert.doesNotThrow(() => validateNewFormatIntent({...pairAwardFormat,finalPairIndividualAwards:[]},
+  HttpsError,null,2,pairCategories),'lista vazia desliga a conversão explicitamente');
+const oldPairEditor = structuredClone(pairAwardFormat);
+delete oldPairEditor.finalPairIndividualAwards;
+assert.doesNotThrow(() => validateNewFormatIntent(oldPairEditor,HttpsError,
+  {fmt2:pairAwardFormat,combinedCategories:pairCategories},2,pairCategories));
+assert.deepEqual(oldPairEditor.finalPairIndividualAwards,pairAwardFormat.finalPairIndividualAwards,
+  'cliente antigo preserva a política de títulos individuais');
+for (const invalid of [null,
+  [{...pairAwardFormat.finalPairIndividualAwards[0],category:'Desconhecida'}],
+  [pairAwardFormat.finalPairIndividualAwards[0],pairAwardFormat.finalPairIndividualAwards[0]],
+  [{...pairAwardFormat.finalPairIndividualAwards[0],source:'final_match'}],
+  [{...pairAwardFormat.finalPairIndividualAwards[0],firstTitle:'\nControle'}],
+  [{...pairAwardFormat.finalPairIndividualAwards[0],winnerUid:'u1'}],
+  [{...pairAwardFormat.finalPairIndividualAwards[0],category:'Outra'}]
+]) assert.throws(() => validateNewFormatIntent({...pairAwardFormat,finalPairIndividualAwards:invalid},
+  HttpsError,null,2,pairCategories),{code:'invalid-argument'});
+assert.throws(() => validateNewFormatIntent(structuredClone(pairAwardFormat),HttpsError,
+  {fmt2:pairAwardFormat,combinedCategories:pairCategories},2,['Mista Renomeada','Outra']),
+  {code:'invalid-argument'},'renomear categoria exige atualizar a política antes de salvar');
+assert.throws(() => validateNewFormatIntent(structuredClone(pairAwardFormat),HttpsError,
+  {fmt2:pairAwardFormat,combinedCategories:pairCategories},2,['Mista e Outra']),
+  {code:'invalid-argument'},'mesclar categorias não reaproveita regra de nome antigo');
 for (const mutate of [
   cfg => { cfg.rotationTable = 'unknown'; },
   cfg => { cfg.parceria = 'rotation_groups'; cfg.rotationCategoryRules=[{category:'',rounds:6,destination:'ranking',
@@ -93,6 +127,15 @@ assert.equal(rotationTableRecompileNeeded(fixedTable, {...fixedTable,rotationTab
 assert.equal(rotationTableRecompileNeeded(fixedTable, {...fixedTable,rotationTable:'other'}), true);
 assert.equal(rotationTableRecompileNeeded({rotationTable:null}, {}), false);
 const activeFormat = require('../functions-autodraw/config-ativa-core');
+for (const mutate of [
+  cfg => { cfg.finalPairIndividualAwards = []; },
+  cfg => { delete cfg.finalPairIndividualAwards; },
+  cfg => { cfg.finalPairIndividualAwards[0].firstTitle = 'Alterado'; }
+]) {
+  const proposed = structuredClone(pairAwardFormat); mutate(proposed);
+  assert.equal(activeFormat.fmt2Atualizavel(pairAwardFormat,proposed).ok,false,
+    'após o sorteio, a política individual da final não pode mudar');
+}
 for (const change of [
   cfg => { delete cfg.titleRankingAwards; },
   cfg => { cfg.titleRankingAwards = null; },

@@ -112,6 +112,15 @@ assert.deepEqual(anotherAwarded.titles.filter(title=>title.titleName==='Príncip
   'as categorias de ranking seguem a configuração em outro ID');
 assert.equal(anotherAwarded.titles.filter(title=>title.sourceMatchId && title.label.startsWith('Feminina')).length,3,
   'a política de ranking não transforma finais femininas em títulos individuais em outro ID');
+const generalized = {...tournament,id:'tour_synthetic_full',fmt2:{...tournament.fmt2,
+  finalPairIndividualAwards:categories.filter(([, , ,destination])=>destination==='elimination')
+    .map(([category])=>({category,source:'previous_classification',
+      firstTitle:'Rainha da Categoria',secondTitle:'Princesa da Categoria'}))}};
+const generalizedAwards=draw._window.ScoreplaceTournamentTitles.resolve(generalized,{engine,rotationTiesChecked:true});
+assert.equal(generalizedAwards.ok,true);
+assert.deepEqual(generalizedAwards.titles.map(title=>[title.label,title.titleName,title.winnerUids[0]]).sort(),
+  awarded.titles.map(title=>[title.label,title.titleName,title.winnerUids[0]]).sort(),
+  'outro ID com política explícita reproduz todos os títulos do formato misto');
 const grid=require('../js/domain/phase-grid-plan.js');
 const starts={'Feminina C':'09:00','Feminina B':'09:00','Masculina C':'09:00',
   Professores:'12:30','Feminina A':'14:00','Masculina B':'14:30','Masculina A':'15:30'};

@@ -104,6 +104,16 @@ const copiedRankedTemplate = copy(formatWindow.FORMAT2.normalize(rankedTemplate,
 assert.strictEqual(JSON.stringify(copiedRankedTemplate.titleRankingAwards),
   JSON.stringify(rankedTemplate.titleRankingAwards), 'template preserva apenas as escolhas de título');
 assert.strictEqual(copiedRankedTemplate.titleAwards, undefined, 'template não transporta vencedores');
+const finalPairTemplate = formatWindow.FORMAT2.defaultConfig('Beach Tennis');
+finalPairTemplate.parceria = 'rotation_groups';
+finalPairTemplate.rotationCategoryRules = [{category:'Categoria Azul',rounds:5,destination:'elimination',
+  groupFormation:{mode:'size',value:8},allowRepeatPartners:false}];
+finalPairTemplate.finalPairIndividualAwards = [{category:'Categoria Azul',source:'previous_classification',
+  firstTitle:'Líder Azul',secondTitle:'Vice Azul'}];
+const copiedFinalPair = copy(formatWindow.FORMAT2.normalize(finalPairTemplate,'Beach Tennis'));
+assert.strictEqual(JSON.stringify(copiedFinalPair.finalPairIndividualAwards),
+  JSON.stringify(finalPairTemplate.finalPairIndividualAwards),
+  'template preserva a decisão de converter a dupla final em títulos individuais');
 for (const key of ['rankingRemainderPolicy', 'rankingSitOutScoring', 'tieResolution', 'tieSinglesPoints', 'tieSinglesMargin'])
   assert.strictEqual(JSON.stringify(replay[key]), JSON.stringify(choices[key]), `template preserva ${key}`);
 for (const key of ['finalSeriesBestOf', 'semeadura', 'grandFinalReset', 'lineAssignment', 'lineRankRanges', 'bestNextByGroup'])

@@ -58,6 +58,36 @@ const tiedFemaleTitles=resolve(femaleTie,{engine:{phaseComplete:()=>true,
  standingsDaFaseAnterior:()=>moveerRows}});
 assert.deepEqual(tiedFemaleTitles.titles.map(award=>award.winnerName),['Bia','Ana'],
  'a simples no grupo feminino também define qual vencedora é Rainha e qual é Princesa');
+const explicitPairPolicy = [{category:'Mista A',source:'previous_classification',
+  firstTitle:'Líder da categoria',secondTitle:'Vice da categoria'}];
+const pairFinal = {...moveerFemale,id:'tour_synthetic_pair',
+  fmt2:{finalPairIndividualAwards:explicitPairPolicy},
+  matches:[{...moveerFemale.matches[0],category:'Mista A'}]};
+const pairEngine = {phaseComplete:()=>true,
+  prevPhaseGroups:()=>[{category:'Mista A',matches:[{team1Uids:['u0','u1'],team2Uids:['u2','u3']}]}],
+  standingsDaFaseAnterior:()=>moveerRows};
+const explicitPairTitles = resolve(pairFinal,{engine:pairEngine});
+assert.deepEqual(explicitPairTitles.titles.map(award=>[award.titleName,award.winnerName]),
+  [['Líder da categoria','Ana'],['Vice da categoria','Bia']],
+  'categoria sem prefixo de gênero usa política explícita em outro ID');
+assert.deepEqual(resolve({...pairFinal,id:moveerFemale.id},{engine:pairEngine}).titles,
+  explicitPairTitles.titles,'política explícita prevalece também no ID histórico');
+assert.deepEqual(resolve({...moveerFemale,fmt2:{finalPairIndividualAwards:[]}},{engine:{...pairEngine,
+  prevPhaseGroups:()=>[{category:'Feminina A',matches:[{team1Uids:['u0','u1'],team2Uids:['u2','u3']}]}]}})
+  .titles.map(award=>award.winnerName),['Ana / Bia'],
+  'lista vazia explícita desliga a conversão no ID histórico');
+const correctedPair = {...pairFinal,matches:[{...pairFinal.matches[0],
+  winner:'Cris / Dani',winnerUids:['u2','u3']}]};
+assert.deepEqual(resolve(correctedPair,{engine:pairEngine}).titles.map(award=>[
+  award.winnerName,award.individualConversionSkipped]),
+  [['Cris / Dani','winning-pair-not-top-two']],
+  'correção que muda a dupla vencedora recalcula prêmio da dupla sem títulos individuais errados');
+const correctedRanking = resolve(correctedPair,{engine:{...pairEngine,
+  standingsDaFaseAnterior:()=>[moveerRows[2],moveerRows[3],moveerRows[0],moveerRows[1]]}});
+assert.deepEqual(correctedRanking.titles.map(award=>award.winnerName),['Cris','Dani'],
+  'quando a classificação corrigida confirma a nova dupla, os títulos individuais são recalculados');
+assert.equal(resolve({...pairFinal,matches:[{...pairFinal.matches[0],team1Uids:[],winnerUids:[]}]},
+  {engine:pairEngine}).titles[0].individualConversionSkipped,'winner-identity-unavailable');
 
 const gf = { id: 'final', phaseIndex: 1, bracket: 'grandfinal', p1: 'A', p2: 'B',
   p1Uid: 'uA', p2Uid: 'uB', winner: 'A' };

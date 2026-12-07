@@ -289,14 +289,28 @@
         if (leader) titles.push(leader);
       }
     }
-    if (t.id === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12' &&
+    var finalPairPolicy = t.fmt2 && t.fmt2.finalPairIndividualAwards;
+    var legacyFinalPairPolicy = !Array.isArray(finalPairPolicy) &&
+      t.id === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12';
+    if ((Array.isArray(finalPairPolicy) || legacyFinalPairPolicy) &&
         deps.engine && typeof deps.engine.prevPhaseGroups === 'function' &&
         typeof deps.engine.standingsDaFaseAnterior === 'function') {
       var sourceGroups = deps.engine.prevPhaseGroups(t);
       var femaleAwards = [];
       for (var award of titles) {
-        if (!/^Feminina\b/i.test(String(award.label || '')) || !award.sourceMatchId || award.winnerUids.length !== 2) {
+        var selectedPolicy = Array.isArray(finalPairPolicy)
+          ? finalPairPolicy.find(function (rule) { return rule.category === award.label; })
+          : legacyFinalPairPolicy && /^Feminina\b/i.test(String(award.label || ''))
+            ? { firstTitle: 'Rainha da Categoria', secondTitle: 'Princesa da Categoria' } : null;
+        if (!selectedPolicy || !award.sourceMatchId) {
           femaleAwards.push(award); continue;
+        }
+        var keepPair = function (reason) {
+          femaleAwards.push(Object.assign({}, award, { individualConversionSkipped: reason }));
+        };
+        if (award.winnerUids.length !== 2) {
+          if (legacyFinalPairPolicy) { femaleAwards.push(award); continue; }
+          keepPair('winner-identity-unavailable'); continue;
         }
         var foundGroup = -1;
         for (var groupIndex = 0; groupIndex < sourceGroups.length; groupIndex++) {
@@ -307,15 +321,20 @@
           }));
           if (award.winnerUids.every(function (uid) { return groupUids.has(uid); })) { foundGroup = groupIndex; break; }
         }
-        if (foundGroup < 0) return { ok:false, reason:'standings-unavailable', titles:[] };
+        if (foundGroup < 0) {
+          if (legacyFinalPairPolicy) return { ok:false, reason:'standings-unavailable', titles:[] };
+          keepPair('source-group-unavailable'); continue;
+        }
         var femaleRows = deps.engine.standingsDaFaseAnterior(sourceGroups[foundGroup], t, {}, true);
         var femaleOrder = orderedRowsAfterTies(femaleRows, 'group-' + foundGroup,
           (t.phaseTieDecisions || {})['0'] || {});
         if (femaleOrder.error || femaleOrder.rows.length < 2 ||
             !award.winnerUids.includes(femaleOrder.rows[0].uid) ||
-            !award.winnerUids.includes(femaleOrder.rows[1].uid))
-          return { ok:false, reason:femaleOrder.error || 'standings-unavailable', titles:[] };
-        ['Rainha da Categoria','Princesa da Categoria'].forEach(function (name, rank) {
+            !award.winnerUids.includes(femaleOrder.rows[1].uid)) {
+          if (legacyFinalPairPolicy) return { ok:false, reason:femaleOrder.error || 'standings-unavailable', titles:[] };
+          keepPair(femaleOrder.error ? 'tie-order-invalid' : 'winning-pair-not-top-two'); continue;
+        }
+        [selectedPolicy.firstTitle, selectedPolicy.secondTitle].forEach(function (name, rank) {
           var individual = awardFromRow(femaleOrder.rows[rank], 'category', award.label);
           individual.titleName = name;
           individual.rank = rank + 1;

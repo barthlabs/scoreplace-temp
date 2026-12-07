@@ -2045,7 +2045,31 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
           '</fieldset>';
       }).join('');
       eb += _sec('Destino por categoria', '<div id="f2-rotation-destinations">'+destinations+'</div>');
+      var finalPairChoices = cfg.rotationCategoryRules.map(function (rule, index) {
+        if (rule.destination !== 'elimination' || !rule.category) return '';
+        var award = (cfg.finalPairIndividualAwards || []).find(function (item) { return item.category === rule.category; });
+        return '<fieldset data-final-pair-category-index="' + index + '"><legend>' + _safe(rule.category || 'Categoria geral') + '</legend>' +
+          _toggleRight('Títulos individuais da dupla campeã', !!award,
+            'window._f2FinalPairAwardEnabled(' + index + ',this.checked)', _p0Drawn) +
+          (award ? '<label style="display:block;margin:8px 0;">Título do 1º lugar<input class="form-control" maxlength="60" value="' +
+            _safe(award.firstTitle) + '" onchange="window._f2FinalPairAwardName(' + index + ',\'firstTitle\',this.value)"' + (_p0Drawn ? ' disabled' : '') + '></label>' +
+            '<label style="display:block;margin:8px 0;">Título do 2º lugar<input class="form-control" maxlength="60" value="' +
+            _safe(award.secondTitle) + '" onchange="window._f2FinalPairAwardName(' + index + ',\'secondTitle\',this.value)"' + (_p0Drawn ? ' disabled' : '') + '></label>' : '') +
+          '</fieldset>';
+      }).join('');
+      if (finalPairChoices) eb += _sec('Premiação da final por categoria',
+        '<div style="font-size:.76rem;color:var(--text-muted);margin-bottom:8px;">Se a dupla campeã reunir as duas primeiras pessoas do grupo classificatório, cada uma recebe o título escolhido. Caso contrário, o título fica com a dupla.</div>' +
+        '<div id="f2-final-pair-awards">' + finalPairChoices + '</div>');
     }
+    var orphanedFinalPairAwards = (cfg.finalPairIndividualAwards || []).map(function (award, index) {
+      var stillEligible = (cfg.rotationCategoryRules || []).some(function (rule) {
+        return rule.category === award.category && rule.destination === 'elimination';
+      });
+      return stillEligible ? '' : '<div style="margin-top:8px;">Regra de ' + _safe(award.category) +
+        ' não corresponde a uma categoria da eliminatória. <button type="button" onclick="window._f2RemoveOrphanedFinalPairAward(' +
+        index + ')"' + (_p0Drawn ? ' disabled' : '') + '>Remover regra</button></div>';
+    }).join('');
+    if (orphanedFinalPairAwards) eb += _sec('Premiação da final: regras a revisar', orphanedFinalPairAwards);
     if (window.ScoreplaceGroupAlternation && window.ScoreplaceGroupAlternation.eightConfig(cfg,category=>_sliderPopulation(category,false))) {
       eb += '<div style="margin-top:14px;">' + _toggleRight('Disputa de terceiro lugar',
         e.thirdPlaceEnabled !== false, 'window._f2ThirdPlaceEnabled(this.checked)', _elimLocked) + '</div>';
@@ -2137,6 +2161,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
   // ── Handlers globais (form + page) ──
   window._f2Disputa = function (v) { if (_hasDrawnGames()) return;
     if (v === 'individual') delete S.cfg.rotationTable;
+    if (v === 'individual' && Array.isArray(S.cfg.finalPairIndividualAwards)) S.cfg.finalPairIndividualAwards = [];
     if (v === 'individual' && S.cfg.parceria === 'rotation_groups') S.cfg.rotationCategoryRules = null;
     if (v === 'individual' && S.cfg.eliminatoria.formationCategoryRules) S.cfg.eliminatoria.formationCategoryRules = null;
     S.fixedClassification=false; S.sliderModes={}; S.cfg.disputa = v; _norm(); _rerender(); };
@@ -2155,6 +2180,32 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     if (!name) { _rerender(); return; }
     S.cfg.titleRankingAwards[rank - 1].titleName = name;
     _norm();
+  };
+  window._f2FinalPairAwardEnabled = function (index, enabled) {
+    if (!S || _hasDrawnGames()) return;
+    var rule = (S.cfg.rotationCategoryRules || [])[index];
+    if (!rule || rule.destination !== 'elimination') return;
+    var list = Array.isArray(S.cfg.finalPairIndividualAwards) ? S.cfg.finalPairIndividualAwards.slice() : [];
+    list = list.filter(function (item) { return item.category !== rule.category; });
+    if (enabled) list.push({ category:rule.category, source:'previous_classification',
+      firstTitle:'1º lugar da categoria', secondTitle:'2º lugar da categoria' });
+    S.cfg.finalPairIndividualAwards = list;
+    _norm(); _rerender();
+  };
+  window._f2FinalPairAwardName = function (index, field, value) {
+    if (!S || _hasDrawnGames() || !['firstTitle','secondTitle'].includes(field)) return;
+    var rule = (S.cfg.rotationCategoryRules || [])[index];
+    var award = (S.cfg.finalPairIndividualAwards || []).find(function (item) { return rule && item.category === rule.category; });
+    if (!award) return;
+    var name = String(value || '').trim().slice(0, 60);
+    if (!name) { _rerender(); return; }
+    award[field] = name;
+    _norm();
+  };
+  window._f2RemoveOrphanedFinalPairAward = function (index) {
+    if (!S || _hasDrawnGames() || !Array.isArray(S.cfg.finalPairIndividualAwards)) return;
+    S.cfg.finalPairIndividualAwards.splice(index, 1);
+    _norm(); _rerender();
   };
   window._f2EnrollmentTeam = function (formed) { if (!S) return; window._f2TeamForm(formed ? 'montadas' : 'sorteio'); };
   window._f2PairAuthority = function (policy) {
@@ -2395,6 +2446,11 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     }
     if (destination === 'ranking' || (destination === 'elimination' && S.cfg.eliminatoria.ativa)) rule.destination = destination;
     S.cfg.rotationCategoryRules = rules;
+    if (rule.destination !== 'elimination' && Array.isArray(S.cfg.finalPairIndividualAwards)) {
+      S.cfg.finalPairIndividualAwards = S.cfg.finalPairIndividualAwards.filter(function (award) {
+        return award.category !== rule.category;
+      });
+    }
     _reconcileQualificationDestinations();
     _norm(); _rerender();
   };
@@ -2742,6 +2798,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       S.cfg.rodadas.modo = 'todos';
     }
     if (!checked && S.cfg.eliminatoria.formationCategoryRules) S.cfg.eliminatoria.formationCategoryRules=null;
+    if (!checked && Array.isArray(S.cfg.finalPairIndividualAwards)) S.cfg.finalPairIndividualAwards = [];
     S.cfg.eliminatoria.ativa = !!checked;
     if (!checked && S.cfg.rotationCategoryRules) S.cfg.rotationCategoryRules.forEach(function (rule) { rule.destination = 'ranking'; });
     _reconcileQualificationDestinations();
@@ -2752,6 +2809,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     if (!checked) delete S.cfg.rotationTable;
     if (!checked && S.cfg.parceria==='rotation_groups') { S.cfg.rotationCategoryRules=null; S.cfg.parceria='fixa'; }
     if (!checked && S.cfg.eliminatoria.formationCategoryRules) S.cfg.eliminatoria.formationCategoryRules=null;
+    if (!checked && Array.isArray(S.cfg.finalPairIndividualAwards)) S.cfg.finalPairIndividualAwards = [];
     S.cfg.classifAtiva = !!checked;
     _reconcileQualificationDestinations();
     _norm(); _rerender();
