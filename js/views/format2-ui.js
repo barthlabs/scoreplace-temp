@@ -3,21 +3,17 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
 // ─────────────────────────────────────────────────────────────────────────────
 // format2-ui.js — UI do CONFIGURADOR ÚNICO (reescrita v4.4.x)
 //
-// Renderiza os controles de window.FORMAT2 em DOIS modos:
-//   • FORM (v4.4.3+): embutido no #fase1-box do editar/criar torneio — o formato
-//     é configurado AQUI, no lugar dos seletores antigos. O save do form lê
-//     window._f2GetConfig() e compila via compileToPhases.
-//   • PAGE (legado): página #formato/:tId (mantida como fallback; o botão foi removido).
+// Renderiza os controles de window.FORMAT2 no formulário de criar/editar torneio.
+// O save lê window._f2GetConfig() e compila via compileToPhases.
 //
 // Estado compartilhado S; handlers globais mutam S.cfg + normalizam + re-renderizam
-// no mount atual (form container OU view-container).
+// no mount do formulário.
 // ─────────────────────────────────────────────────────────────────────────────
 (function () {
   'use strict';
-  var S = null; // { mode:'form'|'page', mountEl, tId, t, sport, cfg }
+  var S = null; // { mode:'form', mountEl, t, sport, cfg }
   var _safe = function (s) { return (window._safeHtml || function (x) { return x; })(s == null ? '' : String(s)); };
 
-  function _tid() { var h = (location.hash || '').replace(/^#/, '').split('/'); return h[1] || ''; }
   function _norm() { if (S) S.cfg = window.FORMAT2.normalize(S.cfg, S.sport,category=>_sliderPopulation(category,false)); }
   function _faseLockState(state) {
     var t = state && state.t, cfg = state && state.cfg;
@@ -146,9 +142,6 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       _renderTieResolution();
       _lockDrawnStandings();
       if (typeof window._updateRankingRecommendations === 'function') window._updateRankingRecommendations();
-    } else {
-      var c = document.getElementById('view-container');
-      if (c) window.renderFormatoPage(c);
     }
     } finally {
       renderingState.rendering=false;
@@ -3053,42 +3046,4 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
   };
   // Config atual (pro save do form). null se não montado em modo form.
   window._f2GetConfig = function () { return (S && S.mode === 'form') ? window.FORMAT2.normalize(S.cfg, S.sport,category=>_sliderPopulation(category,false)) : null; };
-  // ── MODO PAGE (legado): página #formato/:tId ──
-  window.renderFormatoPage = function (container) {
-    var tId = _tid();
-    var lookup = window._findTournamentById || function () { return null; };
-    var t = lookup(tId);
-    var hdr = window._renderBackHeader({ href: '#tournaments/' + tId, label: 'Voltar', middleHtml: '<b>Formato do torneio</b>' });
-    if (!t) { container.innerHTML = hdr + '<div style="padding:24px;text-align:center;color:var(--text-muted);">Torneio não encontrado. Abra logado, pelo app.</div>'; return; }
-    var sport = t.sport || 'Beach Tennis';
-    if (!S || S.mode !== 'page' || S.tId !== tId) {
-      var init = (t.fmt2 && typeof t.fmt2 === 'object')
-        ? window.FORMAT2.normalize(t.fmt2, sport,category=>window.ScoreplaceGroupAlternation?.population(t,category))
-        : (typeof window.FORMAT2.configFromTournament === 'function'
-          ? window.FORMAT2.configFromTournament(t, sport)
-          : window.FORMAT2.defaultConfig(sport));
-      S = { mode: 'page', tId: tId, t: t, sport: sport, cfg: init };
-    } else { S.t = t; }
-    container.innerHTML = hdr + '<div style="max-width:720px;margin:0 auto;padding:14px 16px 44px;">' + _bodyControls() +
-      '<button type="button" onclick="window._f2ApplyPage()" style="margin-top:16px;width:100%;padding:14px;border-radius:12px;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:0.95rem;font-weight:700;cursor:pointer;">Aplicar formato ao torneio</button></div>';
-  };
-  window._f2ApplyPage = function () {
-    if (!S || !S.tId || !S.cfg || typeof window._callCF !== 'function') {
-      if (window.showNotification) showNotification('Não foi possível aplicar', 'Entre na sua conta e tente novamente.', 'error');
-      return;
-    }
-    var rotationError = window._f2RotationConfigError();
-    if (rotationError) { window.showNotification?.('Confira os grupos', rotationError, 'error'); return; }
-    window._callCF('applyTournamentFormat', {
-      tournamentId: String(S.tId),
-      fmt2: S.cfg
-    }, 'Entre na sua conta para aplicar o formato.').then(function (res) {
-      var out = (res && res.data) || res || {};
-      if (!out.ok) throw new Error('format-not-applied');
-      if (window.showNotification) showNotification('Formato aplicado', out.summary || window.FORMAT2.summary(S.cfg), 'success');
-      location.hash = '#tournaments/' + S.tId;
-    }).catch(function (e) {
-      if (window.showNotification) showNotification('Erro ao salvar', String((e && e.message) || e), 'error');
-    });
-  };
 })();

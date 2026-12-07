@@ -779,13 +779,14 @@ function initRouter() {
         }
         break;
       case 'formato':
-        // v4.4.x — configurador ÚNICO de formato (reescrita). #formato/:tId
-        if (cleanParam && typeof window.renderFormatoPage === 'function') {
-          window.renderFormatoPage(viewContainer);
+        // Link antigo: o formato faz parte da mesma tela de criação/edição.
+        if (cleanParam) {
+          window._legacyFormatLinkTarget = String(cleanParam);
+          window.location.replace('#novo-torneio/' + cleanParam);
         } else {
           window.location.hash = '#dashboard';
         }
-        break;
+        return;
       case 'participants':
         // A chamada direta precisa do MESMO elenco canônico que o detalhe. Sem
         // esta carga, um refresh em #participants mostrava o espelho antigo ou

@@ -67,14 +67,14 @@ assert.strictEqual(checked({ politicaDaChave: 'repescagem', phases: [
   { kind: 'elimination', elimination: { bracketType: 'single' }, politicaDaChave: 'bye' }
 ] }).phases[0].politicaDaChave, 'bye', 'fase simples pode diferir do topo');
 
-const handler = source.slice(source.indexOf('exports.applyTournamentFormat = onCall'), source.indexOf('exports.advanceTournamentPhase = onCall'));
-assert(/_clonaConfigDeclarativa\(fmt2,\s*0,\s*\['fmt2'\]\)/.test(handler),
-  'applyTournamentFormat clona o fmt2 cru enviado ao handler');
-assert(/validateAndCanonicalizeExplicitPolicy\(/.test(handler),
-  'applyTournamentFormat valida política explícita');
-assert(handler.indexOf('validateAndCanonicalizeExplicitPolicy(') < handler.indexOf('compileToPhases(fmt2Clone'),
-  'política é validada antes de chegar ao compilador');
 const updateHandler = source.slice(source.indexOf('exports.updateTournamentConfiguration = onCall'), source.indexOf('// ─── Ciclo presencial', source.indexOf('exports.updateTournamentConfiguration = onCall')));
+assert(/_clonaConfigDeclarativa\(raw\[key\]/.test(updateHandler),
+  'edição clona a configuração crua recebida');
+assert(/validateAndCanonicalizeExplicitPolicy\(effectivePolicy, HttpsError\)/.test(updateHandler),
+  'edição valida a política explícita');
+assert(updateHandler.indexOf('validateAndCanonicalizeExplicitPolicy(effectivePolicy, HttpsError)') <
+  updateHandler.lastIndexOf('_gravaTorneio(tx, ref, t, antes'),
+  'política é validada antes de gravar o patch');
 assert(updateHandler.includes('_policyBeforeShape = _policyConfig.policyShape(t)') &&
   updateHandler.includes('_policyBeforeShape !== _policyConfig.policyShape(t)') &&
   updateHandler.includes('validateAndCanonicalizeExplicitPolicy(effectivePolicy, HttpsError)'),
@@ -122,4 +122,4 @@ assert.notStrictEqual(policy.policyShape(changedPolicy), policy.policyShape(lega
   'mudança da política passa pela validação efetiva');
 assert.throws(() => policy.validateAndCanonicalizeExplicitPolicy(changedPolicy, context.HttpsError),
   /dupla|incompatível/i, 'nova política incompatível continua recusada');
-console.log('✓ política explícita validada no envelope direto e na porta applyTournamentFormat');
+console.log('✓ política explícita validada na edição do torneio');

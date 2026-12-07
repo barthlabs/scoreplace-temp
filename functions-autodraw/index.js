@@ -7020,6 +7020,9 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
       const projected = drawWindow.FORMAT2.compileToPhases(intent, { sport:patch.sport || t.sport,
         categories:nextCategories, population:category=>drawWindow.ScoreplaceSuperEight.categoryPopulation(Object.assign({},t,patch),category), resultEntry:patch.resultEntry || t.resultEntry,
         lateEnrollment:patch.lateEnrollment || t.lateEnrollment, newMatchups:patch.newMatchups ?? t.newMatchups });
+      // Criação persiste o fmt2 normalizado pelo mesmo compilador. A edição
+      // deve gravar essa projeção quando recompila, não o envelope cru da tela.
+      if (fmt2Present) patch.fmt2 = projected.cfg;
       if (quotaIntent && patch.phases && [1,2].some(i=>!_configAtiva.igual(projected.phases[i]?.source?.qualificationCategoryRules || [],
           patch.phases[i]?.source?.qualificationCategoryRules || [])))
         throw new HttpsError('invalid-argument','As cotas por categoria divergem da origem da fase seguinte.');
@@ -7417,90 +7420,10 @@ exports.resetTournamentCheckIn = onCall(async (request) => {
 exports.setDefaultTournamentScoring = onCall(async request=>{ const uid=request.auth&&request.auth.uid; if(!uid) throw new HttpsError('unauthenticated','Entre na sua conta.'); const tId=String((request.data&&request.data.tournamentId)||''); const scoring=request.data&&request.data.scoring; if(!tId||!scoring||scoring.type!=='sets') throw new HttpsError('invalid-argument','Formato inválido.'); const ref=db.collection('tournaments').doc(tId),agoraIso=new Date().toISOString(); return db.runTransaction(async tx=>{ const t=await _leTorneio(tx,ref,tId); if(!t) throw new HttpsError('not-found','Torneio não encontrado.'); if(!_isTournamentAdmin(t,uid)) throw _drawFail('permission-denied','Só a organização configura o formato.',{tId,uid}); if(t.scoring&&t.scoring.type==='sets') return {ok:true,changed:false}; const antes=_antesDoMotor(t); t.scoring=Object.assign({},scoring); const b=_gravaTorneio(tx,ref,t,antes,{agoraIso}); return {ok:true,changed:true,tournament:b.clean}; }); });
 
 
-// Configurador Format 2: o cliente envia apenas a configuração declarada; a CF
-// recompila contra o documento fresco e é a única autoridade que reabre a chave.
-exports.applyTournamentFormat = onCall(async (request) => {
-  const uid = request.auth && request.auth.uid;
-  const data = request.data || {};
-  const tId = String(data.tournamentId || '').trim();
-  const fmt2 = data.fmt2;
-  if (!uid) throw new HttpsError('unauthenticated', 'Entre na sua conta.');
-  if (!tId || !fmt2 || typeof fmt2 !== 'object' || Array.isArray(fmt2)) {
-    throw new HttpsError('invalid-argument', 'Configuração de formato inválida.');
-  }
-  if (!drawWindow || !drawWindow.FORMAT2 || typeof drawWindow.FORMAT2.compileToPhases !== 'function') {
-    throw new HttpsError('failed-precondition', 'Compilador de formato indisponível.');
-  }
-  const ref = db.collection('tournaments').doc(tId);
-  const agoraIso = new Date().toISOString();
-  return db.runTransaction(async tx => {
-    const t = await _leTorneio(tx, ref, tId);
-    if (!t) throw new HttpsError('not-found', 'Torneio não encontrado.');
-    if (!_isTournamentAdmin(t, uid)) {
-      throw _drawFail('permission-denied', 'Só a organização configura o formato.', { tId, uid });
-    }
-    if (t.status === 'finished') throw _drawFail('failed-precondition', 'Torneio encerrado não pode receber novo contrato.', { tId });
-    const historicalFormatEdit = !!(t.fmt2 &&
-      (t.fmt2.historicalSinglesOverride === true || t.fmt2.completedMixedGroupOnly === true));
-    if (!(t.rulesContractVersion >= 2) && !historicalFormatEdit) {
-      throw _drawFail('failed-precondition', 'Este torneio usa regras anteriores; o novo contrato só se aplica a torneios criados com ele.', { tId });
-    }
-    if (hasDrawnBracket(t)) throw _drawFail('failed-precondition', 'already-drawn', { tId });
-    // A terceira porta de gravação recebe fmt2 cru; clonar e validar ANTES de
-    // compilar impede a normalização tolerante de esconder uma escolha inválida.
-    let fmt2Clone = _clonaConfigDeclarativa(fmt2, 0, ['fmt2']);
-    require('./format-intent-validation-core').validateNewFormatIntent(fmt2Clone, HttpsError, t, t.teamSize);
-    require('./elimination-policy-config-core').validateAndCanonicalizeExplicitPolicy(fmt2Clone, HttpsError);
-    const fastPrepared=require('./fast8-configuration-core').prepare(t,{fmt2:fmt2Clone},drawWindow,HttpsError,false);
-    fmt2Clone=fastPrepared.patch.fmt2;
-    let out;
-    try {
-      out = drawWindow.FORMAT2.compileToPhases(fmt2Clone, {
-        categories: t.combinedCategories || [],
-        population: category=>drawWindow.ScoreplaceSuperEight.categoryPopulation(t,category),
-        sport: t.sport,
-        resultEntry: t.resultEntry || ['organizer'],
-        lateEnrollment: t.lateEnrollment,
-        newMatchups: t.newMatchups
-      });
-    } catch (e) {
-      throw new HttpsError('invalid-argument', 'Não foi possível compilar o formato: ' + String((e && e.message) || e).slice(0, 180));
-    }
-    const effectiveSchedule=fastPrepared.patch.scheduleWindow || t.scheduleWindow;
-    if (effectiveSchedule?.interleavedPlan?.schema===2) {
-      try { _phaseGridPlan.assertPlan(Object.assign({},t,out.topLevel,{fmt2:out.cfg,phases:out.phases,scheduleWindow:effectiveSchedule}),effectiveSchedule.interleavedPlan,effectiveSchedule.days,drawWindow); }
-      catch(error) {throw new HttpsError('invalid-argument',error.message);}
-    }
-    if (fmt2Clone.historicalSinglesOverride === true && out.topLevel.teamSize !== 1) {
-      throw new HttpsError('failed-precondition', 'O formato individual histórico não pode mudar de modalidade.');
-    }
-    if (fmt2Clone.completedMixedGroupOnly === true &&
-        (out.topLevel.teamSize !== 2 || out.topLevel.enrollmentMode !== 'misto' ||
-          out.phases.length !== 1 || out.phases[0].formatCode !== 'classification_groups')) {
-      throw new HttpsError('failed-precondition', 'O formato misto histórico não pode mudar de modalidade.');
-    }
-    const antes = _antesDoMotor(t);
-    Object.assign(t, out.topLevel);
-    if(fastPrepared.patch.scheduleWindow) t.scheduleWindow=fastPrepared.patch.scheduleWindow;
-    t.phases = out.phases;
-    t.fmt2 = out.cfg;
-    if (t.rulesContractVersion >= 2) t.rulesContractVersion = 2;
-    _phaseTieCore.canonicalizeTieFallback(t);
-    if (t.format === 'Fase de Grupos') {
-      t.ligaRoundFormat = 'standard';
-      t.ligaDrawMode = 'standard';
-    }
-    t.currentPhaseIndex = 0;
-    t.currentStage = null;
-    t.matches = [];
-    t.rounds = [];
-    t.groups = [];
-    t.standings = [];
-    t.thirdPlaceMatch = null;
-    require('./fast8-configuration-core').validateIntent(t,HttpsError);
-    const b = _gravaTorneio(tx, ref, t, antes, { agoraIso });
-    return { ok: true, changed: true, summary: drawWindow.FORMAT2.summary(out.cfg), tournament: b.clean };
-  });
+// Endpoint preservado para não excluir a Function durante a transição de clientes.
+// Toda configuração nova ou editada passa pela ficha única do torneio.
+exports.applyTournamentFormat = onCall(async () => {
+  throw new HttpsError('failed-precondition', 'Atualize o aplicativo e edite o torneio pela ficha.');
 });
 
 function _buildPhaseTieRuntime(t, current, sourceGroups, currentCfg, phaseEngine, calculateStandings, tbOpts, tieRule) {

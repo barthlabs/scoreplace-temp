@@ -420,38 +420,17 @@ const wideHistorical = FORMAT2.normalize({ grupos: 20, classificationPairing: { 
 assert.equal(wideHistorical.grupos, 20);
 assert.doesNotThrow(() => validateNewFormatIntent(wideHistorical, HttpsError), 'normalizado histórico com mais de 16 grupos segue editável');
 assert.match(server, /validateIntent: require\('\.\/format-intent-validation-core'\)\.validateNewFormatIntent/);
-assert.match(server, /let fmt2Clone = _clonaConfigDeclarativa\(fmt2, 0, \['fmt2'\]\);\s*require\('\.\/format-intent-validation-core'\)\.validateNewFormatIntent\(fmt2Clone, HttpsError, t, t\.teamSize\)/);
+assert.match(server, /formatGate\.validateNewFormatIntent\(patch\.fmt2, HttpsError, t/);
 
-// Executa o handler exportado, extraído literalmente do módulo de produção.
-// A transação fake contabiliza qualquer escrita, inclusive se uma futura mudança
-// trocar a ordem entre compilar, validar e gravar.
-const start = server.indexOf('exports.applyTournamentFormat = onCall(async (request) => {');
-const end = server.indexOf('\nexports.advanceTournamentPhase = onCall(', start);
-assert(start >= 0 && end > start, 'handler real de edição encontrado');
+// A callable antiga continua exportada, mas não pode abrir transação ou gravar.
+const start = server.indexOf('exports.applyTournamentFormat = onCall(async () => {');
+const end = server.indexOf('\nfunction _buildPhaseTieRuntime(', start);
+assert(start >= 0 && end > start, 'handler aposentado encontrado');
 const handlerSource = server.slice(start, end);
-let compiled = 0;
-let writes = 0;
-let tournament = { id: 'tour_test', creatorUid: 'owner', sport: 'Tênis', matches: [], phases: [], rulesContractVersion: 2 };
-const db = {
-  collection: () => ({ doc: id => ({ id }) }),
-  runTransaction: async callback => callback({
-    set: () => { writes++; }, update: () => { writes++; }, create: () => { writes++; }, delete: () => { writes++; }
-  })
-};
-const drawWindow = { FORMAT2: { compileToPhases: (fmt2, context) => {
-  compiled++;
-  return fmt2.historicalSinglesOverride === true || fmt2.completedMixedGroupOnly === true
-    ? FORMAT2.compileToPhases(fmt2, context)
-    : { topLevel: {}, phases: [], cfg: {} };
-}, summary: () => '' } };
-const edit = new Function('onCall', 'HttpsError', 'db', 'drawWindow', '_leTorneio', '_isTournamentAdmin',
-  'hasDrawnBracket', '_clonaConfigDeclarativa', '_drawFail', '_antesDoMotor', '_gravaTorneio', '_phaseTieCore', 'require',
+const edit = new Function('onCall', 'HttpsError',
   'const exports = {};\n' + handlerSource + '\nreturn exports.applyTournamentFormat;')(
-  fn => fn, HttpsError, db, drawWindow, async () => tournament, () => true, () => false,
-  cloneConfig, (code, message) => new HttpsError(code, message),
-  () => ({}), () => { writes++; return { clean: tournament }; }, require('../functions-autodraw/phase-tie-core'),
-  require('node:module').createRequire(path.join(__dirname, '..', 'functions-autodraw', 'index.js'))
-);
+  fn => fn, HttpsError);
+assert.doesNotMatch(handlerSource, /runTransaction|_gravaTorneio|compileToPhases/);
 
 // A terceira entrada de fmt2 é a ficha geral. Extrair o handler literalmente
 // evita testar apenas o validador puro e deixar a porta transacional descoberta.
@@ -512,14 +491,9 @@ const configHandler = new Function('onCall', 'HttpsError', 'db', '_CAMPOS_CONFIG
 );
 
 (async () => {
-  const newContractTournament = tournament;
-  tournament = { ...tournament, rulesContractVersion: 1 };
-  const writesBeforeLegacyEdit = writes;
   await assert.rejects(edit({ auth: { uid: 'owner' }, data: {
     tournamentId: 'tour_test', fmt2: { disputa: 'dupla' }
-  } }), { code: 'failed-precondition' }, 'torneio legado aberto não é migrado implicitamente');
-  assert.equal(writes, writesBeforeLegacyEdit, 'torneio legado permanece intacto');
-  tournament = newContractTournament;
+  } }), { code: 'failed-precondition' }, 'cliente antigo não grava pela callable aposentada');
   const openConfigTournament = configTournament;
   configTournament = { ...openConfigTournament, rulesContractVersion: 2, status: 'finished' };
   const writesBeforeFinished = configWrites;
@@ -756,16 +730,14 @@ const configHandler = new Function('onCall', 'HttpsError', 'db', '_CAMPOS_CONFIG
       teamSize: 2, fmt2: storedMixed.fmt2 }
   } }), { code: 'failed-precondition' });
   assert.equal(createTransactions, 0, 'misto forjado não abre transação');
-  await assert.rejects(edit({ auth: { uid: 'owner' }, data: {
-    tournamentId: 'tour_test', fmt2: { disputa: 'dupla', classificationSchedule: { mode: 'structred' } }
+  const invalidScheduleWrites = configWrites;
+  await assert.rejects(configHandler({ auth: { uid: 'owner' }, data: {
+    tournamentId: 'tour_test', patch: { fmt2: { disputa: 'dupla', classificationSchedule: { mode: 'structred' } } }
   } }), error => error.code === 'invalid-argument' && error.message.includes('fmt2.classificationSchedule.mode'));
-  assert.equal(compiled, 0, 'rejeita antes do compilador');
-  assert.equal(writes, 0, 'rejeita antes de qualquer escrita');
-  await assert.rejects(edit({ auth: { uid: 'owner' }, data: {
-    tournamentId: 'tour_test', fmt2: { classificationSchedule: { gamesPerUnit: 3.5 } }
+  await assert.rejects(configHandler({ auth: { uid: 'owner' }, data: {
+    tournamentId: 'tour_test', patch: { fmt2: { classificationSchedule: { gamesPerUnit: 3.5 } } }
   } }), error => error.code === 'invalid-argument' && error.message.includes('fmt2.classificationSchedule.gamesPerUnit'));
-  assert.equal(compiled, 0, 'edição rejeita número alterado antes do compilador');
-  assert.equal(writes, 0, 'edição rejeita número alterado antes de escrever');
+  assert.equal(configWrites, invalidScheduleWrites, 'edição inválida não escreve');
   for (const { field, fmt2 } of invalidContainers) {
     await assert.rejects(create({ auth: { uid: 'owner' }, data: {
       tournamentId: 'tour_' + Date.now() + '_' + 'a'.repeat(32),
@@ -773,38 +745,14 @@ const configHandler = new Function('onCall', 'HttpsError', 'db', '_CAMPOS_CONFIG
     } }), error => error.code === 'invalid-argument' && error.message.includes('fmt2.' + field));
     assert.equal(createCompiled, 0, field + ': criação não compila');
     assert.equal(createTransactions, 0, field + ': criação não abre transação');
-    await assert.rejects(edit({ auth: { uid: 'owner' }, data: {
-      tournamentId: 'tour_test', fmt2
+    const before = configWrites;
+    await assert.rejects(configHandler({ auth: { uid: 'owner' }, data: {
+      tournamentId: 'tour_test', patch: { fmt2 }
     } }), error => error.code === 'invalid-argument' && error.message.includes('fmt2.' + field));
-    assert.equal(compiled, 0, field + ': edição não compila');
-    assert.equal(writes, 0, field + ': edição não escreve');
+    assert.equal(configWrites, before, field + ': edição não escreve');
   }
-  const legacyEdit = await edit({ auth: { uid: 'owner' }, data: { tournamentId: 'tour_test', fmt2: historical } });
-  assert.equal(legacyEdit.ok, true, 'edição de dialeto histórico normalizado pela UI segue aceita');
-  assert.equal(compiled, 1);
-  assert.equal(writes, 1);
-  const wideEdit = await edit({ auth: { uid: 'owner' }, data: { tournamentId: 'tour_test', fmt2: wideHistorical } });
-  assert.equal(wideEdit.ok, true, 'edição histórica com mais de 16 grupos não é bloqueada');
-  assert.equal(compiled, 2);
-  assert.equal(writes, 2);
-  tournament = { id: 'tour_test', creatorUid: 'owner', sport: 'Futevôlei', teamSize: 1,
-    matches: [], phases: [], fmt2: historicalSingles };
-  const beforeApply = writes;
-  await assert.rejects(edit({ auth: { uid: 'owner' }, data: {
-    tournamentId: 'tour_test', fmt2: { disputa: 'individual' }
-  } }), { code: 'failed-precondition', message: 'Atualize o app para editar este torneio.' });
-  assert.equal(writes, beforeApply, 'apply não remove flag por cliente antigo');
   const clonedHistorical = cloneConfig(historicalSingles, 0, ['fmt2']);
   assert.equal(clonedHistorical.historicalSinglesOverride, true, 'clone real preserva flag');
-  const appliedHistorical = await edit({ auth: { uid: 'owner' }, data: {
-    tournamentId: 'tour_test', fmt2: clonedHistorical
-  } });
-  assert.equal(appliedHistorical.ok, true, 'apply recompila histórico individual');
-  assert.equal(tournament.teamSize, 1);
-  assert.equal(typeof tournament.teamSize, 'number');
-  assert.equal(tournament.fmt2.historicalSinglesOverride, true);
-  assert.equal(tournament.rulesContractVersion, undefined, 'edição histórica não migra o contrato de encerramento');
-  assert.equal(writes, beforeApply + 1);
   for (const [fmt2, field] of [
     [{ disputa: 'equipe' }, 'disputa'],
     [{ grupos: '3abc' }, 'grupos'],
@@ -894,18 +842,8 @@ const configHandler = new Function('onCall', 'HttpsError', 'db', '_CAMPOS_CONFIG
     } }), { code: 'failed-precondition' });
     assert.equal(configWrites, beforeMixedChange, 'mudança estrutural mista não escreve');
   }
-  tournament = structuredClone(storedMixed);
-  const beforeMixedApply = writes;
-  await assert.rejects(edit({ auth: { uid: 'owner' }, data: {
-    tournamentId: 'tour_test', fmt2: { disputa: 'dupla' }
-  } }), { code: 'failed-precondition' });
-  assert.equal(writes, beforeMixedApply, 'apply não remove marcador');
-  await assert.rejects(edit({ auth: { uid: 'owner' }, data: {
-    tournamentId: 'tour_test', fmt2: structuredClone(storedMixed.fmt2)
-  } }), { code: 'failed-precondition', message: 'Torneio encerrado não pode receber novo contrato.' });
-  assert.equal(writes, beforeMixedApply, 'contrato encerrado permanece intacto');
-  assert.equal(tournament.fmt2.completedMixedGroupOnly, true);
-  assert.equal(tournament.phases.length, 1);
+  assert.equal(configTournament.fmt2.completedMixedGroupOnly, true);
+  assert.equal(configTournament.phases.length, 1);
 
   const historicDrawn = { disputa: 'dupla', parceria: 'antiga',
     eliminatoria: { roundBounds: ['2026-11-01T23:00'] } };

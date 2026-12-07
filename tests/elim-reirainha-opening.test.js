@@ -230,12 +230,8 @@ function sameGroup(ns) { var pre = ns.map(function (n) { return n[0]; }); return
   var tournament = { id: 't1', sport: 'Beach Tennis', teamSize: 2, fmt2: saved.cfg, phases: saved.phases };
   W._f2MountInForm(form, 'Beach Tennis', tournament.fmt2, tournament);
   ok(form.innerHTML.indexOf('value="Final Prata"') >= 0, '(3) formulário de edição recupera nome explícito');
-  W._renderBackHeader = function () { return ''; };
-  W._findTournamentById = function () { return tournament; };
-  W.location.hash = '#formato/t1';
-  var page = { innerHTML: '' };
-  W.renderFormatoPage(page);
-  ok(page.innerHTML.indexOf('value="Final Prata"') >= 0, '(3) página de formato recupera nome explícito');
+  ok(W._f2GetConfig().eliminatoria.nome === 'Final Prata',
+    '(3) formulário único recupera a decisão explícita após reabrir');
 })();
 
 (function () {

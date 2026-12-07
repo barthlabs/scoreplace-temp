@@ -48,8 +48,8 @@ function validateAndCanonicalizeExplicitPolicy(config, HttpsError) {
   if (!config || typeof config !== 'object') return;
   const entries = [];
   if (own(config, 'politicaDaChave')) entries.push([config, 'politicaDaChave', 'politicaDaChave']);
-  // A ficha pode enviar ambos os envelopes; applyTournamentFormat recebe fmt2
-  // diretamente. Nenhum deles pode esconder uma política ou um toggle do outro.
+  // A ficha pode enviar ambos os envelopes. Nenhum deles pode esconder uma
+  // política ou um toggle do outro.
   const eliminations = [
     [config.fmt2 && config.fmt2.eliminatoria, 'fmt2.eliminatoria.politicaDaChave'],
     [config.eliminatoria, 'eliminatoria.politicaDaChave']

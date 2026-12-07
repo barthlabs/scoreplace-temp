@@ -2602,7 +2602,7 @@ function setupCreateTournamentModal() {
     var btn = document.getElementById('fase1-collapse-btn'); if (btn) btn.textContent = collapsed ? '▸' : '▾';
   };
   // ⚰️ v4.4.x DELETADO: _phaseCardHtml (montava o card de fase-2+) — construtor de
-  // empilhamento de fases substituído pelo configurador único window.FORMAT2 + #formato/:tId.
+  // empilhamento de fases substituído pelo configurador único window.FORMAT2 no formulário.
   // _renderPhases vira no-op: os helpers idx=0 vivos (_setPhaseWo/_togglePhaseResultEntry/
   // _setPhaseRankingType) ainda o chamam nos ramos idx>=1 — o no-op os deixa inócuos.
   window._renderPhases = function(){};
@@ -9696,6 +9696,17 @@ window.renderCreateTournamentPage = function (container, editId) {
     }, true);
     return;
   }
+  var _routeTournament = editId && window._editRouteLoadedTournament &&
+    window._editRouteLoadedTournament.id === String(editId)
+    ? window._editRouteLoadedTournament.tournament
+    : (editId && typeof window._findTournamentById === 'function' ? window._findTournamentById(editId) : null);
+  if (editId && _routeTournament &&
+      (typeof window._isUserOrgOrCoHost !== 'function' ||
+       !window._isUserOrgOrCoHost(_routeTournament, window.AppStore && window.AppStore.currentUser))) {
+    if (window._legacyFormatLinkTarget === String(editId)) window._legacyFormatLinkTarget = null;
+    container.innerHTML = '<div style="padding:3rem;text-align:center;color:var(--text-muted);">Só a organização pode editar este torneio.</div>';
+    return;
+  }
   var currentForm = document.getElementById('form-create-tournament');
   var currentId = currentForm && currentForm.querySelector('#edit-tournament-id');
   if (currentForm && String(currentId && currentId.value || '') !== String(editId || '')) {
@@ -9791,6 +9802,14 @@ window.renderCreateTournamentPage = function (container, editId) {
   // TODO torneio (criar OU editar, navegação OU refresh) mostra o mesmo configurador
   // e nunca o construtor de fases antigo (que fica só escondido). Idempotente por editId.
   if (typeof window._f2MountInEditForm === 'function') { try { window._f2MountInEditForm(); } catch (e) {} }
+  if (editId && window._legacyFormatLinkTarget === String(editId)) {
+    window._legacyFormatLinkTarget = null;
+    setTimeout(function () {
+      if (window.location.hash !== '#novo-torneio/' + editId) return;
+      var formatMount = document.getElementById('f2-config-mount');
+      if (formatMount && typeof formatMount.scrollIntoView === 'function') formatMount.scrollIntoView({ block: 'start' });
+    }, 80);
+  }
 
   // Re-rodar setup async que depende de DOM visível (places, venue map, GSM)
   setTimeout(function () {

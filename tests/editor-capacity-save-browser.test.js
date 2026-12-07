@@ -15,6 +15,7 @@ const root=path.resolve(__dirname,'..');
    window._renderBackHeader=o=>'<header class="sticky-back-header">'+o.rightHtml+'</header>';
    window._tourCoverSrc=()=>'';
    window.AppStore={tournaments:[],currentUser:{uid:'synthetic-org'},users:[],venues:[],customSports:[]};
+   window._isUserOrgOrCoHost=(t,user)=>!!(t&&user&&t.creatorUid===user.uid);
    window.alerts=[];window.saves=[];window.showNotification=()=>{};
   });
   for(const file of ['ui','domain/standings','domain/team-competition','domain/phase-grid-plan'])
@@ -141,6 +142,27 @@ const root=path.resolve(__dirname,'..');
   await open('synthetic-a');
   assert.equal(await field('tourn-name').inputValue(),'synthetic-a','return loads saved A; unsent draft was discarded on context change');
   assert.equal(await field('tourn-max-participants').inputValue(),'48');
+  await page.evaluate(()=>{
+    location.hash='#novo-torneio/synthetic-a';
+    window._legacyFormatLinkTarget='synthetic-a';
+    window.legacyFormatScrolls=0;
+    Element.prototype.scrollIntoView=function(){if(this.id==='f2-config-mount')legacyFormatScrolls++;};
+  });
+  await open('synthetic-a');
+  await page.evaluate(()=>renderCreateTournamentPage(document.querySelector('#view-container'),'synthetic-a'));
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(()=>legacyFormatScrolls),1,'link antigo leva aos controles de formato');
+  await open('synthetic-a');
+  assert.equal(await page.evaluate(()=>legacyFormatScrolls),1,'rolagem do link antigo é consumida uma vez');
+  await page.evaluate(()=>{
+    AppStore.currentUser={uid:'visitor'};
+    _editRouteFreshId='synthetic-a';
+    _editRouteLoadedTournament={id:'synthetic-a',tournament:_findTournamentById('synthetic-a')};
+    renderCreateTournamentPage(document.querySelector('#view-container'),'synthetic-a');
+  });
+  assert.match(await page.locator('#view-container').innerText(),/Só a organização pode editar/);
+  assert.equal(await page.locator('#view-container #form-create-tournament').count(),0,'visitante não recebe formulário editável');
+  await page.evaluate(()=>{AppStore.currentUser={uid:'synthetic-org'};});
   await open(null);
   assert.equal(await field('edit-tournament-id').inputValue(),'');
   assert.equal(await field('tourn-name').inputValue(),'','creation does not inherit edited name');

@@ -58,6 +58,16 @@ async function run() {
   assert.deepEqual(saved.fmt2.groupCategoryRules,cfg.groupCategoryRules);
   assert.deepEqual(saved.phases[0].classification.groupCategoryRules,cfg.groupCategoryRules);
   assert.equal(saved.phases.length,1);
+  const editedId='tour_'+Date.now()+'_'+require('node:crypto').randomBytes(16).toString('hex');
+  const initialCfg=structuredClone(cfg);
+  initialCfg.groupCategoryRules[0].gamesPerUnit=4;
+  const initialProjected=fmt.compileToPhases(initialCfg,{sport:'Beach Tennis',categories});
+  await invoke('createTournament',{tournamentId:editedId,config:{...initialProjected.topLevel,
+    name:'Outra configuração sintética',sport:'Beach Tennis',fmt2:initialCfg,combinedCategories:categories}});
+  await invoke('updateTournamentConfiguration',{tournamentId:editedId,patch:{fmt2:cfg}});
+  const edited=(await db.collection('tournaments').doc(editedId).get()).data();
+  assert.deepEqual(edited.fmt2,saved.fmt2,'editar para a mesma intenção produz o mesmo fmt2 da criação');
+  assert.deepEqual(edited.phases,saved.phases,'editar para a mesma intenção produz as mesmas fases da criação');
   await ref.update({testModeEnabled:true});
   const fullForm={...projected.topLevel,fmt2:cfg,phases:structuredClone(projected.phases)};
   fullForm.phases[0].gruposCount=99; // uma geometria enviada pela aba não substitui o intent fresco
@@ -131,12 +141,12 @@ async function run() {
     assert.equal(policy.fmt2.rotationCategoryRules[0].groupAlternation,false);
     assert.equal(policy.fmt2.rotationCategoryRules[1].groupAlternation,true);
     assert.deepEqual(policy.scheduleWindow.interleavedPlan.alternatingCategories,[{phaseIndex:0,category:'Divisão C'}]);
-    await invoke('applyTournamentFormat',{tournamentId:fastId,fmt2:rules.cfg});
+    await invoke('updateTournamentConfiguration',{tournamentId:fastId,patch:{fmt2:rules.cfg}});
     policy=(await fastRef.get()).data();
     assert.equal(policy.scheduleWindow.interleavedPlan.alternatingCategories.length,2);
     const forged=structuredClone(cfg);forged.eliminatoria.thirdPlaceEnabled=false;
     const pristine=(await fastRef.get()).data();
-    await assert.rejects(invoke('applyTournamentFormat',{tournamentId:fastId,fmt2:forged}),{code:'invalid-argument'});
+    await assert.rejects(invoke('updateTournamentConfiguration',{tournamentId:fastId,patch:{fmt2:forged}}),{code:'invalid-argument'});
     assert.deepEqual((await fastRef.get()).data(),pristine);
     await assert.rejects(invoke('createTournament',{tournamentId:'tour_'+Date.now()+'_'+require('node:crypto').randomBytes(16).toString('hex'),
       config:{name:'Inválido sintético',sport:'Beach Tennis',fmt2:forged,combinedCategories:categories}}),{code:'invalid-argument'});
@@ -148,7 +158,7 @@ async function run() {
     await fastRef.update({_nJogos:1,_nPartes:{matches:1},matches:[],status:'active'});
     const prior=(await fastRef.get()).data(),next=structuredClone(prior.fmt2);
     const afterDrawMode=structuredClone(prior.fmt2);afterDrawMode.rotationCategoryRules[0].groupAlternation=false;
-    await assert.rejects(invoke('applyTournamentFormat',{tournamentId:fastId,fmt2:afterDrawMode}),{code:'failed-precondition'});
+    await assert.rejects(invoke('updateTournamentConfiguration',{tournamentId:fastId,patch:{fmt2:afterDrawMode}}),{code:'failed-precondition'});
     assert.deepEqual((await fastRef.get()).data(),prior);
     next.eliminatoria.thirdPlaceEnabled=false;
     await invoke('updateTournamentConfiguration',{tournamentId:fastId,patch:{fmt2:next,scheduleWindow:{groupAlternation:true}}});
@@ -167,6 +177,7 @@ async function run() {
     await assert.rejects(invoke('updateTournamentConfiguration',{tournamentId:id,patch:{fmt2:invalid}}),{code:'invalid-argument'});
     assert.deepEqual((await ref.get()).data(),unchanged);
     await assert.rejects(invoke('applyTournamentFormat',{tournamentId:oldRef.id,fmt2:invalid}),{code:'failed-precondition'});
+    assert.deepEqual((await oldRef.get()).data(),oldBefore,'cliente antigo não altera torneio legado');
     console.log('Fast 8 real config: alternância + terceiro opcional atômicos, classificação e jogos físicos preservados');
   }
   // Eixos novos + combinação com zero devem ser uma única edição atômica.
