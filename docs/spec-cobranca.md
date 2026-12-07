@@ -6,6 +6,8 @@ O vínculo entre ID da inscrição e chaves de preço por rótulo integra o [con
 
 A [auditoria da obrigação por inscrição](auditoria-preco-inscricao-obrigacao.md) detalha a passagem da configuração ao débito persistido, o bloqueio de edição depois da primeira cobrança e dois contraexemplos sintéticos: renomear só o rótulo quebra a busca do preço, e base zero com tarifa repassada produz débito positivo.
 
+A [auditoria da isenção da taxa do torneio](auditoria-isencao-taxa-torneio.md) confirma a fronteira de 16/17 pessoas, o tratamento de inscrições externas sem preço armazenado e a distinção entre configuração paga e participantes efetivamente cobrados. A política comercial dessas escolhas ainda precisa ser validada, sem reescrever cobranças históricas.
+
 ## Pagamento da inscrição ao organizador
 
 | Decisão/estado | Comportamento localizado | Limite |
