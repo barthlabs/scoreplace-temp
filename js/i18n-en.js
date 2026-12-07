@@ -1,5 +1,16 @@
 // ─── English translations ───────────────────────────────────────────────────
 window._translations['en'] = {
+  'scheduleOrder.title': 'Category order',
+  'scheduleOrder.hint': 'Choose which category starts or finishes before another on the same day.',
+  'scheduleOrder.day': 'Day',
+  'scheduleOrder.before': 'Before',
+  'scheduleOrder.after': 'After',
+  'scheduleOrder.boundary': 'Compare',
+  'scheduleOrder.start': 'First game',
+  'scheduleOrder.end': 'Last finish',
+  'scheduleOrder.add': 'Set category order',
+  'scheduleOrder.remove': 'Remove order',
+  'scheduleOrder.invalid': 'Review the day and categories in the order rules.',
   "athleteEditor.prompt": "Enter the athlete’s name.",
   "athleteEditor.name": "Athlete name",
   "athleteEditor.accounts": "Accounts found",

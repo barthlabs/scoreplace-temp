@@ -986,7 +986,8 @@
         }
         var openings=pending.flatMap(job=>(job.windows || []).filter(row=>row.day===day.day).map(row=>origin+minutes(row.startTime))
           .concat(Number.isFinite(job.preferredAt) && new Date(job.preferredAt*60000).toISOString().slice(0,10)===day.day ? [job.preferredAt] : [],
-            Number.isFinite(job.exactAt) && new Date(job.exactAt*60000).toISOString().slice(0,10)===day.day ? [job.exactAt] : []));
+            Number.isFinite(job.exactAt) && new Date(job.exactAt*60000).toISOString().slice(0,10)===day.day ? [job.exactAt] : [],
+            (job.timingLimits || []).filter(limit=>limit.day===day.day && Number.isFinite(limit.min)).map(limit=>limit.min)));
         var reservations=anchors.flatMap(tile=>tile.day===day.day ?
           [origin+minutes(tile.startTime),origin+minutes(tile.startTime)+tile.duration] : []);
         var next=Math.min(...lanes.concat(openings,reservations).filter(finish=>finish>at));
@@ -1046,6 +1047,42 @@
         new Set(bounds.map(row=>row[boundary])).size===1 ? [] :
           [{group:group,boundary:boundary,bounds:bounds}]);
     });
+  }
+  function timingOrders(tournament) {
+    return (tournament?.scheduleWindow?.categoryTimingOrders || []).slice().sort((a,b)=>
+      a.day.localeCompare(b.day) || a.boundary.localeCompare(b.boundary) ||
+      a.before.localeCompare(b.before) || a.after.localeCompare(b.after));
+  }
+  function orderViolations(tiles,tournament) {
+    return timingOrders(tournament).flatMap(order=>{
+      var bounds=timingBounds(tiles,{day:order.day,categories:[order.before,order.after]});
+      return bounds.some(row=>row.missing) || bounds[0][order.boundary]>=bounds[1][order.boundary] ?
+        [{order:order,bounds:bounds}] : [];
+    });
+  }
+  function arrangeOrdered(jobs,days,courts,tournament,initial) {
+    var current=initial,orders=timingOrders(tournament),limits=[],attempts=0;
+    for(var order of orders) {
+      if(!orderViolations(current.tiles,{scheduleWindow:{categoryTimingOrders:[order]}}).length) continue;
+      var bounds=timingBounds(current.tiles,{day:order.day,categories:[order.before,order.after]});
+      if(bounds.some(row=>row.missing)) return {error:'Busca inconclusiva: a categoria escolhida não recebeu jogos no dia da relação de ordem.'};
+      var target=order.boundary==='start' ? bounds[0].start+1 : bounds[0].end;
+      var found=false;
+      for(var step=0;step<32 && attempts<256;step++,attempts++) {
+        var proposedLimits=limits.concat({category:order.after,day:order.day,
+          min:absoluteDay(order.day)+target+5*step,max:null});
+        var trial=arrange(jobs.map(job=>Object.assign({},job,{timingLimits:
+          (job.timingLimits || []).concat(proposedLimits.filter(limit=>limit.category===job.category))})),
+          days,courts,false,false);
+        if(trial.error || timingViolations(trial.tiles,tournament).length ||
+            orderViolations(trial.tiles,{scheduleWindow:{categoryTimingOrders:orders.slice(0,orders.indexOf(order)+1)}}).length) continue;
+        current=trial;limits=proposedLimits;found=true;break;
+      }
+      if(!found) return {error:'Busca inconclusiva: nenhuma proposta testada cumpre a ordem de '+order.before+' antes de '+order.after+' em '+order.day+'. Isso não prova impossibilidade.'};
+    }
+    if(timingViolations(current.tiles,tournament).length || orderViolations(current.tiles,tournament).length)
+      return {error:'Busca inconclusiva: nenhuma proposta testada cumpre todas as relações entre categorias.'};
+    return {tiles:current.tiles.map(tile=>{var copy=Object.assign({},tile);delete copy.timingLimits;return copy;})};
   }
   function arrangeDedicated(jobs,days,courts,tournament,budget) {
     var groups=timingGroups(tournament);
@@ -1168,12 +1205,17 @@
       rows.push({category:violation.group.categories.join(', '),day:violation.group.day,
         reason:'alinhamento-'+violation.boundary,minutes:0,neededEnd:null});
     });
-    if(deficits.size && !alignmentFailures.length && plan?.courts && Array.isArray(tiles) && tiles.length<=400) {
+    var orderFailures=plan?.schedulePolicyVersion===1 ? orderViolations(tiles,tournament) : [];
+    orderFailures.forEach(violation=>{
+      rows.push({category:violation.order.before+' → '+violation.order.after,day:violation.order.day,
+        reason:'ordem-'+violation.order.boundary,minutes:0,neededEnd:null});
+    });
+    if(deficits.size && !alignmentFailures.length && !orderFailures.length && plan?.courts && Array.isArray(tiles) && tiles.length<=400) {
       var jobs=tiles.map(tile=>{var copy=Object.assign({},tile);delete copy.preferredAt;return copy;});
       for(var courts=plan.courts+1;courts<=Math.min(128,plan.courts+3);courts++) {
         var trial=arrange(jobs,days,courts,false,false);
         if(!trial.error && !assessCapacityWithoutSimulation(trial.tiles,days,configured) &&
-            !timingViolations(trial.tiles,tournament).length) {
+            !timingViolations(trial.tiles,tournament).length && !orderViolations(trial.tiles,tournament).length) {
           alternatives.push({type:'add_courts',courts:courts,additional:courts-plan.courts});break;
         }
       }
@@ -1205,9 +1247,10 @@
       var configuredWindows=t.scheduleWindow?.categoryWindows || [];
       var distribution=t.scheduleWindow?.categoryDistribution || [];
       var aligned=timingGroups(t);
+      var ordered=timingOrders(t);
       var categorySlots=t.categorySchedule?.slots || [];
       var moveer=String(t?.id || '')==='tour_1795032904592_b767e74d477070775d1086045c6bfe12' &&
-        !configuredWindows.length && !distribution.length && !aligned.length && !categorySlots.length;
+        !configuredWindows.length && !distribution.length && !aligned.length && !ordered.length && !categorySlots.length;
       if(!moveer) plan.schedulePolicyVersion=1;
       jobs.forEach(job=>{job.windows=moveer ? [] : categoryWindowsFor(t,job.category,days);});
       if(jobs.some(job=>job.windows.some(row=>row.day==='0000-00-00')))
@@ -1229,9 +1272,9 @@
       var saved=t.scheduleWindow?.interleavedPlan;
       if (saved && Object.hasOwn(saved,'groupAssignments')) {
         var assigned=applyAssignments(jobs,plan,days,saved.groupAssignments);
-        if(assigned.error || !aligned.length) return assigned;
-        return timingViolations(assigned.tiles,t).length ?
-          {error:'A distribuição das quadras não cumpre o alinhamento escolhido. Revise a grade.'} : assigned;
+        if(assigned.error || !aligned.length && !ordered.length) return assigned;
+        return timingViolations(assigned.tiles,t).length || orderViolations(assigned.tiles,t).length ?
+          {error:'A distribuição das quadras não cumpre as relações entre categorias. Revise a grade.'} : assigned;
       }
       if (moveer) {
         if(courts!==6) return {error:'MOVEER Finals exige seis quadras na grade.'};
@@ -1240,11 +1283,13 @@
         var moveerResult=arrange(jobs,days,courts,false,true,true);
         return moveerResult.error ? moveerResult : {tiles:moveerResult.tiles,plan:toPlan(plan,moveerResult.tiles)};
       }
-      if(configuredWindows.length || distribution.length || aligned.length || categorySlots.length) {
+      if(configuredWindows.length || distribution.length || aligned.length || ordered.length || categorySlots.length) {
         var constrained=aligned.length ? arrangeAligned(jobs,days,courts,t) : arrange(jobs,days,courts,false,true);
         if(constrained.error) return constrained;
+        if(ordered.length) constrained=arrangeOrdered(jobs,days,courts,t,constrained);
+        if(constrained.error) return constrained;
         var assessed=assessCapacity(constrained.tiles,plan,days,t);
-        if(!assessed.feasible && spreadCategories.size && !aligned.length) {
+        if(!assessed.feasible && spreadCategories.size && !aligned.length && !ordered.length) {
           jobs.forEach(job=>{delete job.preferredAt;});
           var fallback=arrange(jobs,days,courts,false,true);
           if(!fallback.error && assessCapacity(fallback.tiles,plan,days,t).feasible) constrained=fallback;
@@ -1296,6 +1341,8 @@
       ['categorySchedule',(t.categorySchedule?.slots || []).map(r=>[r.category,r.day,r.order])]);
     if(plan?.schedulePolicyVersion===1 && timingGroups(t).length)
       values.push(['categoryTimingGroups',timingGroups(t).map(r=>[r.day,r.align,r.categories])]);
+    if(plan?.schedulePolicyVersion===1 && timingOrders(t).length)
+      values.push(['categoryTimingOrders',timingOrders(t).map(r=>[r.day,r.boundary,r.before,r.after])]);
     if(plan?.alternatingCategories?.length) values.push(['alternatingCategories',plan.alternatingCategories]);
     if(projected.phases.some(p=>p.groupCrossSeeding)) values.push(['groupCrossSeeding',projected.phases.map(p=>p.groupCrossSeeding===true)]);
     var raw=JSON.stringify(values,function (_,v) {
@@ -1341,6 +1388,8 @@
     if(error) reject(error);
     if(plan.schedulePolicyVersion===1 && timingViolations(expand(plan,Object.assign({},t,{phases:projected.phases})),t).length)
       reject('A grade não cumpre o alinhamento de horários das categorias. Gere outra proposta.');
+    if(plan.schedulePolicyVersion===1 && orderViolations(expand(plan,Object.assign({},t,{phases:projected.phases})),t).length)
+      reject('A grade não cumpre a ordem de início ou término das categorias. Gere outra proposta.');
   }
   // Recompõe somente a fase ainda não sorteada. Todas as reservas publicadas
   // permanecem obstáculos fixos, inclusive quando categorias se intercalam.
@@ -1366,6 +1415,15 @@
     });
     if (jobs.filter(job=>Number(job.phaseIndex || 0)<=current).length!==fixed.length)
       throw new Error('A alteração modificaria jogos da fase em andamento.');
+    if(saved.schedulePolicyVersion===1 && timingOrders(after).length) {
+      var fixedCategories=new Set(fixed.map(tile=>tile.category));
+      var unfinishedCategories=new Set(jobs.filter(job=>Number(job.phaseIndex || 0)>current).map(job=>job.category));
+      var fixedOrders=timingOrders(after).filter(order=>fixedCategories.has(order.before) &&
+        fixedCategories.has(order.after) && !unfinishedCategories.has(order.before) &&
+        !unfinishedCategories.has(order.after));
+      if(fixedOrders.length && orderViolations(fixed,{scheduleWindow:{categoryTimingOrders:fixedOrders}}).length)
+        throw new Error('A ordem configurada conflita com horários já publicados.');
+    }
     var pending=jobs.filter(job=>Number(job.phaseIndex || 0)>current), placed=fixed.slice();
     var horizon=absoluteDay(days.at(-1).day)+1440+Math.min(400*1440,jobs.reduce((n,j)=>n+j.duration,0)+1440);
     function endOf(tile) { return absoluteDay(tile.day)+minutes(tile.startTime)+tile.duration; }
@@ -1447,7 +1505,7 @@
     }catch(error){value={error:error.message};}
     operationEstimates.set(t,{key:key,value:value});return value;
   }
-  var api = {rebuildFuture:rebuildFuture,estimateOperation:estimateOperation,displayDays:displayDays, suggestedAssignments:suggestedAssignments,applyAssignments:applyAssignments,bindAssignments:bindAssignments,precedes:precedes,v2Duration:v2Duration,canInterleave:canInterleave,assertPlan:assertPlan,project:project,technicalPositions:technicalPositions,positionKey:positionKey,suggestProjected:suggestProjected,assessCapacity:assessCapacity,timingViolations:timingViolations, minutes:minutes, clock:clock, duration:duration, expand:expand, validate:validate,
+  var api = {rebuildFuture:rebuildFuture,estimateOperation:estimateOperation,displayDays:displayDays, suggestedAssignments:suggestedAssignments,applyAssignments:applyAssignments,bindAssignments:bindAssignments,precedes:precedes,v2Duration:v2Duration,canInterleave:canInterleave,assertPlan:assertPlan,project:project,technicalPositions:technicalPositions,positionKey:positionKey,suggestProjected:suggestProjected,assessCapacity:assessCapacity,timingViolations:timingViolations,orderViolations:orderViolations, minutes:minutes, clock:clock, duration:duration, expand:expand, validate:validate,
     move:move, toPlan:toPlan, preset:preset, stageKey:stageKey, groupLabel:groupLabel, numbered:numbered,
     gameStarts:gameStarts, eliminationLabels:eliminationLabels,describeProjectedTiles:describeProjectedTiles,matchupSides:matchupSides,matchupLabel:matchupLabel, suggest:suggest,
     expectedSignatures:expectedSignatures, signatures:signatures,

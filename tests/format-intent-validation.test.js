@@ -482,6 +482,18 @@ const configHandler = new Function('onCall', 'HttpsError', 'db', '_CAMPOS_CONFIG
       categories:['Fem Diamante','Fem Ouro'],align:'start'}]}}}});
   assert.equal(timingSaved.ok,true,'alinhamento é gravado pela porta real');
   assert.equal(configTournament.scheduleWindow.categoryTimingGroups[0].align,'start');
+  const timingOrderSaved=await configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
+    patch:{scheduleWindow:{categoryTimingOrders:[{day:gridDays[0].day,
+      before:'Fem Diamante',after:'Fem Ouro',boundary:'end'}]}}}});
+  assert.equal(timingOrderSaved.ok,true,'ordem entre categorias é gravada pela porta real');
+  assert.equal(configTournament.scheduleWindow.categoryTimingOrders[0].boundary,'end');
+  const writesBeforeBadOrder=configWrites;
+  await assert.rejects(configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
+    patch:{scheduleWindow:{categoryTimingOrders:[
+      {day:gridDays[0].day,before:'Fem Diamante',after:'Fem Ouro',boundary:'start'},
+      {day:gridDays[0].day,before:'Fem Ouro',after:'Fem Diamante',boundary:'start'}]}}}}),
+  {code:'invalid-argument'},'ciclo de ordem é rejeitado');
+  assert.equal(configWrites,writesBeforeBadOrder,'ciclo não grava');
   const writesBeforeBadTiming=configWrites;
   await assert.rejects(configHandler({auth:{uid:'owner'},data:{tournamentId:'tour_test',
     patch:{scheduleWindow:{categoryTimingGroups:[{day:gridDays[0].day,
@@ -529,6 +541,10 @@ const configHandler = new Function('onCall', 'HttpsError', 'db', '_CAMPOS_CONFIG
     patch:{ scheduleWindow:{categoryDistribution:[{category:'Fem Diamante',mode:'spread'}]} } } }),
   {code:'failed-precondition'},'preferência de categoria não muda após publicar jogos');
   assert.equal(configWrites,beforeDistributionAfterDraw);
+  await assert.rejects(configHandler({ auth:{ uid:'owner' }, data:{ tournamentId:'tour_test',
+    patch:{ scheduleWindow:{categoryTimingOrders:[{day:gridDays[0].day,
+      before:'Fem Diamante',after:'Fem Ouro',boundary:'start'}]} } } }),
+  {code:'failed-precondition'},'ordem não muda após publicar jogos');
   await assert.rejects(configHandler({ auth:{ uid:'owner' }, data:{ tournamentId:'tour_test',
     patch:{ scheduleWindow:{categoryTimingGroups:[{day:gridDays[0].day,
       categories:['Fem Diamante','Fem Ouro'],align:'start'}]} } } }),

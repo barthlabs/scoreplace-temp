@@ -1,5 +1,16 @@
 // ─── Portuguese (pt-BR) translations ────────────────────────────────────────
 window._translations['pt'] = {
+  'scheduleOrder.title': 'Ordem entre categorias',
+  'scheduleOrder.hint': 'Defina qual categoria começa ou termina antes de outra no mesmo dia.',
+  'scheduleOrder.day': 'Dia',
+  'scheduleOrder.before': 'Antes',
+  'scheduleOrder.after': 'Depois',
+  'scheduleOrder.boundary': 'Comparar',
+  'scheduleOrder.start': 'Primeiro jogo',
+  'scheduleOrder.end': 'Último término',
+  'scheduleOrder.add': 'Definir ordem',
+  'scheduleOrder.remove': 'Retirar ordem',
+  'scheduleOrder.invalid': 'Revise o dia e as categorias das relações de ordem.',
   "athleteEditor.prompt": "Digite o nome do atleta.",
   "athleteEditor.name": "Nome do atleta",
   "athleteEditor.accounts": "Contas encontradas",

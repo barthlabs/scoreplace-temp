@@ -390,8 +390,8 @@
     var capacity=state.plan.schedulePolicyVersion===1 ? model.assessCapacity(state.tiles,state.plan,daysOf(state),state.tournament) : null;
     if (capacity && !capacity.feasible) {
       var first=capacity.deficits[0], alternative=capacity.alternatives.find(function(row){return row.type==='add_courts';});
-      showError(first.reason.startsWith('alinhamento-') ?
-        'A agenda não cumpre o alinhamento de '+first.category+' em '+first.day+'. Gere outra proposta ou revise as relações.' :
+      showError(first.reason.startsWith('alinhamento-') || first.reason.startsWith('ordem-') ?
+        'A agenda não cumpre a relação entre '+first.category+' em '+first.day+'. Gere outra proposta ou revise as relações.' :
         'A agenda ainda não cabe: '+first.category+' em '+first.day+' precisa de '+first.minutes+
         ' minuto(s) de ajuste'+(first.neededEnd?' (término estimado '+first.neededEnd+')':'')+'.'+
         (alternative?' Outra opção calculada: '+alternative.courts+' quadras.':'')+' Revise a faixa antes de sortear.');

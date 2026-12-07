@@ -32,6 +32,28 @@ assert.equal(validate(distributed, HttpsError).length, 3,
 const timing=structuredClone(distributed);
 timing.scheduleWindow.categoryTimingGroups=[{day,categories:['Diamante','Ouro'],align:'both'}];
 assert.equal(validate(timing,HttpsError).length,3,'alinhamento válido pode acompanhar as janelas');
+const ordered=structuredClone(distributed);
+ordered.scheduleWindow.categoryTimingOrders=[{day,before:'Diamante',after:'Ouro',boundary:'start'}];
+assert.equal(validate(ordered,HttpsError).length,3,'ordem válida pode acompanhar a agenda');
+for(const orders of [null,Array.from({length:33},()=>({day,before:'Diamante',after:'Ouro',boundary:'start'})),
+  [{day:'2026-11-14',before:'Diamante',after:'Ouro',boundary:'start'}],
+  [{day,before:'Diamante',after:'Diamante',boundary:'start'}],
+  [{day,before:'Inexistente',after:'Ouro',boundary:'start'}],
+  [{day,before:'Diamante',after:'Ouro',boundary:'wrong'}],
+  [{day,before:'Diamante',after:'Ouro',boundary:'start'},
+    {day,before:'Ouro',after:'Diamante',boundary:'start'}]]) {
+  const invalid=structuredClone(ordered);invalid.scheduleWindow.categoryTimingOrders=orders;
+  assert.throws(()=>validate(invalid,HttpsError),error=>error.code==='invalid-argument',
+    'servidor recusa ordem malformada ou cíclica');
+}
+const contradictory=structuredClone(timing);
+contradictory.scheduleWindow.categoryTimingOrders=[{day,before:'Diamante',after:'Ouro',boundary:'start'}];
+assert.throws(()=>validate(contradictory,HttpsError),error=>error.code==='invalid-argument' &&
+  /juntas e em ordem/.test(error.message),'ordem estrita contraditória à igualdade é recusada');
+const orderOnLegacyPlan=structuredClone(ordered);
+orderOnLegacyPlan.scheduleWindow.interleavedPlan={schema:2};
+assert.throws(()=>validate(orderOnLegacyPlan,HttpsError),error=>error.code==='invalid-argument' &&
+  /nova proposta/.test(error.message),'ordem nova exige plano com política atual');
 const timingOnLegacyPlan=structuredClone(timing);
 timingOnLegacyPlan.scheduleWindow.interleavedPlan={schema:2};
 assert.throws(()=>validate(timingOnLegacyPlan,HttpsError),error=>error.code==='invalid-argument' &&
@@ -79,6 +101,13 @@ assert.deepEqual(validate(participantsWithPolicy,HttpsError),[],
 participantsWithPolicy.scheduleWindow.categoryTimingGroups=[{day,categories:['Diamante','Ouro'],align:'start'}];
 assert.throws(()=>validate(participantsWithPolicy,HttpsError),error=>error.code==='invalid-argument',
   'participantes recusam alinhamento ativo');
+participantsWithPolicy.scheduleWindow.categoryTimingGroups=[];
+participantsWithPolicy.scheduleWindow.categoryTimingOrders=[];
+assert.deepEqual(validate(participantsWithPolicy,HttpsError),[],
+  'participantes aceitam lista de ordens vazia');
+participantsWithPolicy.scheduleWindow.categoryTimingOrders=[{day,before:'Diamante',after:'Ouro',boundary:'start'}];
+assert.throws(()=>validate(participantsWithPolicy,HttpsError),error=>error.code==='invalid-argument',
+  'participantes recusam ordem ativa');
 const plan = window._schGradeEstimada(t);
 assert.equal(plan.cabe, true);
 assert.equal(plan.slots.length, 4);

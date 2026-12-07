@@ -148,6 +148,24 @@ async function datedReview(browser,scripts) {
     'categoria removida invalida a relação sem apagá-la silenciosamente');
   await page.evaluate(()=>_removeCategoryTimingGroup(0));
   assert.equal(await page.evaluate(()=>_readEstimatedGameHours().mode),'organizer');
+  await page.evaluate(()=>{
+    window._getCreateFormCategoryData=()=>({combinedCategories:['Categoria A','Categoria B']});
+    window._renderEstimatedGameHours();
+  });
+  await page.getByRole('button',{name:'Definir ordem'}).click();
+  assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryTimingOrders),
+    [{day:D[0].day,before:'Categoria A',after:'Categoria B',boundary:'start'}],
+    'o editor grava a ordem relativa sem depender do nome do torneio');
+  await page.locator('.estimated-games-order-row select[data-field=boundary]').selectOption('end');
+  assert.equal(await page.evaluate(()=>_readEstimatedGameHours().categoryTimingOrders[0].boundary),'end');
+  await page.evaluate(()=>{
+    window._getCreateFormCategoryData=window.previousCategoryReader;
+    window._renderEstimatedGameHours();
+  });
+  assert.match(await page.evaluate(()=>_readEstimatedGameHours().error),/Revise o dia e as categorias/,
+    'categoria removida invalida a ordem sem apagá-la silenciosamente');
+  await page.evaluate(()=>_removeCategoryTimingOrder(0));
+  assert.equal(await page.evaluate(()=>_readEstimatedGameHours().mode),'organizer');
   assert.equal(await page.getByRole('button',{name:'Gerar proposta de grade'}).count(),1);
   assert.equal(await setDates(''),'participants');
   await page.evaluate(()=>_setEstimatedScheduleMode('participants'));
@@ -158,6 +176,8 @@ async function datedReview(browser,scripts) {
     'ao alternar para participantes, a tela descarta a distribuição escolhida no modo organizador');
   assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryTimingGroups),[],
     'ao alternar para participantes, a tela descarta o alinhamento');
+  assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryTimingOrders),[],
+    'ao alternar para participantes, a tela descarta a ordem entre categorias');
   const prepare=page.getByRole('button',{name:'Definir horários e preparar grade de quadras'});
   assert.equal(await prepare.count(),1);
   await prepare.click();

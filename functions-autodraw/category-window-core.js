@@ -8,15 +8,16 @@ function validate(t, HttpsError) {
   const schedule = t && t.scheduleWindow;
   if (schedule == null) return [];
   // Documentos legados sem modo nem janelas preservam a leitura anterior.
-  if (schedule.mode === undefined && schedule.categoryWindows === undefined && schedule.categoryDistribution === undefined && schedule.categoryTimingGroups === undefined) return [];
+  if (schedule.mode === undefined && schedule.categoryWindows === undefined && schedule.categoryDistribution === undefined && schedule.categoryTimingGroups === undefined && schedule.categoryTimingOrders === undefined) return [];
   if (!schedule || typeof schedule !== 'object' || Array.isArray(schedule) ||
-      Object.keys(schedule).some(key => !['version', 'mode', 'days', 'categoryWindows', 'categoryDistribution', 'categoryTimingGroups', 'interleavedPlan', 'phaseCallOrder', 'groupAlternation'].includes(key))) fail('Agenda de jogos inválida.');
+      Object.keys(schedule).some(key => !['version', 'mode', 'days', 'categoryWindows', 'categoryDistribution', 'categoryTimingGroups', 'categoryTimingOrders', 'interleavedPlan', 'phaseCallOrder', 'groupAlternation'].includes(key))) fail('Agenda de jogos inválida.');
   if (schedule.groupAlternation !== undefined && typeof schedule.groupAlternation !== 'boolean') fail('Alternância de grupos inválida.');
   if (schedule.mode !== undefined && !['organizer', 'participants'].includes(schedule.mode)) fail('Modo de horários inválido.');
   if (schedule.mode === 'participants' && ((Array.isArray(schedule.days) && schedule.days.length) ||
       (Array.isArray(schedule.categoryWindows) && schedule.categoryWindows.length) ||
       (Array.isArray(schedule.categoryDistribution) && schedule.categoryDistribution.length) ||
-      (Array.isArray(schedule.categoryTimingGroups) && schedule.categoryTimingGroups.length) || schedule.interleavedPlan)) fail('Jogos combinados pelos participantes não podem ter grade fixa.');
+      (Array.isArray(schedule.categoryTimingGroups) && schedule.categoryTimingGroups.length) ||
+      (Array.isArray(schedule.categoryTimingOrders) && schedule.categoryTimingOrders.length) || schedule.interleavedPlan)) fail('Jogos combinados pelos participantes não podem ter grade fixa.');
   if (schedule.mode === 'organizer' && (!Array.isArray(schedule.days) || !schedule.days.length)) fail('Informe ao menos um dia com jogos.');
   if (schedule.mode === 'organizer') {
     const phaseStart = String(t.startDate || '').slice(0, 10), phaseEnd = String(t.endDate || '').slice(0, 10);
@@ -71,6 +72,46 @@ function validate(t, HttpsError) {
     });
     if (timingGroups.length && schedule.interleavedPlan && schedule.interleavedPlan.schedulePolicyVersion !== 1)
       fail('Gere uma nova proposta de grade para aplicar o alinhamento entre categorias.');
+  }
+  const timingOrders = schedule.categoryTimingOrders;
+  if (timingOrders !== undefined) {
+    if (!Array.isArray(timingOrders) || timingOrders.length > 32 ||
+        (timingOrders.length && schedule.mode !== 'organizer')) fail('Ordem entre categorias inválida.');
+    const days = new Set((Array.isArray(schedule.days) ? schedule.days : []).map(row => row && row.day));
+    const seen = new Set(), graphs = new Map();
+    timingOrders.forEach(row => {
+      if (!row || typeof row !== 'object' || Array.isArray(row) ||
+          Object.keys(row).sort().join(',') !== 'after,before,boundary,day' ||
+          !days.has(row.day) || !['start', 'end'].includes(row.boundary) ||
+          typeof row.before !== 'string' || typeof row.after !== 'string' ||
+          row.before === row.after || !categories.has(row.before) || !categories.has(row.after))
+        fail('Ordem entre categorias inválida. Revise o dia e as categorias selecionadas.');
+      const key = JSON.stringify([row.day, row.boundary, row.before, row.after]);
+      if (seen.has(key)) fail('Relação de ordem repetida entre ' + row.before + ' e ' + row.after + '.');
+      seen.add(key);
+      if ((timingGroups || []).some(group => group.day === row.day &&
+          (group.align === row.boundary || group.align === 'both') &&
+          group.categories.includes(row.before) && group.categories.includes(row.after)))
+        fail('As categorias ' + row.before + ' e ' + row.after + ' não podem começar ou terminar juntas e em ordem no mesmo limite.');
+      const graphKey = JSON.stringify([row.day, row.boundary]);
+      if (!graphs.has(graphKey)) graphs.set(graphKey, new Map());
+      const graph = graphs.get(graphKey);
+      if (!graph.has(row.before)) graph.set(row.before, new Set());
+      graph.get(row.before).add(row.after);
+    });
+    graphs.forEach(graph => {
+      const visiting = new Set(), done = new Set();
+      function visit(category) {
+        if (visiting.has(category)) fail('A ordem entre categorias forma um ciclo no mesmo dia e limite.');
+        if (done.has(category)) return;
+        visiting.add(category);
+        for (const next of graph.get(category) || []) visit(next);
+        visiting.delete(category);done.add(category);
+      }
+      for (const category of graph.keys()) visit(category);
+    });
+    if (timingOrders.length && schedule.interleavedPlan && schedule.interleavedPlan.schedulePolicyVersion !== 1)
+      fail('Gere uma nova proposta de grade para aplicar a ordem entre categorias.');
   }
   const windows = schedule.categoryWindows;
   if (windows === undefined) return [];

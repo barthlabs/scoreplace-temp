@@ -135,6 +135,36 @@ if (require.main===module) {
   assert.match(G.assessCapacity(brokenAlignment,alignedStart.plan,D,aligned).deficits[0].reason,/alinhamento/);
   const alignedOther=G.suggestProjected({...aligned,id:'outro-id',name:'Outro nome'},D,w);
   assert.deepEqual(alignedOther.plan,alignedStart.plan,'alinhamento depende da configuração, não da identidade');
+  const orderedStart=structuredClone(aligned);
+  orderedStart.scheduleWindow.categoryTimingGroups=[];
+  orderedStart.scheduleWindow.categoryWindows=[];
+  orderedStart.scheduleWindow.categoryTimingOrders=[{day:D[0].day,before:'A',after:'B',boundary:'start'}];
+  const startOrderProposal=G.suggestProjected(orderedStart,D,w);
+  assert(!startOrderProposal.error,startOrderProposal.error);
+  assert.equal(G.orderViolations(startOrderProposal.tiles,orderedStart).length,0);
+  const brokenOrder=structuredClone(startOrderProposal.tiles);
+  brokenOrder.filter(tile=>tile.category==='A').forEach(tile=>{tile.startTime='20:00';});
+  assert.equal(G.assessCapacity(brokenOrder,startOrderProposal.plan,D,orderedStart).feasible,false,
+    'agenda operacional não apresenta ordem quebrada como viável');
+  assert.match(G.assessCapacity(brokenOrder,startOrderProposal.plan,D,orderedStart).deficits[0].reason,/ordem/);
+  G.assertPlan(orderedStart,startOrderProposal.plan,D,w);
+  assert.deepEqual(G.suggestProjected({...orderedStart,id:'outro-id',name:'Outra edição'},D,w).plan,
+    startOrderProposal.plan,'a ordem declarada independe da identidade do torneio');
+  const orderedEnd=structuredClone(orderedStart);
+  orderedEnd.scheduleWindow.categoryTimingOrders[0].boundary='end';
+  const endOrderProposal=G.suggestProjected(orderedEnd,D,w);
+  assert(!endOrderProposal.error,endOrderProposal.error);
+  assert.equal(G.orderViolations(endOrderProposal.tiles,orderedEnd).length,0);
+  assert.notEqual(endOrderProposal.plan.inputSignature,startOrderProposal.plan.inputSignature);
+  const orderedEmpty=structuredClone(orderedStart);
+  orderedEmpty.scheduleWindow.categoryTimingOrders=[];
+  assert.notEqual(G.suggestProjected(orderedEmpty,D,w).plan.inputSignature,startOrderProposal.plan.inputSignature);
+  const mixedRelations=structuredClone(orderedStart);
+  mixedRelations.scheduleWindow.categoryTimingGroups=[{day:D[0].day,categories:['A','B'],align:'end'}];
+  const mixedProposal=G.suggestProjected(mixedRelations,D,w);
+  assert(!mixedProposal.error,mixedProposal.error);
+  assert.equal(G.timingViolations(mixedProposal.tiles,mixedRelations).length,0);
+  assert.equal(G.orderViolations(mixedProposal.tiles,mixedRelations).length,0);
   const alignedEnd=structuredClone(aligned);
   alignedEnd.scheduleWindow.categoryTimingGroups[0].align='end';
   const endProposal=G.suggestProjected(alignedEnd,D,w);
@@ -215,6 +245,20 @@ if (require.main===module) {
     'fase futura não altera o término conjunto que depende de reservas publicadas');
   assert.equal(G.timingViolations(G.expand(publishedProposal.plan,publishedAlignment),publishedAlignment).length,0,
     'reconstrução rejeitada não altera a grade publicada');
+  const publishedOrder=scenario(['A','B'],[16,16],[8,8],[3,3],[2,2]);
+  publishedOrder.courtCount=4;
+  publishedOrder.scheduleWindow={mode:'organizer',days:D,
+    categoryTimingOrders:[{day:D[0].day,before:'A',after:'B',boundary:'start'}]};
+  const publishedOrderProposal=G.suggestProjected(publishedOrder,D,w);
+  assert(!publishedOrderProposal.error,publishedOrderProposal.error);
+  publishedOrder.currentPhaseIndex=0;
+  publishedOrder.scheduleWindow.interleavedPlan=publishedOrderProposal.plan;
+  const rebuiltOrder=G.rebuildFuture(publishedOrder,structuredClone(publishedOrder),w);
+  assert.deepEqual(rebuiltOrder.blocks.filter(block=>block.phaseIndex===0),
+    publishedOrderProposal.plan.blocks.filter(block=>block.phaseIndex===0),
+    'reconstrução conserva exatamente os jogos publicados sob ordem relativa');
+  assert.equal(G.orderViolations(G.expand(rebuiltOrder,publishedOrder),publishedOrder).length,0,
+    'a fase futura reconstruída mantém a ordem relativa configurada');
   const publishedRestricted=structuredClone(t);
   publishedRestricted.scheduleWindow=structuredClone(restricted.scheduleWindow);
   publishedRestricted.currentPhaseIndex=0;
@@ -282,6 +326,12 @@ if (require.main===module) {
   const legacy=require('./fixtures/phase-grid-category-window-2761.json');
   const beforeLegacy=JSON.stringify(legacy);
   G.assertPlan(legacy.t,legacy.plan,legacy.days,w);
+  const legacyWithEmptyOrder=structuredClone(legacy.t);
+  legacyWithEmptyOrder.scheduleWindow.categoryTimingOrders=[];
+  G.assertPlan(legacyWithEmptyOrder,legacy.plan,legacy.days,w);
+  assert.equal(G.suggestProjected(legacyWithEmptyOrder,legacy.days,w).plan.inputSignature,
+    G.suggestProjected(legacy.t,legacy.days,w).plan.inputSignature,
+    'lista de ordem vazia preserva a assinatura atual da grade antiga');
   assert(G.expand(legacy.plan,legacy.t).every(t=>t.day==='2026-12-02' && t.startTime>='10:00'));
   assert.equal(JSON.stringify(legacy),beforeLegacy,'abrir/validar não migra nem apaga horários salvos');
   const regenerated=G.suggestProjected(legacy.t,legacy.days,w);
