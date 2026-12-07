@@ -27,6 +27,7 @@ O organizador pode corrigir decisões enquanto elas não contradizem inscriçõe
 2. **Estados históricos.** O bloqueio geral de `finished` usa `rulesContractVersion >= 2`; a semântica de edição de um torneio legado concluído requer matriz própria. A [spec de ciclo de vida](spec-ciclo-vida-torneio.md) já registra que a callable de reabertura não verifica a origem do fechamento.
 3. **Decisões independentes.** Visibilidade, quem lança placar, identidade visual e agenda não têm a mesma irreversibilidade esportiva; algumas recebem guardas adicionais. Um inventário por campo precisa declarar default histórico, autoridade, fato que o congela e comando de revisão, em vez de tratar `_CONFIG_ESTRUTURAL` como especificação completa.
 4. **Identidade de categoria.** Renomear ou remover categoria atravessa inscrição, capacidade, preço, agenda e regras esportivas. Aplicar o mesmo estado de edição a uma única dessas estruturas pode deixar as demais órfãs; ver [contrato transversal](contrato-identidade-categoria-configuracao.md).
+5. **Categoria de uma inscrição após sorteio.** A [auditoria das duas portas da Análise](auditoria-atribuicao-categoria-apos-sorteio.md) mostra que o lote canônico recusa quando há jogos, enquanto o handler legado entrega ao escritor uma mudança de `A` para `B` mesmo com jogo sintético publicado em `A`. A prova legada termina na fronteira do escritor; a matriz de pessoa já materializada, espera e fase futura requer definição e teste de persistência.
 
 ## Prova necessária
 
