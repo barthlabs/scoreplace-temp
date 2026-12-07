@@ -126,6 +126,12 @@ desenha pela `politicaDaChave` da ficha. A escolha posterior não altera o
 desenho nesse cenário. Contingências de elenco precisam ter efeito declarado
 sem reapresentar a política esportiva já configurada.
 
+A [auditoria da entrada tardia](auditoria-entrada-tardia-politica-chave.md) prova
+outra sobreposição: o painel de inscrições abertas oferece `repescagem` ou
+`bye`, mas o integrador atual segue `politicaDaChave` da fase. Com quatro
+inscritos e um tardio, a escolha do painel não mudou entre inclusão e proposta
+pendente. `standby` altera a regra de admissão e requer prova separada.
+
 A [auditoria da rodada de entrada](auditoria-abertura-eliminatoria.md) separa a
 formação Rei/Rainha já existente da preliminar técnica que ajusta o tamanho
 da chave. A primeira pode ler inscritos ou classificados e cortar dois ou
