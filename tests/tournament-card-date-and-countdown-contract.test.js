@@ -28,13 +28,54 @@ const moveerEarly=DateCard.displayRange({...moveer,matches:[{...moveer.matches[0
 if (moveerEarly.end!=='2026-12-06T17:45'||!moveerEarly.estimated) throw new Error('MOVEER aplica adiantamento sem depender do offset do dispositivo');
 const moveerDone=DateCard.displayRange({...moveer,matches:[moveer.matches[0],{...moveer.matches[1],resultAt:Date.parse('2026-12-06T13:00:00Z')}]});
 if (moveerDone.end!=='2026-12-06T10:00'||moveerDone.estimated) throw new Error('MOVEER encerrado usa o último resultado real');
+const futureA={...moveer,id:'tour_future_a',name:'Torneio A'};
+const futureB={...moveer,id:'tour_future_b',name:'Torneio B'};
+for (const variant of [
+  t=>t,
+  t=>({...t,matches:[{...t.matches[0],scheduledAt:'2026-12-06T09:00:00-03:00',resultAt:'2026-12-06T12:20:00.000Z'},t.matches[1]]}),
+  t=>({...t,matches:[t.matches[0],{...t.matches[1],resultAt:Date.parse('2026-12-06T13:00:00Z')}]}),
+  t=>({...t,matches:[{...t.matches[0],resultAt:'2026-12-06T12:45:00.000Z'},t.matches[1]]})
+]) {
+  const expected=DateCard.displayRange(variant(moveer));
+  if (JSON.stringify(DateCard.displayRange(variant(futureA)))!==JSON.stringify(expected) ||
+      JSON.stringify(DateCard.displayRange(variant(futureB)))!==JSON.stringify(expected))
+    throw new Error('dois IDs sintéticos com a mesma configuração devem exibir o mesmo término');
+}
+if (DateCard.displayRange({...futureA,endTimeEstimated:false}).estimated ||
+    DateCard.displayRange({...futureA,endTimeEstimated:false}).end!=='2026-12-06T23:59')
+  throw new Error('hora final declarada não é substituída pela estimativa da grade');
+const oldGeo=global._venueGeo;
+global._venueGeo=require('../js/views/venue-geo-core.js');
+const completedInZone={...futureA,timeZone:'America/Manaus',matches:[moveer.matches[0],
+  {...moveer.matches[1],resultAt:Date.parse('2026-12-06T13:00:00Z')}]};
+if (DateCard.displayRange(completedInZone).end!=='2026-12-06T09:00')
+  throw new Error('término real usa a hora civil do fuso explícito do evento');
+if (DateCard.displayRange({...completedInZone,timeZone:undefined,venueCity:'Manaus'}).end!=='2026-12-06T09:00')
+  throw new Error('término real usa o fuso resolvido da cidade do evento');
+if (DateCard.displayRange({...completedInZone,timeZone:'Inválido/Fuso'}).end!=='2026-12-06T10:00')
+  throw new Error('fuso explícito inválido conserva a leitura histórica sem lançar');
+global._venueGeo={resolverFuso:()=>({tz:'Inválido/Fuso'})};
+if (DateCard.displayRange(completedInZone).end!=='2026-12-06T10:00')
+  throw new Error('resolvedor incompleto não derruba a leitura do cartão');
+delete global._venueGeo;
+if (DateCard.displayRange(completedInZone).end!=='2026-12-06T10:00')
+  throw new Error('sem resolvedor de fuso, o cartão conserva a leitura histórica');
+global._venueGeo=oldGeo;
 const moveerMidnight=DateCard.displayRange({...moveer,matches:[{id:'1'}]},{});
 if (moveerMidnight.end!=='2026-12-06T18:00') throw new Error('sem amostra usa fim da grade');
 global.ScoreplacePhaseGridPlan={estimateOperation:()=>({endAtLocal:'2026-12-06T23:55'})};
 const crossing=DateCard.displayRange({...moveer,matches:[{...moveer.matches[0],resultAt:'2026-12-06T12:45:00.000Z'},moveer.matches[1]]});
 if (crossing.end!=='2026-12-07T00:05') throw new Error('atraso cruza meia-noite civil');
+for (const tournament of [futureA,futureB]) {
+  const same=DateCard.displayRange({...tournament,matches:[
+    {...tournament.matches[0],resultAt:'2026-12-06T12:45:00.000Z'},tournament.matches[1]]});
+  if (JSON.stringify(same)!==JSON.stringify(crossing))
+    throw new Error('virada de dia segue a configuração, sem depender do ID');
+}
 global.ScoreplacePhaseGridPlan={estimateOperation:()=>({error:'unavailable'})};
 if (DateCard.displayRange(moveer).estimated) throw new Error('falha na projeção não inventa término');
+if (DateCard.displayRange(futureA).estimated || DateCard.displayRange(futureB).estimated)
+  throw new Error('falha da grade preserva o fim salvo em qualquer ID');
 global.ScoreplacePhaseGridPlan={estimateOperation:()=>{throw new Error('unavailable');}};
 if (DateCard.displayRange(moveer).estimated) throw new Error('exceção do motor não interrompe o card');
 delete global.ScoreplacePhaseGridPlan;

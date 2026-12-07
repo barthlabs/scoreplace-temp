@@ -6,7 +6,6 @@
   var KEYS = Object.keys(DEFAULTS);
   var TYPOGRAPHY_DEFAULTS = Object.freeze({ daySize:100, dayWeight:800, monthSize:100, monthWeight:800, timeSize:100, timeWeight:700 });
   var TYPOGRAPHY_KEYS = Object.keys(TYPOGRAPHY_DEFAULTS);
-  var MOVEER_FINALS_ID = 'tour_1795032904592_b767e74d477070775d1086045c6bfe12';
   function instant(value) {
     if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
     if (value && typeof value.toMillis === 'function') return value.toMillis();
@@ -18,8 +17,19 @@
   function civilFromMinute(minute) {
     return new Date(Math.round(minute) * 60000).toISOString().slice(0, 16);
   }
-  function saoPauloCivil(instantMs) {
-    var fields = new Intl.DateTimeFormat('en-US', { timeZone:'America/Sao_Paulo',
+  function eventZone(t) {
+    try {
+      var geo = root._venueGeo;
+      var resolved = geo && typeof geo.resolverFuso === 'function' ? geo.resolverFuso(t, {}) : null;
+      if (resolved && resolved.tz) {
+        new Intl.DateTimeFormat('en-US', {timeZone:resolved.tz});
+        return resolved.tz;
+      }
+    } catch (error) { /* Fuso indisponível: manter a leitura histórica. */ }
+    return 'America/Sao_Paulo';
+  }
+  function eventCivil(instantMs, zone) {
+    var fields = new Intl.DateTimeFormat('en-US', { timeZone:zone,
       year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23' })
       .formatToParts(new Date(instantMs));
     function field(key) { return (fields.find(function (part) { return part.type === key; }) || {}).value || ''; }
@@ -71,7 +81,7 @@
   function displayRange(t, range) {
     var start = range && range.start || t && t.startDate || '';
     var end = range && range.end || t && t.endDate || '';
-    if (t && String(t.id) === MOVEER_FINALS_ID && t.endTimeEstimated === true &&
+    if (t && t.endTimeEstimated === true &&
         Number.isFinite(civilMinute(start)) && root.ScoreplacePhaseGridPlan &&
         typeof root.ScoreplacePhaseGridPlan.estimateOperation === 'function') {
       var operation = null;
@@ -79,6 +89,7 @@
       catch (error) { /* Projeção indisponível: preservar a data original. */ }
       var projected = operation && civilMinute(operation.endAtLocal);
       if (Number.isFinite(projected) && projected >= civilMinute(start)) {
+        var zone = eventZone(t);
         var matches = typeof root._collectAllMatches === 'function' ? root._collectAllMatches(t) : t.matches;
         var realGames = (Array.isArray(matches) ? matches : []).filter(function (m) { return m && !m.isBye && !m.isSitOut; });
         var completed = realGames.filter(function (m) { return Number.isFinite(instant(m.resultAt)); });
@@ -86,7 +97,7 @@
           return !last || instant(m.resultAt) > instant(last.resultAt) ? m : last;
         }, null);
         if (realGames.length && completed.length === realGames.length && latest) {
-          return { start:start, end:saoPauloCivil(instant(latest.resultAt)), estimated:false };
+          return { start:start, end:eventCivil(instant(latest.resultAt), zone), estimated:false };
         }
         var sampled = completed.filter(function (m) { return Number.isFinite(instant(m.scheduledAt)); })
           .reduce(function (last, m) { return !last || instant(m.resultAt) > instant(last.resultAt) ? m : last; }, null);
@@ -98,7 +109,7 @@
           if (Number.isFinite(slot) && slot > 0)
             projected += (instant(sampled.resultAt) - instant(sampled.scheduledAt) - slot * 60000) / 60000;
         }
-        var nowCivil = civilMinute(saoPauloCivil(Date.now()));
+        var nowCivil = civilMinute(eventCivil(Date.now(), zone));
         if (Number.isFinite(nowCivil)) projected = Math.max(projected, nowCivil);
         return { start:start, end:civilFromMinute(projected), estimated:true };
       }
