@@ -1,5 +1,7 @@
 # Contrato de categorias e elegibilidade
 
+**Estado do documento:** o diagnóstico e a sequência abaixo registram a etapa anterior à materialização das inscrições. A [auditoria de 07/12/2026](auditoria-inscricao-presenca-sorteio.md) localiza as portas canônicas já em uso e reproduz uma divergência: o limite por categoria continua indexado pelo rótulo, embora a inscrição use ID. Não interpretar os passos futuros abaixo como estado atual completo.
+
 Este contrato define a fronteira que antecede a migração de inscrição para o
 registro canônico. Ele não muda inscrições existentes, não classifica pessoas
 por inferência e não introduz documentos, biometria ou regra sensível nova.
