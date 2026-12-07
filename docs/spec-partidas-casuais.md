@@ -10,6 +10,8 @@ A [auditoria do fechamento](auditoria-fechamento-casual.md) confronta a forma re
 
 A [auditoria da vitrine ao vivo](auditoria-vitrine-placar-ao-vivo.md) separa `liveScores` da sala e do resultado: a projeção pode antecipar a fonte, receber plateia pública declarada pelo cliente e não se recuperar de uma primeira publicação rejeitada. São contratos de projeção e autorização ainda abertos.
 
+A [auditoria da concorrência](auditoria-concorrencia-placar-casual.md) executa um contraexemplo com o serializador e o aplicador reais: duas escritas completas em ordem invertida podem conservar apenas um dos pontos na sala e deixar a tela com outro placar. A Rule de `result:null` bloqueia antes esse fluxo na forma atual da UI; a corrida permanece relevante depois de corrigida a Rule ou em sala legada.
+
 `casualMatches/{matchId}` representa a sala/partida e contém estado, jogadores e, quando concluída, `result`. `liveScores/{liveId}` é uma vitrine de placar com autoridade de escrita distinta. `users/{uid}/matchHistory/casual_<matchId>` é uma projeção pessoal, não a fonte do resultado. O schema antigo em `docs/schemas.md` é um registro de formato, não uma validação completa do documento vigente.
 
 | Operação | Fonte localizada | Contrato observado e limite |
@@ -34,7 +36,7 @@ A [auditoria da vitrine ao vivo](auditoria-vitrine-placar-ao-vivo.md) separa `li
 ## Requisitos de aceitação a reconstruir
 
 - **CAS-01 — Identidade e participação.** Quem entra por QR/código ocupa somente seu próprio slot; um UID não aparece em dois lados; nomes e fotos não servem como identidade. Confirmar em transações, Rules, UI e teste de concorrência.
-- **CAS-02 — Placar colaborativo.** Definir quem pode pontuar, como duas escritas simultâneas são ordenadas e qual estado vence após reconexão. O código atual usa atualização direta; a regra de consistência ainda não está descrita como spec completa.
+- **CAS-02 — Placar colaborativo.** Definir quem pode pontuar, como comandos simultâneos são ordenados e confirmados, e qual estado vence após reconexão. A atualização direta do estado inteiro com `_ts` de aparelho admite perda de ponto e divergência de tela; exigir prova de duas escritas concorrentes e reenvio idempotente. Ver [contraexemplo](auditoria-concorrencia-placar-casual.md).
 - **CAS-03 — Fechamento.** Uma vez oficial o resultado, jogo e placar ficam imutáveis, exceto confirmação tardia da própria identidade. Alinhar `status:'finished'`, presença de `result`, histórico pessoal e estatísticas.
 - **CAS-04 — Ciclo de sala.** Saída não expulsa terceiros; criador transfere a propriedade pela ordem de entrada; apenas criador atual apaga sala não concluída. A última condição ainda **não** é imposta pela Rule; verificar client e Rules juntos, inclusive `delete` após `finished`.
 - **CAS-05 — Derivados pessoais.** Histórico e estatísticas têm fonte e critérios separados, nunca são escritos para outro UID com base em afirmação do navegador. Testar reconhecimento tardio e remoção de atribuição própria.
