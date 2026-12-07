@@ -2074,7 +2074,17 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     var formationStep = isDupla && cfg.classifAtiva && !isQueen ? _phaseBlock('Inscrição e formação de duplas', '#818cf8', formationControls) : '';
     var structureSummary = '<div id="f2-estrutura-block">' + _estruturaBlock(cfg) + '</div>';
     var teamChoiceStep = teamChoiceControls ? teamChoiceControls : '';
-    var classifStructure = structureControls + formationStep + teamChoiceStep;
+    var rankingAwardsControls = '';
+    if (cfg.classifAtiva && cfg.rotationCategoryRules?.some(function (rule) { return rule.destination === 'ranking'; })) {
+      var configuredAwards = cfg.titleRankingAwards || [];
+      rankingAwardsControls = _sec('Títulos da classificação',
+        '<div style="font-size:.76rem;color:var(--text-muted);margin-bottom:8px;">Defina os nomes dos títulos individuais por posição em cada categoria.</div>' +
+        _toggleRight('Nomear o primeiro lugar', configuredAwards.length > 0, 'window._f2RankingAwardEnabled(1,this.checked)', _classifLocked) +
+        (configuredAwards.length ? '<label style="display:block;margin:8px 0;">Título do 1º lugar<input class="form-control" maxlength="60" value="' + _safe(configuredAwards[0].titleName) + '" onchange="window._f2RankingAwardName(1,this.value)"' + (_classifLocked ? ' disabled' : '') + '></label>' : '') +
+        _toggleRight('Premiar o segundo lugar', configuredAwards.length > 1, 'window._f2RankingAwardEnabled(2,this.checked)', _classifLocked) +
+        (configuredAwards.length > 1 ? '<label style="display:block;margin:8px 0;">Título do 2º lugar<input class="form-control" maxlength="60" value="' + _safe(configuredAwards[1].titleName) + '" onchange="window._f2RankingAwardName(2,this.value)"' + (_classifLocked ? ' disabled' : '') + '></label>' : ''));
+    }
+    var classifStructure = structureControls + formationStep + teamChoiceStep + rankingAwardsControls;
     var classifInner = cfg.classifAtiva ? (classifStructure + datesSlot + classifSchedule) : '';
     // v4.4.51/v4.5.49: fase classificatória já sorteada → só a ESTRUTURA (formato/grupos/formação)
     // fica cinza e sem interação. O AGENDAMENTO (repetição, nº de rodadas) e as DATAS/Inscrições
@@ -2130,6 +2140,22 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     if (v === 'individual' && S.cfg.parceria === 'rotation_groups') S.cfg.rotationCategoryRules = null;
     if (v === 'individual' && S.cfg.eliminatoria.formationCategoryRules) S.cfg.eliminatoria.formationCategoryRules = null;
     S.fixedClassification=false; S.sliderModes={}; S.cfg.disputa = v; _norm(); _rerender(); };
+  window._f2RankingAwardEnabled = function (rank, enabled) {
+    if (!S || _hasDrawnGames()) return;
+    var awards = S.cfg.titleRankingAwards || [];
+    if (rank === 1) S.cfg.titleRankingAwards = enabled ? [{rank:1,titleName:'Campeão da Categoria'}] : null;
+    if (rank === 2) S.cfg.titleRankingAwards = enabled
+      ? [awards[0] || {rank:1,titleName:'Campeão da Categoria'}, {rank:2,titleName:'Vice-campeão da Categoria'}]
+      : awards.slice(0, 1);
+    _norm(); _rerender();
+  };
+  window._f2RankingAwardName = function (rank, value) {
+    if (!S || _hasDrawnGames() || !Array.isArray(S.cfg.titleRankingAwards) || !S.cfg.titleRankingAwards[rank - 1]) return;
+    var name = String(value || '').trim().slice(0, 60);
+    if (!name) { _rerender(); return; }
+    S.cfg.titleRankingAwards[rank - 1].titleName = name;
+    _norm();
+  };
   window._f2EnrollmentTeam = function (formed) { if (!S) return; window._f2TeamForm(formed ? 'montadas' : 'sorteio'); };
   window._f2PairAuthority = function (policy) {
     if (!S || ['organizer_only', 'athletes_only', 'open'].indexOf(policy) < 0) return;

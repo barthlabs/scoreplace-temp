@@ -9279,7 +9279,7 @@ window._f2TemplateCopy = function(fmt2Bruto) {
   };
   var out = pick(raw, ['disputa', 'grupos', 'parceria', 'superEightDrawMode', 'superEightRounds', 'formacaoDupla', 'manualPairingOpen', 'manualPairingPolicy',
     'classifAtiva', 'classificados', 'classifScope', '_scoreBy', 'historicalSinglesOverride',
-    'rankingRemainderPolicy', 'rankingSitOutScoring', 'tieResolution', 'tieSinglesPoints', 'tieSinglesMargin',
+    'rankingRemainderPolicy', 'rankingSitOutScoring', 'tieResolution', 'tieSinglesPoints', 'tieSinglesMargin', 'titleRankingAwards',
     'groupFormation', 'groupCategoryRules', 'rotationCategoryRules', 'qualificationCategoryRules', 'rotationAllowRepeatPartners', 'rotationTable', 'classificationSliderMode']);
   if (raw.groupFormation) out.groupFormation = pick(raw.groupFormation, ['mode', 'value']);
   if (Array.isArray(raw.groupCategoryRules)) out.groupCategoryRules = raw.groupCategoryRules.map(function (rule) {

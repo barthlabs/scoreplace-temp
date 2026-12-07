@@ -17,6 +17,8 @@ cfg.classifScope='per_group';
 cfg.classificados=2;
 Object.assign(cfg.eliminatoria,{ativa:true,origem:'formar',formacao:'performance',linhas:1,dupla:false});
 cfg.rotationCategoryRules=categories.map(([category,,rounds,destination])=>({category,rounds,destination}));
+cfg.titleRankingAwards=[{rank:1,titleName:'Rei da Categoria'},
+  {rank:2,titleName:'Príncipe da Categoria'}];
 const entrants=categories.flatMap(([category,size])=>Array.from({length:size},(_,index)=>({
  uid:category+'-'+index,displayName:category+' atleta '+(index+1),category,categories:[category],ligaActive:true
 })));
@@ -90,6 +92,16 @@ assert.equal(awarded.ok,true,awarded.reason);
 assert.equal(awarded.titles.length,14,'sete categorias recebem dois títulos individuais cada');
 assert.equal(awarded.titles.filter(title=>title.titleName==='Príncipe da Categoria').length,4);
 assert.equal(awarded.titles.filter(title=>title.titleName==='Princesa da Categoria').length,3);
+const anotherAwarded=draw._window.ScoreplaceTournamentTitles.resolve({...tournament,
+  id:'tour_synthetic_other'}, {engine,rotationTiesChecked:true});
+assert.equal(anotherAwarded.ok,true);
+assert.deepEqual(anotherAwarded.titles.filter(title=>title.titleName==='Príncipe da Categoria')
+  .map(title=>[title.label,title.winnerUids[0]]).sort(),
+  awarded.titles.filter(title=>title.titleName==='Príncipe da Categoria')
+    .map(title=>[title.label,title.winnerUids[0]]).sort(),
+  'as categorias de ranking seguem a configuração em outro ID');
+assert.equal(anotherAwarded.titles.filter(title=>title.sourceMatchId && title.label.startsWith('Feminina')).length,3,
+  'a política de ranking não transforma finais femininas em títulos individuais em outro ID');
 const grid=require('../js/domain/phase-grid-plan.js');
 const starts={'Feminina C':'09:00','Feminina B':'09:00','Masculina C':'09:00',
   Professores:'12:30','Feminina A':'14:00','Masculina B':'14:30','Masculina A':'15:30'};

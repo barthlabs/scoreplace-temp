@@ -12,12 +12,28 @@ assert.deepEqual(titles.orderedRowsAfterTies(moveerRows,'ranking-0',moveerTie).r
   ['Ana','Cris','Bia','Dani'],'desempate confirmado pelo segundo lugar altera a ordem final');
 const moveerFinal = {id:'tour_1795032904592_b767e74d477070775d1086045c6bfe12',
   phases:[{kind:'classification',classification:{rotationCategoryRules:[{category:'Masculina A'}]}}],
-  currentPhaseIndex:0,phaseTieDecisions:{0:moveerTie},fmt2:{tieResolution:'singles_draw_two'}};
+  currentPhaseIndex:0,phaseTieDecisions:{0:moveerTie},fmt2:{tieResolution:'singles_draw_two',
+    titleRankingAwards:[{rank:1,titleName:'Rei da Categoria'},{rank:2,titleName:'Príncipe da Categoria'}]}};
 const moveerAwards = resolve(moveerFinal,{engine:{phaseComplete:()=>true,
   rotationRankingPools:()=>[{id:'ranking-0',group:{category:'Masculina A'},rows:moveerRows,titleTie:false}]}});
 assert.equal(moveerAwards.ok,true);
 assert.deepEqual(moveerAwards.titles.map(award=>[award.winnerName,award.rank || 1]),
   [['Ana',1],['Cris',2]],'Rei e Príncipe seguem a simples do segundo lugar');
+assert.deepEqual(resolve({...moveerFinal,id:'tour_synthetic_other'},{engine:{phaseComplete:()=>true,
+  rotationRankingPools:()=>[{id:'ranking-0',group:{category:'Masculina A'},rows:moveerRows,titleTie:false}]}}).titles,
+  moveerAwards.titles,'dois IDs diferentes com a mesma política recebem os mesmos títulos');
+const legacyRanking = resolve({...moveerFinal,fmt2:{tieResolution:'singles_draw_two'}},{engine:{phaseComplete:()=>true,
+  rotationRankingPools:()=>[{id:'ranking-0',group:{category:'Masculina A'},rows:moveerRows,titleTie:false}]}});
+assert.deepEqual(legacyRanking.titles.map(a=>a.titleName),
+  ['Rei da Categoria','Príncipe da Categoria'], 'documento histórico sem campo mantém os dois títulos até a migração');
+const genericRanking = resolve({...moveerFinal,id:'tour_synthetic_other',fmt2:{tieResolution:'singles_draw_two'}},
+  {engine:{phaseComplete:()=>true,rotationRankingPools:()=>[
+    {id:'ranking-0',group:{category:'Masculina A'},rows:moveerRows,titleTie:false}]}});
+assert.equal(genericRanking.titles.length,1,
+  'outro ID sem política explícita mantém apenas o primeiro lugar');
+assert.deepEqual(resolve({...moveerFinal,phaseTieDecisions:{},fmt2:{tieResolution:'singles_draw_two'}},{engine:{phaseComplete:()=>true,
+  rotationRankingPools:()=>[{id:'ranking-0',group:{category:'Masculina A'},rows:moveerRows.slice(0,1),titleTie:false}]}}).titles.length,
+  1,'pool com um atleta não impede o título existente');
 const moveerFemale = {
  id:moveerFinal.id,phases:[{kind:'classification'},{kind:'elimination'}],currentPhaseIndex:1,
  matches:[{id:'female-final',phaseIndex:1,category:'Feminina A',bracket:'main',
@@ -31,6 +47,10 @@ assert.equal(femaleTitles.ok,true);
 assert.deepEqual(femaleTitles.titles.map(award=>[award.titleName,award.winnerName]),
  [['Rainha da Categoria','Ana'],['Princesa da Categoria','Bia']],
  'a dupla vencedora da final feminina gera dois títulos individuais conforme a ordem do grupo');
+assert.deepEqual(resolve({...moveerFemale,id:'tour_synthetic_other',fmt2:moveerFinal.fmt2},{engine:{phaseComplete:()=>true,
+ prevPhaseGroups:()=>[{category:'Feminina A',matches:[{team1Uids:['u0','u1'],team2Uids:['u2','u3']}]}],
+ standingsDaFaseAnterior:()=>moveerRows}}).titles.map(award=>award.winnerName),
+ ['Ana / Bia'],'a política de ranking não ativa a conversão da final por dupla');
 const femaleTie = {...moveerFemale,phaseTieDecisions:{0:{'group-0:0:1':{
  status:'complete',contenders:['uid:u0','uid:u1'],order:['uid:u1','uid:u0']}}}};
 const tiedFemaleTitles=resolve(femaleTie,{engine:{phaseComplete:()=>true,

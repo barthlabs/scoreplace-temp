@@ -102,6 +102,28 @@ function validateNewFormatIntent(fmt2, HttpsError, stored, requestedTeamSize, ca
     throw new HttpsError('invalid-argument', 'A opção de terceiro lugar é exclusiva do Super 8 e do Fast 8.');
   }
   const prev = stored?.fmt2;
+  // `null` é remoção explícita antes do sorteio; ausência é eco de cliente antigo.
+  if (Object.hasOwn(fmt2, 'titleRankingAwards') && fmt2.titleRankingAwards === null) {
+    delete fmt2.titleRankingAwards;
+  } else {
+    if (Array.isArray(prev?.titleRankingAwards) && !Object.hasOwn(fmt2, 'titleRankingAwards')) {
+      fmt2.titleRankingAwards = JSON.parse(JSON.stringify(prev.titleRankingAwards));
+    }
+  }
+  if (Object.hasOwn(fmt2, 'titleRankingAwards')) {
+    const awards = fmt2.titleRankingAwards;
+    if (!Array.isArray(awards) || awards.length < 1 || awards.length > 2 ||
+        fmt2.classifAtiva === false ||
+        !Array.isArray(fmt2.rotationCategoryRules) ||
+        !fmt2.rotationCategoryRules.some(rule => rule?.destination === 'ranking') ||
+        awards.some((award, index) => !award || typeof award !== 'object' || Array.isArray(award) ||
+          Object.keys(award).some(key => !['rank', 'titleName'].includes(key)) ||
+          award.rank !== index + 1 || typeof award.titleName !== 'string' ||
+          !award.titleName.trim() || award.titleName !== award.titleName.trim() ||
+          award.titleName.length > 60 || /[\x00-\x1f\x7f]/.test(award.titleName))) {
+      throw new HttpsError('invalid-argument', 'Títulos do ranking inválidos. Configure o primeiro e, se desejar, o segundo lugar.');
+    }
+  }
   if(Array.isArray(fmt2.rotationCategoryRules)) fmt2.rotationCategoryRules.forEach(rule=>{
     const old=prev?.rotationCategoryRules?.find(row=>row.category===rule.category);
     if(old && Object.hasOwn(old,'groupAlternation') && !Object.hasOwn(rule,'groupAlternation')) rule.groupAlternation=old.groupAlternation;

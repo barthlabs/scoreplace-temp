@@ -6907,6 +6907,14 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
     // não é intenção nova, mas a identidade de um individual histórico precisa
     // continuar protegida mesmo quando o patch não traz fmt2.
     const fmt2Present = Object.prototype.hasOwnProperty.call(patch, 'fmt2');
+    if (fmt2Present && Array.isArray(t.fmt2?.titleRankingAwards) &&
+        patch.fmt2 && !Object.hasOwn(patch.fmt2, 'titleRankingAwards')) {
+      patch.fmt2.titleRankingAwards = JSON.parse(JSON.stringify(t.fmt2.titleRankingAwards));
+    }
+    if (hasDraw && fmt2Present &&
+        !_configAtiva.igual(t.fmt2?.titleRankingAwards || null, patch.fmt2?.titleRankingAwards || null)) {
+      throw new HttpsError('failed-precondition', 'Os títulos do ranking estão fixados após o sorteio.');
+    }
     const requestedTeamSize = Object.prototype.hasOwnProperty.call(patch, 'teamSize') ? patch.teamSize : t.teamSize;
     const rotationRules = (t.fmt2 && t.fmt2.rotationCategoryRules) || (patch.fmt2 && patch.fmt2.rotationCategoryRules);
     const secondRules = t.fmt2?.eliminatoria?.formationCategoryRules || patch.fmt2?.eliminatoria?.formationCategoryRules ||
@@ -8922,13 +8930,17 @@ function _resolveFinalClassificationTie(t, action, nowIso, releasedMatches) {
     const own = ids ? numberedGames.filter(entry => ids.has(String(entry.match && entry.match.id || ''))) : numberedGames;
     return _phaseTieCore.baseGameNumber(own.map(entry => entry.match), own);
   };
-  // Em categorias de ranking individual, campeão e vice são títulos. Um empate
-  // pelo segundo lugar também exige a simples antes do encerramento.
-  const next = rankingPools.length && String(t.id) === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12'
-    ? { source: { lineAssignment: 'rank_ranges', mapping: [
-      { dest: 'champion', rankFrom: 1, rankTo: 1 },
-      { dest: 'runner-up', rankFrom: 2, rankTo: 2 }
-    ] } }
+  // Os cortes de desempate seguem exatamente as posições premiadas no ranking.
+  const titleResolver = drawWindow && drawWindow.ScoreplaceTournamentTitles;
+  if (rankingPools.length && (!titleResolver || typeof titleResolver.rankingAwards !== 'function')) {
+    throw new HttpsError('failed-precondition', 'Política de títulos indisponível para o desempate.');
+  }
+  const configuredRankingAwards = rankingPools.length ? titleResolver.rankingAwards(t) : null;
+  const next = configuredRankingAwards
+    && (configuredRankingAwards.length > 1 || Array.isArray(t.fmt2?.titleRankingAwards))
+    ? { source: { lineAssignment: 'rank_ranges', mapping: configuredRankingAwards.map(spec => ({
+      dest: spec.rank === 1 ? 'champion' : 'runner-up', rankFrom: spec.rank, rankTo: spec.rank
+    })) } }
     : { source: { mapping: [{ dest: 'title', rankFrom: 1, rankTo: 1 }] } };
   if (action && ['court', 'call', 'restore', 'clock'].includes(action.type)) {
     const book = (t.phaseTieDecisions || {})[String(current)] || {};

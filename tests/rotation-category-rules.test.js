@@ -201,7 +201,15 @@ async function formRoundTrip(t) {
     await degree(0,5); await degree(1,7);
     const fields=page.locator('#f2-rotation-destinations fieldset');
     await fields.nth(1).locator('[data-value="ranking"]').click();
+    await page.locator('label:has-text("Premiar o segundo lugar") input').check();
+    await page.getByLabel('Título do 2º lugar').fill('Vice da categoria');
+    await page.getByLabel('Título do 2º lugar').dispatchEvent('change');
     const saved=await page.evaluate(()=>window._f2GetConfig());
+    assert.deepEqual(saved.titleRankingAwards.map(award=>award.titleName),
+      ['Campeão da Categoria','Vice da categoria']);
+    await page.locator('label:has-text("Nomear o primeiro lugar") input').uncheck();
+    assert.equal(await page.evaluate(()=>window._f2GetConfig().titleRankingAwards), null,
+      'desligar a política envia remoção explícita antes do sorteio');
     assert.deepEqual(saved.rotationCategoryRules.map(({category,rounds,destination})=>({category,rounds,destination})),t.fmt2.rotationCategoryRules);
     assert.match(await page.locator('main').innerText(), /35 jogos/);
     await page.evaluate(saved => {
@@ -212,6 +220,7 @@ async function formRoundTrip(t) {
     assert.equal(await fields.nth(1).locator('[data-value="ranking"]').getAttribute('aria-pressed'), 'true');
     assert(await page.locator('#f2-rotation-games-1').isDisabled());
     assert(await fields.nth(0).locator('[data-value="elimination"]').isDisabled());
+    assert(await page.locator('label:has-text("Premiar o segundo lugar") input').isDisabled());
     console.log('✓ Chromium: personalizar categorias, estimar 35 jogos, salvar, reabrir e congelar');
   } finally { await browser.close(); }
 }

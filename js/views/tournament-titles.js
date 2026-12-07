@@ -29,6 +29,16 @@
     return { scope: scope, label: label || '', winnerName: String(row.displayName || row.name || ''),
       winnerUids: ids, winnerId: row.id ? String(row.id) : '', sourceMatchId: '' };
   }
+  function rankingAwards(t) {
+    var configured = t && t.fmt2 && t.fmt2.titleRankingAwards;
+    // Leitura histórica restrita: o documento antigo ainda não recebeu a
+    // configuração equivalente. A política explícita prevalece em qualquer ID.
+    return Array.isArray(configured) && configured.length
+      ? configured.map(function (award) { return { rank: award.rank, titleName: award.titleName }; })
+      : t && t.id === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12'
+        ? [{ rank: 1, titleName: 'Rei da Categoria' }, { rank: 2, titleName: 'Príncipe da Categoria' }]
+      : [{ rank: 1, titleName: '' }];
+  }
   function titleRowAfterTie(rows, poolId, phaseTies) {
     if (!Array.isArray(rows) || !rows.length) return { row: null };
     var keys = Object.keys(phaseTies || {}).filter(function (id) {
@@ -138,14 +148,13 @@
         var orderedRanking = orderedRowsAfterTies(pool.rows, pool.id, phaseTies);
         if (orderedRanking.error || !orderedRanking.rows.length)
           return { ok:false, reason:orderedRanking.error || 'standings-unavailable', titles:[] };
-        var first = awardFromRow(orderedRanking.rows[0], pool.group.category ? 'category' : 'overall', pool.group.category);
-        if (first) {
-          if (t.id === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12') first.titleName = 'Rei da Categoria';
-          titles.push(first);
-        }
-        if (t.id === 'tour_1795032904592_b767e74d477070775d1086045c6bfe12' && orderedRanking.rows[1]) {
-          var second = awardFromRow(orderedRanking.rows[1], 'category', pool.group.category);
-          if (second) { second.rank = 2; second.titleName = 'Príncipe da Categoria'; titles.push(second); }
+        var awards = rankingAwards(t);
+        for (var spec of awards) {
+          var earned = awardFromRow(orderedRanking.rows[spec.rank - 1], pool.group.category ? 'category' : 'overall', pool.group.category);
+          if (!earned) continue;
+          if (spec.rank > 1 || Array.isArray(t.fmt2 && t.fmt2.titleRankingAwards)) earned.rank = spec.rank;
+          if (spec.titleName) earned.titleName = spec.titleName;
+          titles.push(earned);
         }
       }
       if (phase.kind === 'classification' && rankings.length) return { ok:true, titles:titles };
@@ -318,7 +327,8 @@
     }
     return titles.length ? { ok: true, titles: titles } : { ok: false, reason: 'no-title', titles: [] };
   }
-  var api = { resolve: resolve, phaseMatches: phaseMatches, orderedRowsAfterTies: orderedRowsAfterTies };
+  var api = { resolve: resolve, phaseMatches: phaseMatches, orderedRowsAfterTies: orderedRowsAfterTies,
+    rankingAwards: rankingAwards };
   root.ScoreplaceTournamentTitles = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

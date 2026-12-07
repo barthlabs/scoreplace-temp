@@ -524,6 +524,9 @@
     if (tournament.fmt2 && tournament.fmt2.groupFormation && typeof tournament.fmt2.groupFormation === 'object') {
       cfg.groupFormation = JSON.parse(JSON.stringify(tournament.fmt2.groupFormation));
     }
+    if (tournament.fmt2 && Array.isArray(tournament.fmt2.titleRankingAwards)) {
+      cfg.titleRankingAwards = JSON.parse(JSON.stringify(tournament.fmt2.titleRankingAwards));
+    }
     if (tournament.fmt2 && tournament.fmt2.eliminatoria &&
         typeof tournament.fmt2.eliminatoria.nome === 'string') {
       cfg.eliminatoria.nome = tournament.fmt2.eliminatoria.nome.trim().slice(0, 40);
@@ -649,6 +652,12 @@
   function normalize(cfg, sport, populationFor) {
     cfg = cfg || {};
     var out = JSON.parse(JSON.stringify(cfg));
+    if (Array.isArray(out.titleRankingAwards)) {
+      out.titleRankingAwards = out.titleRankingAwards.slice(0, 2).map(function (award, index) {
+        return { rank: index + 1, titleName: String(award && award.titleName || '').trim().slice(0, 60) };
+      });
+      if (!out.titleRankingAwards.length) delete out.titleRankingAwards;
+    }
 
     if (out.disputa !== 'individual' && out.disputa !== 'dupla') out.disputa = 'dupla';
     if (out.disputa === 'individual' && sport && !allowsSingles(sport) &&
@@ -911,6 +920,10 @@
     e.roundBoundsEditorEnabled = (typeof e.roundBoundsEditorEnabled === 'boolean')
       ? e.roundBoundsEditorEnabled : e.roundBounds.length > 0;
     out.eliminatoria = e;
+    if (!out.classifAtiva || !Array.isArray(out.rotationCategoryRules) ||
+        !out.rotationCategoryRules.some(function (rule) { return rule && rule.destination === 'ranking'; })) {
+      delete out.titleRankingAwards;
+    }
 
     return out;
   }

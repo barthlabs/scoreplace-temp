@@ -40,6 +40,32 @@ groupedFixedTable.rotationCategoryRules=[{category:'',rounds:5,destination:'rank
   groupFormation:{mode:'size',value:8},allowRepeatPartners:false}];
 assert.doesNotThrow(()=>validateNewFormatIntent(groupedFixedTable,HttpsError),
   'servidor aceita tabela fixa em rodízio por categoria');
+const rankedTitles = structuredClone(groupedFixedTable);
+rankedTitles.eliminatoria.ativa = false;
+rankedTitles.titleRankingAwards = [{rank:1,titleName:'Rei da Categoria'},
+  {rank:2,titleName:'Príncipe da Categoria'}];
+assert.doesNotThrow(() => validateNewFormatIntent(structuredClone(rankedTitles), HttpsError));
+for (const badAwards of [
+  [{rank:2,titleName:'Vice'}],
+  [{rank:1,titleName:'Um'},{rank:1,titleName:'Dois'}],
+  [{rank:1,titleName:'Um'},{rank:3,titleName:'Três'}],
+  [{rank:1,titleName:'<script>'},{rank:2,titleName:'\nControle'}],
+  [{rank:1,titleName:'Um',winnerUid:'u1'}],
+  []
+]) assert.throws(() => validateNewFormatIntent({...rankedTitles,titleRankingAwards:badAwards}, HttpsError),
+  {code:'invalid-argument'}, 'servidor recusa título de ranking inválido');
+const oldEditor = structuredClone(rankedTitles);
+delete oldEditor.titleRankingAwards;
+assert.doesNotThrow(() => validateNewFormatIntent(oldEditor, HttpsError, {fmt2:rankedTitles}));
+assert.deepEqual(oldEditor.titleRankingAwards, rankedTitles.titleRankingAwards,
+  'cliente antigo preserva a escolha persistida');
+const removal = {...rankedTitles,titleRankingAwards:null};
+assert.doesNotThrow(() => validateNewFormatIntent(removal,HttpsError,{fmt2:rankedTitles}));
+assert.equal(Object.hasOwn(removal,'titleRankingAwards'),false,
+  'remoção explícita antes do sorteio apaga a política');
+assert.doesNotThrow(() => validateNewFormatIntent({...rankedTitles,
+  eliminatoria:{...rankedTitles.eliminatoria,ativa:true}}, HttpsError),
+  'categorias de ranking podem coexistir com categorias de eliminatória');
 for (const mutate of [
   cfg => { cfg.rotationTable = 'unknown'; },
   cfg => { cfg.parceria = 'rotation_groups'; cfg.rotationCategoryRules=[{category:'',rounds:6,destination:'ranking',
@@ -67,6 +93,16 @@ assert.equal(rotationTableRecompileNeeded(fixedTable, {...fixedTable,rotationTab
 assert.equal(rotationTableRecompileNeeded(fixedTable, {...fixedTable,rotationTable:'other'}), true);
 assert.equal(rotationTableRecompileNeeded({rotationTable:null}, {}), false);
 const activeFormat = require('../functions-autodraw/config-ativa-core');
+for (const change of [
+  cfg => { delete cfg.titleRankingAwards; },
+  cfg => { cfg.titleRankingAwards = null; },
+  cfg => { cfg.titleRankingAwards[1].rank = 3; },
+  cfg => { cfg.titleRankingAwards[1].titleName = 'Outro título'; }
+]) {
+  const candidate = structuredClone(rankedTitles); change(candidate);
+  assert.equal(activeFormat.fmt2Atualizavel(rankedTitles,candidate).ok,false,
+    'após sorteio, retirar ou alterar posição/nome de título é estrutural');
+}
 assert.equal(activeFormat.fmt2Atualizavel(fixedTable,{...fixedTable,rotationTable:null}).ok,false,
   'troca estrutural da tabela é recusada após sorteio');
 assert.doesNotThrow(() => validateNewFormatIntent(valid, HttpsError));
