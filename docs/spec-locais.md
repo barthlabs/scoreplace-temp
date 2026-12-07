@@ -4,6 +4,8 @@ Leitura estática do commit `30dffe4a9`, em 07/12/2026. Esta passagem cobre cada
 
 ## Fonte de verdade e operações observadas
 
+A [auditoria das avaliações](auditoria-avaliacoes-locais.md) reproduz o payload de uma avaliação “anônima” que ainda contém UID, nome e foto em documento público, e a média calculada apenas sobre as 50 avaliações mais recentes. Ela também especifica a lacuna de validação da Rule de atualização.
+
 | Área | Comportamento localizado | Limite da prova |
 | --- | --- | --- |
 | Identidade do local | `VenueDB.venueKey` usa o Google Place ID quando presente; sem ele, `custom:<slug do nome>`. Reutiliza `PresenceDB.venueKey`. `venues/{key}` é lido publicamente. | Colisão de nomes personalizados, mudança de nome e migração de Place ID não têm contrato de identidade localizado. `docs/schemas.md` ainda descreve chave por latitude/longitude/nome, diferente da implementação. |
