@@ -1,0 +1,15 @@
+# Classificação por times: contrato observado e direção
+
+Base: código local em 07/12/2026. Um torneio citado nos testes é exemplo histórico, não seletor de regra para novos eventos.
+
+## Decisões do organizador já presentes
+
+A competição por times é opcional em `fmt2.teamCompetition.enabled`. Cada dupla pertence a uma categoria e representa um time via `competitionTeamId`. O organizador escolhe como os jogos contam (`ranking`, `scoring`, critérios de desempate), se a tabela agrega todas as categorias (`aggregation:'overall'`) ou separa cada uma (`'per_category'`), e se classifica times (`classificationUnit:'team'`) ou duplas (`'pair'`). O editor expõe essas opções. O compilador replica a configuração para o topo e a fase; `rankingConfigForTournament` é o leitor comum usado pela classificação pública, TV, títulos e encerramento.
+
+## Divergência encontrada
+
+O leitor comum ainda força `overall/team` para um ID histórico e seu sandbox, apesar dos campos salvos. O teste mostra que esse documento pode ter `per_category/pair` sem que esses valores expressem a regra efetiva. Outros IDs usam os campos configurados. Por isso, remover o ramo por ID sem distinguir uma decisão nova mudaria a classificação de um torneio concluído. A solução planejada registra uma marca explícita somente quando o organizador escolhe escopo ou unidade; a marca prevalecerá em qualquer ID. O ramo histórico permanece até migração administrativa comprovada.
+
+## Pendências separadas
+
+A identidade editorial do regulamento, do PDF e da arte de um evento não determina a classificação esportiva. O fluxo geral de decisões do organizador será definido com o proprietário no novo design system; a ordem atual do código não é spec de produto aprovada. Falta provar ponta a ponta a nova marca e migrar o documento histórico antes de retirar o fallback.
