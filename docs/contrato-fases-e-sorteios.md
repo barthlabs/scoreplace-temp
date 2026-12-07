@@ -3,21 +3,14 @@
 Este documento fixa o vocabulário de domínio usado pelo Scoreplace. Ele vale
 para torneios novos e para a projeção lossless dos documentos históricos.
 
-## Ordem apresentada ao organizador
+## Ordem apresentada ao organizador — pendente de definição
 
-A criação começa pela modalidade, nome, número previsto de inscritos, local,
-datas e quadras. Em seguida o organizador define as categorias, a unidade que
-entra em quadra e, se houver duplas, como elas são formadas: escolhidas pelos
-participantes, sorteadas uma vez ou sorteadas por rodada/encontro. Categorias
-distintas nunca se enfrentam; seus resultados só se somam numa tabela de times
-quando essa agregação é escolhida explicitamente.
-
-Depois vêm a escolha de ter ou não classificatória, seu modelo e agenda, os
-efeitos dos resultados na tabela e a saída por título na tabela ou por chave.
-A eliminatória é configurada apenas quando foi escolhida ou quando não há
-classificatória. Regras de inscrição durante a fase, revisão e publicação vêm
-depois que o desenho dos jogos já é compreensível. Opções condicionais não são
-mostradas quando decisões anteriores as tornam inaplicáveis.
+O fluxo proposto em 03/11/2026 (commit `f02ec3dd3`) foi rejeitado pelo
+proprietário: invertia e confundia conceitos. Não é contrato de interface,
+sequência aprovada nem base para implementação. O histórico Git conserva a
+proposta para auditoria. A ordem das decisões será desenhada com o proprietário,
+linha a linha, durante o novo design system. Até essa aprovação, este documento
+descreve conceitos de domínio, sem prescrever a ordem de apresentação.
 
 ## Fases
 

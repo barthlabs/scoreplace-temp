@@ -1,9 +1,13 @@
 ---
 name: scoreplace-sistema-design
-description: Manter o sistema visual próprio do Scoreplace e implementar variações configuráveis de cores, tipografia e componentes sem quebrar padrões canônicos. Use em mudanças de tema, marca, estilo de torneio ou criação de telas.
+description: Definir e manter a arquitetura de informação, os padrões de interação e o sistema visual do Scoreplace. Use ao desenhar ou alterar jornadas, telas, componentes, marca e opções de apresentação.
 ---
 
 # Sistema de design do Scoreplace
+
+O sistema de design inclui a compreensão das opções e do estado pelo usuário: visão geral das dimensões configuráveis, valores atuais e pendências; detalhes abertos conforme a necessidade; retorno claro ao resumo. Especifique dependências, erros e consequências das escolhas antes de fixar a apresentação. O inventário de capacidades do código ajuda a conferir o que existe, mas não determina sozinho a sequência de decisões.
+
+O fluxo anterior de decisões do organizador, registrado historicamente em `docs/contrato-fases-e-sorteios.md`, foi rejeitado pelo proprietário. Não o reutilize como referência de ordem ou desenho. A nova ordem será construída com ele, linha a linha, no trabalho do design system; até lá, marque-a como pendente. Não apresente como aprovado um fluxo inferido de telas ou código existentes.
 
 Comece pelos tokens, estilos e componentes do repositório. `css/style.css` define variáveis de tema e fontes; `css/components.css` contém componentes compartilhados. Antes de mudar uma cor, fonte ou dimensão, encontre onde ela é definida e quais telas a consomem. Reutilize `scoreplace-interface-canonica` para geometria e comportamento já aprovados.
 
