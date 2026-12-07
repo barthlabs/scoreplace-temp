@@ -29,6 +29,9 @@ Leitura estática do código em 07/12/2026. Primeira passagem pelo lançamento d
 
 ## Próximas provas necessárias
 
+A [matriz dos derivados do resultado](contrato-derivados-resultado-oficial.md) distingue alterações no mesmo commit, outbox e gatilhos posteriores. Ela registra também que uma falha no desempate automático deixa `phaseTieAutoError` enquanto o resultado pode ser gravado; não tratar esse estado como classificação pronta.
+
+
 1. Completar a [matriz configuração → payload → validação → vencedor](auditoria-validacao-placar.md), cobrindo sets parciais, tie-break, W.O. e formatos por fase. A leitura e a reprodução já demonstraram que a validação esportiva no servidor é parcial; o comentário do `result-core.js` atribui interpretação ao cliente.
 2. Rodada completa desde um jogo de cada topologia até classificação, avanço, título e correção, inclusive grupos, fase intercalada e torneio dividido. O teste de playthrough atual cobre topologias selecionadas, sem Firestore.
 3. Teste de concorrência com dois autores, repetição do mesmo `operationId`, perda da resposta da callable e correção seguida de notificação; comparar jogo físico, recibo, auditoria, classificação e tela.

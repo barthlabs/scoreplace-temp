@@ -1,0 +1,30 @@
+# Derivados do resultado oficial
+
+Base: código local após `734c20226`, 07/12/2026. Esta passagem examina a propagação e a correção de um resultado; não redefine a regra esportiva de pontuação. A [auditoria da validação do placar](auditoria-validacao-placar.md) continua sendo a fronteira para aceitar ou recusar o payload.
+
+## Fontes e efeitos localizados
+
+| Dado/efeito | Fonte e atualização observada | Limite da prova |
+| --- | --- | --- |
+| Resultado e consenso do jogo | `result-core.applyResult` age sobre o jogo fresco; em torneio dividido, `matches/{matchId}.jogo` é o fato físico. Proposta pendente, disputa e set em progresso não são vitória oficial. | O núcleo ainda aceita alguns placares esportivamente contraditórios; um recibo de gravação não conserta essa validação. |
+| Avanço e classificação | O motor propaga vencedor/participantes para jogos seguintes; reabertura usa `undoAdvancement` e `clearResultFields`. `invalidateFinalSnapshots` remove classificação congelada dos grupos que contêm o jogo e `classifFinalDaLinha` da linha afetada. | `checkDescendantsBeforeReopen` recusa desfazer quando um descendente já foi decidido. A prova é por topologias exercitadas, não por toda chave possível. |
+| Desempate da fase | Reabrir resultado invalida decisões da fase, arquiva as antigas em `history` e preserva numeração para não reutilizar sufixos. A transação chama `_refreshAutomaticPhaseTies` após aplicar o resultado. | Se o recálculo automático lançar erro, a Function restaura os campos de decisão e grava `phaseTieAutoError`, continuando com o resultado; isso é estado que exige reparo, não desempate concluído. |
+| Encerramento e títulos | Em contrato novo, reabertura com resultado limpa `titleAwards` e `titleAwardsAt`; se o torneio estava concluído, volta a `active` e remove `finishedAt`. A transação tenta resolver títulos quando o torneio permanece `finished` ou ainda tem títulos; se o resolvedor falha, limpa os títulos e pode reabrir o estado. | O recálculo é condicionado ao estado; não afirmar que toda correção gera títulos imediatamente. Fechamento oficial posterior tem comando e guardas próprios. |
+| Agenda e quadra | A transação consulta `courtState`, limpa liberações temporárias quando pertinente, pode avançar série Rei/Rainha, recompor agenda projetada e materializar categorias prontas de grade intercalada. | A relação depende do formato e da posição do jogo. A correção de uma fase já publicada pode ser recusada antes dessas atualizações. |
+| Auditoria e repetição | `_aplicaPlacarNaTransacao` grava `scoreAudit` com antes/depois, payload e ator; `operationReceipts` guarda o resultado sob `operationId` na mesma transação. Replay compatível retorna o recibo antes de criar outra auditoria. | A prova local de atomicidade e idempotência não cobre todos os clientes e perda de resposta em rede real. |
+| Notificação | A mesma transação escreve `notificationOutbox` quando cabe. Resultado usa chave por jogo e revisão de consolidação; correção antes da entrega substitui o aviso pendente. Reabertura/disputa têm evento próprio. Entrega é posterior. | Commit do resultado não é prova de entrega do aviso; a outbox e o destinatário devem ser reconciliados separadamente. Sandbox não gera aviso. |
+| Resumo e histórico de perfil | `tournamentSummaryMatch` é gatilho posterior ao write do jogo físico; `getTournamentResultHistoryPage` consulta os jogos pelo UID e filtra pela visibilidade fresca do torneio. | Resumo pode estar momentaneamente atrás do fato. Não existe segunda cópia canônica de placar em `users/{uid}/matchHistory` criada nessa transação. |
+
+## Invariantes do produto
+
+1. O fato oficial é o jogo validado pela regra efetiva da fase e gravado na porta autoritativa. Classificação, avanço, títulos, resumo, histórico e mensagens são derivados com autoridade e tempo de atualização declarados.
+2. Corrigir um resultado preserva o antes/depois e não apaga descendente já jogado. Se a correção exigir mudar chave publicada, o sistema pede um procedimento próprio de revisão; não modifica resultados seguintes por arrasto.
+3. Todo derivado síncrono que determina quem joga, quem vence ou quem recebe título deve concordar com o jogo e a configuração no mesmo commit ou impedir a publicação/avanço. Um derivado assíncrono tem estado de atraso, erro e reconciliação observáveis; ausência de e-mail ou resumo imediato não altera o vencedor.
+4. `phaseTieAutoError` e erro de reconciliação do resumo não podem ser apresentados como classificação final resolvida. A interface e os comandos de avanço/encerramento precisam bloquear ou resolver o estado pendente conforme sua autoridade.
+5. A mesma correção, repetida com o mesmo `operationId`, não cria segundo placar, segunda auditoria, segunda classificação ou aviso duplicado. Um novo comando de correção tem identidade e trilha próprias.
+
+## Matriz de prova pendente
+
+Executar, com dois IDs sintéticos de torneio e jogo físico dividido: placar válido → classificação → avanço → encerramento → correção autorizada. Repetir para classificatória, eliminatória, série Rei/Rainha, grade intercalada, W.O., desempate e título por time/par, com e sem descendente decidido. Verificar jogo, campos propagados, `phaseTieDecisions`, títulos, `finishedAt`, `scoreAudit`, recibo, outbox, `tournaments_summary` e página de histórico antes e depois de reconciliação. Simular falha no recálculo de desempate, gatilho de resumo atrasado e retry da callable. Testes de núcleo não substituem transação, gatilhos e Rules no emulador.
+
+Nesta passagem passaram `functions-autodraw/test-result-core.js` (93 asserções), `test-result-playthrough.js` (19), `tests/l7-administrative-result-reload.test.js`, `tests/notificacao-placar-estruturado.test.js`, `tests/resumo-do-torneio.test.js`, `tests/result-history-page-core.test.js` e `tests/operation-receipt-core.test.js`. `tests/operation-receipt-atomicity.test.js` **não executou os casos**: o emulador Firestore não conseguiu abrir as portas locais neste ambiente. A afirmação de atomicidade acima vem do caminho de transação lido e do contrato de recibo; falta prova integrada nesta passagem.
