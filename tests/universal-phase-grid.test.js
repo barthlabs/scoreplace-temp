@@ -146,6 +146,33 @@ if (require.main===module) {
     'término conjunto compara o fim real, inclusive com durações diferentes');
   unequalDuration[1].duration=25;
   assert.equal(G.timingViolations(unequalDuration,alignedEnd).length,1);
+  const delayedBoth=structuredClone(aligned);
+  delayedBoth.scheduleWindow.categoryTimingGroups[0].align='both';
+  const withoutRelation=structuredClone(delayedBoth);
+  withoutRelation.scheduleWindow.categoryTimingGroups=[];
+  const baselineForWitness=G.suggestProjected(withoutRelation,D,w);
+  assert(!baselineForWitness.error,baselineForWitness.error);
+  const witness=structuredClone(baselineForWitness.tiles);
+  for(const category of ['A','B']) {
+    let at=600;
+    witness.filter(tile=>tile.category===category).sort((a,b)=>a.wave-b.wave || a.sequence-b.sequence)
+      .forEach(tile=>{tile.day=D[0].day;tile.court=category==='A'?1:2;
+        tile.startTime=G.clock(at);at+=tile.duration;});
+  }
+  assert.equal(G.validate(witness,baselineForWitness.plan,D),null,
+    'testemunho independente usa uma quadra por categoria sem conflito');
+  assert.equal(G.timingViolations(witness,delayedBoth).length,0,
+    'a grade testemunha começa e termina junta apesar da abertura tardia de B');
+  const foundBoth=G.suggestProjected(delayedBoth,D,w);
+  assert(!foundBoth.error,foundBoth.error);
+  assert.equal(foundBoth.capacity.feasible,true,'a busca encontra a grade viável de duas quadras');
+  G.assertPlan(delayedBoth,foundBoth.plan,D,w);
+  assert(foundBoth.tiles.every(tile=>!Object.hasOwn(tile,'allowedCourts') && !Object.hasOwn(tile,'timingLimits')),
+    'restrição transitória não fica no editor');
+  assert(foundBoth.plan.blocks.every(block=>!Object.hasOwn(block,'allowedCourts') && !Object.hasOwn(block,'timingLimits')),
+    'restrição transitória não é persistida');
+  assert.deepEqual(G.suggestProjected({...delayedBoth,id:'outro-id',name:'Outra edição'},D,w).plan,
+    foundBoth.plan,'estratégia de quadras dedicadas independe do ID e nome');
   const alignedBoth=structuredClone(aligned);
   alignedBoth.scheduleWindow.categoryWindows=[];
   alignedBoth.scheduleWindow.categoryTimingGroups[0].align='both';

@@ -297,7 +297,7 @@
     }).map(function (tile) {
       if (plan.schema===2) {
         var position=Object.assign({},tile,{courts:[tile.court]});
-        ['id','court','duration','matchIds','windows','assignment','display','preferredAt','exactAt','timingLimits'].forEach(k=>delete position[k]);
+        ['id','court','duration','matchIds','windows','assignment','display','preferredAt','exactAt','timingLimits','allowedCourts'].forEach(k=>delete position[k]);
         return position;
       }
       var block = { kind:tile.kind, category:tile.category, day:tile.day || plan.day,
@@ -896,7 +896,8 @@
       (a.round<b.round || a.round===b.round && a.assignment.entry<b.assignment.entry);
   }
   function courtAllowed(job,court) {
-    return !job.assignment || job.assignment.courts.includes(court);
+    return (!job.assignment || job.assignment.courts.includes(court)) &&
+      (!job.allowedCourts || job.allowedCourts.includes(court));
   }
   function waveStartFloor(job,placed) {
     return placed.reduce(function(at,tile) {
@@ -1046,14 +1047,61 @@
           [{group:group,boundary:boundary,bounds:bounds}]);
     });
   }
+  function arrangeDedicated(jobs,days,courts,tournament,budget) {
+    var groups=timingGroups(tournament);
+    var categories=Array.from(new Set(groups.flatMap(group=>group.categories))).sort();
+    if(!groups.length || categories.length>courts || budget<1) return null;
+    var lanes=new Map(categories.map((category,index)=>[category,index+1]));
+    var openings=groups.map(group=>{
+      var day=(days || []).find(row=>row.day===group.day);
+      var ranges=group.categories.map(category=>{
+        var own=categoryWindowsFor(tournament,category,days);
+        return own.length ? own.find(row=>row.day===group.day) : day;
+      });
+      return ranges.every(Boolean) ? Math.max(...ranges.map(row=>minutes(row.startTime))) : NaN;
+    });
+    if(openings.some(value=>!Number.isFinite(value))) return null;
+    for(var step=0;step<Math.min(32,budget);step++) {
+      var limited=jobs.map(job=>{
+        var copy=Object.assign({},job);
+        if(lanes.has(job.category)) copy.allowedCourts=[lanes.get(job.category)];
+        copy.timingLimits=(job.timingLimits || []).concat(groups.flatMap((group,index)=>
+          group.categories.includes(job.category) && group.align!=='end' ?
+            [{day:group.day,min:absoluteDay(group.day)+openings[index]+5*step,max:null}] : []));
+        return copy;
+      });
+      var result=arrange(limited,days,courts,false,false);
+      if(result.error || timingViolations(result.tiles,tournament).length) continue;
+      var candidate={schema:2,courts:courts,day:days[0].day,days:days,allowOverflow:false,
+        schedulePolicyVersion:1};
+      if(validate(result.tiles,candidate,days) || !assessCapacity(result.tiles,candidate,days,tournament).feasible) continue;
+      return {tiles:result.tiles.map(tile=>{
+        var copy=Object.assign({},tile);
+        delete copy.allowedCourts;delete copy.timingLimits;
+        return copy;
+      }),attempts:step+1};
+    }
+    return null;
+  }
   function arrangeAligned(jobs,days,courts,tournament) {
     var current=arrange(jobs,days,courts,false,true),groups=timingGroups(tournament);
-    if(current.error || !groups.length || !timingViolations(current.tiles,tournament).length) return current;
+    if(!groups.length) return current;
+    if(current.error) {
+      var firstDedicated=arrangeDedicated(jobs,days,courts,tournament,256);
+      return firstDedicated ? {tiles:firstDedicated.tiles} : current;
+    }
+    if(!timingViolations(current.tiles,tournament).length) return current;
     var fixed=new Map(),limits=[],attempts=0;
+    function inconclusive(group) {
+      var dedicated=arrangeDedicated(jobs,days,courts,tournament,256-attempts);
+      return dedicated ? {tiles:dedicated.tiles} :
+        {error:group ? 'Busca inconclusiva: não foi encontrada agenda para alinhar '+group.categories.join(', ')+' em '+group.day+' entre as opções testadas. Isso não prova impossibilidade.' :
+          'Busca inconclusiva: nenhuma proposta testada cumpre todos os alinhamentos. Isso não prova impossibilidade.'};
+    }
     for(var group of groups) {
       if(!timingViolations(current.tiles,{scheduleWindow:{categoryTimingGroups:[group]}}).length) continue;
       var bounds=timingBounds(current.tiles,group);
-      if(bounds.some(row=>row.missing)) return {error:'Busca inconclusiva: não foi encontrada agenda para alinhar '+group.categories.join(', ')+' em '+group.day+' entre as opções testadas. Isso não prova impossibilidade.'};
+      if(bounds.some(row=>row.missing)) return inconclusive(group);
       var anchors=[];
       for(var category of group.categories) {
         var own=current.tiles.filter(tile=>tile.day===group.day && tile.category===category);
@@ -1080,10 +1128,10 @@
         if(trial.error || timingViolations(trial.tiles,{scheduleWindow:{categoryTimingGroups:groups.slice(0,groups.indexOf(group)+1)}}).length) continue;
         current=trial;fixed=next;limits=nextLimits;accepted=true;break;
       }
-      if(!accepted) return {error:'Busca inconclusiva: não foi encontrada agenda para alinhar '+group.categories.join(', ')+' em '+group.day+' entre as opções testadas. Isso não prova impossibilidade.'};
+      if(!accepted) return inconclusive(group);
     }
     if(timingViolations(current.tiles,tournament).length)
-      return {error:'Busca inconclusiva: nenhuma proposta testada cumpre todos os alinhamentos. Isso não prova impossibilidade.'};
+      return inconclusive();
     return current;
   }
   function assessCapacity(tiles,plan,days,tournament) {
