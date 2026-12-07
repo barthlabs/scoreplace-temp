@@ -10,6 +10,10 @@ A competição por times é opcional em `fmt2.teamCompetition.enabled`. Cada dup
 
 O leitor comum ainda força `overall/team` para um ID histórico e seu sandbox, apesar dos campos salvos. O teste mostra que esse documento pode ter `per_category/pair` sem que esses valores expressem a regra efetiva. Outros IDs usam os campos configurados. Por isso, remover o ramo por ID sem distinguir uma decisão nova mudaria a classificação de um torneio concluído. A solução planejada registra uma marca explícita somente quando o organizador escolhe escopo ou unidade; a marca prevalecerá em qualquer ID. O ramo histórico permanece até migração administrativa comprovada.
 
+O contrato proposto usa `teamCompetition.rankingDecisionVersion:1`. Um clique nos controles confirma a escolha, inclusive quando reafirma o valor padrão; apenas abrir a tela não cria a marca. Entre cópias marcadas e ativas, a intenção `fmt2` prevalece, seguida do topo, da fase corrente e da primeira fase. Uma marca com `aggregation` ou `classificationUnit` ausente ou inválido é recusada na escrita; se já estiver persistida, o leitor não deve fabricar outra tabela. A marca deve sobreviver à normalização, à compilação, ao template e à regravação por cliente antigo. Após sorteio, criação ou mudança da marca e dos campos devem ser recusadas pelo servidor.
+
+O ramo por ID só pode ser retirado quando o documento histórico e o sandbox tiverem recebido, por migração autorizada e verificada, a marca e valores equivalentes à classificação publicada. O teste de saída deve falhar enquanto existir seleção de classificação por ID no leitor. A migração não faz parte da implementação local planejada.
+
 ## Pendências separadas
 
 A identidade editorial do regulamento, do PDF e da arte de um evento não determina a classificação esportiva. O fluxo geral de decisões do organizador será definido com o proprietário no novo design system; a ordem atual do código não é spec de produto aprovada. Falta provar ponta a ponta a nova marca e migrar o documento histórico antes de retirar o fallback.
