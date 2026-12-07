@@ -20,6 +20,8 @@ Essas portas não são três formatos esportivos. Elas representam diferentes mo
 
 Os três testes locais passaram nesta leitura. A porta de chamada foi verificada pelo corpo de `functions-autodraw/index.js`; não executei aqui uma transação de chamada nem o emulador. Os testes em memória não provam isolamento sob concorrência, Rules ou comportamento de cliente antigo. Não foi usado dado de torneio real como seletor de regra.
 
+A [passagem dirigida pela cota de categoria](auditoria-cota-classificados-renomeacao-categoria.md) mostra outra pré-condição da transição: `selectQualifiers` e `FORMAT2.qualificationForCategory` localizam a regra pelo rótulo. Uma renomeação mantendo o ID canônico pode fazer o corte usar o default da fase; a validação geral acusa a regra antiga, mas a callable de definições não a revalida no corpo examinado. Esta observação é de núcleo e de leitura da porta, não de uma transação executada.
+
 ## Contrato a fechar
 
 1. Definir o estado canônico por **fase e categoria**: confrontos preparados, classificação consolidada, jogos ativados, fase encerrada e início operacional. `currentPhaseIndex` global deve ser projeção desse estado, não a única verdade quando categorias avançam em momentos distintos.

@@ -27,6 +27,8 @@ Em `registration-payment-core.priceForCategory`, uma configuração sintética `
 
 O contraexemplo da agenda está documentado separadamente: alterar `combinedCategories` de `Azul` para `Verde` sem reatribuir `categoryDistribution` torna a janela inválida. A callable de definições não executa esse validador no corpo examinado, então a revisão de referências da agenda precisa ser especificada para **cada porta de edição**, não só para a ficha geral.
 
+A [auditoria da cota de classificados](auditoria-cota-classificados-renomeacao-categoria.md) executou o compilador e o resolvedor da transição: com corte `Azul:1` e corte geral 2, renomear o rótulo para `Verde` sem remapear a regra faz a leitura de `Verde` usar 2. A validação geral detecta o órfão, mas a porta específica de definições não chama esse validador no corpo examinado. A prova não incluiu transação nem chave publicada.
+
 ## Contrato alvo e provas
 
 1. Cada política por categoria deve declarar se aponta para a identidade estável, para um rótulo de apresentação ou para uma cópia histórica. Novas decisões devem usar ID estável, e a ficha deve mostrar o rótulo atual ao organizador.
