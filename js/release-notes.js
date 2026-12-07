@@ -1,3 +1,4 @@
+// 2.7.149 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.148 — Na operação, as classificações de todos os grupos aparecem em cards roláveis. Na TV MOVEER, os resultados das finais femininas ficam fixos acima da classificação final, independentemente do número do jogo; resultados classificatórios antigos deixam de ocupar essa área.
 // 2.7.147 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.146 — Atualização consolidada de produção com as correções validadas desde a última publicação.
