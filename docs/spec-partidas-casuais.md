@@ -4,6 +4,8 @@ Leitura estática do commit `772395cdf`, em 07/12/2026. Esta é a primeira passa
 
 ## Modelo e limites de autoridade observados
 
+A [auditoria da retenção e das estatísticas casuais](auditoria-retencao-estatisticas-casuais.md) executa um contraexemplo do recálculo: apagar a sala após o TTL faz os contadores de partidas e vitórias caírem mesmo quando o histórico pessoal persiste. Esse vínculo entre retenção e métrica ainda não foi decidido como contrato de produto.
+
 `casualMatches/{matchId}` representa a sala/partida e contém estado, jogadores e, quando concluída, `result`. `liveScores/{liveId}` é uma vitrine de placar com autoridade de escrita distinta. `users/{uid}/matchHistory/casual_<matchId>` é uma projeção pessoal, não a fonte do resultado. O schema antigo em `docs/schemas.md` é um registro de formato, não uma validação completa do documento vigente.
 
 | Operação | Fonte localizada | Contrato observado e limite |
