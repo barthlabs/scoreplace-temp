@@ -51,6 +51,12 @@ const fixedTable = require('../functions-autodraw/draw-core')._window.FORMAT2.de
   const withoutTeams=structuredClone(marked);delete withoutTeams.teamCompetition;
   validateNewFormatIntent(withoutTeams,HttpsError,{fmt2:marked});
   assert.equal(withoutTeams.teamCompetition.rankingDecisionVersion,1);
+  const obsoleteDisable=structuredClone(marked);
+  obsoleteDisable.classifAtiva=false;
+  delete obsoleteDisable.teamCompetition.rankingDecisionVersion;
+  assert.throws(()=>validateNewFormatIntent(obsoleteDisable,HttpsError,{fmt2:marked}),
+    {code:'invalid-argument'},
+    'cliente antigo não desliga a classificatória e apaga a decisão publicada');
   const locked=require('../functions-autodraw/config-ativa-core');
   const unmarked=structuredClone(marked);delete unmarked.teamCompetition.rankingDecisionVersion;
   assert.equal(locked.fmt2Atualizavel(unmarked,marked).ok,false,
@@ -362,6 +368,9 @@ uiHarness.window._f2MountInForm(uiBox,'Beach Tennis',drawnChoice,{id:'team-drawn
 uiHarness.window._f2TeamAggregation('per_category');
 assert.equal(uiHarness.window._f2GetConfig().teamCompetition.aggregation,'overall',
   'handler não altera escopo após sorteio');
+uiHarness.window._f2TeamCompetition(false);
+assert.equal(uiHarness.window._f2GetConfig().teamCompetition.enabled,true,
+  'handler não desliga competição por times após sorteio');
 uiHarness.window._f2MountInForm(uiBox, 'Beach Tennis', uiCfg, { id: 'future-test' });
 assert.match(uiBox.innerHTML, /Confrontos na chave/, 'organizador vê a decisão de semeadura');
 assert.match(uiBox.innerHTML, /Saída escolhida: a classificatória seleciona participantes para a eliminatória/);

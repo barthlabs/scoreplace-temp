@@ -2614,7 +2614,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
   // v4.4.36: quantos avançam — todos × os melhores (slider).
   window._f2QualifyAll = function (all) { if (!S) return; S.cfg.eliminatoria.qualifyAll = !!all; _norm(); _rerender(); };
   window._f2TeamCompetition = function (enabled) {
-    if (!S) return;
+    if (!S || _hasDrawnGames()) return;
     var tc = S.cfg.teamCompetition || {};
     tc.enabled = !!enabled;
     if (!enabled) delete tc.rankingDecisionVersion;

@@ -96,6 +96,11 @@ async function run() {
     assert.equal(stored.fmt2.teamCompetition.rankingDecisionVersion,1);
     assert.equal(stored.fmt2.teamCompetition.aggregation,'per_category');
     assert.equal(stored.fmt2.teamCompetition.classificationUnit,'pair');
+    await invoke('updateTournamentConfiguration',{tournamentId:first,patch:{teamCompetition:{
+      enabled:true,aggregation:'overall',classificationUnit:'team'}}});
+    stored=(await ref.get()).data();
+    assert.equal(backend('./vendor/team-competition.js').rankingConfigForTournament({...stored,id:first}).classificationUnit,
+      'pair','espelho de topo sem marca não substitui o fmt2 marcado');
     const changed=structuredClone(stored.fmt2);changed.teamCompetition.classificationUnit='team';
     const record=backend('./vendor/tournament-split-core.js').dividir({matches:[
       {id:'ranked',phaseIndex:0,p1:'Dupla A',p2:'Dupla B',scoreP1:6,scoreP2:4,winner:'Dupla A'}
