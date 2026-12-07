@@ -25,7 +25,7 @@ O organizador escolhe as categorias, os dias, as faixas de horário, a quantidad
 
 ## Lacunas verificadas
 
-Além das lacunas abaixo, a [auditoria da agenda entre edição e reutilização](auditoria-agenda-reutilizacao.md) identifica o uso de rótulos como referências de categoria e a ausência de `scheduleWindow` em ambos os escritores de modelo. A agenda de um torneio existente é validada, mas ainda não constitui uma política reutilizável completa para outro evento.
+Além das lacunas abaixo, a [auditoria da agenda entre edição e reutilização](auditoria-agenda-reutilizacao.md) identifica o uso de rótulos como referências de categoria e a ausência de `scheduleWindow` em ambos os escritores de modelo. A agenda de um torneio existente é validada, mas ainda não constitui uma política reutilizável completa para outro evento. A [auditoria do relógio](auditoria-relogio-janela-operacional.md) demonstra que a agenda identifica o evento como concentrado, mas o marco de contagem regressiva vem das datas gerais das fases; a semântica anunciada pelo cartão precisa ser decidida explicitamente.
 
 A [auditoria da estimativa na análise de inscritos](auditoria-estimativa-analise-inscritos.md) identifica outra fronteira: o cartão orientativo daquela tela calcula grupos e classificados fixos, mesmo quando `fmt2` compila escolhas diferentes. Ele não é o diagnóstico de capacidade de `assessCapacity`; a interface precisa deixar essa distinção inequívoca.
 
