@@ -27,6 +27,8 @@ Em `registration-payment-core.priceForCategory`, uma configuração sintética `
 
 O contraexemplo da agenda está documentado separadamente: alterar `combinedCategories` de `Azul` para `Verde` sem reatribuir `categoryDistribution` torna a janela inválida. A callable de definições não executa esse validador no corpo examinado, então a revisão de referências da agenda precisa ser especificada para **cada porta de edição**, não só para a ficha geral.
 
+A [prova dirigida da janela específica](auditoria-janela-categoria-renomeada.md) mostra um efeito distinto da distribuição inválida: com ID estável e a referência `categoryWindows` ainda em `Azul`, o planejador sugere `Verde` na janela geral, deslocando os primeiros jobs de 11/12 às 13h para 10/12 às 8h sem erro. Essa prova executou o planejador, não a transação da callable de definições.
+
 A [auditoria da cota de classificados](auditoria-cota-classificados-renomeacao-categoria.md) executou o compilador e o resolvedor da transição: com corte `Azul:1` e corte geral 2, renomear o rótulo para `Verde` sem remapear a regra faz a leitura de `Verde` usar 2. A validação geral detecta o órfão, mas a porta específica de definições não chama esse validador no corpo examinado. A prova não incluiu transação nem chave publicada.
 
 ## Contrato alvo e provas
