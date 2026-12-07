@@ -12,6 +12,8 @@ O leitor comum ainda força `overall/team` para um ID histórico e seu sandbox, 
 
 O contrato proposto usa `teamCompetition.rankingDecisionVersion:1`. Um clique nos controles confirma a escolha, inclusive quando reafirma o valor padrão; apenas abrir a tela não cria a marca. Entre cópias marcadas e ativas, a intenção `fmt2` prevalece, seguida do topo, da fase corrente e da primeira fase. Uma marca com `aggregation` ou `classificationUnit` ausente ou inválido é recusada na escrita; se já estiver persistida, o leitor não deve fabricar outra tabela. A marca deve sobreviver à normalização, à compilação, ao template e à regravação por cliente antigo. Após sorteio, criação ou mudança da marca e dos campos devem ser recusadas pelo servidor.
 
+A reabertura do editor também precisa seguir essa autoridade: `format2.configFromTournament` e o formulário de `create-tournament.js` hoje podem preferir uma cópia antiga do topo ao `fmt2`. Um `fmt2.teamCompetition` marcado deve aparecer na tela com seus próprios valores, mesmo diante desse espelho divergente; abrir e salvar outra opção não pode desfazer a escolha. Verificação somente leitura de `fmt2Atualizavel` confirmou que criar a marca, mudar `aggregation` ou mudar `classificationUnit` são recusados fora dos caminhos ativos após o sorteio. Ainda falta provar a callable completa e a preservação por cliente antigo.
+
 O ramo por ID só pode ser retirado quando o documento histórico e o sandbox tiverem recebido, por migração autorizada e verificada, a marca e valores equivalentes à classificação publicada. O teste de saída deve falhar enquanto existir seleção de classificação por ID no leitor. A migração não faz parte da implementação local planejada.
 
 ## Consumidores e falha segura
