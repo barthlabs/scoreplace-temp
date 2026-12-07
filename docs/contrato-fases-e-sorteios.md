@@ -79,6 +79,14 @@ escolha, o sorteio usa a política flexível configurada. ID e nome do torneio
 não selecionam a tabela em sorteios novos. Jogos já materializados permanecem
 como registros oficiais e não são refeitos por essa escolha.
 
+A [auditoria de reencontros](auditoria-limite-reencontros-rodizio.md) comprovou
+que os ciclos de cinco/sete rodadas com oito pessoas mantêm cada par como
+adversário no máximo duas vezes. Permitir repetição de parceiros e escolher
+oito rodadas é aceito hoje e pode produzir três confrontos entre o mesmo par.
+Parceiro repetido e adversário repetido são decisões distintas; o teto de
+adversários e a política para combinações inviáveis ainda precisam ser fechados
+na configuração, sem inferência pelo nome do torneio.
+
 ## Sorteio
 
 O sorteio é um plano de fase, nunca um terceiro caminho de torneio. Ele pode:

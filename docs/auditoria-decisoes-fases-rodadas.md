@@ -35,6 +35,8 @@ proprietário no design system.
 | Pontuação da eliminatória | `fmt2.eliminatoria.scoring` compila para a fase eliminatória; ausência herda o formato inicial. `tests/formato-da-partida-por-fase.test.js` cobre as duas leituras. | Há configuração por fase; a rodada inicial de formação usa o formato inicial no caminho Rei/Rainha atual. Essa relação precisa ser explícita na futura interface. |
 | Tabela fixa A–H | `fmt2.rotationTable='fixed_eight_ah'` compila para a classificatória em ambos os modos de rodízio, é copiado pelo template e seleciona `buildFixedEightTable`; os testes `rotation-table-config`, `moveer-rotation` e `moveer-tournament-draw` cobrem o recorte. | Novos sorteios não selecionam a tabela pelo ID. Partidas já materializadas são preservadas; `rotationTemplate='moveer-2026'` permanece apenas como leitor de campo legado explícito. Não houve migração de documentos reais. |
 
+A [auditoria do limite de reencontros](auditoria-limite-reencontros-rodizio.md) distingue parceiro, adversário real e coocorrência no quarteto. Os planos de cinco/sete rodadas para oito pessoas respeitam o máximo de dois adversários; a configuração que permite parceiros repetidos aceita oito rodadas e produz três confrontos para alguns pares. O teto de adversários ainda não é uma decisão separada na ficha.
+
 ## Divergências entre configuração e execução
 
 | Comportamento | Seleção atual | Decisão que deveria governar | Limite da correção |

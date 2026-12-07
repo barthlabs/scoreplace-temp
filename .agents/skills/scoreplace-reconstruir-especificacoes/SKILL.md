@@ -13,6 +13,8 @@ Ao declarar uma proteção ausente ou uma contradição entre tela e servidor, e
 
 Ao auditar capacidades de torneio, rastreie a opção configurável pelo organizador até persistência, validação, sorteio, placar, classificação, avanço, template e dados históricos. Trate eventos reais como casos de prova, nunca como seletores de regra. Não conclua que uma capacidade é geral por funcionar apenas num evento ou depois de aplicar um template.
 
+Para limites de reencontro em rodízio, consulte `docs/auditoria-limite-reencontros-rodizio.md`. Conte adversários nos lados opostos dos jogos materializados por UID, separando parceiros e mera presença no mesmo quarteto. Teste configurações de cinco/sete rodadas e a opção de repetir parceiros além de sete; um teste que passa na tabela fixa não valida todos os ramos do sorteador. Antes de prometer um teto, prove a viabilidade matemática para população e número de rodadas e a validação na criação e edição.
+
 O fluxo anterior de decisões do organizador foi rejeitado. A seção de `docs/contrato-fases-e-sorteios.md` está marcada como pendente; não derive a nova ordem do código. A sequência e a apresentação serão construídas com o proprietário durante o design system. O inventário pode registrar capacidades e dependências sem antecipar essa decisão.
 
 Mantenha um registro de cobertura por módulo e commit para permitir auditoria incremental. Registre divergências com evidência e teste capaz de detectá-las. Quando uma decisão aprovada mudar um padrão reutilizável, atualize o contrato, a skill pertinente, o código compartilhado e os testes no mesmo trabalho; mudanças em produção e publicação seguem seus gates próprios.
