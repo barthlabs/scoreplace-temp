@@ -78,6 +78,8 @@ Esta especificação vem **antes** da ordem final da interface: identifica conce
 
 A regra já aprovada de [botões lado a lado com mesma altura](auditoria-altura-botoes-dashboard.md) existe em skill e CSS, mas seu seletor de filhos diretos não cobre o agrupamento aninhado do card de próximo jogo da dashboard. O teste visual atual mede a chave; a geometria do dashboard ainda precisa ser medida. Isto distingue padrão registrado de cobertura efetiva sem inventar nova decisão visual.
 
+A [auditoria da aparência única](auditoria-tema-unico-e-digest.md) confirma que o aplicativo fixa a paleta azul e removeu a escolha de tema da interface. A preferência `theme:'light'` ainda pode ser gravada pela Function e muda o digest; teste E2E e checklist antigos exigem alternância que o produto retirou. A política visual de e-mail precisa de decisão própria antes de eliminar esse estado legado.
+
 ## Auditoria por módulo neste corte
 
 “Lido” significa trecho examinado nesta reconstrução, não revisão linha por linha do arquivo. O inventário do repositório contém mais áreas que a tabela; a ausência da tabela não é aprovação tácita. Cópias `vendor` são artefatos derivados e devem ser comparadas à fonte quando a área for auditada.
