@@ -44,6 +44,13 @@ classificatória; os demais são escolhas da configuração ou do sorteio.
 Uma classificatória pode encerrar o torneio. A fase eliminatória é opcional e,
 quando existe, recebe explicitamente as vagas classificadas em potência de dois.
 
+A [auditoria da transição](auditoria-transicao-fases.md) distingue avanço pedido
+pela organização, materialização por resultado de uma categoria e ativação de
+chave oficial preparada na chamada de quadra. Uma categoria pode ter jogos da
+fase seguinte enquanto o índice global continua na fase anterior. O contrato
+alvo ainda precisa fixar os estados por fase/categoria e o momento em que as
+vagas deixam de ser variáveis; não interpretar chamada como conclusão esportiva.
+
 ## Classificatória e grupos
 
 `classification.structure` aceita apenas `round_robin` ou `groups`. Para
