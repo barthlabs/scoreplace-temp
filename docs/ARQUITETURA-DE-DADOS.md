@@ -1,5 +1,7 @@
 # Arquitetura de dados — o desenho certo, e por que o atual tem um teto
 
+> **Registro histórico de 25/08/2026.** As fases abaixo descrevem o plano daquele momento, não o estado integral do código atual. Em 07/12/2026, jogos, inscritos materializados e histórico de adversários já são partes canônicas externas, com índice derivado; `history` e `standings` ainda ficam na raiz. O estado e os limites verificados estão em [spec do agregado e persistência](spec-agregado-persistencia-torneio.md).
+
 > Escrito em 25/ago/2026, depois de um dia inteiro de correções de sintoma.
 > A pergunta do dono: _"se fôssemos desenhar essa arquitetura do zero, com volume de
 > dados 10 mil vezes maior, como seria?"_ — e ela expõe que o problema não é
