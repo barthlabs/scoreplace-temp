@@ -1,5 +1,7 @@
 # Reforma canônica do Scoreplace
 
+> Registro histórico iniciado em 20/09/2026. Os itens de “Estado confirmado” descrevem aquele corte e não são uma fotografia do código atual. Para a reconstrução vigente por requisito e módulo, consultar [especificação fundadora](especificacao-fundadora-scoreplace.md). Em particular, BYE e sobra única passaram a aparecer na configuração e no validador depois deste registro.
+
 ## Objetivo e limite
 
 Esta reforma corrige o modelo e as fronteiras do sistema sem reescrever recursos que já funcionam. O resultado esperado é uma plataforma configurável: o organizador escolhe regras de negócio válidas; o sistema compila uma configuração única, reproduzível e testável; cliente e servidor aplicam a mesma regra.
