@@ -8,6 +8,8 @@ A [auditoria da retenção e das estatísticas casuais](auditoria-retencao-estat
 
 A [auditoria do fechamento](auditoria-fechamento-casual.md) confronta a forma real do documento criado (`result:null`) com a Rule que seleciona histórico pela presença de `result`, e reproduz uma falha de escrita que a Promise de `updateCasualMatch` converte em sucesso aparente. A prova de Rule em emulador permanece pendente.
 
+A [auditoria da vitrine ao vivo](auditoria-vitrine-placar-ao-vivo.md) separa `liveScores` da sala e do resultado: a projeção pode antecipar a fonte, receber plateia pública declarada pelo cliente e não se recuperar de uma primeira publicação rejeitada. São contratos de projeção e autorização ainda abertos.
+
 `casualMatches/{matchId}` representa a sala/partida e contém estado, jogadores e, quando concluída, `result`. `liveScores/{liveId}` é uma vitrine de placar com autoridade de escrita distinta. `users/{uid}/matchHistory/casual_<matchId>` é uma projeção pessoal, não a fonte do resultado. O schema antigo em `docs/schemas.md` é um registro de formato, não uma validação completa do documento vigente.
 
 | Operação | Fonte localizada | Contrato observado e limite |
@@ -36,6 +38,7 @@ A [auditoria do fechamento](auditoria-fechamento-casual.md) confronta a forma re
 - **CAS-03 — Fechamento.** Uma vez oficial o resultado, jogo e placar ficam imutáveis, exceto confirmação tardia da própria identidade. Alinhar `status:'finished'`, presença de `result`, histórico pessoal e estatísticas.
 - **CAS-04 — Ciclo de sala.** Saída não expulsa terceiros; criador transfere a propriedade pela ordem de entrada; apenas criador atual apaga sala não concluída. A última condição ainda **não** é imposta pela Rule; verificar client e Rules juntos, inclusive `delete` após `finished`.
 - **CAS-05 — Derivados pessoais.** Histórico e estatísticas têm fonte e critérios separados, nunca são escritos para outro UID com base em afirmação do navegador. Testar reconhecimento tardio e remoção de atribuição própria.
+- **CAS-06 — Projeção ao vivo.** A vitrine reflete uma partida identificada e uma plateia autorizada; presença, placar em andamento e resultado persistido têm recibos distintos. Falha de publicação e reconexão não inventam nem perdem a partida.
 
 Esses itens são contratos a verificar, não mudanças de código autorizadas. A auditoria seguinte deve localizar todos os escritores de `casualMatches` e `liveScores`, separar comandos de fato histórico e documentar cada transição de estado com os testes correspondentes. Nenhum dado real foi lido nesta passagem.
 
