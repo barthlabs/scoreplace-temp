@@ -10,3 +10,5 @@ Reconstrua no sandbox ou torneio fictício isolado a configuração que será us
 Percorra o fluxo que o evento exigirá: inscrição/importação, prévia e sorteio, chamada e presença, placar de cada jogo, W.O. e correção quando aplicáveis, classificação, transição de fase, eliminatória e encerramento. Verifique o que aparece para organização, arbitragem, participantes e TV. Para uma série de jogos, confira o estado após cada placar, não apenas ao final da série.
 
 Se o usuário quiser lançar os placares manualmente, prepare os controles e deixe essa ação com ele. Antes de permitir reset de ensaio, registre o estado de retorno desejado, por exemplo pré ou pós sorteio, e preserve um ponto de restauração verificável. Um ensaio que passa só pelo sorteio não valida a operação do torneio. Consulte `docs/operations/tournament-readiness.md` e os testes do fluxo afetado.
+
+Em torneio privado com ensaio pré-sorteio ativo, mostre ao criador a ação de restaurar enquanto o ensaio estiver ativo. A restauração deve usar a fotografia canônica do servidor, mantendo os inscritos e removendo o sorteio, jogos e resultados produzidos no ensaio.

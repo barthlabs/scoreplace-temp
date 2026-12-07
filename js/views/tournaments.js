@@ -4735,10 +4735,11 @@ function renderTournaments(container, tournamentId = null) {
               }
               var testResetButton = '';
               var developer = isOrg && typeof window._isDeveloperIdentity === 'function' && window._isDeveloperIdentity();
-              if (developer && t.rehearsal && t.rehearsal.state === 'resetting') {
+              if (developer && t.rehearsal && (t.rehearsal.state === 'active' || t.rehearsal.state === 'resetting')) {
                 if (t.isSandbox !== true && !isFinished && t.isPublic === false && t.organizerOnly === true &&
                     window.AppStore.currentUser && t.creatorUid === window.AppStore.currentUser.uid) {
-                  testResetButton = `<button class="btn btn-danger hover-lift" onclick="event.stopPropagation();window._realTournamentRehearsalAction('${_escAttr(t.id)}','reset')">🔄 ${_t('org.resumeTestReset')}</button>`;
+                  var resetLabel = t.rehearsal.state === 'resetting' ? _t('org.resumeTestReset') : 'Restaurar ensaio';
+                  testResetButton = `<button class="btn btn-danger hover-lift" onclick="event.stopPropagation();window._realTournamentRehearsalAction('${_escAttr(t.id)}','reset')">🔄 ${resetLabel}</button>`;
                 }
               } else if (developer && hasDraw && t.testModeEnabled === true && (t.isSandbox !== true || !isFinished)) {
                 var resetHandler = t.isSandbox === true ? '_resetTournamentToEnrollment' : '_restoreTournamentPrePublication';
