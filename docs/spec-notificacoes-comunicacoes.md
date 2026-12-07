@@ -24,6 +24,8 @@ Leitura estática do commit `9baf1b3cb`, em 07/12/2026. Primeira passagem pela c
 
 A [auditoria do caminho outbox → destinatário](auditoria-politica-avisos-por-evento.md) confirma divergências atuais de nível e apresentação para enquete, placar e alguns eventos internos. Essa amostra não equivale ao censo de todos os tipos.
 
+A [auditoria do comunicado e seu recibo](auditoria-comunicado-recibo-entrega.md) separa pedido, caixa, fila, digest, manifesto e relatório. Um contraexemplo no núcleo confirma que duas intenções com o mesmo texto podem produzir um único item de digest sem que o segundo manifesto reflita essa supressão.
+
 ## Requisitos a verificar
 
 - **NOT-01 — Evento autêntico.** Aviso factual nasce de fato canônico ou de comando de comunicação autorizado; autoria, destinatário, tipo e tempo são derivados/verificados no servidor.
