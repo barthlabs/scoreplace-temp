@@ -76,6 +76,8 @@ Os IDs abaixo identificam requisitos desta reconstrução, **não** campos ou ve
 
 Esta especificação vem **antes** da ordem final da interface: identifica conceitos, dependências e estados válidos. O design system define depois a apresentação progressiva, os componentes canônicos e a sequência da ficha junto ao proprietário. O fluxo de decisões proposto em 03/11/2026 foi rejeitado; nenhum módulo ou ordem de controles atual pode validá-lo por si só. Uma regra nova de interface só vira skill canônica depois de decisão aprovada e prova em componente compartilhado.
 
+A regra já aprovada de [botões lado a lado com mesma altura](auditoria-altura-botoes-dashboard.md) existe em skill e CSS, mas seu seletor de filhos diretos não cobre o agrupamento aninhado do card de próximo jogo da dashboard. O teste visual atual mede a chave; a geometria do dashboard ainda precisa ser medida. Isto distingue padrão registrado de cobertura efetiva sem inventar nova decisão visual.
+
 ## Auditoria por módulo neste corte
 
 “Lido” significa trecho examinado nesta reconstrução, não revisão linha por linha do arquivo. O inventário do repositório contém mais áreas que a tabela; a ausência da tabela não é aprovação tácita. Cópias `vendor` são artefatos derivados e devem ser comparadas à fonte quando a área for auditada.
