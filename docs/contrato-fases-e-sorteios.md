@@ -119,6 +119,13 @@ Uma eliminatória declara a origem das vagas, a semeadura (`performance` ou
 `repescagem`, `bye` ou `sobra_unica`. A política é confirmada antes do
 primeiro sorteio e não pode ser trocada silenciosamente.
 
+A [auditoria das duas decisões de chave](auditoria-dupla-decisao-politica-chave.md)
+mostra uma divergência no pré-sorteio: com seis entradas, o painel ainda exige
+`bye` ou `playin`, grava `p2Resolution`, mas o motor da eliminatória simples
+desenha pela `politicaDaChave` da ficha. A escolha posterior não altera o
+desenho nesse cenário. Contingências de elenco precisam ter efeito declarado
+sem reapresentar a política esportiva já configurada.
+
 A [auditoria da rodada de entrada](auditoria-abertura-eliminatoria.md) separa a
 formação Rei/Rainha já existente da preliminar técnica que ajusta o tamanho
 da chave. A primeira pode ler inscritos ou classificados e cortar dois ou
