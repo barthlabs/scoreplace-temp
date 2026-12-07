@@ -2,6 +2,8 @@
 
 Leitura estática do commit `c0c2b8670`, em 07/12/2026. Esta passagem separa **pagamento da inscrição ao organizador** de **taxa do torneio ao Scoreplace**. O primeiro altera o estado da inscrição; o segundo autoriza a geração/publicação do sorteio em torneios com contrato de cobrança. Valores e políticas encontrados no código são comportamento observado, não aprovação de preço para torneios futuros. Não foram lidos pagamentos reais.
 
+A [auditoria da assinatura Pro](auditoria-assinatura-pro-stripe.md) cobre um **terceiro fluxo**, próprio da conta, em `functions-stripe`. Ele não quita inscrição nem taxa de torneio. O checkout aceita UID/preço do corpo HTTP e o webhook estende a validade duas vezes quando recebe duas vezes a mesma fatura sintética. O estado de produção do Pro não foi verificado.
+
 O vínculo entre ID da inscrição e chaves de preço por rótulo integra o [contrato transversal de identidade de categoria](contrato-identidade-categoria-configuracao.md). A guarda da callable de definições recusa renomear uma categoria com preço ainda ligado ao rótulo antigo; isso não elimina a necessidade de uma política estável de preço e cotação.
 
 A [auditoria da obrigação por inscrição](auditoria-preco-inscricao-obrigacao.md) detalha a passagem da configuração ao débito persistido, o bloqueio de edição depois da primeira cobrança e dois contraexemplos sintéticos: renomear só o rótulo quebra a busca do preço, e base zero com tarifa repassada produz débito positivo.
