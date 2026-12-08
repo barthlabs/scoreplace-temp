@@ -65,6 +65,7 @@ const ARR = vs => ({ arrayValue: { values: vs.map(S) } });
   out.criaTorneio = await req('PATCH', 'tournaments/t1', 'owner', { fields: {
     name: S('Confra'), creatorUid: S(DONO),
     adminUids: ARR([DONO, COHOST]),
+    coHosts: { arrayValue: { values: [] } },
     adminEmails: ARR([DONO + '@x.com']),
     memberUids: ARR([DONO, COHOST, ZE, EMAILONLY])
   }});
@@ -73,6 +74,8 @@ const ARR = vs => ({ arrayValue: { values: vs.map(S) } });
   out.zeEdita     = await req('PATCH', 'tournaments/t1?updateMask.fieldPaths=name', ZE,     { fields: { name: S('Confra do Ze') } });
   out.adminIgual = await req('PATCH', 'tournaments/t1?updateMask.fieldPaths=adminUids', DONO,
     { fields: { adminUids: ARR([DONO, COHOST]) } });
+  out.coHostIgual = await req('PATCH', 'tournaments/t1?updateMask.fieldPaths=coHosts', DONO,
+    { fields: { coHosts: { arrayValue: { values: [] } } } });
   out.forjaAdmin = await req('PATCH', 'tournaments/t1?updateMask.fieldPaths=adminUids', DONO,
     { fields: { adminUids: ARR([DONO, COHOST, ZE]) } });
   out.forjaCoHost = await req('PATCH', 'tournaments/t1?updateMask.fieldPaths=coHosts', DONO,
@@ -149,6 +152,7 @@ ok(novo.donoEdita === 200, 'legítimo: dono (creatorUid) edita (got ' + novo.don
 ok(novo.cohostEdita === 200, 'legítimo: co-host em adminUids edita (got ' + novo.cohostEdita + ')');
 ok(novo.zeEdita === 403, 'controle: participante comum NÃO edita nome (got ' + novo.zeEdita + ')');
 ok(novo.adminIgual === 200, 'cliente antigo pode reenviar adminUids idêntico (got ' + novo.adminIgual + ')');
+ok(novo.coHostIgual === 200, 'cliente antigo pode reenviar coHosts idêntico (got ' + novo.coHostIgual + ')');
 ok(novo.forjaAdmin === 403, 'cliente não altera adminUids diretamente (got ' + novo.forjaAdmin + ')');
 ok(novo.forjaCoHost === 403, 'cliente não altera coHosts diretamente (got ' + novo.forjaCoHost + ')');
 
