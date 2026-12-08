@@ -51,6 +51,14 @@ fase seguinte enquanto o índice global continua na fase anterior. O contrato
 alvo ainda precisa fixar os estados por fase/categoria e o momento em que as
 vagas deixam de ser variáveis; não interpretar chamada como conclusão esportiva.
 
+A [auditoria de conclusão precoce](auditoria-conclusao-precoce-fase-rodadas.md)
+mostra outro pré-requisito da transição: a quantidade planejada de rodadas deve
+ser conferida no armazenamento efetivo da fase. No sorteio canônico em
+`t.matches`, a fase de três rodadas retornou completa após resolver apenas a
+primeira, porque a guarda de contagem só roda quando `t.rounds` tem conteúdo.
+Isso ocorreu com e sem categoria; a callable de avanço usa esse mesmo leitor,
+mas a publicação transacional não foi reproduzida.
+
 A [auditoria de rodada extra](auditoria-rodada-extra-fase-posterior.md) distingue
 acrescentar uma rodada à classificatória corrente de re-sorteio e avanço. A
 fase inicial usa `t.rounds`; uma classificatória posterior incremental usa

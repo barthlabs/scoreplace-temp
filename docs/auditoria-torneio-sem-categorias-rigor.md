@@ -25,6 +25,8 @@ Executei `canonical-enrollment-core.decide` com torneio sintético aberto, `cate
 
 Nível **P** apenas para o decisor puro nessas três entradas; **T** para criação, UI, Function, sorteio e leitores. Não houve navegador, transação, sorteio, pagamento ou torneio real nesta passagem. A resposta de `decide` não prova que toda porta de inscrição aceite os dois primeiros resultados até a persistência.
 
+Passagem posterior em 07/12/2026: a [auditoria de conclusão da fase](auditoria-conclusao-precoce-fase-rodadas.md) executou o sorteio inicial do núcleo do servidor para oito UIDs sintéticos sem categorias. Seis jogos da primeira rodada foram materializados em `t.matches`, portanto há prova **P** de sorteio em memória nesse cenário. A mesma passagem encontrou conclusão precoce depois da primeira de três rodadas planejadas, também reproduzida com uma categoria. Isso ainda não prova o fluxo completo de inscrição até avanço/encerramento, nem altera as questões de rigor oficial e sentinela acima.
+
 ## Contrato a fechar
 
 1. Declarar se rigor `official` pode existir em torneio sem categorias. Se puder, critérios oficiais aplicáveis à pessoa/disputa geral precisam ser configurados e validados sem exigir uma categoria fictícia. Se não puder, criação/edição devem recusar essa combinação antes de abrir inscrições e explicar a restrição.
