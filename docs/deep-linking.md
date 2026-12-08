@@ -15,6 +15,12 @@ Fluxo: SO recebe o link → verifica os arquivos `.well-known` → abre o app �
 plugin `@capacitor/app` dispara `appUrlOpen` / `getLaunchUrl()` →
 `js/deep-link.js` aplica o fragmento em `window.location` → o router navega.
 
+O convite geral `/?ref=UID` não tem fragmento. A [auditoria da ponte](auditoria-recarga-convite-nativo.md)
+mostrou que esse ramo chama `location.replace` mesmo quando a query já foi aplicada;
+com `getLaunchUrl()` persistente, duas inicializações sintéticas repetiram o replace.
+Isso precisa de prova em aparelho e de um tratamento idempotente antes de considerar
+o caminho nativo concluído.
+
 ## Peças (todas versionadas no repo)
 
 | Peça | Arquivo |
