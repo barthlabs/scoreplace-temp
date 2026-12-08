@@ -59,6 +59,12 @@ primeira, porque a guarda de contagem só roda quando `t.rounds` tem conteúdo.
 Isso ocorreu com e sem categoria; a callable de avanço usa esse mesmo leitor,
 mas a publicação transacional não foi reproduzida.
 
+A [varredura histórica de classificatória](auditoria-validade-varredura-classificatoria.md)
+também não fecha essa prova: seu teste chama o avanço no navegador e verifica o
+objeto local sem aguardar o recibo da Function, que o harness não fornece. As
+517 asserções falhas precisam ser tratadas como falha de cobertura até que a
+fronteira do servidor seja exercitada; não são 517 defeitos esportivos provados.
+
 A [auditoria de rodada extra](auditoria-rodada-extra-fase-posterior.md) distingue
 acrescentar uma rodada à classificatória corrente de re-sorteio e avanço. A
 fase inicial usa `t.rounds`; uma classificatória posterior incremental usa
