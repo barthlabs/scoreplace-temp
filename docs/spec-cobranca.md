@@ -10,6 +10,8 @@ A [auditoria da obrigação por inscrição](auditoria-preco-inscricao-obrigacao
 
 A [auditoria da isenção da taxa do torneio](auditoria-isencao-taxa-torneio.md) confirma a fronteira de 16/17 pessoas, o tratamento de inscrições externas sem preço armazenado e a distinção entre configuração paga e participantes efetivamente cobrados. A política comercial dessas escolhas ainda precisa ser validada, sem reescrever cobranças históricas.
 
+A [auditoria do comprovante em torneio só para a organização](auditoria-comprovante-torneio-organizacao.md) cruza cobrança com visibilidade. Os núcleos aceitaram uma inscrição paga nesse modo e produziram débito pendente, mas `memberUids` omitiu a pessoa; a Rule de Storage exige esse índice para criar o comprovante. Falta definir se a combinação deve ser recusada na inscrição ou suportada com autorização própria do fato financeiro, e prová-la em emulador.
+
 ## Pagamento da inscrição ao organizador
 
 | Decisão/estado | Comportamento localizado | Limite |
