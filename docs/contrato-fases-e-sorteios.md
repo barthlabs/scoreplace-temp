@@ -32,6 +32,13 @@ mantêm sua composição, e clusters por desempenho só recalculam confrontos.
 
 ## Fases
 
+A [spec de estados e transições](spec-estados-transicoes-fases.md) reúne as
+pré-condições e os efeitos de criar rodadas, registrar resultados, consolidar
+classificação, preparar/ativar chave e encerrar. Ela distingue fatos esportivos
+do índice operacional global, inclusive quando categorias avançam em momentos
+diferentes. O esquema de persistência e a ordem da ficha não são definidos por
+essa reconstrução.
+
 Um torneio contém uma ou mais fases ordenadas. Só existem dois tipos:
 
 - `classification`: acumula resultado e produz classificação;
