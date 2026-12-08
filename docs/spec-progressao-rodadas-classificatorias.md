@@ -47,6 +47,8 @@ A [auditoria da correção após avanço](auditoria-correcao-fase-anterior-apos-
 
 A [auditoria da rodada manual posterior](auditoria-rodada-posterior-alem-do-plano.md) encontrou uma assimetria: `phaseComplete` respeita as duas rodadas planejadas em `phaseRounds[i]`, mas `closePhaseLeagueRound` aceitou gerar a terceira para uma fase já histórica. A quantidade e a identidade da fase precisam governar também a geração, não somente o leitor de conclusão.
 
+A [auditoria do reenvio no avanço](auditoria-avanco-reenvio-configuracao.md) mostra outra quebra da mesma premissa: o servidor confere `phaseComplete` antes de aplicar `phaseChoices` recebido do cliente. Uma fase posterior sintética com uma rodada resolvida foi considerada completa quando o plano exigia uma; ao elevar o plano para duas, o leitor real passou a considerá-la incompleta. O comando de avanço não reavalia essa condição após a substituição. Uma série de cortes só pode avançar com a versão de configuração que foi efetivamente verificada no estado fresco.
+
 | Cenário mínimo | Decisão do organizador | Resultado requerido |
 | --- | --- | --- |
 | Oito elegíveis, duas rodadas sem corte | Manter elenco, mudar ou não os grupos/pareamento | Oito elegíveis na segunda rodada; nova formação de grupos não implica eliminação. |

@@ -14,8 +14,15 @@ Executei o bloco `phaseChoices.forEach` extraído literalmente de `functions-aut
 
 `tests/advance-decisions-contract.test.js` valida `classificationRounds` no contrato de decisões de sorteio, mas não é teste desta lista `phaseChoices` do avanço. `tests/l7-advance-phase-cf-only.test.js` confere a presença da tradução do alias no código, não a recusa de eco antigo. A [auditoria da transição](auditoria-transicao-fases.md) cobre a elegibilidade esportiva e a publicação, não esta mutação de configuração.
 
+## Verificação de conclusão antes da mutação
+
+Na leitura de 07/12/2026, a ordem no corpo da callable é: `_phasePendingDecision.decide(t, phaseCompleteFn(t), ...)` em `functions-autodraw/index.js:7842-7850`; depois `phaseChoices.forEach` substitui `t.phases[index].rounds` em `:7865-7877`; não há segunda chamada de `phaseCompleteFn(t)` antes de `materializePhaseFn`. O navegador envia os números de todas as fases da cópia local (`js/views/phases-engine.js:4118-4124`).
+
+Executei `phases-engine.phaseComplete` real em Node com três fases sintéticas e `currentPhaseIndex:1`. A fase posterior tinha uma rodada em `phaseRounds[1]`, um jogo decidido e `phases[1].rounds:1`: o leitor retornou `true`. Ao alterar apenas `phases[1].rounds` para `2`, como o bloco de `phaseChoices` aceita, o mesmo leitor retornou `false` (`actual:1`, `planned:2`). Assim, uma escolha divergente aplicada **após** a decisão de pendências torna falsa a premissa usada para permitir o avanço. A prova executou o leitor real e a ordem foi inspecionada no handler; não executei o handler completo, materialização, commit ou concorrência. Ela não demonstra que o navegador normalmente envia uma escolha divergente; tela antiga ou outro cliente são condições do contraexemplo.
+
 ## Invariantes a fechar
 
 1. Separar no comando de avanço **configuração já persistida** de **nova decisão de transição**. O servidor deve calcular a primeira do torneio fresco; uma decisão nova deve declarar a fase-alvo, o motivo, valores permitidos e a revisão esperada ou outra pré-condição suficiente. Um eco de todas as fases não deve substituir configuração fresca.
 2. Validar a semântica de `classificationRounds` conforme o tipo e estado da fase e preservar o número que já gerou jogos. Decidir como tratar `bracketResolution` histórico depois de confirmar todos os consumidores, sem promovê-lo a segunda política da chave.
 3. Provar em emulador: tela A lê cinco rodadas, outra edição autorizada muda a decisão antes de materializar, A tenta avançar com eco de três; comparar recusa/recibo, fase persistida, jogos e auditoria. Repetir para fase posterior, retry, alias legado e dois IDs sintéticos. Não inferir uma regra pelo nome do evento.
+4. Se uma mudança de rodadas for admitida no mesmo comando de avanço, calcular conclusão e pendências **depois** de aplicar e validar a nova configuração sobre o documento fresco. A decisão precisa respeitar jogos já materializados e sua origem; conferir novamente somente no navegador não fecha a corrida.
