@@ -8,6 +8,8 @@ A [auditoria da espera em categorias paralelas](auditoria-espera-categorias-para
 
 A [auditoria do recibo da espera](auditoria-recibo-espera-inscricao.md) mostra que a resposta pública perde o motivo da espera e que a tela atribui toda entrada na fila a sorteio já realizado, prometendo convocação. Espera por lotação antes do sorteio é um caso diferente; mensagem e recibo precisam representar o estado persistido.
 
+A [auditoria do torneio sem categorias](auditoria-torneio-sem-categorias-rigor.md) separa disputa geral de inscrição sem categoria num torneio categorizado. A criação aceita definições vazias e o decisor canônico aceita inscrição casual/moderada com sentinela interna; o rigor oficial exige definições e categoria explícitas. Ainda falta decidir se rigor oficial pode ser configurado para uma disputa geral e, se sim, quais critérios valem sem categoria fictícia.
+
 **Estado do documento:** o diagnóstico e a sequência abaixo registram a etapa anterior à materialização das inscrições. A [auditoria de 07/12/2026](auditoria-inscricao-presenca-sorteio.md) localiza as portas canônicas já em uso e reproduz uma divergência: o limite por categoria continua indexado pelo rótulo, embora a inscrição use ID. Não interpretar os passos futuros abaixo como estado atual completo.
 
 Este contrato define a fronteira que antecede a migração de inscrição para o

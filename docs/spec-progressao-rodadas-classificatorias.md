@@ -30,7 +30,7 @@ Nível **P** para essas saídas do compilador em memória; **T** para a trilha d
 ## Contrato de aceitação futuro
 
 - Dois torneios sintéticos, com nomes/IDs diferentes e as mesmas decisões, usam o mesmo algoritmo de grupos, confrontos, cortes, desempates e progressão; a aleatoriedade só pode alterar o sorteio dentro dessa política.
-- Um cenário sem categorias e outro com categorias mostram, antes de cada publicação, quem está elegível, quantos passam e por qual critério. A próxima etapa usa exatamente esse retrato, inclusive com homônimos e contas fundidas.
+- Um cenário sem categorias e outro com categorias mostram, antes de cada publicação, quem está elegível, quantos passam e por qual critério. A próxima etapa usa exatamente esse retrato, inclusive com homônimos e contas fundidas. A [auditoria da disputa geral](auditoria-torneio-sem-categorias-rigor.md) localiza uma restrição anterior: inscrição canônica oficial sem categoria definida é recusada hoje.
 - O organizador altera uma decisão ainda não materializada na ficha única; a edição é validada no servidor e os jogos já publicados ficam preservados. Template e reabertura reproduzem as mesmas escolhas, sem campos escondidos conflitantes.
 - Correção de placar que pode mudar o corte exige política explícita de revisão das etapas dependentes. A agenda mede a capacidade com o elenco efetivo e não apresenta proposta inviável como publicada.
 - Testes percorrem criação → sorteio → resultados → classificação → corte → próxima rodada/fase → encerramento e repetem após retry e reconexão. Uma verificação isolada de `compileToPhases` não certifica esse fluxo.
