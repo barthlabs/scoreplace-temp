@@ -28,6 +28,8 @@ A [auditoria do caminho outbox → destinatário](auditoria-politica-avisos-por-
 
 A [auditoria do comunicado e seu recibo](auditoria-comunicado-recibo-entrega.md) separa pedido, caixa, fila, digest, manifesto e relatório. Um contraexemplo no núcleo confirma que duas intenções com o mesmo texto podem produzir um único item de digest sem que o segundo manifesto reflita essa supressão.
 
+A [auditoria do aviso de nova fase](auditoria-aviso-nova-fase-pos-commit.md) identifica um produtor fora da outbox: o avanço é gravado em transação e só então `_notifyAdvancedPhase` percorre inscritos. Em execução isolada, falha na segunda escrita deixou entrega parcial; repetir o helper desmarcou um aviso já lido e tentou enfileirar e-mail novamente. O fato esportivo e a entrega precisam ter recibos distintos e reprocessamento seguro.
+
 ## Requisitos a verificar
 
 - **NOT-01 — Evento autêntico.** Aviso factual nasce de fato canônico ou de comando de comunicação autorizado; autoria, destinatário, tipo e tempo são derivados/verificados no servidor.
