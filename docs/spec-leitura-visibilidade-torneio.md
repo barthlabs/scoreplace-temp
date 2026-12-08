@@ -14,6 +14,8 @@ Base: commit `616b6a4bd`, 07/12/2026. Esta passagem separa o que aparece em list
 
 `firestore.rules::canReadTournamentData` governa `get` da raiz e resumo e a leitura de `matches`, `inscritos`, `history`, `opponentHistory`, `grupos`, presença dividida, W.O., `courtState` e outros recursos. Por isso a semântica do documento principal se propaga a dados mais detalhados; “fora da vitrine” não os oculta do usuário autenticado com ID. As Rules de `registrations`, `operationReceipts`, `operationControl`, revisões do regulamento e outros dados internos são mais restritivas; `paymentSecrets` permite leitura individual do titular e listagem da organização. Um rótulo único de privacidade não substitui a matriz por recurso.
 
+A [auditoria do acesso à espera canônica](auditoria-acesso-espera-canonica.md) encontrou uma diferença entre raiz e callable: `memberUids` inclui uma pessoa em espera no modo `membersOnly`, mas `getCanonicalTournamentRoster` só reconhece `confirmed` em `belongsToRoster` e recusou essa pessoa com `permission-denied` em ensaio sintético. No modo histórico `isPublic:false` sem flags, as Rules permitem leitura da raiz por qualquer conta autenticada com ID, mas a mesma callable também recusou a pessoa em espera. A política alvo precisa explicitar a consulta do próprio status sem abrir a espera de terceiros.
+
 ## Contrato alvo verificável
 
 1. A ficha declara separadamente **descoberta**, **abertura por link** e **acesso a dados internos**. Para cada modo, a interface deve dizer exatamente quem lê a ficha, elenco, jogos, histórico e recursos individuais. O nome de torneio não escolhe exceção.
