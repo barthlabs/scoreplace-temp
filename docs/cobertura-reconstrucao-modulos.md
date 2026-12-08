@@ -1,10 +1,12 @@
 # Cobertura verificável da reconstrução
 
-Inventário do checkout local em 07/12/2026, após `91316c5ae`; referências literais atualizadas em 08/12/2026. O [manifesto por arquivo](inventario-fontes-reconstrucao.tsv) é um censo mecânico de fontes selecionadas, **não** um certificado de revisão linha por linha. Cada linha tem caminho, família, número de linhas físicas e presença literal do caminho completo em `docs/spec-*`, `docs/auditoria-*`, `docs/contrato-*` ou `docs/especificacao-*`. A conferência atual encontrou os mesmos 395 caminhos existentes e nenhuma mudança de linhas físicas nesses arquivos; 39 passaram de “não” a “sim” por novas referências nas specs. O recorte continua excluindo as famílias indicadas abaixo.
+Inventário do checkout local em 07/12/2026, após `91316c5ae`; referências literais atualizadas em 08/12/2026. O [manifesto por arquivo](inventario-fontes-reconstrucao.tsv) é um censo mecânico de fontes selecionadas, **não** um certificado de revisão linha por linha. Cada linha tem caminho, família, número de linhas físicas e presença literal do caminho completo em `docs/spec-*`, `docs/auditoria-*`, `docs/contrato-*` ou `docs/especificacao-*`. A conferência atual encontrou os mesmos 395 caminhos existentes e nenhuma mudança de linhas físicas nesses arquivos; 40 passaram de “não” a “sim” por novas referências nas specs. O recorte continua excluindo as famílias indicadas abaixo.
 
 ## Alcance medido
 
 A [matriz de mutabilidade do elenco](spec-mutabilidade-elenco.md) consolidou as passagens recentes de dupla, autosaída, remoção administrativa, substituição canônica e placeholder. Núcleos e corpos de callables foram executados com entradas sintéticas, inclusive uma final concluída e replay após resposta perdida; cada [auditoria da substituição](auditoria-substituicao-grupo-historico.md) e [do placeholder](auditoria-placeholder-jogo-concluido.md) delimita a fronteira de prova. Nível **C** para a matriz, **P** apenas nos cenários executados e **T** para Firestore, telas e documentos históricos. Este acréscimo não muda o nível de módulos inteiros nem o censo de arquivos.
+
+A [passagem pela substituição direta da Liga](auditoria-substituicao-direta-liga-candidato.md) executou `runLigaAction` com um substituto já ativo no grupo e nenhum candidato na espera; o grupo terminou com duas vagas para o mesmo UID. `_rewriteSlot` preservou um jogo concluído e transferiu a posição da classificação congelada em outra sonda. Nível **P** para os dois núcleos em memória, **T** para a borda da callable, o gravador e as telas. O teste existente de placar passou, mas não cobre elegibilidade do candidato. O módulo de 2.458 linhas não foi revisto integralmente.
 
 A [passagem pela estabilidade do fuso](auditoria-fuso-derivado-do-perfil.md) executou resolvedores de servidor e cliente com um torneio sintético sem fuso/local suficiente. O perfil atual em São Paulo ou Manaus mudou o instante calculado para 19h em uma hora, sem mudar o torneio. Nível **P** para resolução em memória e **T** para leitura posterior do perfil e efeito na agenda; sem navegador, Firestore ou dados reais.
 
@@ -38,7 +40,7 @@ Usei `rg --files` em `js`, `functions`, `functions-autodraw`, `functions-stripe`
 
 | Família | Arquivos | Linhas físicas | Caminho completo mencionado nas specs |
 | --- | ---: | ---: | ---: |
-| `js/views` | 88 | 166.079 | 51 |
+| `js/views` | 88 | 166.079 | 52 |
 | Outros `js` | 33 | 43.357 | 20 |
 | `js/domain` gerado | 23 | 4.983 | 7 |
 | `functions` | 129 | 32.230 | 38 |
@@ -50,9 +52,9 @@ Usei `rg --files` em `js`, `functions`, `functions-autodraw`, `functions-stripe`
 | iOS | 13 | 3.093 | 2 |
 | Android | 26 | 3.287 | 4 |
 | Entradas e Rules | 5 | 3.543 | 5 |
-| **Total deste recorte** | **395** | **292.111** | **152** |
+| **Total deste recorte** | **395** | **292.111** | **153** |
 
-“152 mencionados” significa apenas ocorrência literal do caminho completo. Um documento pode citar `bracket-logic.js` sem o prefixo `js/views/`; nesse caso o manifesto marca “não”. Um caminho citado pode ter sido examinado em um único trecho, não por inteiro. Portanto **não** uso `152/395` como percentual de cobertura. Os 23 arquivos `js/domain` são espelhos gerados; sua fonte deve ser rastreada em `src` e a paridade conferida pelo build, sem contar cópia como especificação independente.
+“153 mencionados” significa apenas ocorrência literal do caminho completo. Um documento pode citar `bracket-logic.js` sem o prefixo `js/views/`; nesse caso o manifesto marca “não”. Um caminho citado pode ter sido examinado em um único trecho, não por inteiro. Portanto **não** uso `153/395` como percentual de cobertura. Os 23 arquivos `js/domain` são espelhos gerados; sua fonte deve ser rastreada em `src` e a paridade conferida pelo build, sem contar cópia como especificação independente.
 
 ## Escala de evidência por capacidade
 

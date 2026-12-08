@@ -320,7 +320,7 @@ js/views/letzplay-history-write.js	js/views	129	não
 js/views/letzplay-onboarding.js	js/views	788	não
 js/views/letzplay-placement-core.js	js/views	354	não
 js/views/letzplay-profile.js	js/views	643	não
-js/views/liga-substitution.js	js/views	2458	não
+js/views/liga-substitution.js	js/views	2458	sim
 js/views/live-now.js	js/views	435	sim
 js/views/match-history.js	js/views	648	sim
 js/views/match-replay.js	js/views	232	não
