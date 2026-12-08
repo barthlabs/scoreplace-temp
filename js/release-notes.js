@@ -1,3 +1,4 @@
+// Próximo corte web — Configuração reutilizável de agenda, classificação, títulos, abertura da eliminatória, regulamento, TV e preenchimento das vagas; o número do patch é definido pelo publicador.
 // 2.7.149 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.148 — Na operação, as classificações de todos os grupos aparecem em cards roláveis. Na TV MOVEER, os resultados das finais femininas ficam fixos acima da classificação final, independentemente do número do jogo; resultados classificatórios antigos deixam de ocupar essa área.
 // 2.7.147 — Atualização consolidada de produção com as correções validadas desde a última publicação.
@@ -2008,6 +2009,13 @@ window._RELEASE_NOTES_HTML = (function () {
     // quem está com a 2.0.4 no iPhone lê um torneio que o banco não guarda mais desse jeito.
     // Mesma lição da 1.7.35: quando o formato do dado muda, a ida à loja É o conserto.
     // Os itens abaixo são consolidados por tema, como manda a convenção do arquivo.
+    // Próximo corte web — capacidades configuráveis consolidadas desde a última nota.
+    '<div style="margin-bottom:1rem;padding:14px 16px;">' +
+      '<div style="font-weight:800;margin-bottom:8px;">v2.7 — Configuração de torneios</div>' +
+      '<p>O organizador pode configurar a abertura da eliminatória com grupos Rei/Rainha, com ou sem uma classificatória anterior. Em Inscritos e vagas, “Preencher as vagas” completa as reservas até o limite de cada categoria ou até o total do torneio.</p>' +
+      '<p>A agenda ganhou controles de horários, quadras e distribuição por categoria, além de avisos de capacidade. A classificação por times, os títulos por posição, o envio do regulamento e os resultados recentes da TV passaram a usar escolhas explícitas do torneio.</p>' +
+      '<p>A edição e a criação compartilham a configuração do torneio; a tabela fixa de rodízio e a previsão de término também usam regras configuráveis. As novas escolhas não dependem do nome do evento.</p>' +
+    '</div>' +
     // v2.7.84 — ordem prevista e combinação ausente.
     '<div style="margin-bottom:1rem;padding:14px 16px;">' +
       '<div style="font-weight:800;margin-bottom:8px;">v2.7.84 — Ordem de chamada e categorias</div>' +
