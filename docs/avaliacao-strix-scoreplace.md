@@ -19,3 +19,7 @@ O [CI atual](../.github/workflows/ci.yml) executa `npm test`; o `package.json` t
 Um agente com shell e Docker pode executar código do alvo; instruções em texto para ficar dentro do escopo não são uma barreira técnica. O snapshot limitado, o runner descartável e a ausência de credenciais reduzem o alcance. O provedor LLM escolhido terá acesso ao contexto necessário ao teste; um scan local não significa processamento inteiramente local. Relatórios e logs podem conter trechos do código, e seu acesso segue a política do repositório GitHub.
 
 Nesta avaliação não houve instalação nem execução do Strix: o ambiente atual não tem Docker ou CLI, e não foram fornecidos segredos do provedor. A integração proposta está descrita em `.claude/tmp/plano-strix-piloto.md`; o código do workflow depende do parecer `APROVADO` exigido pelo `CLAUDE.md`.
+
+## Marco para retomar a decisão
+
+Por decisão do proprietário em 08/12/2026, **terminar a reconstrução das especificações do Scoreplace antes de decidir se e como integrar o Strix**. Esta avaliação é uma hipótese de piloto, não autorização para inserir o workflow agora. Ao fechar a reconstrução, revalidar a versão/licença e as dependências do Strix, confrontar o inventário de riscos e testes existentes com suas capacidades, escolher provedor e limite de dados/custo, obter a revisão cruzada exigida pelo repositório e só então decidir entre piloto manual, outra ferramenta ou nenhuma integração. Não tratar silêncio ou passagem do tempo como essa decisão.

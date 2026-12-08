@@ -182,3 +182,5 @@ A [auditoria da aparência única](auditoria-tema-unico-e-digest.md) confirma qu
 ## Como manter esta especificação verificável
 
 Para cada requisito, registrar a decisão do proprietário quando existir, a fonte persistida, todas as portas de escrita, consumidores, estados históricos, teste que prova o comportamento e lacuna restante. Conferir o commit ao atualizar. Contradições entre documentos datados e código vigente devem ser anotadas, como em SP-TOR-04, nunca resolvidas pela data mais recente sem leitura. O [mapa de capacidades](mapa-rastreabilidade-capacidades.md) detalha os elos já encontrados; as specs de cada domínio descrevem regras e casos de aceitação. A correção de uma lacuna vem depois de entender e aprovar o contrato, sem deixar a auditoria inteira girar em torno do primeiro defeito encontrado.
+
+Depois de concluir a reconstrução, retomar a [avaliação do Strix](avaliacao-strix-scoreplace.md) e decidir, com as specs e o inventário de riscos completos, se vale integrar um piloto de teste ofensivo ao processo de desenvolvimento. Essa decisão é posterior à reconstrução e não altera a prioridade atual das specs.
