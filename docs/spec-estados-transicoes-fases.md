@@ -16,6 +16,8 @@ A unidade esportiva é **fase × escopo de disputa**. O escopo pode ser o tornei
 | Chave instalada/ativada | Jogos da fase seguinte disponíveis para operação | `t.matches`, `_phaseMaterialized` e/ou `phaseCategoryMaterialized`; o mesmo marcador de categoria é escrito pela materialização após resultado, pela ativação por chamada e pelo reparo de chave já instalada. Não inferir conclusão da origem apenas desse marcador. |
 | Início/posição global | Marco da fase seguinte e índice apresentado ao torneio | `phaseStartedAt` e `currentPhaseIndex`; podem mudar após todas as categorias, enquanto uma categoria já tem jogos da fase seguinte. |
 
+A [auditoria da ativação por chamada](auditoria-ativacao-precoce-bloqueia-placar.md) executou um cenário com duas categorias: o último jogo classificatório foi chamado, as chaves foram ativadas e o índice global avançou sem nenhum resultado da origem; a guarda de placar do contrato novo então recusou o jogo anterior. Isso reforça que **chamada operacional** não é **conclusão esportiva**. O resultado ainda requer teste da porta transacional completa.
+
 Esses são **fatos conceituais**, não proposta de novos campos ou migração. Os nomes de armazenamento acima descrevem a implementação atual; qualquer alteração física exige compatibilidade, censo e prova próprios.
 
 ## Invariantes verificáveis
