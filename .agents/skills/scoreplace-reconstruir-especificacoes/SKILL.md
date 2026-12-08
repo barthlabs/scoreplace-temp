@@ -163,6 +163,8 @@ Compare também o predicado de cada leitor público com `docs/auditoria-rotulo-e
 
 Para pódio legado, consulte `docs/auditoria-podio-sem-resultado-contrato-legado.md`: execute o renderizador com zero, parte e todos os resultados; não trate a primeira linha de `_computeStandings` como campeão só porque a callable antiga gravou `finished`. Separe classificação parcial, pódio oficial e compatibilidade histórica.
 
+Ao auditar premiação pública, consulte `docs/auditoria-titulo-persistido-oculto-pelo-podio.md`: rode o resolvedor de `titleAwards` e o renderizador com e sem jogos materializados. Um pódio calculado não deve apagar nome, escopo e vencedor do prêmio persistido; compare também correção de resultado e seções por categoria.
+
 Ao avaliar reenvio e concorrência, distinga UUID da intenção, hash do payload, recibo atômico, protocolo para cliente legado e atualização visual após replay. Registre retenção do recibo e cobertura por operação; um comando idempotente não torna automaticamente idempotentes as demais callables. Simule perda de resposta depois do commit e colisão de UUID sempre que a fronteira autoritativa for executável localmente.
 
 Em visibilidade, faça uma matriz separada de consulta/lista, abertura direta por ID e leitura de cada subcoleção. Compare os textos da ficha e do cartão com as Rules, inclusive estados históricos sem flags. Não infira confidencialidade de uma lista que esconde o item: uma Rule de `get` pode permitir acesso por link. Confirme a política de migração antes de mudar a interpretação de documentos legados.
