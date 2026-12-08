@@ -14,8 +14,12 @@ Executei `functions-autodraw/draw-core.js::runLigaAction` com um grupo sintétic
 
 Uma segunda execução isolada de `_rewriteSlot`, com jogo concluído 7–2, jogo futuro e `classifCongelada`, preservou o jogo concluído em `Old`, reescreveu o futuro para `New` e trocou a linha congelada para `New` com as mesmas duas vitórias. Isso implementa a decisão histórica de **preservar quem jogou e transferir a posição**, mas a classificação congelada já não serve sozinha como lista de autores dos pontos. O histórico do jogo precisa continuar disponível como fonte desses fatos.
 
+## Até a fronteira de escrita
+
+`_applyLigaGroupAction` entrega a fotografia alterada a `_gravaTorneio`. O gravador chama `reconcileRosterStates` no legado e depois o plano de escrita; a fronteira `_applyWriteBoundary` chama `_foldMonarchGroups`. Executei `reconcileRosterStates` e `_foldMonarchGroups` reais sobre a fotografia com `playersUids:['active','active']`: ambos conservaram os dois UIDs. O primeiro usa um `Set` para descobrir pessoas alocadas e remove cópias da **espera**; ele não valida multiplicidade de vagas no grupo. O segundo compacta jogos do grupo sem resolver essa multiplicidade. A leitura de `_gravaTorneio` e `write-plan.js` não encontrou guarda de UID repetido no grupo antes de planejar a escrita. Isso estreita a lacuna até a fronteira, mas não prova que o SDK/Firestore aceite todos os campos do torneio sintético nem que uma regra posterior externa não recuse a transação.
+
 ## Contrato a explicitar
 
 Definir elegibilidade do substituto por estado: inscrição válida, categoria, espera/folga, presença, alocação em outro grupo ou jogo, e fase. A organização pode ter autoridade para executar a troca diretamente; essa autoridade não equivale a poder ocupar duas vagas com a mesma pessoa. O servidor deve conferir a disponibilidade sobre a fotografia relida na transação, antes de chamar o motor, e rejeitar duplicação de UID no grupo e nos jogos futuros. A transferência da posição deve manter a autoria dos resultados já publicados e a identidade que vale para o corte seguinte em campos/projeções distinguíveis.
 
-**Evidência P:** motor e `_rewriteSlot` reais em memória com entradas sintéticas. **Evidência T:** leitura da borda da callable e do cliente. Pendente: executar a callable e o gravador com torneio sintético, teste de concorrência e leitura da classificação na interface.
+**Evidência P:** motor, `_rewriteSlot`, reconciliação e compactação reais em memória com entradas sintéticas. **Evidência T:** leitura da callable, do gravador, do plano e do cliente. Pendente: executar a callable e o gravador com torneio sintético, teste de concorrência e leitura da classificação na interface.
