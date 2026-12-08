@@ -1,0 +1,41 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {planFill,countConfirmed}=require('../functions-autodraw/placeholder-fill-core');
+
+const person=(id,categoryId)=>({manualParticipantId:id,categoryId,
+  ...(categoryId ? {category:categoryId} : {})});
+const reservation=(id,categoryId,name)=>({manualParticipantId:id,isPlaceholder:true,
+  name:name || id,displayName:name || id,...(categoryId ? {categoryId} : {})});
+
+let t={maxParticipants:16,participants:Array.from({length:10},(_,i)=>person('p'+i)),
+  placeholderReservations:[],waitlist:Array.from({length:5},(_,i)=>person('w'+i))};
+assert.equal(planFill(t).remaining,0);
+assert.equal(planFill(t).allocations.length,6,'espera não ocupa vaga');
+t.placeholderReservations=[reservation('r1',null,'Jogador 05')];
+assert.equal(planFill(t).allocations.length,5,'reserva geral ocupa vaga');
+t.participants.push(reservation('r1',null,'Jogador 05'));
+assert.equal(planFill(t).allocations.length,5,'reserva projetada duas vezes conta uma');
+t.placeholderReservations.push(reservation('r2',null,'Jogador 05'));
+assert.equal(planFill(t).allocations.length,4,'mesmo nome e IDs distintos ocupam duas vagas');
+
+t={maxParticipants:12,maxParticipantsByCategory:{Alpha:4,Beta:6},
+  categoryDefinitions:[{id:'a',label:'Alpha'},{id:'b',label:'Beta'}],
+  participants:[person('a1','a'),person('a2','a'),
+    {categoryId:'b',participants:[person('b1','b'),person('b2','b')]}],
+  placeholderReservations:[reservation('a3','a')]};
+assert.deepEqual(planFill(t).allocations,['a','b','b','b','b']);
+t.placeholderReservations.push(reservation('a4','a'),...Array.from({length:4},(_,i)=>reservation('b'+(i+3),'b')));
+assert.deepEqual(planFill(t).allocations,[],'segundo clique é idempotente');
+assert.equal(countConfirmed(t).total,10);
+t.waitlist=[person('espera','b')];
+assert.deepEqual(planFill(t).allocations,[],'espera na categoria não muda o corte');
+t.placeholderReservations.push(reservation('sem-categoria'));
+assert.throws(()=>planFill(t),/Existem vagas reservadas sem categoria/);
+t.placeholderReservations.pop();
+t.maxParticipantsByCategory={Alpha:4,Fantasma:6};
+assert.throws(()=>planFill(t),/categoria que não existe/);
+const big={maxParticipants:500,participants:[],placeholderReservations:[]};
+assert.equal(planFill(big).allocations.length,200);
+assert.equal(planFill(big).remaining,300);
+assert.throws(()=>planFill({participants:[],placeholderReservations:[]}),/Defina a quantidade/);
+console.log('✓ preenchimento de vagas: identidades, categorias, espera, idempotência e lotes');

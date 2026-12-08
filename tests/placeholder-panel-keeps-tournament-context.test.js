@@ -25,6 +25,8 @@ const end = tools.indexOf('window._closeParticipantTools = function', start);
 const panel = tools.slice(start, end);
 ok(start >= 0 && /organizer-participant-tools/.test(panel), 'painel único é montado sobre o detalhe atual');
 ok(/window\._pageAddPlaceholders/.test(panel), 'painel reutiliza o núcleo único de inclusão de vagas');
+ok(/addpart-fill-btn-/.test(panel) && /_pageFillPlaceholders/.test(panel) && /Preencher as vagas/.test(panel), 'painel contextual oferece completar a capacidade');
+ok(/addpart-fill-btn-/.test(page) && /_pageFillPlaceholders/.test(page), 'rota legada oferece a mesma ação de completar vagas');
 ok(!/location\.hash/.test(panel), 'abrir o painel não altera hash nem rota');
 ok(!/Categorias do participante|addpart-category-/.test(panel), 'painel deixa a categoria para a Análise');
 ok(!/Não exige categoria|Cada "Jogador NN" conta como inscrito/.test(panel), 'painel não repete explicações longas que forçam rolagem');
@@ -37,5 +39,9 @@ ok(/window\._doAddParticipant\(tId, name/.test(participantHandler), 'painel cham
 ok(/_refreshCount\(tId\)/.test(participantHandler), 'painel atualiza a contagem após incluir participante');
 ok(/window\._addPlaceholdersCore\(tId, n/.test(placeholderHandler), 'painel chama o núcleo canônico de vagas');
 ok(/_refreshCount\(tId\)/.test(placeholderHandler), 'painel atualiza a contagem após reservar vagas');
+ok(/_callFn\('addTournamentPlaceholders',[\s\S]*fillToCapacity:true/.test(placeholderHandler) &&
+  /_applyCFTournament\(tId, data\.tournament\)/.test(placeholderHandler) &&
+  /if \(!remaining\) break/.test(placeholderHandler),
+  'preenchimento usa a callable existente, atualiza o torneio e prossegue apenas enquanto faltar capacidade');
 
 if (fail) process.exit(1);

@@ -20,7 +20,9 @@ const y = fn.indexOf('// ─── Reset para inscrições', x);
 const server = fn.slice(x, y);
 ok(/_isTournamentAdmin/.test(server) && /runTransaction/.test(server) && /_gravaTorneio/.test(server), 'CF valida organizador e grava o elenco transacionalmente');
 ok(/placeholderReservations/.test(server) && /_appendPlaceholderReservations/.test(server), 'CF persiste placeholder canônico como reserva genérica, sem inscrição sem categoria');
-ok(/_projectedPeopleCount/.test(server) && /t\.competitorsCount = _projectedPeopleCount\(t\.participants\)/.test(server), 'CF atualiza o resumo de inscritos no mesmo commit das reservas');
+ok(/t\.competitorsCount = fillToCapacity \? _placeholderFill\.countConfirmed\(t\)\.total : _projectedPeopleCount\(t\.participants\)/.test(server) &&
+  /clean\.competitorsCount = fillToCapacity \? t\.competitorsCount : _projectedPeopleCount\(clean\.participants\)/.test(server),
+  'CF grava a contagem por identidade no modo automático e preserva a contagem manual');
 const serverWindow = require('../functions-autodraw/draw-core.js')._window;
 const id='tour_1234567890123_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const live={id,participants:[],placeholderReservations:[]};

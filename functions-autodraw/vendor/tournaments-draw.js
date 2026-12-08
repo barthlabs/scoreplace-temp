@@ -2745,7 +2745,10 @@ window._applyCFTournament = function (tId, doc) {
           var name = String(entry.displayName || entry.name || '').trim();
           if (!manualId || !name || _seenReservations[manualId]) return;
           _seenReservations[manualId] = true;
-          _roster.push({ name: name, displayName: name, manualParticipantId: manualId, isPlaceholder: true, genericPlaceholderReservation: entry.genericPlaceholderReservation === true });
+          _roster.push({ name: name, displayName: name, manualParticipantId: manualId, isPlaceholder: true,
+            genericPlaceholderReservation: entry.genericPlaceholderReservation === true,
+            ...(entry.categoryId ? { categoryId:entry.categoryId, category:entry.category,
+              categories:Array.isArray(entry.categories) ? entry.categories : [entry.category].filter(Boolean) } : {}) });
         });
         doc.participants = _roster;
         var _list = window.AppStore.tournaments, _i = -1;
@@ -4890,7 +4893,9 @@ window._formTeamConfirm = function(tId, name1, uid1, name2, uid2, opts) {
                         var label = String(entry.displayName || entry.name || '').trim();
                         if (id && label && !represented[id]) {
                             canonical.push({ name: label, displayName: label, manualParticipantId: id,
-                                isPlaceholder: true, genericPlaceholderReservation: entry.genericPlaceholderReservation === true });
+                                isPlaceholder: true, genericPlaceholderReservation: entry.genericPlaceholderReservation === true,
+                                ...(entry.categoryId ? { categoryId:entry.categoryId, category:entry.category,
+                                    categories:Array.isArray(entry.categories) ? entry.categories : [entry.category].filter(Boolean) } : {}) });
                         }
                     });
                     fresh.participants = canonical;

@@ -41,6 +41,7 @@ const _tSplit = require('./vendor/tournament-split-core.js');   // fonte única:
 const _phaseCert = require('./vendor/phase-index-certificate-core.js');
 const _phaseReadProofs = new WeakMap();
 const _registrationRoster = require('./vendor/registration-roster.js');
+const _placeholderFill = require('./placeholder-fill-core.js');
 const _manualRegistrationNameKey = require('./vendor/manual-name-key-core.js').nameKey;
 const _tournamentBilling = require('./vendor/tournament-billing-core.js');
 const _billingSnapshots = new WeakMap();
@@ -551,7 +552,7 @@ function _assertLegacyRosterMutationAllowed(t, operation) {
   }
 }
 
-async function _assertCategoryConfigBeforeDraw(tx, ref, t) {
+async function _assertCategoryConfigBeforeDraw(tx, ref, t, options = {}) {
   if (typeof hasDrawnBracket !== 'function') {
     throw new HttpsError('failed-precondition', 'Motor do sorteio indisponível para alterar categorias.');
   }
@@ -565,7 +566,7 @@ async function _assertCategoryConfigBeforeDraw(tx, ref, t) {
   if (hasSplitDraw || hasDrawnBracket(t) || Number(t && t._phaseMaterialized || 0) > 0 ||
       Number(t && t.currentPhaseIndex || 0) > 0 || !!(t && t.phaseStartedAt) || hasPhaseRounds ||
       (Array.isArray(t && t.woClaims) && t.woClaims.length > 0)) {
-    throw new HttpsError('failed-precondition', 'Categorias só podem mudar antes do primeiro sorteio.');
+    throw new HttpsError('failed-precondition', options.message || 'Categorias só podem mudar antes do primeiro sorteio.');
   }
   // `matches` é hidratado por _leTorneio, mas `grupos` e `woClaims` podem existir
   // fora das partes canônicas. Contadores de documentos antigos também podem
@@ -573,7 +574,7 @@ async function _assertCategoryConfigBeforeDraw(tx, ref, t) {
   for (const part of ['matches', 'grupos', 'woClaims']) {
     const snap = await tx.get(ref.collection(_tSplit.colecaoDaParte(part)).limit(1));
     if (snap.empty === false || (Array.isArray(snap.docs) && snap.docs.length > 0)) {
-      throw new HttpsError('failed-precondition', 'Categorias só podem mudar antes do primeiro sorteio.');
+      throw new HttpsError('failed-precondition', options.message || 'Categorias só podem mudar antes do primeiro sorteio.');
     }
   }
 }
@@ -885,16 +886,37 @@ function _placeholderReservations(t) {
   // Mantém a projeção de addTournamentPlaceholders para os comandos da organização.
   // A leitura canônica para o cliente vive exclusivamente em functions/index.js.
   const seen = new Set();
+  const categories = new Map((Array.isArray(t && t.categoryDefinitions) ? t.categoryDefinitions : [])
+    .filter(def => def && def.id && def.label).map(def => [String(def.id), String(def.label)]));
   return (Array.isArray(t && t.placeholderReservations) ? t.placeholderReservations : [])
     .filter((entry) => entry && entry.isPlaceholder === true)
-    .map((entry) => ({
-      name: String(entry.name || entry.displayName || '').trim(),
-      displayName: String(entry.displayName || entry.name || '').trim(),
-      manualParticipantId: String(entry.manualParticipantId || '').trim(),
-      isPlaceholder: true,
-      genericPlaceholderReservation: entry.genericPlaceholderReservation === true
-    }))
+    .map((entry) => {
+      const categoryId = String(entry.categoryId || '').trim();
+      const label = categories.get(categoryId);
+      if (categoryId && !label) throw new HttpsError('failed-precondition', 'Reserva vinculada a categoria inexistente.');
+      return {
+        name: String(entry.name || entry.displayName || '').trim(),
+        displayName: String(entry.displayName || entry.name || '').trim(),
+        manualParticipantId: String(entry.manualParticipantId || '').trim(),
+        isPlaceholder: true,
+        genericPlaceholderReservation: !categoryId,
+        ...(categoryId ? { categoryId, category:label, categories:[label] } : {})
+      };
+    })
     .filter((entry) => entry.name && entry.manualParticipantId && !seen.has(entry.manualParticipantId) && !!seen.add(entry.manualParticipantId));
+}
+
+function _rawPlaceholderReservations(t) {
+  const seen = new Set();
+  return (Array.isArray(t && t.placeholderReservations) ? t.placeholderReservations : [])
+    .filter(entry => entry && entry.isPlaceholder === true)
+    .filter(entry => {
+      const id = String(entry.manualParticipantId || '').trim();
+      if (!id) return true; // duas reservas legadas incompletas não são a mesma pessoa pelo nome
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
 }
 
 function _appendPlaceholderReservations(participants, t) {
@@ -2377,46 +2399,77 @@ exports.addTournamentPlaceholders = onCall(async request => {
   const uid = request.auth && request.auth.uid;
   const data = request.data || {};
   const tId = String(data.tournamentId || '').trim();
+  const fillToCapacity = data.fillToCapacity === true;
   const quantity = Math.min(200, Math.max(0, parseInt(data.quantity, 10) || 0));
   if (!uid) throw new HttpsError('unauthenticated', 'Entre na sua conta.');
-  if (!tId || !quantity) throw new HttpsError('invalid-argument', 'Quantidade inválida.');
+  if (!tId || (fillToCapacity ? Object.prototype.hasOwnProperty.call(data, 'quantity') : !quantity))
+    throw new HttpsError('invalid-argument', 'Quantidade inválida.');
   if (!drawWindow || typeof drawWindow._addPlaceholdersCore !== 'function') throw new HttpsError('internal', 'Núcleo de participantes indisponível.');
   const ref = db.collection('tournaments').doc(tId), agoraIso = new Date().toISOString();
   // A transação pode repetir o callback: as identidades precisam permanecer iguais.
-  const manualIdNonces = Array.from({ length: quantity }, () => randomUUID().replace(/-/g, ''));
+  const manualIdNonces = Array.from({ length: fillToCapacity ? 200 : quantity }, () => randomUUID().replace(/-/g, ''));
   return db.runTransaction(async tx => {
     const t = await _leTorneio(tx, ref, tId);
     if (!t) throw new HttpsError('not-found', 'Torneio não encontrado.');
     if (!_isTournamentAdmin(t, uid)) throw new HttpsError('permission-denied', 'Só a organização adiciona placeholders.');
-    const before = _antesDoMotor(t);
-    const out = drawWindow._addPlaceholdersCore(tId, quantity, null, { tournament: t, server: true, skipPersist: true, silent: true, manualIdNonces });
-    if (!out || !out.changed) throw new HttpsError('failed-precondition', 'Não foi possível adicionar placeholders.');
     const canonical = !!(t.canonicalRegistrationMigration && t.canonicalRegistrationMigration.fingerprint);
+    let plan = null;
+    if (fillToCapacity) {
+      if (!canonical) throw new HttpsError('failed-precondition', 'Atualize o elenco canônico antes de preencher as vagas automaticamente.');
+      await _assertCategoryConfigBeforeDraw(tx, ref, t, { message:'Vagas só podem ser preenchidas antes do primeiro sorteio.' });
+      if ([t.matches,t.rounds,t.groups].some(value => Array.isArray(value) ? value.length > 0
+        : value && typeof value === 'object' && Object.keys(value).length > 0))
+        throw new HttpsError('failed-precondition', 'Vagas só podem ser preenchidas antes do primeiro sorteio.');
+      try { plan = _placeholderFill.planFill(t); }
+      catch (error) { throw new HttpsError('failed-precondition', error.message); }
+      if (!plan.allocations.length) return { ok:true, added:0, remaining:0, complete:true };
+    }
+    const before = _antesDoMotor(t);
+    const addedCount = fillToCapacity ? plan.allocations.length : quantity;
+    const out = drawWindow._addPlaceholdersCore(tId, addedCount, null, {
+      tournament:t, server:true, skipPersist:true, silent:true, manualIdNonces:manualIdNonces.slice(0,addedCount)
+    });
+    if (!out || !out.changed || (fillToCapacity && (out.added !== addedCount ||
+      !Array.isArray(out.placeholders) || out.placeholders.length !== addedCount)))
+      throw new HttpsError('failed-precondition', 'Não foi possível adicionar placeholders.');
+    if (fillToCapacity) {
+      const labels = new Map((t.categoryDefinitions || []).map(def => [String(def.id), String(def.label)]));
+      out.placeholders.forEach((entry,index) => {
+        const categoryId = plan.allocations[index];
+        if (categoryId) {
+          const label = labels.get(categoryId);
+          if (!label) throw new HttpsError('failed-precondition', 'Categoria da vaga não existe mais.');
+          Object.assign(entry, { categoryId, category:label, categories:[label], genericPlaceholderReservation:false });
+        } else entry.genericPlaceholderReservation = true;
+      });
+    }
     if (canonical) {
-      const reservations = _placeholderReservations(t);
+      const reservations = _rawPlaceholderReservations(t);
       const added = Array.isArray(out.placeholders) ? out.placeholders : [];
       t.placeholderReservations = reservations.concat(added.map((entry) => ({
         name: String(entry.name || entry.displayName || '').trim(),
         displayName: String(entry.displayName || entry.name || '').trim(),
         manualParticipantId: String(entry.manualParticipantId || '').trim(),
         isPlaceholder: true,
-        genericPlaceholderReservation: true,
+        genericPlaceholderReservation: !entry.categoryId,
+        ...(entry.categoryId ? {categoryId:entry.categoryId,category:entry.category,categories:[entry.category]} : {}),
         createdAt: agoraIso
       })));
     }
     // O resumo deve ser gravado no mesmo commit, nunca somente na resposta.
-    t.competitorsCount = _projectedPeopleCount(t.participants);
+    t.competitorsCount = fillToCapacity ? _placeholderFill.countConfirmed(t).total : _projectedPeopleCount(t.participants);
     const b = _gravaTorneio(tx, ref, t, before, { agoraIso });
     const clean = b.clean;
     if (canonical) {
-      clean.placeholderReservations = _placeholderReservations(t);
+      clean.placeholderReservations = _rawPlaceholderReservations(t);
       clean.participants = _appendPlaceholderReservations(clean.participants, t);
     }
     // Placeholders são pessoas reservadas, não equipes. Atualize somente a
     // contagem de inscritos; `teamsCount` continua refletindo as equipes reais.
-    const projectedPeople = _projectedPeopleCount(clean.participants);
-    clean.competitorsCount = projectedPeople;
-    return { ok: true, added: out.added, destination: out.destination, tournament: clean };
+    clean.competitorsCount = fillToCapacity ? t.competitorsCount : _projectedPeopleCount(clean.participants);
+    return { ok: true, added: out.added, remaining: fillToCapacity ? plan.remaining : undefined,
+      complete:fillToCapacity ? plan.remaining === 0 : undefined,
+      destination: out.destination, tournament: clean };
   });
 });
 

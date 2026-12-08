@@ -7323,12 +7323,20 @@ exports.getCanonicalTournamentRoster = onCall(
           const name = String(entry.displayName || entry.name || '').trim();
           const manualParticipantId = String(entry.manualParticipantId || '').trim();
           if (!name || !manualParticipantId) return null;
+          const categoryId = String(entry.categoryId || '').trim();
+          const categoryLabel = categoryId ? String((tournament.categoryDefinitions || [])
+            .find(def => String(def.id) === categoryId)?.label || '') : '';
           return {
             name,
             displayName: name,
             manualParticipantId,
             isPlaceholder: true,
-            genericPlaceholderReservation: entry.genericPlaceholderReservation === true,
+            genericPlaceholderReservation: !categoryId,
+            ...(categoryId ? {
+              categoryId,
+              category:categoryLabel,
+              categories:categoryLabel ? [categoryLabel] : []
+            } : {}),
           };
         }).filter(Boolean)
         : [];

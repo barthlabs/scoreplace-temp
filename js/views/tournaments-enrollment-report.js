@@ -406,6 +406,8 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
   function _buildRows(t, parts, fetchResult) {
     var ageCats = (t.ageCategories || []).slice();
     var skillCats = (t.skillCategories || []).slice();
+    var reservationIds = new Set((Array.isArray(t.placeholderReservations) ? t.placeholderReservations : [])
+      .map(function (entry) { return String(entry && entry.manualParticipantId || '').trim(); }).filter(Boolean));
     // Compat: se passar profileMap antigo (objeto uid→profile direto),
     // converter pro shape novo. Evita quebrar callers durante refactor.
     var profileMap = (fetchResult && fetchResult.byUid) ? fetchResult.byUid : (fetchResult || {});
@@ -499,11 +501,12 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       var missing = [];
       var hasUid = !!uid;
       var genericReservation = !!(p && p.genericPlaceholderReservation === true);
+      var placeholderReservation = !!(p && p.manualParticipantId && reservationIds.has(String(p.manualParticipantId)));
       if (!hasUid) {
-        if (genericReservation) {
+        if (placeholderReservation || genericReservation) {
           // A reserva está na Análise para o organizador enxergar a capacidade
           // aberta, mas não é pessoa e não pede perfil, gênero ou categoria.
-          missing.push('vaga reservada — sem categoria/gênero');
+          missing.push((p && p.categoryId) ? 'vaga reservada — categoria definida' : 'vaga reservada — sem categoria/gênero');
         } else {
         // Chegou aqui = não tem uid no participantObj E rescue por email/
         // displayName falhou. Pode ser bug de enrollment OU manual-add real.
@@ -545,6 +548,8 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
         // posicional (`parts[order-1]`), que gravaria a categoria em OUTRA pessoa.
         _wl: !!(p && p._wl),
         genericPlaceholderReservation: genericReservation,
+        placeholderReservation: placeholderReservation || genericReservation,
+        isPlaceholder: !!(p && p.isPlaceholder === true),
       };
     });
   }
@@ -569,7 +574,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     // v1.7.6: a LISTA DE ESPERA entra na Análise desde a 1.7.2 (pra dar onde atribuir
     // gênero/categoria a quem chegou pós-sorteio), mas NÃO pode inflar "N inscritos" —
     // quem está na fila não está no torneio. Conta separado e é dito na tela.
-    var totalWaitlist = rows.filter(function (r) { return r && r._wl && !r.genericPlaceholderReservation; }).length;
+    var totalWaitlist = rows.filter(function (r) { return r && r._wl && !r.placeholderReservation; }).length;
     var totalEnrolled = rows.length - totalWaitlist;
     var byGender = { Fem: 0, Masc: 0, Misto: 0, sem: 0 };
     var DEFAULT_AGE_CATS = ['40+', '50+', '60+', '70+'];
@@ -1162,7 +1167,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       var toCategoryId = hasCategory && typeof window._canonicalCategoryIdForDisplay === 'function'
         ? window._canonicalCategoryIdForDisplay(t, edit.category) : row.categoryId;
       if (!toCategoryId) throw new Error('categoria escolhida não existe na configuração atual');
-      if (row.genericPlaceholderReservation === true) {
+      if (row.placeholderReservation === true) {
         if (!row.manualId || row.uid || row._duplaIdx != null) {
           throw new Error('reserva individual sem identidade estável');
         }
@@ -1231,7 +1236,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     // storage da espera até serem materializadas, precisam aparecer aqui para o
     // organizador atribuir gênero/categoria e para o total refletir 96 + 32.
     var enrolledRows = (rows || []).filter(function (r) {
-      return r && (!r._wl || r.genericPlaceholderReservation === true);
+      return r && (!r._wl || r.placeholderReservation === true);
     });
     var byPair = {};
     enrolledRows.forEach(function (r) {
@@ -6592,7 +6597,9 @@ window._lzNaoEhEuMesmo = function (uid) {
         _phSeen[_id] = true;
         parts.push(_erNormalizeCanonicalEntry(t, {
           name: _nm, displayName: _nm, manualParticipantId: _id,
-          isPlaceholder: true, genericPlaceholderReservation: true
+          isPlaceholder: true, genericPlaceholderReservation: p.genericPlaceholderReservation === true,
+          ...(p.categoryId ? { categoryId:p.categoryId, category:p.category,
+            categories:Array.isArray(p.categories) ? p.categories : [p.category].filter(Boolean) } : {})
         }));
       });
     } catch (_phRenderErr) { if (window._warn) window._warn('[analise] reservas não renderizadas', _phRenderErr); }

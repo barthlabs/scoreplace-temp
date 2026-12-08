@@ -193,6 +193,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
         '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
           '<input type="number" min="1" max="200" value="8" id="addpart-ph-' + controlKey + '" style="' + fieldStyle + 'width:110px;" onkeydown="if(event.key===\'Enter\'){event.preventDefault();window._pageAddPlaceholders(\'' + safeId + '\');}">' +
           '<button type="button" id="addpart-ph-btn-' + controlKey + '" class="btn btn-cyan hover-lift" onclick="window._pageAddPlaceholders(\'' + safeId + '\')">Adicionar</button>' +
+          '<button type="button" id="addpart-fill-btn-' + controlKey + '" class="btn btn-secondary hover-lift" onclick="window._pageFillPlaceholders(\'' + safeId + '\')">Preencher as vagas</button>' +
         '</div>' +
       '</div>';
 
@@ -237,7 +238,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:7px;"><input id="addpart-name-' + controlKey + '" type="text" placeholder="Ex.: Maria Silva" style="flex:1;min-width:170px;padding:10px;border-radius:9px;border:1px solid var(--border-color);background:var(--bg-darker);color:var(--text-color);" onkeydown="if(event.key===\'Enter\'){event.preventDefault();window._pageAddParticipant(\'' + safeId + '\');}"><button id="addpart-name-btn-' + controlKey + '" type="button" class="btn btn-cyan" onclick="window._pageAddParticipant(\'' + safeId + '\')">Adicionar</button></div>' +
         '</section>') +
         '<section style="padding:11px;border:1px solid var(--border-color);border-radius:12px;"><strong>Adicionar placeholders</strong>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="addpart-ph-' + controlKey + '" type="number" min="1" max="200" value="8" style="width:105px;padding:10px;border-radius:9px;border:1px solid var(--border-color);background:var(--bg-darker);color:var(--text-color);" onkeydown="if(event.key===\'Enter\'){event.preventDefault();window._pageAddPlaceholders(\'' + safeId + '\');}"><button id="addpart-ph-btn-' + controlKey + '" type="button" class="btn btn-cyan" onclick="window._pageAddPlaceholders(\'' + safeId + '\')">Adicionar vagas</button></div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="addpart-ph-' + controlKey + '" type="number" min="1" max="200" value="8" style="width:105px;padding:10px;border-radius:9px;border:1px solid var(--border-color);background:var(--bg-darker);color:var(--text-color);" onkeydown="if(event.key===\'Enter\'){event.preventDefault();window._pageAddPlaceholders(\'' + safeId + '\');}"><button id="addpart-ph-btn-' + controlKey + '" type="button" class="btn btn-cyan" onclick="window._pageAddPlaceholders(\'' + safeId + '\')">Adicionar vagas</button><button id="addpart-fill-btn-' + controlKey + '" type="button" class="btn btn-secondary" onclick="window._pageFillPlaceholders(\'' + safeId + '\')">Preencher as vagas</button></div>' +
         '</section>' +
         '<div class="sp-participant-import-actions"><button type="button" class="btn btn-secondary" onclick="window._openTournamentImport(\'' + safeId + '\')">📄 Importar fotos ou planilhas</button>' +
         '<button type="button" class="btn btn-secondary" onclick="window._openManualClaimInvites(\'' + safeId + '\')">🔗 Links de reconhecimento</button></div>' +
@@ -319,6 +320,42 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       if (inp) inp.value = '';
       _refreshCount(tId);
     });
+  };
+
+  window._pageFillPlaceholders = async function (tId) {
+    if (!_guard(tId)) return;
+    var btnId = 'addpart-fill-btn-' + _participantControlKey(tId);
+    var btn = document.getElementById(btnId);
+    if (btn && btn.disabled) return;
+    if (!(window.FirestoreDB && typeof window.FirestoreDB._callFn === 'function')) {
+      if (typeof showNotification === 'function') showNotification('Erro', 'Não foi possível conectar ao servidor.', 'error');
+      return;
+    }
+    _addBtnLoading(btnId, true);
+    var total = 0, remaining = 0;
+    try {
+      for (var batch = 0; batch < 50; batch++) {
+        var response = await window.FirestoreDB._callFn('addTournamentPlaceholders',
+          { tournamentId:String(tId), fillToCapacity:true });
+        var data = response && response.data ? response.data : response;
+        if (!data || data.ok !== true || !Number.isSafeInteger(data.added) || data.added < 0 ||
+            !Number.isSafeInteger(data.remaining) || data.remaining < 0)
+          throw new Error('O servidor não confirmou o preenchimento das vagas.');
+        if (data.tournament && typeof window._applyCFTournament === 'function')
+          window._applyCFTournament(tId, data.tournament);
+        total += data.added;
+        remaining = data.remaining;
+        _refreshCount(tId);
+        if (!remaining) break;
+        if (!data.added) throw new Error('O preenchimento não avançou. Atualize o torneio e tente novamente.');
+      }
+      if (remaining) throw new Error('Ainda faltam ' + remaining + ' vagas. Atualize o torneio e continue.');
+      if (typeof showNotification === 'function') showNotification(total ? 'Vagas preenchidas' : 'Vagas completas',
+        total ? total + ' placeholder(s) adicionados até a capacidade configurada.' : 'Não há vagas a preencher.', 'success');
+    } catch (error) {
+      if (typeof showNotification === 'function') showNotification('Não foi possível preencher as vagas',
+        String(error && error.message || 'Confira a capacidade do torneio.'), 'error');
+    } finally { _addBtnLoading(btnId, false); }
   };
 
   // Compat: call-sites antigos que abram via função → navegam pra page-route.

@@ -1,0 +1,85 @@
+'use strict';
+
+function fail(message) { throw new Error(message); }
+function positive(value) {
+  if (value == null || value === '') return null;
+  const number = Number(value);
+  if (number === 0) return null;
+  if (!Number.isSafeInteger(number) || number <= 0) fail('A capacidade deve ser um número inteiro maior que zero.');
+  return number;
+}
+function identities(entry) {
+  if (!entry || typeof entry !== 'object') fail('Elenco confirmado sem identidade estável.');
+  if (Array.isArray(entry.participants) && entry.participants.length) return entry.participants.flatMap(identities);
+  const slots = [
+    [entry.p1Uid, entry.p1ManualId], [entry.p2Uid, entry.p2ManualId]
+  ];
+  if (slots.some(([uid, manual]) => uid || manual)) return slots.filter(([uid, manual]) => uid || manual).map(([uid, manual]) => {
+    if (uid && manual) fail('Vaga com duas identidades incompatíveis.');
+    return uid ? 'uid:' + String(uid) : 'manual:' + String(manual);
+  });
+  if (entry.uid && entry.manualParticipantId) fail('Vaga com duas identidades incompatíveis.');
+  if (entry.uid) return ['uid:' + String(entry.uid)];
+  if (entry.manualParticipantId) return ['manual:' + String(entry.manualParticipantId)];
+  fail('Elenco confirmado sem identidade estável.');
+}
+function countConfirmed(t) {
+  const entries = (Array.isArray(t.participants) ? t.participants : []).concat(
+    Array.isArray(t.placeholderReservations) ? t.placeholderReservations.filter(item => item && item.isPlaceholder === true) : []);
+  const seen = new Map();
+  const definitions = new Map((Array.isArray(t.categoryDefinitions) ? t.categoryDefinitions : [])
+    .filter(def => def && def.id && def.label).map(def => [String(def.id), String(def.label)]));
+  const labels = new Map([...definitions].map(([id,label]) => [label,id]));
+  entries.forEach(entry => {
+    const categoryId = String(entry.categoryId || '').trim() || labels.get(String(entry.category || '').trim()) || '';
+    if (categoryId && !definitions.has(categoryId)) fail('Há uma vaga vinculada a categoria inexistente.');
+    identities(entry).forEach(id => {
+      if (seen.has(id) && seen.get(id) && categoryId && seen.get(id) !== categoryId)
+        fail('A mesma pessoa aparece em duas categorias no elenco.');
+      seen.set(id, seen.get(id) || categoryId);
+    });
+  });
+  return { total:seen.size, byCategory:[...seen.values()].reduce((map,id) => {
+    if (id) map[id] = (map[id] || 0) + 1;
+    return map;
+  }, Object.create(null)), unassigned:[...seen.values()].filter(id => !id).length };
+}
+function planFill(t) {
+  const occupied = countConfirmed(t);
+  const totalLimit = positive(t.maxParticipants);
+  const definitions = (Array.isArray(t.categoryDefinitions) ? t.categoryDefinitions : [])
+    .filter(def => def && def.id && def.label).map(def => ({ id:String(def.id), label:String(def.label) }));
+  if (new Set(definitions.map(def => def.id)).size !== definitions.length ||
+      new Set(definitions.map(def => def.label)).size !== definitions.length)
+    fail('Definições de categoria ambíguas.');
+  const overrides = t.maxParticipantsByCategory && typeof t.maxParticipantsByCategory === 'object' && !Array.isArray(t.maxParticipantsByCategory)
+    ? t.maxParticipantsByCategory : {};
+  const common = positive(t.maxParticipantsPerCategory);
+  const categoryMode = common != null || Object.keys(overrides).length > 0;
+  if (!categoryMode && totalLimit == null) fail('Defina a quantidade de vagas do torneio antes de preenchê-las.');
+  if (categoryMode && !definitions.length) fail('Defina as categorias antes de preencher as vagas.');
+  const knownLabels = new Set(definitions.map(def => def.label));
+  if (Object.keys(overrides).some(label => !knownLabels.has(label))) fail('Há capacidade para uma categoria que não existe mais.');
+  if (categoryMode && occupied.unassigned) fail('Existem vagas reservadas sem categoria. Atribua a categoria delas na Análise de inscritos antes de preencher as vagas restantes.');
+  const capacities = categoryMode ? definitions.map(def => ({
+    ...def, limit:positive(Object.prototype.hasOwnProperty.call(overrides,def.label) ? overrides[def.label] : common)
+  })) : [];
+  if (categoryMode && capacities.some(item => item.limit == null)) fail('Defina as vagas de todas as categorias antes de preenchê-las.');
+  if (categoryMode && totalLimit != null && capacities.reduce((sum,item) => sum + item.limit, 0) > totalLimit)
+    fail('A soma das vagas por categoria ultrapassa a capacidade total do torneio.');
+  const allocations = [];
+  let remaining = 0;
+  if (categoryMode) {
+    for (const item of capacities) {
+      const gap = Math.max(0, item.limit - (occupied.byCategory[item.id] || 0));
+      remaining += gap;
+      for (let i=0; i<gap && allocations.length<200; i++) allocations.push(item.id);
+    }
+  } else {
+    remaining = Math.max(0, totalLimit - occupied.total);
+    for (let i=0; i<remaining && allocations.length<200; i++) allocations.push(null);
+  }
+  return { allocations, remaining:remaining-allocations.length, occupied:occupied.total };
+}
+
+module.exports = { planFill, countConfirmed };

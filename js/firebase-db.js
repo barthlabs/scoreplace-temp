@@ -2308,7 +2308,9 @@ window.FirestoreDB = {
         displayName: name,
         manualParticipantId: id,
         isPlaceholder: true,
-        genericPlaceholderReservation: entry.genericPlaceholderReservation === true
+        genericPlaceholderReservation: entry.genericPlaceholderReservation === true,
+        ...(entry.categoryId ? { categoryId:entry.categoryId, category:entry.category,
+          categories:Array.isArray(entry.categories) ? entry.categories : [entry.category].filter(Boolean) } : {})
       });
     });
     return tournament;
@@ -2918,7 +2920,10 @@ window.FirestoreDB = {
           if (!manualId || !name || _reservationSeen[manualId] || (entry.genericPlaceholderReservation === true && number && _reservationNumbers[Number(number[1])])) return;
           _reservationSeen[manualId] = true;
           _markReservationNumber(name);
-          t.participants.push({ name: name, displayName: name, manualParticipantId: manualId, isPlaceholder: true, genericPlaceholderReservation: entry.genericPlaceholderReservation === true });
+          t.participants.push({ name: name, displayName: name, manualParticipantId: manualId, isPlaceholder: true,
+            genericPlaceholderReservation: entry.genericPlaceholderReservation === true,
+            ...(entry.categoryId ? { categoryId:entry.categoryId, category:entry.category,
+              categories:Array.isArray(entry.categories) ? entry.categories : [entry.category].filter(Boolean) } : {}) });
         });
         t.categoryDefinitions = _canonical.categoryDefinitions;
       }
