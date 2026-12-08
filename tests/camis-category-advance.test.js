@@ -28,7 +28,7 @@ const groups = groupCounts.flatMap(([category,count]) =>
   }));
 const phases = W.FORMAT2.compileToPhases({ disputa:'dupla', grupos:1, classifAtiva:false,
   eliminatoria:{ ativa:true, openReiRainha:true, reiRainhaCut:2,
-    formacao:'performance', linhas:1, dupla:false, terceiro:true } },
+    formacao:'performance', linhas:1, dupla:false, terceiro:true, politicaDaChave:'bye' } },
   { sport:'Beach Tennis' }).phases;
 phases[1].officialGroupBracketOrder = ['Fem Ouro'];
 const t = { id:'camis-fixture', creatorUid:'organizador', status:'active',

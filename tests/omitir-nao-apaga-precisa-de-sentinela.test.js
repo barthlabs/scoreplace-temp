@@ -71,9 +71,10 @@ assert.doesNotMatch(dbSemCom, /adminEmails\s*=\s*this\._computeAdminEmails/,
 assert.doesNotMatch(fronteira, /adminEmails = w\._computeAdminEmails/,
   'a fronteira do autodraw não recompõe a lista de e-mails');
 
-// ── 4. o que NÃO pode sair junto: quem a regra lê ────────────────────────────
+// ── 4. o servidor deriva o cargo; o save genérico do cliente o preserva ─────
 assert.match(fronteira, /data\.adminUids = w\._computeAdminUids\(data\)/,
   '⛔ `adminUids` FICA — é por ele que a regra autoriza a organização');
-assert.match(dbSemCom, /adminUids\s*=\s*this\._computeAdminUids/, 'idem no cliente');
+assert.doesNotMatch(dbSemCom, /adminUids\s*=\s*this\._computeAdminUids/,
+  'o cliente não recompõe a projeção de cargo gerida pelo servidor');
 
 console.log('✅ omitir não apaga: sentinela no cliente (mescla), omissão no servidor (set inteiro) — 18 verificações');

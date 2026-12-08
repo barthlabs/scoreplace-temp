@@ -389,6 +389,7 @@ assert(advanced.matches.every(m => ['Diamante','Ouro','Prata'].includes(m.catego
   'nenhuma partida perde a categoria');
 const interleaved = JSON.parse(JSON.stringify(camis));
 interleaved.politicaDaChave = 'bye';
+interleaved.phases[1].politicaDaChave = 'bye';
 interleaved.scheduleWindow = { interleavedPlan:{ schema:1 } };
 const standingsFor = g => g.players.map((name, rank) => ({ name, displayName:name,
   uid:g.category + '-' + g.name + '-' + rank, gameDiff:4-rank }));
