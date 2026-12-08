@@ -26,16 +26,19 @@ plugin `@capacitor/app` dispara `appUrlOpen` / `getLaunchUrl()` →
 | Android intent-filter | `android/app/src/main/AndroidManifest.xml` (`autoVerify="true"`) |
 | Android verificação | `.well-known/assetlinks.json` (package `app.scoreplace`) |
 
-Os `.well-known/*` são servidos pelo GitHub Pages a partir da **raiz** do repo
-(o `.nojekyll` garante que a pasta com ponto seja servida). Precisam estar
-publicados em produção **antes** de os apps das lojas verificarem os links.
+O destino atual é **Firebase Hosting**, que publica `www/` gerado pelo build, não a
+raiz do repositório. A [auditoria do artefato](auditoria-verificacao-links-apps.md)
+mostrou que o build local aprovado em 08/12/2026 não copia os dois arquivos
+`.well-known` para `www/`. A presença deles na raiz não demonstra que sejam
+servidos em produção; publicar e conferir esses caminhos é condição para a
+associação dos links nos aparelhos.
 
 ## ⚠️ AÇÃO MANUAL OBRIGATÓRIA — SHA-256 do Play App Signing
 
-O `assetlinks.json` hoje contém só o fingerprint da **chave de upload**. Como o
-app usa **Play App Signing**, o APK que o usuário baixa é reassinado pelo Google
-com a **chave de assinatura do app** (SHA-256 diferente). Sem esse fingerprint,
-o App Links **não verifica** em installs vindos da Play Store.
+O `assetlinks.json` versionado contém um fingerprint. A documentação anterior o
+identificava como o da **chave de upload**, mas esta auditoria não comparou seu
+valor com o certificado de assinatura do app distribuído pela Play Store. Essa
+comparação é necessária antes de afirmar que App Links verifica nos aparelhos.
 
 1. Play Console → app scoreplace → **Test and release → App integrity → App signing**.
 2. Copie o **SHA-256 certificate fingerprint** da "App signing key certificate".
