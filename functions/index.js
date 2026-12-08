@@ -5249,7 +5249,7 @@ exports.previewTournamentImport = onCall(
     return {
       mode,
       existingIndividuals: mode === 'individual' ? _tournamentImport.individualRoster(registrations) : [],
-      individualImportError: mode === 'individual' ? _tournamentImport.individualImportError(tournament) : '',
+      individualImportError: _tournamentImport.individualImportError(tournament),
       fingerprint: _tournamentImport.fingerprint(tournament, registrations),
       slots: _tournamentImport.slots(registrations),
       count: registrations.filter((item) => item.status !== "withdrawn").length,

@@ -42,6 +42,29 @@ const block = [{ pairId: slots[0].pairId, categoryId: 'cat-light', people: [
   { name: 'Ana Souza', uid: null }, { name: 'Bia Lima', uid: 'account-bia' },
 ] }];
 const result = core.applyReviewedBlock(tournament, registrations, block);
+const paidPairs = { ...tournament, registrationSettings: { source: 'scoreplace', pricing: { mode: 'single', cents: 1000 } } };
+assert.throws(() => core.applyReviewedBlock(paidPairs, registrations, block), /cobrança/);
+assert.notStrictEqual(core.fingerprint(tournament, registrations), core.fingerprint(paidPairs, registrations));
+assert.notStrictEqual(core.fingerprint(paidPairs, registrations), core.fingerprint({
+  ...paidPairs, registrationSettings: { ...paidPairs.registrationSettings, pricing: { mode: 'single', cents: 2000 } },
+}, registrations));
+assert.doesNotThrow(() => core.applyReviewedBlock({ ...paidPairs,
+  registrationSettings: { ...paidPairs.registrationSettings, source: 'external' },
+}, registrations, block));
+assert.doesNotThrow(() => core.applyReviewedBlock({ ...paidPairs,
+  registrationSettings: { ...paidPairs.registrationSettings, pricing: { mode: 'single', cents: 0 } },
+}, registrations, block));
+assert.throws(() => core.applyReviewedBlock({ ...paidPairs,
+  registrationSettings: { ...paidPairs.registrationSettings, pricing: { mode: 'category', centsByCategory: { 'cat-light': 1000 } } },
+}, registrations, block), /cobrança/);
+assert.throws(() => core.applyReviewedBlock({ ...paidPairs,
+  registrationSettings: { ...paidPairs.registrationSettings, pricing: { mode: 'single', cents: 0 }, passServiceFeeToParticipant: true },
+}, registrations, block), /cobrança/);
+assert.strictEqual(core.fingerprint({ ...paidPairs, registrationSettings: {
+  source: 'scoreplace', pricing: { mode: 'category', centsByCategory: { b: 2, a: 1 } },
+} }, registrations), core.fingerprint({ ...paidPairs, registrationSettings: {
+  source: 'scoreplace', pricing: { mode: 'category', centsByCategory: { a: 1, b: 2 } },
+} }, registrations));
 assert(result.updates.some((item) => item.manualDisplayName === 'Ana Souza' && item.manualParticipantId));
 assert(result.creates.some((item) => item.participantUid === 'account-bia'));
 const final = boundary.applyChanges(tournament, registrations, result.updates, result.creates);

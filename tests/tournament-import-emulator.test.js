@@ -111,14 +111,26 @@ async function driver() {
   assert.strictEqual(saved.filter((p) => p.status === 'withdrawn' && p.categoryId === 'masc-light').length, 2);
   assert(saved.every((p) => p.status === 'withdrawn' || p.participantUid === null));
   assert(!(await db.doc('tournaments/' + tid).get()).data().memberUids.includes(linkedUid));
+  const tournamentRef = db.doc('tournaments/' + tid);
+  const secondBlock = [{ pairId: people[2].fixedPairId, categoryId: 'masc-light', people: [
+    { name: 'Cris Exemplo', uid: null }, { name: 'Dani Exemplo', uid: null },
+  ] }];
+  await tournamentRef.update({ registrationSettings: { source: 'scoreplace', pricing: { mode: 'single', cents: 1000 } } });
+  const paidPreview = await call('previewTournamentImport', previewData);
+  assert.match(paidPreview.individualImportError, /cobrança/);
+  assert.notStrictEqual(paidPreview.fingerprint, after.fingerprint);
   await rejectsCode(call('applyTournamentImportBlock', { ...previewData, importId, blockIndex: 1,
-    fingerprint: initial.fingerprint, block: [{ pairId: people[2].fixedPairId, categoryId: 'masc-light', people: [
-      { name: 'Cris Exemplo', uid: null }, { name: 'Dani Exemplo', uid: null },
-    ] }] }), 'aborted');
+    fingerprint: after.fingerprint, block: secondBlock }), 'aborted');
+  await rejectsCode(call('applyTournamentImportBlock', { ...previewData, importId, blockIndex: 1,
+    fingerprint: paidPreview.fingerprint, block: secondBlock }), 'failed-precondition');
+  assert.strictEqual((await call('previewTournamentImport', previewData)).slots.length, 1);
+  await tournamentRef.update({ registrationSettings: { source: 'scoreplace', pricing: { mode: 'single', cents: 0 } } });
+  const freePreview = await call('previewTournamentImport', previewData);
+  assert.strictEqual(freePreview.individualImportError, '');
+  await rejectsCode(call('applyTournamentImportBlock', { ...previewData, importId, blockIndex: 1,
+    fingerprint: initial.fingerprint, block: secondBlock }), 'aborted');
   const second = await call('applyTournamentImportBlock', { ...previewData, importId, blockIndex: 1,
-    fingerprint: after.fingerprint, block: [{ pairId: people[2].fixedPairId, categoryId: 'masc-light', people: [
-      { name: 'Cris Exemplo', uid: null }, { name: 'Dani Exemplo', uid: null },
-    ] }] });
+    fingerprint: freePreview.fingerprint, block: secondBlock });
   assert.strictEqual(second.count, 4);
   assert.strictEqual((await call('previewTournamentImport', previewData)).slots.length, 0);
   const claimable = await call('listManualClaimInvites', previewData);

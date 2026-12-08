@@ -81,7 +81,7 @@
       '<div class="sp-import-summary"><span><strong>' + state.preview.count + '</strong> inscritos</span><span><strong>' + (state.preview.mode==='individual'?state.rows.filter(function(r){return r.placeholder;}).length:state.preview.slots.length) + '</strong> '+(state.preview.mode==='individual'?'vagas sem nome':'duplas para preencher')+'</span></div>' +
       '<p class="sp-import-lead">'+tr('import.instructions', 'Selecione o arquivo e confira os nomes em cada categoria antes de confirmar.')+'</p>' +
       '<div class="sp-import-upload-area">' +
-        '<input id="tournament-import-files" class="sr-only" type="file" multiple accept="' + (state.preview.photoImportEnabled ? 'image/jpeg,image/png,image/webp,' : '') + '.csv,.tsv,.xls,.xlsx" aria-label="Fotos ou planilhas de inscritos">' +
+        '<input id="tournament-import-files" class="sr-only" type="file" multiple ' + (state.preview.individualImportError ? 'disabled ' : '') + 'accept="' + (state.preview.photoImportEnabled ? 'image/jpeg,image/png,image/webp,' : '') + '.csv,.tsv,.xls,.xlsx" aria-label="Fotos ou planilhas de inscritos">' +
         '<label class="sp-import-upload" for="tournament-import-files">📄 Selecionar arquivos</label>' +
         '<p class="sp-import-disclosure">' + (state.preview.photoImportEnabled
           ? 'Fotos são enviadas ao Google Cloud Vision somente após sua confirmação. Planilhas são lidas neste dispositivo.'
@@ -142,6 +142,7 @@
   }
   async function processFiles(files) {
     if (!state.preview) return;
+    if (state.preview.individualImportError) { report(state.preview.individualImportError); return; }
     var session = state;
     state.busy = true; report('Lendo ' + files.length + ' arquivo(s)…');
     var added = 0, ignored = 0, imported = [];
@@ -192,6 +193,8 @@
     state.busy = false; render();
   }
   async function save() {
+    if (!state.preview) return;
+    if (state.preview.individualImportError) { report(state.preview.individualImportError); return; }
     var plans = window.TournamentImportAllocation.allocate(state.rows, state.preview.slots, state.preview);
     var pending = state.rows.map(function (row, index) { return { row: row, plan: plans[index] }; })
       .filter(function (entry) { return !entry.row.saved; });

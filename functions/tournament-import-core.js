@@ -31,10 +31,16 @@ function slots(registrations) {
     })).sort((a, b) => a.categoryId.localeCompare(b.categoryId) || a.pairId.localeCompare(b.pairId));
 }
 function fingerprint(tournament, registrations) {
+  const settings = tournament?.registrationSettings || {};
+  const pricing = settings.pricing || {};
+  const byCategory = pricing.centsByCategory || {};
+  const financialPolicy = [settings.source || '', pricing.mode || '', pricing.cents ?? null,
+    Object.keys(byCategory).sort().map((key) => [key, byCategory[key]]),
+    settings.passServiceFeeToParticipant === true];
   const rows = (registrations || []).map((item) => [item.registrationId, item.status, item.categoryId,
     item.fixedPairId || '', item.manualDisplayName || '', item.participantUid || '', item.importSlotCategory||'',item.importSlotOrdinal||0,item.isPlaceholder===true])
     .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
-  return crypto.createHash('sha256').update(JSON.stringify([tournament.id, tournament.canonicalRegistrationMigration, rows])).digest('hex');
+  return crypto.createHash('sha256').update(JSON.stringify([tournament.id, tournament.canonicalRegistrationMigration, financialPolicy, rows])).digest('hex');
 }
 function individualMode(t) {
   return t?.enrollmentMode === 'individual' || ['rotation_groups','rei_rainha'].includes(t?.fmt2?.parceria) ||
@@ -44,7 +50,10 @@ function individualImportError(t) {
   if (t?.status==='finished'||['capturing','resetting'].includes(t?.drawCheckpoint?.state)||
       ['capturing','resetting'].includes(t?.rehearsal?.state))return 'O torneio está encerrado ou em restauração.';
   const settings=t?.registrationSettings,pricing=settings?.pricing;
-  if(settings?.source==='scoreplace'&&(Number(pricing?.cents)>0||Object.values(pricing?.centsByCategory||{}).some(n=>Number(n)>0)))
+  const paid = pricing?.mode === 'single' ? Number(pricing.cents) > 0 :
+    pricing?.mode === 'category' ? Object.values(pricing.centsByCategory || {}).some(n => Number(n) > 0) :
+      Number(pricing?.cents) > 0 || Object.values(pricing?.centsByCategory || {}).some(n => Number(n) > 0);
+  if(settings?.source==='scoreplace'&&(paid||settings.passServiceFeeToParticipant===true))
     return 'Este torneio tem cobrança configurada. Use o fluxo de inscrição com pagamento.';
   return '';
 }
@@ -152,6 +161,8 @@ function receiptNames(block) {
   })));
 }
 function applyReviewedBlock(tournament, registrations, rawBlock) {
+  const blocked = individualImportError(tournament);
+  if (blocked) throw new Error(blocked);
   const block = normalizedBlock(rawBlock);
   const tid = text(tournament && tournament.id);
   if (!tid) throw new Error('torneio inválido');
