@@ -57,6 +57,10 @@ enquete. O percentual é relativo às opções exibidas. O código não demonstr
 “equilíbrio de Nash” que a interface afirma; a política da chave continua
 sendo uma decisão esportiva da ficha, e o contrato de sugestão permanece
 aberto.
+A [apuração da enquete](auditoria-enquete-pre-sorteio-efeito.md) também não
+equivale à execução da escolha vencedora: o servidor grava `resolved:true`, e
+o navegador inicia a contingência depois. Uma resposta perdida pode impedir
+o despacho na repetição; ainda falta recibo recuperável do efeito.
 
 Os IDs abaixo identificam requisitos desta reconstrução, **não** campos ou versões do banco. “Observado” indica código e teste localizados; não implica aceitação de todas as combinações. “Pendente” exige especificação ou prova adicional.
 

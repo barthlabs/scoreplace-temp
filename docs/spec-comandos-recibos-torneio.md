@@ -26,6 +26,7 @@ Base: commit `6824f2cdb`, 07/12/2026. Esta passagem trata da segurança de repet
 - O teste `tests/operation-receipt-atomicity.test.js` executa a transação real no emulador sob concorrência e resposta perdida, mas não pôde ser repetido nesta passagem porque o ambiente não abre portas locais (`listen EPERM`, observado na tentativa anterior de Rule). Os testes locais do núcleo e do roteador cobrem hash, replay, fila e preservação de UUID, não substituem a prova integrada.
 - A janela de 90 dias pertence ao recibo técnico, não ao histórico esportivo do torneio. Depois do TTL, uma chamada manual com o mesmo UUID pode não encontrar a prova anterior; a guarda do estado atual ainda precisa impedir aplicação indevida. Não há demonstração de garantia de “exatamente uma vez para sempre”.
 - A consulta de recibo regional procura o ID nas regiões e confere o ator no servidor. A ausência em uma região indisponível não é tratada como ausência global; o roteador conserva a intenção. Ainda falta medir reconciliação de resultados, outbox e projeções quando o efeito existe mas a resposta nunca chegou.
+- A [apuração da enquete de pré-sorteio](auditoria-enquete-pre-sorteio-efeito.md) é outro comando fora do roteador. Seu `resolved:true` impede nova apuração, mas antecede o despacho da contingência pelo navegador; em repetição, `changed:false` impede o despacho. O marcador não é recibo do efeito esportivo.
 
 ## Evidência desta passagem
 

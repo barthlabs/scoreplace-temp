@@ -176,6 +176,12 @@ individual nem melhor resposta, e a porcentagem do painel depende das opções
 que restaram visíveis. Critérios e rótulos de sugestão ainda precisam de
 contrato próprio, separado da validade esportiva e da escolha da organização.
 
+A [auditoria da aplicação da enquete](auditoria-enquete-pre-sorteio-efeito.md)
+mostra que apurar e executar a contingência são comandos separados: o servidor
+grava `resolved:true`, mas o navegador inicia a ação depois. Repetir a apuração
+devolve `changed:false` e não redespacha a ação. O contrato do pré-sorteio
+precisa de alternativa válida no estado fresco e recibo recuperável do efeito.
+
 A [auditoria da entrada tardia](auditoria-entrada-tardia-politica-chave.md) prova
 outra sobreposição: o painel de inscrições abertas oferece `repescagem` ou
 `bye`, mas o integrador atual segue `politicaDaChave` da fase. Com quatro
