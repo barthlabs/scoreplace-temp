@@ -14,10 +14,16 @@ Executei `_countCompetitors` e `_cardCompetidores` do cliente real com `particip
 
 Uma segunda sonda com duas duplas apenas em `waitlist` gerou quatro pessoas no total; a subtração de duas **entradas** deixou `_confirmedPlayers:2`, embora houvesse zero confirmados. Esse exemplo não acendeu `_enoughForGame` com `teamSize:2`, mas prova que a subtração mistura unidades.
 
+## Fronteira real do sorteio
+
+Na inscrição canônica, `functions-autodraw/index.js::_leTorneio` confere o recibo e usa `rosterFromRegistrations` para montar `participants` somente de registros `confirmed`; a espera é projetada separadamente. `drawRound` aplica decisões ao agregado fresco dentro da transação, chama `drawInitial` e recusa o resultado sem chave ou sem partida real. O motor recebe `participants` como fonte de entrada para formar duplas e o pool inicial. Uma escolha explícita do organizador pode alterar esse pool antes da geração; o brilho do botão não é parte desse pacote.
+
+Executei `functions-autodraw/draw-core.js::drawInitial` com o mesmo cenário sem `participants` e quatro contas em `standbyParticipants`, formato de eliminação simples e `teamSize:2`. O núcleo devolveu `{ok:false, reason:'store-failed', error:'no-entrants'}` e zero jogos. A callable não foi executada com Firestore; sua guarda `!res.ok` foi localizada no código, não testada nessa sonda.
+
 ## Contrato alvo verificável
 
 1. O total inclusivo de inscritos pode continuar servindo à apresentação e capacidade se esse for o significado escolhido. A indicação de “há elenco suficiente para sortear” precisa seguir a política do motor para participantes confirmados, reservas/vagas válidas e formato do jogo. Não se deduz confirmação subtraindo o tamanho de uma lista do total de pessoas deduplicadas.
 2. A UI deve distinguir total inclusivo, confirmados aptos, espera e pendentes. Quando a fonte necessária está incompleta, o destaque não pode afirmar prontidão. O servidor continua decidindo a operação com fotografia fresca.
-3. Regressão: somente `standbyParticipants`, somente `waitlist` com duplas, listas com duplicatas, reserva materializada, pendentes canônicos e `teamSize` variável. Comparar o predicado visual com a guarda real de sorteio e conferir no navegador os botões efetivamente mostrados.
+3. Regressão: somente `standbyParticipants`, somente `waitlist` com duplas, listas com duplicatas, reserva materializada, pendentes canônicos e `teamSize` variável. Comparar o predicado visual com o pool e a resposta do motor, depois conferir no navegador os botões efetivamente mostrados e no emulador a recusa da callable.
 
-Nível **P** para contador e predicado em memória; **T** para ligação aos templates de botão. Sem prova integrada ou incidência em torneios reais.
+Nível **P** para contador, predicado e motor em memória; **T** para ligação aos templates de botão e guarda da callable. Sem prova integrada ou incidência em torneios reais.
