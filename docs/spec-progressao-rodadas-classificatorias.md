@@ -27,6 +27,18 @@ Carreguei `format2.js` no harness Node existente e compilei quatro configuraçõ
 
 Nível **P** para essas saídas do compilador em memória; **T** para a trilha de `selectQualifiers`, geradores, UI e persistência. Não houve criação/edição em navegador, validação de Function, sorteio nem Firestore. A ausência de uma configuração de cortes sucessivos foi constatada nos caminhos lidos; não é um censo exaustivo de todas as ferramentas administrativas ou de documentos históricos.
 
+## Prova dirigida do alcance do motor
+
+O teste existente `tests/phase-chaining.test.js` passa por `materializeNextPhase` em Grupos → Grupos → Eliminatória e verifica o corte dos dois melhores de cada um dos dois grupos intermediários. `tests/phase-lifecycle-formats.test.js` também cobre Grupos → Grupos, mas conserva todos. Reexecutei ambos; passaram. Num cenário adicional em memória, montei **explicitamente** quatro `phases` sintéticas, oito pessoas e `fixedPairs:false`: a primeira transição gerou dois grupos com oito entrantes; `source.mapping` da transição seguinte selecionou dois por grupo, gerando uma classificatória com quatro; a última selecionou dois para uma eliminatória com dois. As três materializações retornaram `ok:true`, com 12, 6 e 1 jogos respectivamente. Os resultados intermediários foram atribuídos artificialmente ao primeiro lado para exercitar a transição; não houve placar oficial, desempate, inscrição ou agenda.
+
+Isso prova que o motor aceita **cortes entre fases classificatórias previamente configuradas**. Não prova que a ficha consiga criar essas fases ou que `rodadas.n` possa conter cortes após cada rodada. Também não autoriza equiparar automaticamente “rodada” e “fase”: transformar uma sequência de cortes em fases adicionais tem consequências para `currentPhaseIndex`, `phaseRounds`, agenda, reabertura e direitos de edição. O modelo de domínio precisa fixar quando uma rodada com corte se torna uma nova fase antes de codificar essa tradução.
+
+| Cenário mínimo | Decisão do organizador | Resultado requerido |
+| --- | --- | --- |
+| Oito elegíveis, duas rodadas sem corte | Manter elenco, mudar ou não os grupos/pareamento | Oito elegíveis na segunda rodada; nova formação de grupos não implica eliminação. |
+| Oito elegíveis, corte para quatro e depois dois | Quantidade e critério de cada corte, escopo por grupo/categoria ou geral | Fotografia imutável dos oito → quatro → dois, com origem e desempate identificáveis antes de publicar a etapa dependente. |
+| Mesmas decisões com outro nome e ID | Recriar pela ficha ou por modelo editável | Mesmas fases, elegibilidade e regras; nenhuma seleção de comportamento pelo nome/ID. |
+
 ## Contrato de aceitação futuro
 
 - Dois torneios sintéticos, com nomes/IDs diferentes e as mesmas decisões, usam o mesmo algoritmo de grupos, confrontos, cortes, desempates e progressão; a aleatoriedade só pode alterar o sorteio dentro dessa política.
