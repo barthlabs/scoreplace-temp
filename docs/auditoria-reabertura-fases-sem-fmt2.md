@@ -18,11 +18,24 @@ O teste sintético partiu do compilador real: classificatória seguida de elimin
 
 A perda de vagas tem uma causa específica: `configFromTournament` usa `elimination.source.mapping[0].rankTo` para preencher `cfg.classificados`. Em duas linhas, esse valor é o fim da **primeira faixa** (`1`); a origem da fase declara `qualifyTopN:2`. A função não reconstrói `eliminatoria.linhas` nem as escolhas de nome, pontuação, prazo e série acima a partir da fase. O resultado é uma divergência esportiva já no núcleo, antes de qualquer gravação.
 
+## Fronteira de edição reproduzida
+
+`_f2MountInEditForm` monta a ficha com essa reconstrução. O salvamento lê `_f2GetConfig`, compila fases e envia a intenção inteira; `AppStore.addTournament` remove apenas os campos iguais ao cache e passa o patch para `updateTournamentConfiguration`. No servidor, `fmt2` novo é validado. Sem jogos sorteados, o handler não compara o novo plano com a intenção original ausente ou com a equivalência esportiva das fases salvas.
+
+Executei o corpo real do handler de `updateTournamentConfiguration` extraído pelo harness de `tests/format-intent-validation.test.js`, com Firestore simulado e o envelope acima. Enviei `name:'Depois'`, o `fmt2` reconstruído e suas fases/espelhos compilados, como no ramo amplo da ficha:
+
+| Estado sintético | Resultado do handler |
+| --- | --- |
+| Antes do sorteio, sem jogos | `ok:true`, `changed:true`; o estado entregue ao escritor simulado tinha `fmt2.classificados=1`, `eliminatoria.linhas=1`, fase com destino único, sem pontuação própria. |
+| Com um jogo já publicado | `failed-precondition`, campos recusados `fmt2, gruposClassified`; nenhuma escrita no harness. |
+
+O primeiro resultado demonstra que a guarda pré-sorteio aceita a conversão no handler testado. Ele não prova que todos os campos de uma ficha real passariam por outros gates, nem que esse envelope exista em produção. O segundo demonstra a proteção estrutural pós-sorteio nesse mesmo harness, sem transformar a perda da reabertura numa regra aceitável.
+
 ## Alcance e contrato
 
-Nível **P**: `FORMAT2.compileToPhases` → envelope sem `fmt2` → `FORMAT2.configFromTournament` → nova compilação, com funções reais em memória. Nível **T** para DOM, clique Salvar, validação/recusa na Function, transação, dados históricos e modelos. O servidor tem guardas para configuração estrutural após sorteio; esta prova não demonstra que aceitaria a mudança em um torneio já sorteado. Os testes `format2-legacy-config.test.js` e `template-fmt2-canonical.test.js` passaram, mas seus casos não cobrem esse envelope com duas linhas e pontuação própria.
+Nível **P**: compilação → envelope sem `fmt2` → reconstrução → nova compilação; corpo do handler real com Firestore simulado antes/depois do sorteio. Nível **T** para DOM, clique Salvar, transação Firestore/emulador, dados históricos e modelos. Os testes `format2-legacy-translation.test.js`, `format2-legacy-config.test.js` e `template-fmt2-canonical.test.js` passaram, mas seus casos originais não cobrem esse envelope com duas linhas e pontuação própria. A reprodução dirigida foi uma injeção **somente em memória** no harness; nenhum teste ou código de produto foi alterado.
 
 1. Inventariar documentos sem `fmt2` e as formas efetivamente salvas de suas fases antes de migrar ou remover a ponte. Não inferir ocorrência real a partir do envelope sintético.
 2. Recuperar cada decisão da fonte persistida com semântica demonstrável. Para vagas distribuídas entre linhas, usar o total da origem ou as faixas completas, com validação de consistência; nunca tratar `mapping[0].rankTo` como total sem provar que só existe uma faixa.
 3. Quando a ponte não puder reconstruir uma decisão sem ambiguidade, a edição deve expor a incerteza e exigir resolução explícita antes de substituir fases. A primeira abertura ou um salvamento de outro campo não pode converter regras esportivas silenciosamente.
-4. Provar ida e volta no editor e nas duas portas de escrita com documentos sintéticos sem `fmt2`: uma e várias linhas, pontuação herdada/própria, prazos, série final e estado antes/depois do sorteio. Conferir o recibo e reabrir; comparar jogos futuros e regras efetivas, não só objetos de configuração.
+4. Provar ida e volta no navegador e nas portas transacionais com documentos sintéticos sem `fmt2`: uma e várias linhas, pontuação herdada/própria, prazos, série final e estado antes/depois do sorteio. Conferir o recibo e reabrir; comparar jogos futuros e regras efetivas, não só objetos de configuração.

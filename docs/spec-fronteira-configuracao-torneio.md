@@ -39,8 +39,11 @@ A [auditoria da reabertura sem `fmt2`](auditoria-reabertura-fases-sem-fmt2.md)
 mostra outro ponto de perda: a ponte que reconstrói a intenção a partir das
 fases reduz uma eliminatória sintética de duas linhas e duas vagas a uma linha
 e uma vaga; também perde nome, pontuação própria, prazo e série final. Essa
-prova é do núcleo em memória e não demonstra que tal envelope exista em dados
-reais ou que o servidor aceite uma edição após sorteio.
+prova também alcançou o handler de edição com Firestore simulado: antes do
+sorteio, um patch de nome mais a configuração reconstruída foi aceito e
+substituiu as fases; com jogo publicado, a mudança estrutural foi recusada.
+Não demonstra que tal envelope exista em dados reais nem substitui prova
+transacional ou no navegador.
 
 ## Portas de escrita observadas no código atual
 
