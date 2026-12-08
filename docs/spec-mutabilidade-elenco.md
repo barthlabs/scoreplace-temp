@@ -22,6 +22,10 @@ O organizador escolhe o formato, a formação de duplas, quem pode formá-las e,
 
 O bloqueio é por **fato e alvo**, não simplesmente por `status` global: uma pessoa na espera pode sair após o sorteio enquanto outra já ocupa um jogo; uma fase futura ainda não materializada pode admitir formação específica. O servidor deve reler a mesma fotografia que decide a escrita, identificar UID/ID manual e categoria, e devolver recibo com operação e efeito. Nome de torneio, nome de pessoa e modelo não selecionam regra.
 
+## Elegibilidade do substituto
+
+A [comparação das portas atuais](auditoria-elegibilidade-substitutos-portas.md) mostra pools e guardas diferentes. A regra da etapa precisa declarar de onde pode vir o substituto (espera, folga ou outra fonte autorizada), a ordem de chamada, a condição de presença, as restrições de categoria/proporção e o efeito em pontos. A autoridade para escolher ou colocar diretamente é independente dessa elegibilidade. O servidor deve refazer a decisão no estado fresco e impedir UID repetido em posições de um mesmo grupo ou alocação incompatível na rodada; o passado disputado continua atribuído a quem jogou. Esses campos são decisões a formalizar na configuração, não uma afirmação de que a ficha atual já os oferece de ponta a ponta.
+
 ## Divergências medidas que motivam o contrato
 
 - [Formação e desfazimento de duplas](spec-formacao-duplas.md): convite em torneio encerrado alcançou o gravador simulado; núcleos aceitam desfazer dupla depois de final decidida. Cancelar proposta é operação distinta.

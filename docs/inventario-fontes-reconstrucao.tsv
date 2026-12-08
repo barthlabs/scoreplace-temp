@@ -380,7 +380,7 @@ js/views/wa-group.js	js/views	935	não
 js/views/waitlist-core.js	js/views	748	não
 js/views/weather.js	js/views	407	não
 js/views/wo-claim.js	js/views	1112	sim
-js/views/wo-core.js	js/views	1076	não
+js/views/wo-core.js	js/views	1076	sim
 js/views/wo-log.js	js/views	268	não
 js/watch-bridge.js	js/outros	400	sim
 src/domain/face-rollout.ts	src	132	não
