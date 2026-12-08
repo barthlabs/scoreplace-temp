@@ -78,13 +78,15 @@ fechado 360/360 índices; esta passagem não constatou jogo real atual afetado.
 O [reparo da chave](auditoria-reparo-chave-escopo-fase-categoria.md) precisa
 conservar o escopo de fase e categoria. O núcleo atual, nos cenários sintéticos,
 ligou partidas classificatórias a eliminatórias e criou uma final comum para
-duas categorias. A porta transacional foi localizada, mas não executada.
+duas categorias. Os efeitos chegaram ao gravador no handler com transação
+simulada; a persistência real não foi testada.
 
 A [reconciliação da chave](auditoria-reconciliacao-chave-fechamento.md) também
 executa o fechamento esportivo. A callable aceita participante e pode ser pedida
-ao abrir a chave; no núcleo sintético, uma final decidida mudou `active` para
-`finished` e gerou título. Falta política explícita para esse gatilho e prova
-integrada da transação, resposta e comunicação.
+ao abrir a chave; no handler com Firestore simulado, uma final decidida mudou
+`active` para `finished` e chegou ao gravador com título. A repetição devolveu
+`changed:false` sem estado. Falta política explícita para esse gatilho e prova
+integrada de persistência, resposta do navegador e comunicação.
 
 Os IDs abaixo identificam requisitos desta reconstrução, **não** campos ou versões do banco. “Observado” indica código e teste localizados; não implica aceitação de todas as combinações. “Pendente” exige especificação ou prova adicional.
 

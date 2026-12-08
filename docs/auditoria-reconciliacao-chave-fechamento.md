@@ -1,6 +1,6 @@
 # Auditoria: reconciliação da chave também pode encerrar o torneio
 
-Base: código local em 07/12/2026. Leitura das entradas do navegador e da callable, mais execução do núcleo com torneio sintético. Nenhum torneio real foi consultado ou alterado.
+Base: código local em 07/12/2026. Leitura das entradas do navegador e execução do handler real com transação e gravador simulados, núcleo real e torneio sintético. Nenhum torneio real foi consultado ou alterado.
 
 ## Comando observado
 
@@ -10,9 +10,13 @@ O navegador pode pedir essa operação ao abrir a chave em `js/views/bracket.js`
 
 ## Prova dirigida e limite
 
-Executei `_maybeFinishElimination` real da cópia da Function com fase eliminatória única, uma final sintética já decidida, `status:'active'` e `rulesContractVersion:2`. O núcleo mudou `status` para `finished`, preencheu `finishedAt` e gerou uma linha em `titleAwards`. A mesma execução sem a versão 2 também fechou o torneio, sem premiação. No handler, a diferença de `status` é incluída em `mudou` e seguiria para `_gravaTorneio` mesmo que os outros reparos retornassem falso. Isso demonstra o efeito possível no núcleo e o caminho de escrita no código; **não** demonstra execução transacional, notificação efetiva, resposta do cliente ou incidência em produção.
+Primeiro, executei `_maybeFinishElimination` da cópia da Function com fase eliminatória única, uma final sintética já decidida, `status:'active'` e `rulesContractVersion:2`. O núcleo mudou `status` para `finished`, preencheu `finishedAt` e gerou uma linha em `titleAwards`. A mesma execução sem a versão 2 também fechou o torneio, sem premiação.
 
-Os testes `tests/l7-auto-repairs-cf-only.test.js` e `tests/reparo-chave-nao-sobrescreve-placar.test.js` passaram nesta passagem. O primeiro confere por texto que reparos saíram do navegador para a Function; o segundo testa reparo de coluna e preservação de placar. Nenhum dos dois afirma que abrir a chave não finaliza o torneio ou que o recibo identifica tal transição. Nível **P** para fechamento do núcleo, **T** para composição com autorização, gatilhos e gravação da callable.
+Depois, executei o corpo literal de `reconcileBracket` com os predicados reais `_isTournamentAdmin` e `_isTournamentParticipant` e o núcleo real. `db.runTransaction`, leitura e gravador foram simulados em memória. Estado fresco: `creatorUid:'org'`, `memberUids:['player']`, uma final decidida e `status:'active'`. A chamada de `outsider` retornou `permission-denied`, sem escrita; a de `player` retornou `changed:true`, alcançou o gravador **uma vez** com `status:'finished'` e um título. A repetição por `player` retornou `changed:false` sem nova escrita. A primeira resposta continha `tournament`; a repetida não continha estado do torneio, e nenhuma continha indicador próprio de fechamento.
+
+Isso prova o caminho do handler até a fronteira de escrita sob essas dependências simuladas. **Não** prova commit Firestore, concorrência, notificação efetiva, resposta do navegador ou incidência em produção.
+
+Os testes `tests/l7-auto-repairs-cf-only.test.js` e `tests/reparo-chave-nao-sobrescreve-placar.test.js` passaram nesta passagem. O primeiro confere por texto que reparos saíram do navegador para a Function; o segundo testa reparo de coluna e preservação de placar. Nenhum dos dois afirma que abrir a chave não finaliza o torneio ou que o recibo identifica tal transição. Nível **P** para handler, autorização, núcleo e chegada ao gravador simulados; **T** para navegador, persistência real e efeitos externos.
 
 ## Contrato a fechar
 

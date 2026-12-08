@@ -1,6 +1,6 @@
 # Auditoria: reparo da chave sem escopo de fase e categoria
 
-Base: código local em 07/12/2026. Cenários sintéticos executados no motor do navegador e na cópia vendorizada da Function; nenhum torneio real foi consultado ou alterado nesta passagem.
+Base: código local em 07/12/2026. Cenários sintéticos executados no motor do navegador, na cópia vendorizada da Function e no handler com Firestore simulado; nenhum torneio real foi consultado ou alterado nesta passagem.
 
 ## Contrato de domínio
 
@@ -19,7 +19,9 @@ Executei o helper real nos dois motores, com `rulesContractVersion:2` e relógio
 1. **Fases misturadas.** Acrescentei dois jogos da fase 0, `bracket:'group'`, na mesma rodada 1, deixando duas semifinais da fase 1. Ambos os motores passaram a contar quatro jogos na rodada 1, criaram **duas** partidas na rodada 2 e uma na rodada 3, todas com `phaseIndex:1`. Os dois jogos classificatórios receberam `nextMatchId` para a primeira partida da fase eliminatória. O terceiro lugar foi deslocado para a rodada 3. O armazenamento canônico comporta esse cenário: `bracket-model::_appendCanonicalColumn` diz que jogos classificatórios novos podem morar em `t.matches`, e `phases-engine` também concatena confrontos materializados nesse array.
 2. **Categorias misturadas.** Numa fase eliminatória única, pus duas semifinais em A e duas em B, todas na rodada 1. O motor do servidor criou duas partidas sem `category` na rodada 2 e uma final também sem categoria na rodada 3; ligou a partida derivada de A e a derivada de B à mesma final. O terceiro lugar criado também ficou sem categoria. Cada categoria, isoladamente, precisaria de uma final própria na rodada 2.
 
-Nível **P** para a mutação do núcleo nos cenários reproduzidos e **T** para o caminho até a gravação transacional, identificado no handler. Não executei callable, Firestore, navegador real ou censo atual; não afirmo que um torneio real tenha sofrido esse reparo. A Function pode também executar outros reconciliadores antes da gravação, que não foram isolados nesta prova.
+Executei também o corpo literal de `reconcileBracket` com predicados reais de autoridade, núcleo real e transação/gravador simulados. Nos dois cenários, uma chamada do participante retornou `changed:true` e alcançou o gravador **uma vez**: no primeiro, os jogos da fase 0 já tinham `nextMatchId` para a fase 1; no segundo, as três partidas novas chegavam sem categoria. Os outros reconciliadores rodaram no mesmo handler, sem impedir esses efeitos.
+
+Nível **P** para mutação do núcleo e chegada ao gravador simulado; **T** para persistência Firestore, navegador e efeitos posteriores. Não executei callable implantada nem censo atual; não afirmo que um torneio real tenha sofrido esse reparo.
 
 ## Contrato a fechar e prova de integração
 
