@@ -29,7 +29,7 @@ O bloqueio é por **fato e alvo**, não simplesmente por `status` global: uma pe
 - [Remoção administrativa](auditoria-remocao-administrativa-apos-jogo.md): núcleo legado retira pessoa de `participants` após final decidida e deixa o jogo referenciá-la.
 - [Inativos e W.O. entre fases](auditoria-inativos-wo-elenco-canonico.md) e [elegibilidade seguinte](auditoria-elegibilidade-inativos-proxima-fase.md): `remove` canônico é barrado; o corte atual pode recolocar pessoa inativa com pontos históricos na próxima chave.
 - [Atribuição de categoria](auditoria-atribuicao-categoria-apos-sorteio.md): lote canônico recusa após jogo; porta legada chegou ao escritor simulado com categoria do inscrito alterada e jogo anterior intacto.
-- [Substituição canônica](auditoria-substituicao-grupo-historico.md): a porta explícita preserva jogo concluído e altera futuro, mas `patchTree` mudou membros de grupo da fase passada na sonda, mantendo jogo e classificação congelada com a identidade anterior. Falta definir se a lista do grupo é histórica ou ocupação atual versionada.
+- [Substituição canônica](auditoria-substituicao-grupo-historico.md): a porta explícita preserva jogo concluído e altera futuro, mas `patchTree` mudou membros de grupo da fase passada na sonda, mantendo jogo e classificação congelada com a identidade anterior. `projectStandings` também aplicou evento da fase seguinte a um grupo antigo sem `phaseIndex`. Falta definir se a lista do grupo é histórica ou ocupação atual versionada e validar a fase da projeção.
 
 Cada prova tem alcance próprio nos documentos vinculados. O conjunto demonstra ausência de um contrato uniforme; não demonstra que todas essas transações foram persistidas em produção.
 
