@@ -29,6 +29,8 @@ Além das lacunas abaixo, a [auditoria da agenda entre edição e reutilização
 
 A [prova da janela após renomear categoria](auditoria-janela-categoria-renomeada.md) executou o planejador com o mesmo ID de categoria e uma janela específica ainda referida pelo rótulo antigo. A nova sugestão deixou de aplicar essa janela e antecipou os jobs para o primeiro dia e horário gerais. A callable específica de definições não remapeia a agenda no corpo examinado; falta prova transacional da combinação.
 
+A [prova de abertura e ordem contraditórias](auditoria-agenda-abertura-ordem-contraditoria.md) mostrou que o validador aceita A com primeira reserva às 10h, B às 9h e a relação “A começa antes de B”. O planejador devolve busca inconclusiva, embora as duas aberturas fixas tornem essa ordem de início impossível no mesmo dia. Esse par deve gerar diagnóstico de conflito das escolhas antes da busca.
+
 A [auditoria da estimativa na análise de inscritos](auditoria-estimativa-analise-inscritos.md) identifica outra fronteira: o cartão orientativo daquela tela calcula grupos e classificados fixos, mesmo quando `fmt2` compila escolhas diferentes. Ele não é o diagnóstico de capacidade de `assessCapacity`; a interface precisa deixar essa distinção inequívoca.
 
 1. **Objetivo da sugestão.** `suggestProjected` produz uma proposta heurística; `assessCapacity` calcula déficit e opções limitadas de ampliação de faixa ou quadras. Ainda não há objetivo configurável para minimizar espera, terminar cedo, escalonar categorias ou equilibrar uso das quadras. O critério de “melhores horários” precisa de prioridades explícitas e testes de comparação entre propostas, sem prometer solução ótima.
