@@ -14,6 +14,8 @@ A [sonda da escolha obsoleta](auditoria-escolha-substituto-obsoleto.md) executou
 
 A [passagem pela numeração da inscrição](auditoria-sequencia-inscricao-maximo-retirado.md) executou o domínio gerado com retirada do maior `enrollSeq` e com elenco fora da ordem de sequência. A primeira fotografia reutilizou o número 3; o leitor real exibiu `[1,2,3]` para o elenco legado fisicamente `[3,1,2]`. Divisão/remontagem preservou essa ordem; a projeção canônica ordenou os registros. Nível **P** para esses caminhos em memória, **T** para retirada real, página completa e dados históricos. A [spec](spec-numeracao-inscricao.md) distingue sequência, posição exibida e prioridade de convocação; a semântica vitalícia da sequência permanece decisão aberta.
 
+A [passagem canônica pela numeração](auditoria-sequencia-inscricao-canonica.md) confirmou que a criação não grava ordinal e que o projetor reatribui `enrollSeq` denso aos confirmados após retirada. Em dupla sem ordinal, `p1Seq`/`p2Seq` receberam milissegundos de `createdAt`. Nível **P** para mutação pura e projetor executados em memória, **T** para o escritor lido; sem transação real, página completa ou dados históricos. Isso especifica o limite da afirmação anterior de que o canônico ordena registros.
+
 A [passagem pela estabilidade do fuso](auditoria-fuso-derivado-do-perfil.md) executou resolvedores de servidor e cliente com um torneio sintético sem fuso/local suficiente. O perfil atual em São Paulo ou Manaus mudou o instante calculado para 19h em uma hora, sem mudar o torneio. Nível **P** para resolução em memória e **T** para leitura posterior do perfil e efeito na agenda; sem navegador, Firestore ou dados reais.
 
 A [passagem pelo fuso do torneio na agenda](auditoria-fuso-janela-agenda.md) executou resolvedor, janela e guarda com 19h15 sintéticas em São Paulo e Manaus. O primeiro ficou dentro da janela; o segundo foi recusado porque a janela ficou uma hora antes do fuso declarado. A guarda posterior de `requiredDay` também devolveu o dia seguinte para um jogo às 23h15 locais em Manaus. Os testes existentes do núcleo de fuso e da janela passaram. Nível **P** para os helpers em memória, **T** para callables, formulário e persistência; sem emulador ou dados reais.
@@ -49,7 +51,7 @@ Usei `rg --files` em `js`, `functions`, `functions-autodraw`, `functions-stripe`
 | `js/views` | 88 | 166.079 | 54 |
 | Outros `js` | 33 | 43.357 | 20 |
 | `js/domain` gerado | 23 | 4.983 | 8 |
-| `functions` | 129 | 32.230 | 38 |
+| `functions` | 129 | 32.230 | 39 |
 | `functions-autodraw` | 49 | 21.117 | 14 |
 | `functions-stripe` | 2 | 214 | 2 |
 | `src` | 9 | 2.179 | 4 |
@@ -58,9 +60,9 @@ Usei `rg --files` em `js`, `functions`, `functions-autodraw`, `functions-stripe`
 | iOS | 13 | 3.093 | 2 |
 | Android | 26 | 3.287 | 4 |
 | Entradas e Rules | 5 | 3.543 | 5 |
-| **Total deste recorte** | **395** | **292.111** | **157** |
+| **Total deste recorte** | **395** | **292.111** | **158** |
 
-“157 mencionados” significa apenas ocorrência literal do caminho completo. Um documento pode citar `bracket-logic.js` sem o prefixo `js/views/`; nesse caso o manifesto marca “não”. Um caminho citado pode ter sido examinado em um único trecho, não por inteiro. Portanto **não** uso `157/395` como percentual de cobertura. Os 23 arquivos `js/domain` são espelhos gerados; sua fonte deve ser rastreada em `src` e a paridade conferida pelo build, sem contar cópia como especificação independente.
+“158 mencionados” significa apenas ocorrência literal do caminho completo. Um documento pode citar `bracket-logic.js` sem o prefixo `js/views/`; nesse caso o manifesto marca “não”. Um caminho citado pode ter sido examinado em um único trecho, não por inteiro. Portanto **não** uso `158/395` como percentual de cobertura. Os 23 arquivos `js/domain` são espelhos gerados; sua fonte deve ser rastreada em `src` e a paridade conferida pelo build, sem contar cópia como especificação independente.
 
 ## Escala de evidência por capacidade
 

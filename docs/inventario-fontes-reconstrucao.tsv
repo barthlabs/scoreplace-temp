@@ -194,7 +194,7 @@ functions/registration-gender-core.js	functions	39	não
 functions/registration-lifecycle-core.js	functions	23	não
 functions/registration-merge-core.js	functions	52	não
 functions/registration-migration-core.js	functions	216	não
-functions/registration-mutations-core.js	functions	263	não
+functions/registration-mutations-core.js	functions	263	sim
 functions/registration-payment-core.js	functions	336	sim
 functions/registration-payment-service.js	functions	248	sim
 functions/registration-roster-core.js	functions	4	não

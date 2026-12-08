@@ -12,4 +12,6 @@ Segui a origem do array. `js/views/tournament-split-core.js` preserva `_idx` ao 
 
 O comentário do código descreve a sequência como cronológica e afirma que o próximo recebe valor acima de todos os já usados; a implementação só garante valor acima dos **ainda visíveis**. O número mostrado no cartão depende também da ordem física atual das partes. A [spec de numeração](spec-numeracao-inscricao.md) separa as duas decisões e a autoridade necessária para garantir a cronologia independentemente da ordem de armazenamento.
 
+A [passagem posterior pela inscrição canônica](auditoria-sequencia-inscricao-canonica.md) mostrou uma semântica distinta: documentos novos sem ordinal persistido, posições reatribuídas na projeção dos confirmados e timestamp em milissegundos nos campos de sequência de uma dupla fixa.
+
 **Evidência P:** domínio gerado, corpo do leitor da tela, tradutor legado e projeção canônica reais em memória com fotografias sintéticas. **Evidência T:** carregamento completo da página e comandos de retirada. Pendente: ordem física de partes reais, concorrência de inscrições, emulador e confronto com registros históricos.
