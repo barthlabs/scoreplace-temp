@@ -43,6 +43,8 @@ Em outro cenário sintético, inseri uma classificatória intermediária com `so
 
 Os dois comandos de salvar modelo chamam `_f2TemplateCopy`; a função seleciona campos conhecidos de `fmt2`, sem copiar `phases`, e os envelopes dos dois comandos também não carregam `phases[]`. Em duas origens sintéticas com nomes/IDs diferentes e uma classificatória intermediária explícita, o caminho `_f2TemplateCopy` → `FORMAT2.compileToPhases` devolveu duas fases em vez de três. O controle positivo `fmt2.eliminatoria.openReiRainha:true`, que é uma etapa intermediária **expressa no `fmt2` atual**, conservou as três fases. Logo, a falha de reprodução é da decisão intermediária ainda fora do modelo editável, não de toda topologia com três fases. Esta prova percorre apenas projetor e compilador em memória; não grava nem aplica um modelo na interface. [Contrato geral de reutilização](spec-reutilizacao-configuracao.md).
 
+A [auditoria da correção após avanço](auditoria-correcao-fase-anterior-apos-avanco.md) acrescenta uma restrição à série de cortes: no contrato novo, o núcleo de resultado recusa qualquer placar de fase anterior quando o índice global já avançou, mesmo que a tela ofereça edição nessa fase. Uma política geral de cortes precisa definir revisão de classificação e dependências antes de prometer correção de resultados anteriores.
+
 | Cenário mínimo | Decisão do organizador | Resultado requerido |
 | --- | --- | --- |
 | Oito elegíveis, duas rodadas sem corte | Manter elenco, mudar ou não os grupos/pareamento | Oito elegíveis na segunda rodada; nova formação de grupos não implica eliminação. |
