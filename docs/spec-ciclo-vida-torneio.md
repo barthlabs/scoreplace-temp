@@ -22,6 +22,7 @@ A [matriz de mutabilidade da configuração](contrato-mutabilidade-configuracao-
 
 
 1. **Estados independentes.** Visibilidade, abertura de inscrição, chave em rascunho/publicada, execução esportiva, encerramento oficial, pausa por abandono e exclusão têm fatos e transições próprios. Não sobrecarregar `status:'finished'` para significar título oficial e abandono sem classificação ao mesmo tempo sem discriminador autoritativo.
+   A [auditoria dos rótulos por contagem de jogos](auditoria-rotulo-encerrado-por-contagem-jogos.md) mostra que uma lista também trata o plano 100% como “🏆 Encerrado” antes de `status:'finished'`, enquanto a lista geral ainda diz que o torneio está em andamento.
 2. **Finalização derivada.** Só resultados oficiais e política de título vigente fecham classificação e prêmios. Corrigir resultado pode reabrir o estado esportivo se os requisitos deixarem de estar satisfeitos, com `finishedAt` e títulos reconciliados na mesma transação.
 3. **Reabertura com origem.** Reabrir abandono exige `autoClosed:true` e datas válidas no servidor; um encerramento esportivo oficial precisa de caminho de revisão distinto, com decisão explícita sobre invalidação ou preservação de `finishedAt`, `titleAwards` e avisos. A UI e a Function devem conferir a mesma origem.
 4. **Fatos preservados.** Reabrir ou editar não apaga partidas, resultados nem auditoria. Excluir é outra operação, com confirmação da raiz e estado observável de limpeza das cópias posteriores; falha parcial exige reconciliação.
