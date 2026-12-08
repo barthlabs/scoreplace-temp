@@ -265,7 +265,7 @@ js/domain/standings.js	js/domain gerado	356	não
 js/domain/team-competition.js	js/domain gerado	480	não
 js/domain/tournament-billing-core.js	js/domain gerado	161	sim
 js/domain/tv-result-visibility.js	js/domain gerado	52	sim
-js/domain/waitlist.js	js/domain gerado	565	não
+js/domain/waitlist.js	js/domain gerado	565	sim
 js/email-templates.js	js/outros	277	não
 js/firebase-db.js	js/outros	4415	sim
 js/i18n-en.js	js/outros	2371	sim
@@ -377,7 +377,7 @@ js/views/venue-geo-core.js	js/views	248	sim
 js/views/venue-owner.js	js/views	1466	sim
 js/views/venues.js	js/views	4911	sim
 js/views/wa-group.js	js/views	935	não
-js/views/waitlist-core.js	js/views	748	não
+js/views/waitlist-core.js	js/views	748	sim
 js/views/weather.js	js/views	407	não
 js/views/wo-claim.js	js/views	1112	sim
 js/views/wo-core.js	js/views	1076	sim
@@ -391,6 +391,6 @@ src/domain/registration-roster.ts	src	162	sim
 src/domain/round-bounds.ts	src	147	não
 src/domain/standings.ts	src	340	não
 src/domain/team-competition.ts	src	493	sim
-src/domain/waitlist.ts	src	519	não
+src/domain/waitlist.ts	src	519	sim
 storage.rules	storage.rules	126	sim
 sw.js	sw.js	612	sim
