@@ -39,6 +39,10 @@ Em outro cenário sintético, inseri uma classificatória intermediária com `so
 
 `future-phase-config-core.plan` recebe `fmt2` e, depois do sorteio inicial, só admite mudanças nos caminhos ativos, `eliminatoria`, `classificados` e `classifScope`. Com a mesma fase intermediária sintética ainda sem jogos e uma mudança de `classificados`, a função retornou um plano com **somente a eliminatória** como fase futura. O handler de edição, quando usa esse plano, substitui `t.phases` por fase inicial mais fases retornadas. Assim, o contrato atual não preserva uma fase intermediária explícita que não esteja representada em `fmt2`. O cenário mistura deliberadamente `phases[]` mais amplo com `fmt2` antigo para medir a fronteira de compatibilidade; não foi demonstrado que tal documento exista em produção ou que passe por toda a transação de edição. Para uma série genérica de cortes, a ficha e o plano de edição precisam preservar cada decisão futura e recusar uma revisão que apagaria uma etapa.
 
+## Modelo reutilizável
+
+Os dois comandos de salvar modelo chamam `_f2TemplateCopy`; a função seleciona campos conhecidos de `fmt2`, sem copiar `phases`, e os envelopes dos dois comandos também não carregam `phases[]`. Em duas origens sintéticas com nomes/IDs diferentes e uma classificatória intermediária explícita, o caminho `_f2TemplateCopy` → `FORMAT2.compileToPhases` devolveu duas fases em vez de três. O controle positivo `fmt2.eliminatoria.openReiRainha:true`, que é uma etapa intermediária **expressa no `fmt2` atual**, conservou as três fases. Logo, a falha de reprodução é da decisão intermediária ainda fora do modelo editável, não de toda topologia com três fases. Esta prova percorre apenas projetor e compilador em memória; não grava nem aplica um modelo na interface. [Contrato geral de reutilização](spec-reutilizacao-configuracao.md).
+
 | Cenário mínimo | Decisão do organizador | Resultado requerido |
 | --- | --- | --- |
 | Oito elegíveis, duas rodadas sem corte | Manter elenco, mudar ou não os grupos/pareamento | Oito elegíveis na segunda rodada; nova formação de grupos não implica eliminação. |
