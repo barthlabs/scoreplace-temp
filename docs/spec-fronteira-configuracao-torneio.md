@@ -20,6 +20,13 @@ A [auditoria do botão Salvar](auditoria-salvamento-ficha-unica.md) encontra uma
 
 A [auditoria do comando de avanço](auditoria-avanco-reenvio-configuracao.md) identifica uma terceira porta de mutação: `advanceTournamentPhase` recebe de volta `rounds` de todas as fases da cópia do cliente e os aplica ao torneio fresco antes de materializar. Avanço operacional não deve servir de edição implícita da configuração; valores novos precisam de decisão e pré-condição explícitas.
 
+A [auditoria de escolha incompatível](auditoria-escolha-incompativel-normalizada.md)
+mostra uma divergência anterior à escrita: `grupos=2` com Rei/Rainha,
+sorteio por rodada ou Super 8 passa pelo validador de intenção, mas o
+compilador troca `parceria` por `fixa`. A ficha também normaliza após mudar
+grupos. Incompatibilidade precisa ser explicada e decidida, não descoberta
+somente na configuração salva.
+
 ## Portas de escrita observadas no código atual
 
 | Operação | Entrada e verificação | Efeito observado |

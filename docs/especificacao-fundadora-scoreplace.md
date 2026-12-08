@@ -34,6 +34,12 @@ reúne as escolhas já identificadas, suas condições e lacunas de execução, 
 definir a sequência visual da ficha. Ele é um recorte verificável e será
 ampliado conforme a engenharia reversa alcançar outras capacidades.
 
+A [auditoria de escolha incompatível](auditoria-escolha-incompativel-normalizada.md)
+demonstrou, no validador e compilador em memória, que três modalidades de
+parceria pedidas com dois grupos passam na validação e viram dupla fixa. A
+criação e a edição precisam explicar ou recusar a combinação, preservando a
+intenção explícita do organizador; as transações ainda não foram executadas.
+
 Os IDs abaixo identificam requisitos desta reconstrução, **não** campos ou versões do banco. “Observado” indica código e teste localizados; não implica aceitação de todas as combinações. “Pendente” exige especificação ou prova adicional.
 
 | ID | Requisito do produto | Evidência atual | Estado |
