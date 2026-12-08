@@ -1,6 +1,6 @@
 # Suspensão das inscrições durante o pré-sorteio
 
-**Base examinada:** `71ac1cd2e` (08/12/2026). Corpo da callable executado em VM com leitura/gravação simuladas; núcleo de inscrição executado diretamente. Não houve navegador nem Firestore real.
+**Base examinada:** `71ac1cd2e` e continuação em `da4962258` (08/12/2026). Corpo da callable executado em VM com leitura/gravação simuladas; núcleos de inscrição, decisões e sorteio executados diretamente. Não houve navegador nem Firestore real.
 
 ## Contrato reconstruído
 
@@ -27,4 +27,8 @@ Com documento somente em `sandboxes/sb_demo`, a mesma callable leu `tournaments/
 
 ## Lacunas de especificação e integração
 
-O corpo da suspensão não grava prazo ou lease para o fechamento temporário. Se uma aba for fechada depois do recibo de `suspend`, este caminho não mostra restauração automática. É preciso conferir outras rotinas de recuperação e decidir a política de tempo com o proprietário antes de chamar isso de falha global. Também faltam prova transacional, concorrência com novas inscrições, efeito de outras opções do painel e contrato uniforme de coleção para ensaios.
+O corpo da suspensão não grava prazo ou lease para o fechamento temporário. A busca de `_suspendedByPanel`/`_previousStatus` nos fontes próprios localizou as saídas por `resume`, `cancelDrawPreparation`, `setLateDrawDecision`, reabertura administrativa e sorteio; não localizou uma rotina agendada que expire a suspensão. `enrollmentOpen` lê `status`, sem interpretar o marcador ou o tempo decorrido. **Inferência limitada ao código:** depois de `suspend`, uma aba abandonada pode deixar inscrições fechadas até uma ação posterior. Uma reentrada no painel ou cancelamento fornece caminho manual; não foi provado que ele seja apresentado automaticamente ao abrir o app. O tempo aceitável e a recuperação desejada são decisões de produto abertas.
+
+Controle de saída pelo sorteio: um agregado sintético com 19 avulsos, fase eliminatória, `lateEnrollment:'standby'`, `status:'closed'`, `_suspendedByPanel:true` e `_previousStatus:'open'` recebeu `{remainder:{mode:'standby',method:'last'}}`. `_applyDrawDecisions` sozinho removeu três para a espera, deixou `status:'closed'` e consumiu o marcador. O `drawInitial` completo, no mesmo cenário, gerou oito jogos, deixou oito duplas e três na espera, passou o status a `active` e fez `enrollmentOpen` mudar de `false` para `true`. Portanto, a remoção do marcador dentro da decisão **não prova** fechamento definitivo quando o sorteio completa. Esta é prova do núcleo em memória; falha ou abandono antes do commit continuam exigindo teste transacional e de interface.
+
+Também faltam concorrência com novas inscrições, efeito de outras opções do painel e contrato uniforme de coleção para ensaios.
