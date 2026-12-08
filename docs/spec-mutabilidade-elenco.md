@@ -26,6 +26,8 @@ O bloqueio é por **fato e alvo**, não simplesmente por `status` global: uma pe
 
 A [comparação das portas atuais](auditoria-elegibilidade-substitutos-portas.md) mostra pools e guardas diferentes. A regra da etapa precisa declarar de onde pode vir o substituto (espera, folga ou outra fonte autorizada), a ordem de chamada, a condição de presença, as restrições de categoria/proporção e o efeito em pontos. A autoridade para escolher ou colocar diretamente é independente dessa elegibilidade. O servidor deve refazer a decisão no estado fresco e impedir UID repetido em posições de um mesmo grupo ou alocação incompatível na rodada; o passado disputado continua atribuído a quem jogou. Esses campos são decisões a formalizar na configuração, não uma afirmação de que a ficha atual já os oferece de ponta a ponta.
 
+Quando a organização confirma uma pessoa específica, a identidade efetivamente colocada deve ser a mesma do pedido; indisponibilidade posterior requer recusa e nova escolha. A [sonda da opção obsoleta](auditoria-escolha-substituto-obsoleto.md) mostrou a pendência de uma candidata resolvida com outra pessoa porque o motor caiu no primeiro nome elegível da fila. Essa pós-condição é estrutural e não deve depender da política de prioridade da fila.
+
 ## Divergências medidas que motivam o contrato
 
 - [Formação e desfazimento de duplas](spec-formacao-duplas.md): convite em torneio encerrado alcançou o gravador simulado; núcleos aceitam desfazer dupla depois de final decidida. Cancelar proposta é operação distinta.
