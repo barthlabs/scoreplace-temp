@@ -45,6 +45,8 @@ Os dois comandos de salvar modelo chamam `_f2TemplateCopy`; a função seleciona
 
 A [auditoria da correção após avanço](auditoria-correcao-fase-anterior-apos-avanco.md) acrescenta uma restrição à série de cortes: no contrato novo, o núcleo de resultado recusa qualquer placar de fase anterior quando o índice global já avançou, mesmo que a tela ofereça edição nessa fase. Uma política geral de cortes precisa definir revisão de classificação e dependências antes de prometer correção de resultados anteriores.
 
+A [auditoria da rodada manual posterior](auditoria-rodada-posterior-alem-do-plano.md) encontrou uma assimetria: `phaseComplete` respeita as duas rodadas planejadas em `phaseRounds[i]`, mas `closePhaseLeagueRound` aceitou gerar a terceira para uma fase já histórica. A quantidade e a identidade da fase precisam governar também a geração, não somente o leitor de conclusão.
+
 | Cenário mínimo | Decisão do organizador | Resultado requerido |
 | --- | --- | --- |
 | Oito elegíveis, duas rodadas sem corte | Manter elenco, mudar ou não os grupos/pareamento | Oito elegíveis na segunda rodada; nova formação de grupos não implica eliminação. |
