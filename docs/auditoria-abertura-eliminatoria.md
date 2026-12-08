@@ -14,13 +14,15 @@ O toggle atual da ficha é “Abrir com rodada Rei/Rainha”. `fmt2` não conté
 
 As regras de formação por categoria dessa variante usam rótulos. A [prova de renomeação](auditoria-formacao-apos-renomear-categoria.md) mostrou sete rodadas configuradas para `Azul` se tornarem cinco na leitura de `Verde` quando só o rótulo mudou; a validação completa recusa esse estado, mas a porta específica de definições não revalida a política no corpo examinado.
 
-## Fase compilada incompleta para a política da chave
+## Política da chave na fase compilada: defeito encontrado e corrigido
 
 Executei `FORMAT2.compileToPhases` com `eliminatoria.politicaDaChave='bye'` nas quatro combinações de classificatória ligada/desligada e abertura Rei/Rainha ligada/desligada. Em todas, `fmt2` e `topLevel.politicaDaChave` preservaram `bye`. Nas duas **sem abertura**, a fase eliminatória trouxe `politicaDaChave:'bye'`; nas duas **com abertura**, a fase eliminatória não trouxe o campo. `_parReiRainhaMaisElim` é a única montagem de fase eliminatória que omite essa projeção.
 
 Contraexemplo sintético no construtor real `phases-engine.js::buildPhaseBrackets`: três quartetos ranqueados alimentam uma formação que corta quatro pessoas de cada grupo, produzindo seis duplas. A fase compilada com política ausente gerou **7 jogos**; a mesma fase com `politicaDaChave:'bye'` explícita gerou **6**; com `repescagem` explícita gerou **7**. Logo, a fase isolada não reproduz a escolha salva.
 
 O caminho principal `materializeNextPhase` injeta `cfg.politicaDaChave || t.politicaDaChave` antes de chamar o construtor, e isso pode preservar `bye` quando o topo está correto. Esta auditoria **não prova** que a publicação atual ignore a escolha; prova que ela depende do fallback no topo e que outro consumidor da fase isolada obtém desenho diferente. O teste existente `politica-da-chave-e-escolha-do-organizador` afirma que toda fase eliminatória recebe a política, mas exercita apenas configurações sem abertura. `elim-reirainha-opening` exercita a abertura, mas não essa política.
+
+Correção posterior em `e0e1456ed` (08/12/2026): `_parReiRainhaMaisElim` agora projeta `eliminatoria.politicaDaChave` na fase eliminatória. O teste ampliado falhou nas seis combinações antes da correção e passou depois: com e sem classificatória anterior, `bye` e `sobra_unica` geram seis jogos para seis duplas; `repescagem` gera sete. A medição acima registra o defeito original, não o estado atual do código. A execução transacional completa permanece uma prova separada.
 
 ## Pontuação da rodada de formação
 
@@ -34,7 +36,7 @@ A especificação alvo deve decidir se a rodada de formação pode ter pontuaç�
 
 1. Descrever uma rodada de entrada como configuração da criação/edição: origem (inscritos ou classificados), unidade (pessoa/dupla), formação e pareamento, pontuação própria quando aplicável, corte, critério de desempate e destino/posição na chave. A variante Rei/Rainha e sua formação por categoria devem ser expressáveis como escolhas desse contrato, preservando resultados existentes.
 2. Separar a rodada escolhida pelo organizador da preliminar técnica para tratar tamanho da chave. A segunda não pode aparecer como se decidisse formação de duplas ou corte esportivo anterior.
-3. Uma política salva deve sobreviver a `fmt2` → fase compilada → motor sem depender de campo de topo potencialmente divergente. Testar `repescagem`, `bye` e `sobra_unica` com e sem abertura, seis duplas, uma ou várias linhas/categorias e transição após resultado; comparar dois IDs sintéticos.
+3. A política salva já atravessa `fmt2` → fase compilada → motor no caso de uma linha e seis duplas, com e sem classificatória. Ainda testar várias linhas/categorias, transição após resultado e dois IDs sintéticos.
 4. Provar no emulador o fluxo completo de inscrição/classificação → formação → resultado → avanço → chave e as regras de mudança depois que a rodada foi materializada. O caso em memória não verifica transação, cobrança, agenda ou dado histórico.
 
-Passaram `tests/elim-reirainha-opening.test.js` (62 asserções), `tests/politica-da-chave-e-escolha-do-organizador.test.js` (49 verificações) e `tests/category-rotation-sliders.test.js`. Nenhum código de produto, dado real ou publicação foi alterado.
+Na auditoria original passaram `tests/elim-reirainha-opening.test.js` (62 asserções), `tests/politica-da-chave-e-escolha-do-organizador.test.js` (49 verificações) e `tests/category-rotation-sliders.test.js`; nenhum código de produto ou dado real foi alterado então. Depois da correção, `elim-reirainha-opening` passou com 74 asserções. Esta atualização documental não afirma publicação.
