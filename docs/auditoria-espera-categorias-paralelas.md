@@ -22,6 +22,8 @@ O caso executa o núcleo real e mostra que B perde a vaga imediata apenas por vi
 
 A [auditoria do recibo e da mensagem](auditoria-recibo-espera-inscricao.md) seguiu a espera por capacidade até o retorno da callable e o leitor da tela. O retorno reduz o estado a `waitlisted:true`; a mensagem da UI atribui toda espera a uma fase já sorteada e promete convocação, mesmo quando a capacidade lotou antes do sorteio.
 
+A [auditoria da integração tardia](auditoria-integracao-tardia-categorias-paralelas.md) executou o seletor posterior: tanto duas categorias em espera quanto uma em espera mais outra confirmada da mesma pessoa são bloqueadas antes de chegar ao motor de colocação. Assim, a política conjunta implícita na entrada não tem promoção genérica demonstrada para essas combinações.
+
 ## Contrato a decidir e provar
 
 1. Definir se um pedido com categorias paralelas é **atômico** (todas confirmadas ou todas em espera/recusadas) ou se a capacidade é decidida por categoria (B confirmada, A em espera). A UI e o recibo precisam mostrar a consequência antes e depois da ação. Se houver configuração, a escolha pertence ao torneio, não ao seu nome ou ID.
