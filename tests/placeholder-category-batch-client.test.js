@@ -22,7 +22,7 @@ const window = {
 vm.runInNewContext(instrumented, { window, document:{}, console, setTimeout, clearTimeout, Promise, Date, Math });
 const tournament = { id:'sb_test', isSandbox:true };
 const rows = Array.from({ length:16 }, (_, i) => ({ manualId:'manual-' + i, uid:null,
-  categoryId:'', _duplaIdx:null, genericPlaceholderReservation:true }));
+  categoryId:'', _duplaIdx:null, genericPlaceholderReservation:true, placeholderReservation:true }));
 const edits = rows.map((row) => ({ manualParticipantId:row.manualId,
   category:row.manualId === 'manual-15' ? 'Vitamina C' : 'Retinal' }));
 
@@ -44,7 +44,7 @@ const edits = rows.map((row) => ({ manualParticipantId:row.manualId,
   await assert.rejects(window.__testSaveReservations(tournament, rows, edits),/não confirmou o bloco inteiro/);
   unknown=false; calls.length=0;
   const existing={manualId:'existing',uid:null,categoryId:'retinal',assigned:['Retinal'],
-    _duplaIdx:null,genericPlaceholderReservation:false};
+    _duplaIdx:null,genericPlaceholderReservation:false,placeholderReservation:false};
   await window.__testSaveReservations(tournament,[rows[0],existing],[
     {manualParticipantId:'manual-0',category:'Retinal'},
     {manualParticipantId:'existing',category:'Vitamina C'}]);
@@ -53,6 +53,13 @@ const edits = rows.map((row) => ({ manualParticipantId:row.manualId,
   assert.equal(calls[0].data.edits.length,1);
   assert.equal(calls[0].data.edits[0].fromCategoryId,'retinal');
   assert.equal(calls[0].data.edits[0].toCategoryId,'vitamina-c');
+  calls.length=0;
+  await window.__testSaveReservations(tournament,[{
+    manualId:'specific-reservation',uid:null,categoryId:'retinal',_duplaIdx:null,
+    genericPlaceholderReservation:false,placeholderReservation:true
+  }],[{manualParticipantId:'specific-reservation',category:'Vitamina C'}]);
+  assert.equal(calls[0].data.reservations.length,1,'vaga categorizada continua reserva fora de registrations');
+  assert.equal(calls[0].data.edits.length,0);
   calls.length=0;
   await window.__testSaveReservations(tournament,[existing],[
     {manualParticipantId:'existing',gender:'feminino'}]);

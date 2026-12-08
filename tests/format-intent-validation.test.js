@@ -497,7 +497,7 @@ assert(configSource.indexOf('const validatedWindow = patch.scheduleWindow') > -1
   configSource.indexOf('const validatedWindow = patch.scheduleWindow') <
     configSource.indexOf('!Array.isArray(validatedWindow.days)'),
   'a janela efetiva é declarada no escopo antes da validação da grade');
-const categoryGuardStart = server.indexOf('async function _assertCategoryConfigBeforeDraw(tx, ref, t) {');
+const categoryGuardStart = server.indexOf('async function _assertCategoryConfigBeforeDraw(tx, ref, t, options = {}) {');
 const categoryGuardEnd = server.indexOf('\n// Uma lista de rótulos', categoryGuardStart);
 assert(categoryGuardStart >= 0 && categoryGuardEnd > categoryGuardStart, 'guarda real de categorias encontrada');
 const categoryGuard = new Function('hasDrawnBracket', 'HttpsError', '_tSplit',

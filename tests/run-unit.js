@@ -1153,6 +1153,7 @@ const SUITES = [
   'tests/nota-de-versao-e-cobrada-onde-tem-git.test.js',
   'tests/elim-seed.test.js',
   'tests/elim-reirainha-opening.test.js',
+  'tests/elim-opening-configurable.test.js',
   'tests/chave-label-default.test.js',
   'tests/letzplay-verdict-color.test.js',
   'tests/letzplay-global-scan-suspenso.test.js',
@@ -1962,6 +1963,9 @@ const SUITES = [
   'tests/l7-draw-schedule-cf-only.test.js', // L7: grade estimada nasce no drawRound
   'tests/l7-pair-invite-cf-only.test.js', // L7: convite de dupla só nasce na CF
   'tests/l7-placeholders-cf-only.test.js', // L7: placeholders só nascem na CF
+  'tests/fill-placeholder-capacity.test.js',
+  'tests/fill-placeholder-callable.test.js',
+  'tests/fill-placeholder-projections.test.js',
   'tests/placeholder-panel-keeps-tournament-context.test.js', // reservas não mudam a rota do detalhe
   'tests/placeholders-analise-realtime.test.js', // retorno da CF atualiza Análise no mesmo instante
   'tests/l7-organizer-roster-cf-only.test.js', // L7: remoção administrativa só na CF
