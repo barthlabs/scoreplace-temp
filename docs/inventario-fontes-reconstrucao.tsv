@@ -1,9 +1,9 @@
 caminho	familia	linhas	mencao_exata_em_specs
-android/app/src/main/AndroidManifest.xml	android	94	não
+android/app/src/main/AndroidManifest.xml	android	94	sim
 android/app/src/main/java/app/scoreplace/HealthPermissionActivity.kt	android	36	não
 android/app/src/main/java/app/scoreplace/MainActivity.java	android	14	não
-android/app/src/main/java/app/scoreplace/ScoreplaceWatchPlugin.java	android	113	não
-android/app/src/main/java/app/scoreplace/WorkoutRecorder.kt	android	212	não
+android/app/src/main/java/app/scoreplace/ScoreplaceWatchPlugin.java	android	113	sim
+android/app/src/main/java/app/scoreplace/WorkoutRecorder.kt	android	212	sim
 android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml	android	34	não
 android/app/src/main/res/drawable/ic_launcher_background.xml	android	170	não
 android/app/src/main/res/layout/activity_main.xml	android	12	não
@@ -14,7 +14,7 @@ android/app/src/main/res/values/strings.xml	android	7	não
 android/app/src/main/res/values/styles.xml	android	29	não
 android/app/src/main/res/xml/file_paths.xml	android	5	não
 android/wear/src/main/AndroidManifest.xml	android	33	não
-android/wear/src/main/java/app/scoreplace/wear/MainActivity.java	android	1173	não
+android/wear/src/main/java/app/scoreplace/wear/MainActivity.java	android	1173	sim
 android/wear/src/main/java/app/scoreplace/wear/ScoreEngine.java	android	652	não
 android/wear/src/main/java/app/scoreplace/wear/WatchViewport.java	android	32	não
 android/wear/src/main/java/app/scoreplace/wear/WearMatchSession.java	android	244	não
@@ -46,7 +46,7 @@ extension/lz-agent.js	extension	50	não
 extension/popup.js	extension	117	não
 firestore.rules	firestore.rules	1891	sim
 functions-autodraw/advance-core.js	functions-autodraw	465	não
-functions-autodraw/agenda-core.js	functions-autodraw	310	não
+functions-autodraw/agenda-core.js	functions-autodraw	310	sim
 functions-autodraw/camis-name-rebase-core.js	functions-autodraw	28	sim
 functions-autodraw/category-capacity-core.js	functions-autodraw	48	não
 functions-autodraw/category-window-core.js	functions-autodraw	227	sim
@@ -62,7 +62,7 @@ functions-autodraw/draw-seed-core.js	functions-autodraw	35	não
 functions-autodraw/elimination-policy-config-core.js	functions-autodraw	114	sim
 functions-autodraw/external-official-draw-core.js	functions-autodraw	367	não
 functions-autodraw/fast8-configuration-core.js	functions-autodraw	128	não
-functions-autodraw/format-intent-validation-core.js	functions-autodraw	485	não
+functions-autodraw/format-intent-validation-core.js	functions-autodraw	485	sim
 functions-autodraw/future-phase-config-core.js	functions-autodraw	38	não
 functions-autodraw/index.js	functions-autodraw	10895	sim
 functions-autodraw/league-season-core.js	functions-autodraw	44	não
@@ -89,15 +89,15 @@ functions-autodraw/tournament-fee-simulator.js	functions-autodraw	95	não
 functions-autodraw/tournament-rehearsal.js	functions-autodraw	329	não
 functions-autodraw/tournament-replay.js	functions-autodraw	76	não
 functions-autodraw/tournament-summary-core.js	functions-autodraw	344	sim
-functions-autodraw/tournament-summary-reconcile.js	functions-autodraw	244	não
+functions-autodraw/tournament-summary-reconcile.js	functions-autodraw	244	sim
 functions-autodraw/tournament-tv-art.js	functions-autodraw	21	não
 functions-autodraw/tv-layout-core.js	functions-autodraw	245	não
 functions-autodraw/wo-claim-core.js	functions-autodraw	152	não
 functions-autodraw/write-plan.js	functions-autodraw	215	sim
-functions-stripe/index.js	functions-stripe	188	não
-functions-stripe/pro-checkout-core.js	functions-stripe	26	não
+functions-stripe/index.js	functions-stripe	188	sim
+functions-stripe/pro-checkout-core.js	functions-stripe	26	sim
 functions/abandon-core.js	functions	168	sim
-functions/abandon-run.js	functions	145	não
+functions/abandon-run.js	functions	145	sim
 functions/account-deletion-email-core.js	functions	330	não
 functions/account-email-core.js	functions	136	não
 functions/amizade-authority-core.js	functions	465	sim
@@ -116,7 +116,7 @@ functions/casual-room-pointer-core.js	functions	12	não
 functions/casual-scoring-preferences-core.js	functions	58	não
 functions/casual-stats-core.js	functions	88	sim
 functions/category-eligibility-core.js	functions	111	não
-functions/category-removal-core.js	functions	84	não
+functions/category-removal-core.js	functions	84	sim
 functions/ceps-core.js	functions	50	não
 functions/cohost-core.js	functions	339	sim
 functions/contact-phone-core.js	functions	281	não
@@ -129,8 +129,8 @@ functions/duplicate-person-core.js	functions	623	não
 functions/duplicate-roster-core.js	functions	157	não
 functions/edit-canonical-slot-core.js	functions	270	não
 functions/email-failure-core.js	functions	63	não
-functions/enroll-core.js	functions	623	não
-functions/historical-athlete-claim-core.js	functions	219	não
+functions/enroll-core.js	functions	623	sim
+functions/historical-athlete-claim-core.js	functions	219	sim
 functions/identity-state-core.js	functions	55	sim
 functions/index.js	functions	15948	sim
 functions/invite-email-core.js	functions	174	não
@@ -141,7 +141,7 @@ functions/letzplay-write-core.js	functions	62	sim
 functions/liga-availability-core.js	functions	71	não
 functions/liga-availability-window.js	functions	63	não
 functions/live-score-preferences-core.js	functions	19	não
-functions/manual-claim-link-core.js	functions	77	não
+functions/manual-claim-link-core.js	functions	77	sim
 functions/manual-name-key-core.js	functions	12	não
 functions/manual-name-unique-core.js	functions	34	não
 functions/match-result-mirror-core.js	functions	31	não
@@ -184,11 +184,11 @@ functions/profile-tournament-preferences-core.js	functions	11	não
 functions/profile-update-core.js	functions	89	sim
 functions/published-claim-core.js	functions	94	não
 functions/published-slot-edit-core.js	functions	125	não
-functions/push-token-core.js	functions	12	não
+functions/push-token-core.js	functions	12	sim
 functions/registration-batch-apply-core.js	functions	99	não
 functions/registration-batch-plan-core.js	functions	126	não
 functions/registration-category-bridge-core.js	functions	60	não
-functions/registration-claim-core.js	functions	108	não
+functions/registration-claim-core.js	functions	108	sim
 functions/registration-core.js	functions	207	não
 functions/registration-gender-core.js	functions	39	não
 functions/registration-lifecycle-core.js	functions	23	não
@@ -215,7 +215,7 @@ functions/split-parts.js	functions	281	sim
 functions/team-role-invite-core.js	functions	54	não
 functions/tournament-contact-core.js	functions	105	não
 functions/tournament-enrollment-profile-core.js	functions	57	não
-functions/tournament-import-core.js	functions	199	não
+functions/tournament-import-core.js	functions	199	sim
 functions/tournament-invite-core.js	functions	141	não
 functions/tournament-invite-reserva.js	functions	80	não
 functions/tournament-purge-core.js	functions	198	não
@@ -231,8 +231,8 @@ ios/App/App/MainViewController.swift	ios	33	não
 ios/App/App/ScoreplaceWatchPlugin.swift	ios	91	não
 ios/App/CapApp-SPM/Package.swift	ios	41	não
 ios/App/CapApp-SPM/Sources/CapApp-SPM/CapApp-SPM.swift	ios	1	não
-ios/App/Watch/HeartRate.swift	ios	264	não
-ios/App/Watch/ScoreplaceWatchCompanionApp.swift	ios	40	não
+ios/App/Watch/HeartRate.swift	ios	264	sim
+ios/App/Watch/ScoreplaceWatchCompanionApp.swift	ios	40	sim
 ios/App/Watch/WatchSession.swift	ios	247	não
 ios/WatchApp/Sources/RemoteView.swift	ios	1050	não
 ios/WatchApp/Sources/ScoreEngine.swift	ios	636	não
@@ -242,14 +242,14 @@ ios/WatchApp/Sources/WatchMatchSession.swift	ios	237	não
 js/analytics.js	js/outros	215	não
 js/casual-stats-core.js	js/outros	88	sim
 js/coachmarks.js	js/outros	685	não
-js/deep-link.js	js/outros	102	não
+js/deep-link.js	js/outros	102	sim
 js/domain/court-occupancy.js	js/domain gerado	56	sim
 js/domain/face-rollout.js	js/domain gerado	117	não
 js/domain/group-alternation.js	js/domain gerado	245	sim
 js/domain/match-day.js	js/domain gerado	46	não
 js/domain/match-timing.js	js/domain gerado	62	não
 js/domain/next-match.js	js/domain gerado	71	não
-js/domain/participant-identity.js	js/domain gerado	197	não
+js/domain/participant-identity.js	js/domain gerado	197	sim
 js/domain/participant-slot-core.js	js/domain gerado	120	não
 js/domain/phase-call-order.js	js/domain gerado	206	não
 js/domain/phase-grid-plan.js	js/domain gerado	1591	sim
@@ -296,12 +296,12 @@ js/ui.js	js/outros	291	não
 js/venue-db.js	js/outros	535	sim
 js/views/arbitros.js	js/views	299	não
 js/views/auth.js	js/views	9930	sim
-js/views/bracket-logic.js	js/views	8514	não
-js/views/bracket-model.js	js/views	2367	não
+js/views/bracket-logic.js	js/views	8514	sim
+js/views/bracket-model.js	js/views	2367	sim
 js/views/bracket-policy.js	js/views	287	não
 js/views/bracket-ui.js	js/views	16502	sim
 js/views/bracket.js	js/views	16145	sim
-js/views/chaves-adapter.js	js/views	1520	não
+js/views/chaves-adapter.js	js/views	1520	sim
 js/views/chaves.js	js/views	773	não
 js/views/create-tournament.js	js/views	10513	sim
 js/views/dashboard.js	js/views	6156	sim
@@ -322,7 +322,7 @@ js/views/letzplay-placement-core.js	js/views	354	não
 js/views/letzplay-profile.js	js/views	643	não
 js/views/liga-substitution.js	js/views	2458	não
 js/views/live-now.js	js/views	435	sim
-js/views/match-history.js	js/views	648	não
+js/views/match-history.js	js/views	648	sim
 js/views/match-replay.js	js/views	232	não
 js/views/notifications-view.js	js/views	669	sim
 js/views/opinion-poll.js	js/views	1106	não
@@ -336,50 +336,50 @@ js/views/presence.js	js/views	1431	sim
 js/views/privacy.js	js/views	111	não
 js/views/round-bounds-core.js	js/views	220	não
 js/views/rules.js	js/views	625	sim
-js/views/schedule-organizer.js	js/views	515	não
+js/views/schedule-organizer.js	js/views	515	sim
 js/views/schedule-poll.js	js/views	2849	sim
-js/views/sport-rules.js	js/views	146	não
+js/views/sport-rules.js	js/views	146	sim
 js/views/standings-core.js	js/views	65	não
 js/views/super-eight-core.js	js/views	216	sim
 js/views/team-formation.js	js/views	137	não
 js/views/terms-acceptance.js	js/views	236	sim
 js/views/terms.js	js/views	109	sim
 js/views/todas-pessoas.js	js/views	206	não
-js/views/todos-torneios.js	js/views	296	não
+js/views/todos-torneios.js	js/views	296	sim
 js/views/tournament-billing.js	js/views	376	não
 js/views/tournament-date-card.js	js/views	177	não
 js/views/tournament-phase-preview.js	js/views	108	não
 js/views/tournament-registration-payment.js	js/views	225	não
 js/views/tournament-role-invite.js	js/views	49	não
 js/views/tournament-split-core.js	js/views	818	sim
-js/views/tournament-sumula.js	js/views	1359	não
+js/views/tournament-sumula.js	js/views	1359	sim
 js/views/tournament-titles.js	js/views	357	sim
-js/views/tournaments-analytics.js	js/views	2205	não
-js/views/tournaments-categories.js	js/views	3504	não
-js/views/tournaments-claim.js	js/views	313	não
-js/views/tournaments-draw-prep.js	js/views	3654	não
+js/views/tournaments-analytics.js	js/views	2205	sim
+js/views/tournaments-categories.js	js/views	3504	sim
+js/views/tournaments-claim.js	js/views	313	sim
+js/views/tournaments-draw-prep.js	js/views	3654	sim
 js/views/tournaments-draw.js	js/views	7031	sim
-js/views/tournaments-enrollment-report.js	js/views	6681	não
+js/views/tournaments-enrollment-report.js	js/views	6681	sim
 js/views/tournaments-enrollment.js	js/views	1864	sim
 js/views/tournaments-import-allocation.js	js/views	63	não
 js/views/tournaments-import-parser.js	js/views	117	não
 js/views/tournaments-import.js	js/views	290	não
 js/views/tournaments-org-tools.js	js/views	561	não
 js/views/tournaments-organizer.js	js/views	1797	sim
-js/views/tournaments-sharing.js	js/views	1687	não
-js/views/tournaments-utils.js	js/views	3905	não
+js/views/tournaments-sharing.js	js/views	1687	sim
+js/views/tournaments-utils.js	js/views	3905	sim
 js/views/tournaments.js	js/views	6171	sim
 js/views/trophies-view.js	js/views	665	sim
 js/views/tv-layout-editor.js	js/views	780	sim
 js/views/tv-live.js	js/views	2480	sim
 js/views/user-vivo-core.js	js/views	185	não
-js/views/venue-geo-core.js	js/views	248	não
+js/views/venue-geo-core.js	js/views	248	sim
 js/views/venue-owner.js	js/views	1466	sim
 js/views/venues.js	js/views	4911	sim
 js/views/wa-group.js	js/views	935	não
 js/views/waitlist-core.js	js/views	748	não
 js/views/weather.js	js/views	407	não
-js/views/wo-claim.js	js/views	1112	não
+js/views/wo-claim.js	js/views	1112	sim
 js/views/wo-core.js	js/views	1076	não
 js/views/wo-log.js	js/views	268	não
 js/watch-bridge.js	js/outros	400	sim
@@ -387,7 +387,7 @@ src/domain/face-rollout.ts	src	132	não
 src/domain/participant-identity.ts	src	209	não
 src/domain/realtime-freshness.ts	src	38	sim
 src/domain/referee-roster.ts	src	139	não
-src/domain/registration-roster.ts	src	162	não
+src/domain/registration-roster.ts	src	162	sim
 src/domain/round-bounds.ts	src	147	não
 src/domain/standings.ts	src	340	não
 src/domain/team-competition.ts	src	493	sim

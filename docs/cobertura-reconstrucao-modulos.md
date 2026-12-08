@@ -1,8 +1,10 @@
 # Cobertura verificável da reconstrução
 
-Inventário do checkout local em 07/12/2026, após `91316c5ae`. O [manifesto por arquivo](inventario-fontes-reconstrucao.tsv) é um censo mecânico de fontes selecionadas, **não** um certificado de revisão linha por linha. Cada linha tem caminho, família, número de linhas físicas e presença literal do caminho completo em `docs/spec-*`, `docs/auditoria-*`, `docs/contrato-*` ou `docs/especificacao-*`.
+Inventário do checkout local em 07/12/2026, após `91316c5ae`; referências literais atualizadas em 08/12/2026. O [manifesto por arquivo](inventario-fontes-reconstrucao.tsv) é um censo mecânico de fontes selecionadas, **não** um certificado de revisão linha por linha. Cada linha tem caminho, família, número de linhas físicas e presença literal do caminho completo em `docs/spec-*`, `docs/auditoria-*`, `docs/contrato-*` ou `docs/especificacao-*`. A conferência atual encontrou os mesmos 395 caminhos existentes e nenhuma mudança de linhas físicas nesses arquivos; 39 passaram de “não” a “sim” por novas referências nas specs. O recorte continua excluindo as famílias indicadas abaixo.
 
 ## Alcance medido
+
+A [matriz de mutabilidade do elenco](spec-mutabilidade-elenco.md) consolidou as passagens recentes de dupla, autosaída, remoção administrativa, substituição canônica e placeholder. Núcleos e corpos de callables foram executados com entradas sintéticas, inclusive uma final concluída e replay após resposta perdida; cada [auditoria da substituição](auditoria-substituicao-grupo-historico.md) e [do placeholder](auditoria-placeholder-jogo-concluido.md) delimita a fronteira de prova. Nível **C** para a matriz, **P** apenas nos cenários executados e **T** para Firestore, telas e documentos históricos. Este acréscimo não muda o nível de módulos inteiros nem o censo de arquivos.
 
 A [passagem pela estabilidade do fuso](auditoria-fuso-derivado-do-perfil.md) executou resolvedores de servidor e cliente com um torneio sintético sem fuso/local suficiente. O perfil atual em São Paulo ou Manaus mudou o instante calculado para 19h em uma hora, sem mudar o torneio. Nível **P** para resolução em memória e **T** para leitura posterior do perfil e efeito na agenda; sem navegador, Firestore ou dados reais.
 
@@ -36,21 +38,21 @@ Usei `rg --files` em `js`, `functions`, `functions-autodraw`, `functions-stripe`
 
 | Família | Arquivos | Linhas físicas | Caminho completo mencionado nas specs |
 | --- | ---: | ---: | ---: |
-| `js/views` | 88 | 166.079 | 34 |
-| Outros `js` | 33 | 43.357 | 19 |
-| `js/domain` gerado | 23 | 4.983 | 6 |
-| `functions` | 129 | 32.230 | 30 |
-| `functions-autodraw` | 49 | 21.117 | 11 |
-| `functions-stripe` | 2 | 214 | 0 |
-| `src` | 9 | 2.179 | 2 |
+| `js/views` | 88 | 166.079 | 51 |
+| Outros `js` | 33 | 43.357 | 20 |
+| `js/domain` gerado | 23 | 4.983 | 7 |
+| `functions` | 129 | 32.230 | 38 |
+| `functions-autodraw` | 49 | 21.117 | 14 |
+| `functions-stripe` | 2 | 214 | 2 |
+| `src` | 9 | 2.179 | 3 |
 | `extension` | 10 | 4.032 | 3 |
 | `css` | 8 | 7.997 | 3 |
-| iOS | 13 | 3.093 | 0 |
-| Android | 26 | 3.287 | 0 |
+| iOS | 13 | 3.093 | 2 |
+| Android | 26 | 3.287 | 4 |
 | Entradas e Rules | 5 | 3.543 | 5 |
-| **Total deste recorte** | **395** | **292.111** | **113** |
+| **Total deste recorte** | **395** | **292.111** | **152** |
 
-“113 mencionados” significa apenas ocorrência literal do caminho completo. Um documento pode citar `bracket-logic.js` sem o prefixo `js/views/`; nesse caso o manifesto marca “não”. Um caminho citado pode ter sido examinado em um único trecho, não por inteiro. Portanto **não** uso `113/395` como percentual de cobertura. Os 23 arquivos `js/domain` são espelhos gerados; sua fonte deve ser rastreada em `src` e a paridade conferida pelo build, sem contar cópia como especificação independente.
+“152 mencionados” significa apenas ocorrência literal do caminho completo. Um documento pode citar `bracket-logic.js` sem o prefixo `js/views/`; nesse caso o manifesto marca “não”. Um caminho citado pode ter sido examinado em um único trecho, não por inteiro. Portanto **não** uso `152/395` como percentual de cobertura. Os 23 arquivos `js/domain` são espelhos gerados; sua fonte deve ser rastreada em `src` e a paridade conferida pelo build, sem contar cópia como especificação independente.
 
 ## Escala de evidência por capacidade
 
