@@ -8,6 +8,12 @@ Se o torneio ainda não existe, o organizador o cria; se já existe, edita sua c
 
 ## Intenção e projeções
 
+O [catálogo de decisões](catalogo-decisoes-organizador.md) lista condições de
+aplicabilidade e fontes das escolhas esportivas, operacionais e de reutilização.
+É inventário de domínio, não proposta de fluxo visual. Cada linha só pode ser
+chamada de configurável depois de atravessar esta fronteira de criação/edição
+e os consumidores pertinentes.
+
 `fmt2` guarda a intenção esportiva de torneios novos. `FORMAT2.normalize` prepara essa intenção e `FORMAT2.compileToPhases` deriva `phases[]` e campos estruturais de topo usados pelos motores existentes. O editor lê `_f2GetConfig()` e compila antes de salvar; se o configurador ou compilador faltar, o salvamento aborta. Categorias, datas, inscrições, pontuação e apresentação também têm campos de topo, alguns com espelho na fase. O código atual ainda precisa reconciliar cada par de espelhos; chamar `fmt2` de canônico não prova, sozinho, que todo leitor usa a cópia certa.
 
 A [auditoria do botão Salvar](auditoria-salvamento-ficha-unica.md) encontra uma segunda fronteira: em edição, qualquer alteração visual ou da TV toma um ramo que salva somente personalização e retorna antes de montar a configuração da ficha. Uma escolha simultânea de esporte ou fase nem chega ao servidor para ser aceita ou recusada. A proteção de jogos publicados que motivou o ramo é necessária, mas a ficha única precisa declarar e confirmar todas as mudanças pedidas no clique.

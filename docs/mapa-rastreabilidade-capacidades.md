@@ -1,6 +1,6 @@
 # Mapa de rastreabilidade das capacidades
 
-Leitura estática do repositório em 07/12/2026. Este mapa detalha a área de torneios da [especificação fundadora](especificacao-fundadora-scoreplace.md): liga decisões do organizador a fontes, consumidores e provas já documentados; **não é um censo de cada linha do programa nem certifica cobertura completa**. “Configurável” só é um estado comprovado quando a decisão atravessa criação, edição, validação, execução, reabertura e modelo, conforme o caso. A ordem visual dessas decisões será definida com o proprietário no novo design system; o fluxo antigo foi rejeitado.
+Leitura estática do repositório em 07/12/2026. Este mapa detalha a área de torneios da [especificação fundadora](especificacao-fundadora-scoreplace.md) e do [catálogo de decisões](catalogo-decisoes-organizador.md): liga decisões do organizador a fontes, consumidores e provas já documentados; **não é um censo de cada linha do programa nem certifica cobertura completa**. “Configurável” só é um estado comprovado quando a decisão atravessa criação, edição, validação, execução, reabertura e modelo, conforme o caso. A ordem visual dessas decisões será definida com o proprietário no novo design system; o fluxo antigo foi rejeitado.
 
 | Capacidade | Fonte de intenção e execução localizada | Prova localizada | Estado e próxima lacuna verificável |
 | --- | --- | --- | --- |

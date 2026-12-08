@@ -15,6 +15,8 @@ Ao declarar uma proteção ausente ou uma contradição entre tela e servidor, e
 
 Ao auditar capacidades de torneio, rastreie a opção configurável pelo organizador até persistência, validação, sorteio, placar, classificação, avanço, template e dados históricos. Trate eventos reais como casos de prova, nunca como seletores de regra. Não conclua que uma capacidade é geral por funcionar apenas num evento ou depois de aplicar um template.
 
+Consulte `docs/catalogo-decisoes-organizador.md` para identificar a família e a condição de aplicabilidade da decisão antes de propor código ou interface. Atualize a linha quando uma escolha for aprovada, implementada ou provada; marque o elo ainda ausente. O catálogo não é exaustivo e não substitui o desenho do fluxo com o proprietário.
+
 Para qualquer alteração do ciclo esportivo, use `docs/spec-estados-transicoes-fases.md` como contrato transversal: separe plano, rodadas/jogos materializados, resultado, classificação, chave prevista, ativação e índice global por fase/escopo. Identifique o comando e seu recibo, a pré-condição no estado fresco e a correção de fatos derivados. Não crie um campo ou fluxo visual a partir da tabela conceitual sem decisão de domínio e prova de compatibilidade.
 
 Para categorias, consulte `docs/contrato-identidade-categoria-configuracao.md` e `docs/auditoria-exclusao-categoria-inscrita.md`. Separe renomeação, exclusão vazia, exclusão com inscrições e ocultação por `excludedCategories`. Siga cada porta até `category-removal-core.plan`, as inscrições retiradas/criadas, preço, reserva, agenda e jogos. Um teste que confirma preservação em `__uncategorized__` não aprova a experiência nem prova que a pessoa possa jogar sem categoria; registre prévia, decisão e recibo ainda pendentes.

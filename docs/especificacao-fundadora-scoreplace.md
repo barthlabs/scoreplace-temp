@@ -29,6 +29,11 @@ O Scoreplace também possui partidas casuais, presença, locais, perfil/estatís
 
 ## Requisitos fundadores e estado de prova
 
+O [catálogo de decisões do organizador](catalogo-decisoes-organizador.md)
+reúne as escolhas já identificadas, suas condições e lacunas de execução, sem
+definir a sequência visual da ficha. Ele é um recorte verificável e será
+ampliado conforme a engenharia reversa alcançar outras capacidades.
+
 Os IDs abaixo identificam requisitos desta reconstrução, **não** campos ou versões do banco. “Observado” indica código e teste localizados; não implica aceitação de todas as combinações. “Pendente” exige especificação ou prova adicional.
 
 | ID | Requisito do produto | Evidência atual | Estado |
