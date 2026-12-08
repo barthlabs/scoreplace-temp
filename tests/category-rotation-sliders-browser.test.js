@@ -54,9 +54,9 @@ const {chromium}=require('@playwright/test');
   await page.locator('#f2-rotation-partners-0').uncheck();await set('f2-rotation-games-0',4);
   assert.match(await page.locator('#f2-rotation-preview-0').innerText(),/^Fase de grupos/);
   await set('f2-rotation-size-0',8);await set('f2-rotation-games-0',8);
-  assert.match(await page.locator('#f2-rotation-preview-0').innerText(),/^Fase de grupos/);
+  assert.match(await page.locator('#f2-rotation-preview-0').innerText(),/^Super Oito ativado/);
   await set('f2-rotation-size-0',8);await page.locator('#f2-rotation-partners-0').uncheck();await set('f2-rotation-games-0',14);
-  assert.match(await page.locator('#f2-rotation-preview-0').innerText(),/^Fase de grupos/);
+  assert.match(await page.locator('#f2-rotation-preview-0').innerText(),/^Super Oito ativado/);
   assert.equal(await page.evaluate(()=>window._f2RotationConfigError()),'');
   let cfg=await page.evaluate(()=>window._f2GetConfig());
   const a=cfg.rotationCategoryRules.find(r=>r.category==='Alpha');assert.equal(a.rounds,14);assert.equal(a.allowRepeatPartners,true);
@@ -176,6 +176,35 @@ const {chromium}=require('@playwright/test');
     window._f2RefreshRotationCategories();
   });
   assert.equal(await page.locator('[data-zero-capacity-category]').count(),0,'excluída órfã não cria fieldset');
+  await page.evaluate(()=>{
+    const c=window.FORMAT2.defaultConfig('Beach Tennis');
+    c.disputa='dupla';c.parceria='fixa';c.classifAtiva=false;c.eliminatoria.ativa=true;c.eliminatoria.openReiRainha=true;
+    const t={...fixture,id:'synthetic-direct-opening',fmt2:c,combinedCategories:['Alpha','Beta'],
+      participants:['Alpha','Beta'].flatMap(category=>Array.from({length:16},(_,i)=>
+        ({uid:category+'-direct-'+i,displayName:category+' '+i,category}))),matches:[],rounds:[],groups:[]};
+    window.fixture=t;window._f2MountInForm(document.querySelector('main'),t.sport,c,t);
+  });
+  assert.equal(await page.locator('[data-rotation-phase="0"]').count(),0,
+    'sem classificatória anterior não há sliders da fase principal');
+  assert(await page.locator('[data-rotation-phase="1"]').isVisible(),
+    'a rodada de abertura possui controles próprios dentro da eliminatória');
+  assert.match(await page.locator('#f2-rotation-preview-1-0').innerText(),/^Rei e Rainha/);
+  await set('f2-rotation-size-1-0',8);
+  let direct=await page.evaluate(()=>window._f2GetConfig());
+  assert.equal(direct.classifAtiva,false);
+  assert.equal(direct.eliminatoria.openReiRainha,true);
+  assert.equal(direct.eliminatoria.formationCategoryRules[0].groupFormation.value,8);
+  assert.match(await page.locator('#f2-rotation-preview-1-0').innerText(),/^Super Oito/);
+  await set('f2-rotation-size-1-0',4);
+  await set('f2-rotation-qualifiers-1-0',2);
+  direct=await page.evaluate(()=>window._f2GetConfig());
+  assert.equal(direct.eliminatoria.formationQualificationCategoryRules[0].perGroup,2);
+  await page.evaluate(()=>{window._f2ClassifAtiva(true);window._f2ClassifAtiva(false);});
+  direct=await page.evaluate(()=>window._f2GetConfig());
+  assert.equal(direct.classifAtiva,false);
+  assert.equal(direct.eliminatoria.formationCategoryRules[0].groupFormation.value,4);
+  assert.equal(direct.eliminatoria.formationQualificationCategoryRules[0].perGroup,2,
+    'desligar a classificatória anterior preserva o corte da abertura');
   console.log('✓ Chromium: quatro sliders em duas linhas, modo comum padrão e personalização por categoria/fase, vínculo, erro sem truncamento, persistência, pontuação e simples');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

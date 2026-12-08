@@ -213,18 +213,13 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
   // apontou: "esse toggle da fase eliminatória veio depois e deve ser assim".
   function _blocoAbrirComRR(cfg, temClassif) {
     var on = !!cfg.eliminatoria.openReiRainha;
-    var s = _toggleRight('Abrir com rodada Rei/Rainha', on, 'window._f2ElimOpenRR(this.checked)') +
+    var s = _toggleRight('Abrir com rodada Rei/Rainha ou grupos', on, 'window._f2ElimOpenRR(this.checked)') +
       '<div style="font-size:0.72rem;color:var(--text-muted);margin:6px 0 12px;line-height:1.45;">' + (on
-        ? ('A eliminatória começa por <b>uma rodada Rei/Rainha</b>: grupos de 4' +
-           (temClassif ? ' formados com os <b>classificados</b> (os melhores da fase anterior viram <b>cabeças de chave</b> e caem em grupos diferentes)' : ' sorteados') +
-           ', e as <b>duplas se formam dentro de cada grupo</b> pelo resultado.')
-        : ('Ative para a eliminatória <b>começar por uma rodada Rei/Rainha</b> (grupos de 4 que formam as duplas' +
-           (temClassif ? ', semeados pela classificação' : '') + ').')) + '</div>';
+        ? ('A eliminatória começa por uma rodada de grupos configurável' +
+           (temClassif ? ' com os <b>classificados</b> da fase anterior; os melhores podem ser cabeças de chave' : ' com os inscritos') +
+           '. Quatro pessoas e três jogos por pessoa formam Rei/Rainha; as duplas são definidas pela colocação no grupo.')
+        : 'Ative para configurar uma rodada de grupos que forma as duplas antes da chave.') + '</div>';
     if (!on) return s;
-    var cut = cfg.eliminatoria.reiRainhaCut === 2 ? 2 : 4;
-    s += '<div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:6px;">Quantos de cada grupo de 4 avançam</div>' +
-      _pill(cut === 4, 'window._f2ElimRRCut(4)', '4 · todos (2 duplas)') +
-      _pill(cut === 2, 'window._f2ElimRRCut(2)', '2 · os melhores (1 dupla)') + '<div style="height:12px;"></div>';
     var fx = (cfg.eliminatoria.formacao === 'equilibrio') ? 'equilibrio' : 'performance';
     s += '<div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:5px;">Como formar as duplas no grupo</div>' +
       _pill(fx === 'performance', 'window._f2Formacao(\'performance\')', '📈 Performance') +
@@ -1039,7 +1034,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     return categories.length ? categories : [''];
   }
   function _sliderPopulation(category, phase) {
-    if (phase > 0) {
+    if (phase > 0 && S.cfg.classifAtiva) {
       // A formação usa classificados. Sem um elenco confirmado, a geometria fica projetada.
       if (S.cfg.qualificationCategoryRules || !S.cfg.eliminatoria.qualifyAll) {
         var rules = _sliderRules(0), rule = rules.find(function (r) { return r.category === category; });
@@ -1073,7 +1068,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       _pill(ordered,"window._f2GroupScheduleMode('structured')",'Estruturado'));
   }
   window._f2SliderPartnership=function (rotate) {
-    if (!S || _hasDrawnGames()) return;
+    if (!S || _hasDrawnGames() || S.cfg.classifAtiva===false) return;
     if (!rotate) delete S.cfg.rotationTable;
     var rules=_sliderRules(0);
     S.fixedClassification=!rotate; S.sliderModes={};
@@ -1163,7 +1158,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       }
       return {category:category,groupFormation:formation,rounds:rounds || 7,
         ...(!phase && sport==='rotation' ? {groupAlternation:row?.groupAlternation===true} : {}),
-        perGroup:quotas?.find(q=>q.category===category)?.perGroup || cfg.classificados || 2,
+        perGroup:quotas?.find(q=>q.category===category)?.perGroup || (phase ? cfg.eliminatoria.reiRainhaCut : cfg.classificados) || 2,
         allowRepeatPartners:sport === 'rotation' ? row?.allowRepeatPartners ?? (!queen && cfg.rotationAllowRepeatPartners === true)
           : sport !== 'team' && (ordinary?.allowRepeat ?? cfg.classificationSchedule?.allowRepeat ?? false),
         destination:phase || cfg.eliminatoria.ativa && (!row || row.destination === 'elimination') ? 'elimination' : 'ranking'};
@@ -1196,7 +1191,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       matches = plan.matches;
       var actual = sizes.length ? sizes : [size];
       name = !rule.allowRepeatPartners && actual.every(n=>n===4) && rule.rounds===3 ? 'Rei e Rainha' :
-        !rule.allowRepeatPartners && actual.every(n=>n===8) && rule.rounds<=7 ? 'Super Oito ativado' : 'Fase de grupos';
+        actual.every(n=>n===8) ? 'Super Oito ativado' : 'Fase de grupos';
     } else {
       var schedule = {gamesPerUnit:rule.rounds,allowRepeat:rule.allowRepeatPartners,mode:'free'};
       var plan = window.FORMAT2.groupPlanForCategory({groupFormation:formation,classificationSchedule:schedule},rule.category,units,false);
@@ -1319,11 +1314,12 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     return html+'</div>';
   }
   window._f2ApplySliderCategories=function (phase) {
-    if (!S || _hasDrawnGames()) return;
+    if (!S || _hasDrawnGames() || phase===0 && S.cfg.classifAtiva===false) return;
     _storeSliderRules(phase,_sliderRules(phase)); window._f2RotationSliderDone();
   };
   function _storeSliderRules(phase,rules,qualificationChanged) {
     var cfg = S.cfg, sport = _sliderSport(phase);
+    if (phase === 0 && cfg.classifAtiva === false) return;
     var marker=_sliderMode(phase,rules).common ? 'common' : 'category';
     if (phase) cfg.eliminatoria.formationSliderMode=marker; else cfg.classificationSliderMode=marker;
     var quotaKey=phase?'formationQualificationCategoryRules':'qualificationCategoryRules',holder=phase?cfg.eliminatoria:cfg;
@@ -1378,7 +1374,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     window._f2RotationSlider(phase,0,kind,value);window._f2RotationSliderDone();
   };
   window._f2RotationSlider=function (phase,index,kind,value) {
-    if (!S || _hasDrawnGames()) return;
+    if (!S || _hasDrawnGames() || phase===0 && S.cfg.classifAtiva===false) return;
     var rules=_sliderRules(phase), rule=rules[index];
     if (!rule) return;
     var mode=_sliderMode(phase,rules), number=Number(value), before=_sliderData(rule,phase);
@@ -1407,7 +1403,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     });
   };
   window._f2CategoryAlternation=function(index,value) {
-    if(!S || _hasDrawnGames()) return;
+    if(!S || _hasDrawnGames() || S.cfg.classifAtiva===false) return;
     var rules=_sliderRules(0), rule=rules[index], core=window.ScoreplaceGroupAlternation;
     if(!rule || !core) return;
     var status=core.categoryEligibility(rule,_sliderData(rule,0).sizes);
@@ -1833,11 +1829,12 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       eb += '<label style="display:block;font-size:0.78rem;color:var(--text-muted);margin-bottom:12px;">Nome da fase eliminatória' +
         '<input type="text" class="form-control" maxlength="40" placeholder="Eliminatória" value="' + _safe(e.nome || '') +
         '" oninput="window._f2ElimName(this.value)" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;"></label>';
-      if (isDupla) eb += '<div style="margin-bottom:14px;">' + _blocoAbrirComRR(cfg, !!cfg.classifAtiva) + '</div>';
+      if (isDupla) eb += '<div style="margin-bottom:14px;">' + _blocoAbrirComRR(cfg, !!cfg.classifAtiva) +
+        (e.openReiRainha ? _rotationSliderCards(1) : '') + '</div>';
       if (!cfg.classifAtiva) {
         // v4.4.33: ELIMINAÇÃO DIRETA (sem classificatória) — todos os inscritos entram no bracket
         // por sorteio. A disputa e a formação das duplas moram AQUI (o início da eliminatória).
-        eb += '<div style="font-size:0.74rem;color:var(--sp-c-fbbf24,#fbbf24);background:rgba(251,191,36,0.08);border-radius:8px;padding:8px 10px;margin-bottom:12px;">Sem fase classificatória — todos os inscritos entram direto na eliminatória.</div>';
+        eb += '<div style="font-size:0.74rem;color:var(--sp-c-fbbf24,#fbbf24);background:rgba(251,191,36,0.08);border-radius:8px;padding:8px 10px;margin-bottom:12px;">Sem classificatória anterior — os inscritos entram '+(e.openReiRainha?'na rodada de abertura da eliminatória.':'direto na chave eliminatória.')+'</div>';
       } else {
         // COM classificatória: escopo (2+ grupos) + Nº de classificados + resumo.
         var effectiveGroups = _effectiveGroupCount(cfg, _groupInfo(cfg));
@@ -1931,7 +1928,14 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
         ? (cfg.classifScope === 'per_group' && (_effectiveGroups > 1 || cfg.parceria === 'rotation_groups_8' || (cfg.groupCategoryRules && cfg.groupCategoryRules.length)) ? _effectiveGroups * cfg.classificados : cfg.classificados)
         : (_peopleCount(S.t) || Number((document.getElementById('tourn-max-participants') || {}).value) || 0);
       if (cfg.disputa === 'dupla' && !cfg.classifAtiva && !e.openReiRainha) _knownCount = Math.floor(_knownCount / 2);
-      if (cfg.disputa === 'dupla' && e.openReiRainha) _knownCount = Math.floor(_knownCount / 2);
+      if (cfg.disputa === 'dupla' && e.openReiRainha) {
+        var openingRules=_sliderRules(1);
+        var openingPeople=openingRules.reduce(function(total,rule){
+          var data=_sliderData(rule,1),cut=Math.min(data.size || 4,rule.perGroup);
+          return total+(data.num || 0)*cut;
+        },0);
+        _knownCount=Math.floor((openingPeople || _knownCount)/2);
+      }
       var _lateMode = e.lateEnrollment === 'inherit'
         ? ((document.getElementById('late-enrollment') || {}).value || 'closed') : e.lateEnrollment;
       var _mayChangeCount = _lateMode !== 'closed';
@@ -2126,7 +2130,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     var entryStep = _phaseBlock('1. Disputa', '#818cf8',
       priorLocked + entryControls + '</div>');
     var classifStep = _phaseBlock('2. 🎯 Fase Classificatória', '#818cf8',
-      cfg.classifAtiva ? (classifInner + scoringControls) : cfg.eliminatoria.openReiRainha ? '<div id="f2-category-capacity-slot"></div>'+_rotationSliderCards(0) : '',
+      cfg.classifAtiva ? (classifInner + scoringControls) : '',
       _hdrRight(_phaseLocks.classifToggleLocked,
         _toggleRight('Ativa', cfg.classifAtiva, 'window._f2ClassifAtiva(this.checked)',
           _phaseLocks.classifToggleLocked)));
@@ -2138,8 +2142,6 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       ? 'Saída escolhida: entrada direta na eliminatória.'
       : (e.ativa ? 'Saída escolhida: a classificatória seleciona participantes para a eliminatória.'
         : 'Saída escolhida: classificação final de ' + _titleUnit + ', sem eliminatória.');
-    if (isDupla && cfg.classifAtiva && cfg.eliminatoria.ativa && cfg.eliminatoria.openReiRainha)
-      h += _phaseBlock('Fase classificatória de formação', '#818cf8', _rotationSliderCards(1));
     var eliminationStep = _phaseBlock('3. 🏆 Fase Eliminatória', '#fbbf24', e.ativa ? elimInner : '',
       _hdrRight(_elimLocked,
         _toggleRight('Ativa', e.ativa, 'window._f2Elim(this.checked)',
@@ -2158,7 +2160,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     if (v === 'individual') delete S.cfg.rotationTable;
     if (v === 'individual' && Array.isArray(S.cfg.finalPairIndividualAwards)) S.cfg.finalPairIndividualAwards = [];
     if (v === 'individual' && S.cfg.parceria === 'rotation_groups') S.cfg.rotationCategoryRules = null;
-    if (v === 'individual' && S.cfg.eliminatoria.formationCategoryRules) S.cfg.eliminatoria.formationCategoryRules = null;
+    if (v === 'individual') { S.cfg.eliminatoria.formationCategoryRules = null; S.cfg.eliminatoria.formationQualificationCategoryRules = null; }
     S.fixedClassification=false; S.sliderModes={}; S.cfg.disputa = v; _norm(); _rerender(); };
   window._f2RankingAwardEnabled = function (rank, enabled) {
     if (!S || _hasDrawnGames()) return;
@@ -2419,15 +2421,17 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
   };
   function _reconcileQualificationDestinations() {
     if(!S) return;
-    var cfg=S.cfg, eligible=_sliderCategories().filter(cat=>cfg.classifAtiva && cfg.eliminatoria.ativa &&
-      !cfg.rotationCategoryRules?.some(r=>r.category===cat && r.destination==='ranking'));
+    var cfg=S.cfg, categories=_sliderCategories();
     S.qualificationDrafts=S.qualificationDrafts || [{},{}];
     [0,1].forEach(function(phase){
       var holder=phase?cfg.eliminatoria:cfg,key=phase?'formationQualificationCategoryRules':'qualificationCategoryRules';
       if(!Array.isArray(holder[key])) return;
       holder[key].forEach(row=>{S.qualificationDrafts[phase][row.category]=row.perGroup;});
-      holder[key]=(phase && !cfg.eliminatoria.openReiRainha?[]:eligible).map(category=>({category:category,
-        perGroup:S.qualificationDrafts[phase][category] || cfg.classificados || 2}));
+      var eligible=phase ? (cfg.eliminatoria.ativa && cfg.eliminatoria.openReiRainha ? categories : []) :
+        (cfg.classifAtiva && cfg.eliminatoria.ativa ? categories.filter(cat=>
+          !cfg.rotationCategoryRules?.some(r=>r.category===cat && r.destination==='ranking')) : []);
+      holder[key]=eligible.map(category=>({category:category,
+        perGroup:S.qualificationDrafts[phase][category] || (phase ? cfg.eliminatoria.reiRainhaCut : cfg.classificados) || 2}));
     });
   }
   window._f2RotationRule = function (index, rounds, destination) {
@@ -2796,7 +2800,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       S.cfg.eliminatoria.openReiRainha = false;
       S.cfg.rodadas.modo = 'todos';
     }
-    if (!checked && S.cfg.eliminatoria.formationCategoryRules) S.cfg.eliminatoria.formationCategoryRules=null;
+    if (!checked) { S.cfg.eliminatoria.formationCategoryRules=null; S.cfg.eliminatoria.formationQualificationCategoryRules=null; }
     if (!checked && Array.isArray(S.cfg.finalPairIndividualAwards)) S.cfg.finalPairIndividualAwards = [];
     S.cfg.eliminatoria.ativa = !!checked;
     if (!checked && S.cfg.rotationCategoryRules) S.cfg.rotationCategoryRules.forEach(function (rule) { rule.destination = 'ranking'; });
@@ -2806,8 +2810,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
   window._f2ClassifAtiva = function (checked) {
     if (!S || _faseLockState(S).classifToggleLocked || (!checked && !S.cfg.eliminatoria.ativa)) { _rerender(); return; }
     if (!checked) delete S.cfg.rotationTable;
-    if (!checked && S.cfg.parceria==='rotation_groups') { S.cfg.rotationCategoryRules=null; S.cfg.parceria='fixa'; }
-    if (!checked && S.cfg.eliminatoria.formationCategoryRules) S.cfg.eliminatoria.formationCategoryRules=null;
+    if (!checked) { S.cfg.rotationCategoryRules=null; if(S.cfg.parceria==='rotation_groups') S.cfg.parceria='fixa'; }
     if (!checked && Array.isArray(S.cfg.finalPairIndividualAwards)) S.cfg.finalPairIndividualAwards = [];
     if (!checked && S.cfg.teamCompetition) delete S.cfg.teamCompetition.rankingDecisionVersion;
     S.cfg.classifAtiva = !!checked;
@@ -2985,7 +2988,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
   };
   window._f2ElimEndTime = function (v, el) { if (!S) return; S.cfg.eliminatoria.endTime = String(v || ''); _norm(); _rerenderSemAtrapalhar(el); };
   // v4.5.51: abrir a eliminatória com rodada Rei/Rainha (grupos de 4 formam as duplas).
-  window._f2ElimOpenRR = function (checked) { if (!S) return; if (!checked && S.cfg.eliminatoria.formationCategoryRules) S.cfg.eliminatoria.formationCategoryRules=null; S.cfg.eliminatoria.openReiRainha = !!checked; _reconcileQualificationDestinations(); _norm(); _rerender(); };
+  window._f2ElimOpenRR = function (checked) { if (!S) return; if (!checked) { S.cfg.eliminatoria.formationCategoryRules=null; S.cfg.eliminatoria.formationQualificationCategoryRules=null; } S.cfg.eliminatoria.openReiRainha = !!checked; _reconcileQualificationDestinations(); _norm(); _rerender(); };
   window._f2ElimName = function (value) { if (!S) return; S.cfg.eliminatoria.nome = String(value || '').slice(0, 40); };
   window._f2ElimRRCut = function (n) { if (!S) return; S.cfg.eliminatoria.reiRainhaCut = (parseInt(n, 10) === 2) ? 2 : 4; _norm(); _rerender(); };
   // Formação/pareamento e semeadura são escolhas independentes.

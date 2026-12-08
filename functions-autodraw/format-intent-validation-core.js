@@ -282,7 +282,7 @@ function validateNewFormatIntent(fmt2, HttpsError, stored, requestedTeamSize, ca
   function validateRotation(rules, generic, second) {
     const available = new Set(categories || stored?.combinedCategories || []);
     if (generic && !available.size) available.add('');
-    if ((!generic && fmt2.parceria !== 'rotation_groups_8') || fmt2.disputa !== 'dupla' || fmt2.classifAtiva === false ||
+    if ((!generic && fmt2.parceria !== 'rotation_groups_8') || fmt2.disputa !== 'dupla' || (fmt2.classifAtiva === false && !second) ||
         fmt2.teamCompetition?.enabled || !Array.isArray(rules) || !rules.length ||
         (generic ? rules.length !== available.size : available.size < 2) ||
         (second && (!fmt2.eliminatoria?.ativa || !fmt2.eliminatoria?.openReiRainha))) {

@@ -947,8 +947,19 @@
     var parts = [];
     parts.push(cfg.disputa === 'individual' ? 'Individual' : 'Duplas');
     if (cfg.classifAtiva === false) {
-      parts.push('Eliminação direta');
-      if (cfg.disputa === 'dupla') parts.push(cfg.formacaoDupla === 'manual' ? 'duplas já formadas' : 'duplas sorteadas');
+      var opening=cfg.eliminatoria?.openReiRainha;
+      parts.push(opening ? 'Abertura em grupos + eliminatória' : 'Eliminação direta');
+      if (opening) {
+        var rules=cfg.eliminatoria.formationCategoryRules;
+        parts.push(rules?.length ? rules.map(function(rule){
+          return (rule.category ? rule.category+' · ' : '')+
+            (rule.groupFormation.mode==='size' ? rule.groupFormation.value+' pessoas por grupo' : rule.groupFormation.value+' grupos')+
+            ' · '+rule.rounds+' jogos por pessoa';
+        }).join(' / ') : 'Rei/Rainha · 4 pessoas por grupo · 3 jogos por pessoa');
+        var cuts=cfg.eliminatoria.formationQualificationCategoryRules;
+        parts.push(cuts?.length ? cuts.map(r=>(r.category?r.category+' · ':'')+r.perGroup+' classificados por grupo').join(' / ')
+          : cfg.eliminatoria.reiRainhaCut+' classificados por grupo');
+      } else if (cfg.disputa === 'dupla') parts.push(cfg.formacaoDupla === 'manual' ? 'duplas já formadas' : 'duplas sorteadas');
       parts.push('elim ' + cfg.eliminatoria.linhas + (cfg.eliminatoria.linhas > 1 ? ' linhas' : ' linha'));
       return parts.join(' · ');
     }
@@ -1110,6 +1121,15 @@
     return [pRR, pElimRR];
   }
 
+  function _applyOpeningGroupRules(phase, rules, fromClassification) {
+    if (!Array.isArray(rules) || !rules.length) return phase;
+    return Object.assign(phase, {
+      name:fromClassification ? 'Formação dos classificados' : 'Rodada de abertura',
+      classification:{structure:'groups',partnerRotation:'groups',rotationCategoryRules:rules},
+      formatCode:'classification_groups',drawMode:'sorteio',reiRainha:false,fixedPairs:false
+    });
+  }
+
   // A prévia e o sorteio recebem a mesma população de unidades de jogo da categoria.
   function isGroupRotation(partnership) {
     return partnership === 'rotation_groups' || partnership === 'rotation_groups_8';
@@ -1192,7 +1212,7 @@
         phase.thirdPlacePolicy = 'optional_super8';
         phase.thirdPlace = result.cfg.eliminatoria.thirdPlaceEnabled !== false;
       }
-      var rules = cuts[index - 1];
+      var rules = result.cfg.classifAtiva === false ? (index === 1 ? cuts[1] : null) : cuts[index - 1];
       if (phase.source && phase.source.type === 'previous_phase' && Array.isArray(rules) && rules.length) {
         phase.source = Object.assign({}, phase.source, {qualificationCategoryRules:rules, scope:'per_group',
           byGroupRank:true, flatOverall:false, qualifyMode:'per_group', qualifyQuantity:'top'});
@@ -1231,10 +1251,16 @@
     if (!lists.some(list=>list!=null)) return '';
     var names=categories && categories.length ? categories : [''];
     var phases=compileToPhases(cfg,{sport:sport,categories:names.filter(Boolean)}).phases;
-    var eligible=names.filter(cat=>!cfg.rotationCategoryRules?.some(r=>r.category===cat && r.destination==='ranking'));
+    var primaryEligible=names.filter(cat=>!cfg.rotationCategoryRules?.some(r=>r.category===cat && r.destination==='ranking'));
     var counts=new Map(names.map(cat=>[cat,Number(population?.(cat)) || 0]));
     for (var index=0;index<2;index++) {
-      var rules=lists[index],phase=phases[index],next=phases[index+1];
+      var rules=lists[index],sourceIndex=cfg.classifAtiva===false ? (index===1 ? 0 : -1) : index;
+      var phase=phases[sourceIndex],next=phases[sourceIndex+1];
+      var eligible=index===1 ? names : primaryEligible;
+      if (sourceIndex<0) {
+        if (Array.isArray(rules) && rules.length) return 'A fase classificatória anterior está desligada.';
+        continue;
+      }
       if (rules!=null && (!Array.isArray(rules) || rules.length && (!next || phase?.kind!=='classification' ||
           rules.length!==eligible.length || new Set(rules.map(r=>r?.category)).size!==rules.length)))
         return 'Confira as categorias que avançam desta classificatória.';
@@ -1309,6 +1335,11 @@
         top.gruposCount = 1; top.gruposClassified = cutRR; top.drawManual = false;
         // A rodada de formação vem da INSCRIÇÃO (é a 1ª fase do torneio).
         var parDireto = _parReiRainhaMaisElim(cfg, re, { type: 'enrollment' }, opts);
+        if (e0.formationCategoryRules?.length) {
+          _applyOpeningGroupRules(parDireto[0], e0.formationCategoryRules, false);
+          top.format='Fase de Grupos + Eliminatórias'; top.drawMode='sorteio'; top.partnerRotation='groups';
+          delete top.ligaRoundFormat;
+        }
         if (opts.lateEnrollment) parDireto[0].lateEnrollment = opts.lateEnrollment; // fase inicial = painel
         if (opts.newMatchups === true || opts.newMatchups === false) parDireto[0].newMatchups = opts.lateEnrollment === 'closed' ? false : opts.newMatchups;
         return { topLevel: top, phases: parDireto, cfg: cfg };
@@ -1510,10 +1541,7 @@
         // Rei/Rainha em escopo geral = ranking plano (mesma razão do ramo comum abaixo)
         flatOverall: (cfg.parceria === 'rei_rainha' && !perGroupRR)
       }, opts);
-      if (eRR.formationCategoryRules) Object.assign(parEmpilhado[0], {
-        name:'Formação dos classificados', classification:{structure:'groups',partnerRotation:'groups',rotationCategoryRules:eRR.formationCategoryRules},
-        formatCode:'classification_groups', drawMode:'sorteio',reiRainha:false,fixedPairs:false
-      });
+      _applyOpeningGroupRules(parEmpilhado[0], eRR.formationCategoryRules, true);
       phases.push(parEmpilhado[0]);   // formação
       phases.push(parEmpilhado[1]);   // eliminatória (lê a formação, fromPhaseOffset 1)
       if (opts.lateEnrollment) phases[0].lateEnrollment = opts.lateEnrollment;
