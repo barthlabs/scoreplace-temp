@@ -1,4 +1,4 @@
-// Próximo corte web — Configuração reutilizável de agenda, classificação, títulos, abertura da eliminatória, regulamento, TV e preenchimento das vagas; o número do patch é definido pelo publicador.
+// Próximo corte web — Configuração reutilizável de agenda, classificação, títulos, abertura da eliminatória, regulamento, TV e preenchimento das vagas. A importação respeita a cobrança configurada e as permissões de coorganização são preservadas ao salvar; o número do patch é definido pelo publicador.
 // 2.7.149 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.148 — Na operação, as classificações de todos os grupos aparecem em cards roláveis. Na TV MOVEER, os resultados das finais femininas ficam fixos acima da classificação final, independentemente do número do jogo; resultados classificatórios antigos deixam de ocupar essa área.
 // 2.7.147 — Atualização consolidada de produção com as correções validadas desde a última publicação.
