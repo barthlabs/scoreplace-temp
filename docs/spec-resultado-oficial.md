@@ -21,6 +21,7 @@ Leitura estática do código em 07/12/2026. Primeira passagem pelo lançamento d
 ## Requisitos verificáveis
 
 - **RES-01 — Uma regra de pontuação.** O resultado só é aceito se satisfizer a regra efetiva da partida e da fase, no servidor, para entrada manual, ao vivo, relógio ou outro cliente.
+- **RES-01a — Regra fixa antes do jogo.** O padrão do esporte pode propor a configuração, mas [abrir o placar](auditoria-pontuacao-padrao-fora-ficha.md) não pode gravar outra pontuação no torneio depois de jogos ou encerramento sem uma revisão explícita e validada. A callable atual não compartilha as guardas da ficha.
 - **RES-02 — Uma autoridade.** O mesmo comando e ator recebem a mesma decisão sobre um documento fresco, independentemente da tela ou versão do cliente; concorrência e repetição usam recibo estável.
 - **RES-03 — Consenso explícito.** Pendente, contraproposta, contestação, aprovação e resultado final são estados distintos; a UI não apresenta pendente como oficial.
 - **RES-04 — Correção com dependências.** Corrigir ou reabrir invalida todos os derivados afetados e preserva trilha de auditoria; descendente jogado impede desfazer silenciosamente.
