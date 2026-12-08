@@ -188,7 +188,8 @@ console.log('▸ ⑧ create-tournament usa a fronteira, persiste o estruturado e
   const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'views', 'create-tournament.js'), 'utf8');
   ok(/_venueGeo\.normalizarLocal\(tourData\)/.test(src),
     '⭐ o payload do torneio passa por normalizarLocal ANTES de gravar');
-  ok(src.indexOf('_venueGeo.normalizarLocal(tourData)') < src.indexOf('if (editId) {'),
+  const normalizar = src.indexOf('_venueGeo.normalizarLocal(tourData)');
+  ok(normalizar !== -1 && normalizar < src.indexOf('if (editId) {', normalizar),
     'e a normalização vem ANTES do ramo criar/editar — vale pros dois');
   ok(/_venueGeo\.doPlaces\(place\.addressComponents\)/.test(src),
     'o seletor extrai cidade/estado/país pela função canônica');

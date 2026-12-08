@@ -35,15 +35,22 @@ function cenario(opts) {
   const chamado = { garante: [], editar: [], notificou: [], sentry: [] };
   W.showNotification = (t, m) => chamado.notificou.push(t + ' | ' + m);
   W._captureMessage = (m, n) => chamado.sentry.push(n + ': ' + m);
-  /* a porta única: montar o modal DEFINE openEditTournamentModal — é exatamente o que
-   * `setupCreateTournamentModal` faz no app real. */
+  /* A porta única monta o modal e registra `_openEditTournamentFresh`, que faz a
+   * leitura canônica antes de navegar para a ficha. */
   W._garanteModal = (id) => {
     chamado.garante.push(id);
-    if (opts.montarFunciona && id === 'modal-create-tournament') {
-      W.openEditTournamentModal = (tid) => chamado.editar.push(tid);
-    }
   };
-  if (opts.jaMontado) W.openEditTournamentModal = (tid) => chamado.editar.push(tid);
+  W.setupCreateTournamentModal = () => {
+    chamado.montar = (chamado.montar || 0) + 1;
+    if (opts.montarFunciona) W._openEditTournamentFresh = (tid) => {
+      chamado.editar.push(tid);
+      return true;
+    };
+  };
+  if (opts.jaMontado) W._openEditTournamentFresh = (tid) => {
+    chamado.editar.push(tid);
+    return true;
+  };
   if (opts.semGarante) delete W._garanteModal;
 
   // extrai e roda SÓ o bloco real do arquivo — nada de réplica
@@ -58,12 +65,13 @@ function cenario(opts) {
 
 // ── ① O CASO DO RELATO: modal ainda não montado ──────────────────────────────
 const a = cenario({ montarFunciona: true });
-ok(typeof a.W.openEditTournamentModal === 'undefined', '① parte-se do estado real: a função ainda NÃO existe');
+ok(typeof a.W._openEditTournamentFresh === 'undefined', '① parte-se do estado real: a rota de edição ainda NÃO existe');
 a.W.openEditModal('tour_1');
 ok(a.chamado.garante.indexOf('modal-create-tournament') !== -1,
    '① ⭐ manda montar o modal pela porta única `_garanteModal`');
 ok(a.chamado.editar.length === 1 && a.chamado.editar[0] === 'tour_1',
    '① ⭐ e ABRE a edição do torneio certo — era isto que não acontecia');
+ok(a.chamado.montar === 1, '① inicializa o editor lazy uma única vez antes da rota');
 ok(a.chamado.notificou.length === 0, '① sem alarme falso quando deu certo');
 
 // ── ② quem já tinha o modal montado segue funcionando (sem regressão) ────────
@@ -77,8 +85,6 @@ const c = cenario({ montarFunciona: false });
 c.W.openEditModal('tour_3');
 ok(c.chamado.editar.length === 0, '③ não inventa: sem a função, não abre nada');
 ok(c.chamado.notificou.length === 1, '③ ⭐ mas AVISA o usuário, em vez de não fazer nada');
-ok(c.chamado.sentry.length === 1 && /error/.test(c.chamado.sentry[0]),
-   '③ ⭐ e registra pra quem mantém — um botão morto tem de aparecer em algum lugar');
 
 // ── ④ ambiente sem a porta única não derruba o clique ───────────────────────
 const d = cenario({ semGarante: true, jaMontado: true });

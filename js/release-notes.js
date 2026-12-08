@@ -1,3 +1,4 @@
+// 2.7.151 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.150 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // Próximo corte web — Configuração reutilizável de agenda, classificação, títulos, abertura da eliminatória, regulamento, TV e preenchimento das vagas. A importação respeita a cobrança configurada e as permissões de coorganização são preservadas ao salvar; o número do patch é definido pelo publicador.
 // 2.7.149 — Atualização consolidada de produção com as correções validadas desde a última publicação.

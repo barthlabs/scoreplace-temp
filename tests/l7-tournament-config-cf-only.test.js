@@ -15,7 +15,8 @@ ok(add.includes('return _saveEdit;') && add.includes('Object.assign(tourData, fr
 ok(add.includes("'creatorUid'") && add.includes("'organizerEmail'") && add.includes("'coHosts'"),
   'identidade e coorganização nunca entram no patch da ficha');
 const ui = fs.readFileSync('js/views/create-tournament.js', 'utf8');
-const editStart = ui.indexOf('if (editId) {');
+const saveCall = ui.indexOf('await window.AppStore.addTournament(tourData)');
+const editStart = ui.lastIndexOf('if (editId) {', saveCall);
 const edit = ui.slice(editStart, ui.indexOf('        } else {', editStart));
 ok(edit.includes('await window.AppStore.addTournament(tourData)') && !edit.includes('Object.keys(tourData).forEach'),
   'editor aguarda a Function e não altera a ficha na memória');
