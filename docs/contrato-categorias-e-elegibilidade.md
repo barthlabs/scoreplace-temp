@@ -12,6 +12,8 @@ A [auditoria do recibo da espera](auditoria-recibo-espera-inscricao.md) mostra q
 
 A [auditoria do torneio sem categorias](auditoria-torneio-sem-categorias-rigor.md) separa disputa geral de inscrição sem categoria num torneio categorizado. A criação aceita definições vazias e o decisor canônico aceita inscrição casual/moderada com sentinela interna; o rigor oficial exige definições e categoria explícitas. Ainda falta decidir se rigor oficial pode ser configurado para uma disputa geral e, se sim, quais critérios valem sem categoria fictícia.
 
+A [auditoria da matriz da Análise](auditoria-matriz-combinacao-categoria-inexistente.md) mostra outra fronteira entre rótulo e definição: com só `Fem Light` configurada, soltar alguém na caixa masculina de Light prepara `Masc Light`, que não tem `categoryId` e é recusada antes da Function. A matriz precisa distinguir combinação existente de destino a criar; a caixa visual não é uma categoria.
+
 **Estado do documento:** o diagnóstico e a sequência abaixo registram a etapa anterior à materialização das inscrições. A [auditoria de 07/12/2026](auditoria-inscricao-presenca-sorteio.md) localiza as portas canônicas já em uso e reproduz uma divergência: o limite por categoria continua indexado pelo rótulo, embora a inscrição use ID. Não interpretar os passos futuros abaixo como estado atual completo.
 
 Este contrato define a fronteira que antecede a migração de inscrição para o
