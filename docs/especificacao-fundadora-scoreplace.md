@@ -51,6 +51,13 @@ ocorrência em documentos históricos ainda não foi verificada. O handler de
 edição, executado com Firestore simulado, aceitou essa conversão antes do
 sorteio e a recusou com um jogo publicado; falta prova transacional e visual.
 
+A [recomendação no pré-sorteio](auditoria-recomendacao-pre-sorteio-nash.md)
+pré-seleciona uma alternativa por notas e pesos fixos e envia um selo à
+enquete. O percentual é relativo às opções exibidas. O código não demonstra o
+“equilíbrio de Nash” que a interface afirma; a política da chave continua
+sendo uma decisão esportiva da ficha, e o contrato de sugestão permanece
+aberto.
+
 Os IDs abaixo identificam requisitos desta reconstrução, **não** campos ou versões do banco. “Observado” indica código e teste localizados; não implica aceitação de todas as combinações. “Pendente” exige especificação ou prova adicional.
 
 | ID | Requisito do produto | Evidência atual | Estado |

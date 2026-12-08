@@ -168,6 +168,14 @@ desenha pela `politicaDaChave` da ficha. A escolha posterior não altera o
 desenho nesse cenário. Contingências de elenco precisam ter efeito declarado
 sem reapresentar a política esportiva já configurada.
 
+A [auditoria da recomendação do pré-sorteio](auditoria-recomendacao-pre-sorteio-nash.md)
+localiza duas somas ponderadas de notas fixas anunciadas como “Nash”. Uma delas
+pré-seleciona a alternativa do painel; a outra marca uma opção da enquete que
+o servidor preserva e mostra aos participantes. O código não calcula utilidade
+individual nem melhor resposta, e a porcentagem do painel depende das opções
+que restaram visíveis. Critérios e rótulos de sugestão ainda precisam de
+contrato próprio, separado da validade esportiva e da escolha da organização.
+
 A [auditoria da entrada tardia](auditoria-entrada-tardia-politica-chave.md) prova
 outra sobreposição: o painel de inscrições abertas oferece `repescagem` ou
 `bye`, mas o integrador atual segue `politicaDaChave` da fase. Com quatro
