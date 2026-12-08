@@ -14,6 +14,12 @@ Leitura estática em 07/12/2026 de `src/domain`, `js/views` e `functions-autodra
 | Inscrito manual e correção de nome | `js/views/participants.js`, `tournaments-enrollment-report.js`, `functions/index.js`, `functions-autodraw/camis-name-rebase-core.js` | A correção comum por lápis e `manualParticipantId` já é genérica; um link no próprio nome e uma recomposição da fotografia de ensaio são específicos do CAMIS. | Preservar a porta genérica e distinguir a operação histórica de reset, sem convertê-la em formato. Ver [spec-identidade-manual-e-correcao.md](spec-identidade-manual-e-correcao.md). |
 | Importação oficial externa | `functions-autodraw/index.js::importExternalOfficialDraw` | Callable administrativa restringe proprietário e ID de destino. | Manter a fronteira de autorização até existir um contrato geral de importação com validação, auditoria e consentimento próprios. Não confundir com um formato de torneio. |
 
+## Nomes legados e modelos escolhidos pelo organizador
+
+A busca por IDs acima não inclui seletores por texto. Em `js/views/phases-engine.js`, `rotationTemplate:'moveer-2026'` ainda escolhe a tabela fixa A–H e a numeração dos grupos em uma fase que já contenha esse campo. A decisão nova é `fmt2.rotationTable:'fixed_eight_ah'`, validada e compilada para `phase.classification.rotationTable`. A prova dirigida em [auditoria-excecoes-id-moveer.md](auditoria-excecoes-id-moveer.md) delimita esse alias histórico; não há produtor atual localizado fora do leitor web e de seu espelho no servidor. Isso não demonstra ausência em documentos reais.
+
+Já `builtin-cult` e `builtin-moveer` em `js/views/tv-layout-editor.js` são opções que o organizador seleciona na lista de modelos de TV. Carregar uma delas preenche um rascunho editável e marca `touched`; o nome do torneio aberto não seleciona o modelo automaticamente nesse trecho. Esses modelos são exemplos reutilizáveis, não tipos esportivos nem autorização para ramificar comportamento pelo ID do torneio.
+
 ## Ordem de trabalho
 
 1. Separar regras esportivas configuráveis, permissões, dados editoriais e operações administrativas. Generalizar cada capacidade com fonte persistida e leitores/validadores comuns; não substituir um `if (id)` por um `if (name)`.

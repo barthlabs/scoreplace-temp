@@ -15,6 +15,8 @@ Ao declarar uma proteção ausente ou uma contradição entre tela e servidor, e
 
 Ao auditar capacidades de torneio, rastreie a opção configurável pelo organizador até persistência, validação, sorteio, placar, classificação, avanço, template e dados históricos. Trate eventos reais como casos de prova, nunca como seletores de regra. Não conclua que uma capacidade é geral por funcionar apenas num evento ou depois de aplicar um template.
 
+Na busca por seletores de evento, inclua nomes e aliases, além de IDs. Separe leitura de uma fase histórica, configuração nova compilada e preset que a pessoa escolhe explicitamente. `docs/auditoria-seletores-id-produto.md` mostra essa distinção para `rotationTemplate:'moveer-2026'` e para os modelos de TV. Um alias preservado por `normalize` pode desaparecer em `compileToPhases`; prove as duas etapas antes de atribuir efeito à ficha nova.
+
 Consulte `docs/catalogo-decisoes-organizador.md` para identificar a família e a condição de aplicabilidade da decisão antes de propor código ou interface. Atualize a linha quando uma escolha for aprovada, implementada ou provada; marque o elo ainda ausente. O catálogo não é exaustivo e não substitui o desenho do fluxo com o proprietário.
 
 Para dependências entre escolhas, consulte `docs/auditoria-escolha-incompativel-normalizada.md`. Compare a intenção crua, o resultado do validador, `FORMAT2.normalize`/`compileToPhases`, o recibo de criação/edição e a ficha reaberta. Um controle que desaparece ou muda após `_norm()` pode ter convertido a decisão sem explicação; rejeite combinação incoerente ou exija conversão explícita antes de tratar a configuração como fiel ao organizador.
