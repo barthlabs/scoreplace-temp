@@ -27,6 +27,7 @@ Esses são **fatos conceituais**, não proposta de novos campos ou migração. O
 5. **Identidade, atomicidade e repetição.** Classificados atravessam fases por UID/ID manual, inclusive homônimos. Leitura fresca, validação, materialização, snapshot e recibo pertencem à mesma decisão transacional quando o efeito é imediato. Repetir o mesmo comando não duplica jogos nem altera semente, ordem ou marco temporal.
 6. **Categorias não são modos fechados.** As mesmas escolhas produzem o mesmo comportamento com nomes e IDs de torneio distintos. Uma disputa geral sem categorias não cria uma categoria fictícia; uma categoria que termina em ranking não precisa de chave eliminatória. O índice global é consequência do estado de todos os escopos relevantes, não autorização para ignorar uma categoria ainda em jogo.
 7. **Fase do jogo é imutável.** O vínculo de cada confronto à fase deve ser fixado quando ele nasce e usado por pontuação, rótulos, W.O. e resultado. Avançar `currentPhaseIndex` não reclassifica jogos anteriores. Para jogo sem vínculo demonstrável, a [auditoria do fallback](auditoria-identidade-fase-jogo-sem-indice.md) exige tratamento explícito da ambiguidade, sem inferência pelo índice global.
+8. **Reparo respeita o escopo da chave.** Completar uma rodada eliminatória usa somente os jogos da mesma fase e categoria, ou da disputa geral configurada. O [reparador atual](auditoria-reparo-chave-escopo-fase-categoria.md) mistura jogos de fases e categorias em cenários sintéticos e pode ligar a classificatória à eliminatória.
 
 ## Comandos e provas exigidas
 
