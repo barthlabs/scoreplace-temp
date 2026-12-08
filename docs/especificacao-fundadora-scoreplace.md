@@ -44,6 +44,11 @@ quatro pares aceitos pelo validador e alterados pelo compilador: ausência de
 fases, Super 8 literal com eliminatória, linhas na dupla eliminação e turnos
 com grupos. A variante `rotation_groups_8` conserva a eliminatória; a
 correspondência exata com o requisito de produto segue aberta.
+A [reabertura de fases sem `fmt2`](auditoria-reabertura-fases-sem-fmt2.md)
+também não é reversível no cenário sintético de eliminatória com duas linhas:
+o reconstrutor reduz duas vagas a uma e perde regras próprias da fase. A
+ocorrência em documentos históricos e o resultado de uma tentativa de edição
+no servidor ainda não foram verificados.
 
 Os IDs abaixo identificam requisitos desta reconstrução, **não** campos ou versões do banco. “Observado” indica código e teste localizados; não implica aceitação de todas as combinações. “Pendente” exige especificação ou prova adicional.
 

@@ -35,6 +35,13 @@ Uma variante de rodízio de oito pessoas conserva a eliminatória; a relação
 exata entre ela e o requisito de produto “Super 8 seguido de eliminatória”
 ainda precisa ser decidida.
 
+A [auditoria da reabertura sem `fmt2`](auditoria-reabertura-fases-sem-fmt2.md)
+mostra outro ponto de perda: a ponte que reconstrói a intenção a partir das
+fases reduz uma eliminatória sintética de duas linhas e duas vagas a uma linha
+e uma vaga; também perde nome, pontuação própria, prazo e série final. Essa
+prova é do núcleo em memória e não demonstra que tal envelope exista em dados
+reais ou que o servidor aceite uma edição após sorteio.
+
 ## Portas de escrita observadas no código atual
 
 | Operação | Entrada e verificação | Efeito observado |
