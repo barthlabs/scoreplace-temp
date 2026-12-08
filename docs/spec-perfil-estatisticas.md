@@ -21,6 +21,7 @@ A [auditoria da privacidade do espelho](auditoria-privacidade-espelho-perfil.md)
 A [auditoria do perfil na análise de inscritos após fusão](auditoria-perfil-inscrito-apos-fusao.md) reproduz outra divergência de projeção: a callable pode resolver um UID absorvido para o sobrevivente, mas a tela indexa a resposta pelo novo UID e procura o antigo. O perfil autorizado deixa de aparecer na linha sem que a inscrição seja alterada. A junção deve preservar a identidade do registro e a do perfil resolvido separadamente.
 
 A [auditoria da divisão entre Torneios e Rankings](auditoria-historico-torneio-ranking-perfil.md) reproduz uma divergência de tipo no agrupador do histórico: ele passa uma string para `_isLigaFormat`, que espera um objeto. Uma competição sintética com `tournamentFormat:'Liga'` entrou em “Torneios” e não contou em “Rankings”. O critério futuro das abas não deve ser inferido do nome do evento ou confundido com a topologia esportiva.
+A [auditoria de parceiros e adversários](auditoria-parceiros-adversarios-perfil.md) mostra outra divergência de unidade: a ficha classifica o torneio inteiro pela posição das pessoas no elenco e só depois conta jogos por lado. Com parceiros variáveis, uma vitória conjunta pode aparecer sob um torneio rotulado “Adversários” e não entrar no retrospecto de parceiros.
 As duas rotas de histórico entregam `format` como string da raiz. Isso basta
 para a compatibilidade de rótulo, mas não para definir a apresentação de uma
 competição híbrida: o compilador produz `format:'Liga'` tanto com uma
