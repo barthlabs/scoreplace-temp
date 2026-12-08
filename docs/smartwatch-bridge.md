@@ -267,3 +267,5 @@ Escopo honesto do 1º corte: o motor local cobre a PARTIDA AO VIVO (pontos,
 games, sets, tie, saque, desfazer, encerrar — casual e jogo de torneio). Fluxos
 que precisam do doc do torneio (rotação Rei/Rainha, iniciar partida montada no
 celular) continuam pedindo o celular por perto, como hoje.
+
+A [auditoria da entrega do snapshot](auditoria-entrega-snapshot-relogio.md) encontrou outra fronteira: o JS marca o corpo como último enviado antes de chamar o plugin. Falha síncrona ou ausência do plugin pode fazer o próximo estado idêntico ser deduplicado; os plugins nativos resolvem `sendState` sem confirmação de recebimento no relógio. Um `hello` recebido força novo snapshot, mas não substitui a necessidade de registrar o listener se o plugin surgir após a inicialização da ponte. A prova foi em VM para o JS e leitura estática dos plugins, não em dispositivo.
