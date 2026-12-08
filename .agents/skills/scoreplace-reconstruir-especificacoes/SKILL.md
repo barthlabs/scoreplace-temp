@@ -147,6 +147,8 @@ Ao auditar contagens de cartão, consulte `docs/auditoria-contagem-elenco-canoni
 
 Ao comparar documento completo e resumo, consulte `docs/auditoria-resumo-identidade-dupla-inscricao-espera.md`: a equivalência de contagem não prova equivalência de estado por pessoa. Teste cada UID estrutural da dupla, inclusive segundo slot, separadamente em inscrito e espera. Antes de propor mais UIDs em índice público, confira política de divulgação e uma alternativa privada quando necessária.
 
+Para contagens vindas de `registrations`, consulte `docs/auditoria-contagem-status-inscricao-resumo.md`. Separe `registrationCount` (integridade), confirmados (vaga), pendentes, espera e retirados antes de comparar `competitorsCount`, `participantsCount`, elenco materializado e rótulos da UI. Um teste só de confirmados e retirados não cobre os estados intermediários.
+
 Ao avaliar reenvio e concorrência, distinga UUID da intenção, hash do payload, recibo atômico, protocolo para cliente legado e atualização visual após replay. Registre retenção do recibo e cobertura por operação; um comando idempotente não torna automaticamente idempotentes as demais callables. Simule perda de resposta depois do commit e colisão de UUID sempre que a fronteira autoritativa for executável localmente.
 
 Em visibilidade, faça uma matriz separada de consulta/lista, abertura direta por ID e leitura de cada subcoleção. Compare os textos da ficha e do cartão com as Rules, inclusive estados históricos sem flags. Não infira confidencialidade de uma lista que esconde o item: uma Rule de `get` pode permitir acesso por link. Confirme a política de migração antes de mudar a interpretação de documentos legados.
