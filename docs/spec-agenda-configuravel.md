@@ -6,6 +6,8 @@ Base examinada: `db2851d4a` e mudança local posterior (07/12/2026). Esta especi
 
 O organizador escolhe as categorias, os dias, as faixas de horário, a quantidade de quadras e a duração prevista dos jogos. Pode distribuir uma categoria ao longo do evento ou concentrá-la, dar horários diferentes a categorias distintas e formar rodadas com a precedência exigida pelo formato esportivo. O sistema propõe uma agenda e mostra quando os jogos não cabem, indicando ajustes possíveis. Dois torneios com a mesma configuração devem receber o mesmo comportamento, independentemente de nome e ID. Estes requisitos vieram das decisões do proprietário nesta conversa; os eventos reais são exemplos, não seletores de regras.
 
+O [contrato transversal de tempo](contrato-tempo-agenda-torneio.md) reúne a especificação proposta para fuso do torneio, dia civil, janela, instante publicado, mutabilidade e legado. Ele liga as auditorias recentes às decisões do catálogo sem fixar ordem de tela.
+
 ## Contrato implementado nesta etapa
 
 | Decisão | Persistência e validação | Consumo e prova | Estado |
