@@ -86,6 +86,18 @@ const P = (uid, extra) => Object.assign({ uid: uid, addedAt: '2026-08-01T21:34:3
   ok(uids.length === 3, 'ninguém foi duplicado nem perdido: 3 inscritos');
 }
 
+// ── Projeção de organização é preservada pelo merge no servidor ───────────────
+{
+  const banco = { id: 'T1', creatorUid: 'dono', coHosts: [{ uid: 'cohost', status: 'active' }],
+    adminUids: ['dono', 'cohost'], participants: [] };
+  const db = mkDb(banco); DB.db = db;
+  await DB.saveTournament({ ...banco, coHosts: [{ uid: 'cohost', status: 'pending' }], adminUids: ['dono'], name: 'Novo nome' });
+  const payload = db._gravado();
+  ok(!Object.prototype.hasOwnProperty.call(payload, 'coHosts'), 'save genérico omite coHosts atrasado');
+  ok(!Object.prototype.hasOwnProperty.call(payload, 'adminUids'), 'save genérico omite adminUids atrasado');
+  ok(payload.name === 'Novo nome', 'save genérico conserva alteração comum do organizador');
+}
+
 // ── (2) remoção DECLARADA continua funcionando ────────────────────────────────
 {
   const banco = { id: 'T1', participants: [P('u-ana'), P('u-gersom'), P('u-bia')] };
@@ -222,6 +234,26 @@ function mkTx(doc) {
     collection: () => ({ doc: () => ({}) })
   };
   return () => gravado;
+}
+
+// A transação integral conserva exatamente a relação fresca de organização.
+{
+  const doc = { id: 'T1', creatorUid: 'dono', coHosts: [{ uid: 'cohost', status: 'active', name: 'Legado' }],
+    adminUids: ['dono', 'cohost'], participants: [] };
+  const ler = mkTx(doc);
+  await DB.mutateTournament('T1', (data) => {
+    data.name = 'Nome atualizado';
+    data.coHosts = [{ uid: 'cohost', status: 'pending' }];
+    data.adminUids = ['dono'];
+  });
+  const saved = ler();
+  ok(saved.name === 'Nome atualizado', 'transação conserva edição comum');
+  ok(JSON.stringify(saved.coHosts) === JSON.stringify(doc.coHosts), 'transação conserva coHosts fresco');
+  ok(JSON.stringify(saved.adminUids) === JSON.stringify(doc.adminUids), 'transação conserva adminUids fresco e ordem');
+  const readMissing = mkTx({ id: 'T2', creatorUid: 'dono', participants: [] });
+  await DB.mutateTournament('T2', (data) => { data.name = 'Sem relação'; data.coHosts = []; data.adminUids = ['dono']; });
+  ok(!Object.prototype.hasOwnProperty.call(readMissing(), 'coHosts'), 'transação não cria coHosts ausente');
+  ok(!Object.prototype.hasOwnProperty.call(readMissing(), 'adminUids'), 'transação não cria adminUids ausente');
 }
 
 // ── (12) W.O.: tira do ELENCO e põe na FILA — NÃO pode ser desfeito ───────────
@@ -373,46 +405,20 @@ const M = (id, a, b, w) => ({ id, p1: 'A', p2: 'B', scoreP1: a, scoreP2: b, winn
      'ordem trocada não confunde: cada placar volta pro jogo certo');
 }
 
-// ── (23) ACEITE de co-organização não volta a "pendente" ────────────────────
-// MEDIDO no Confra: um save atrasado devolvia status 'active' → 'pending' e apagava o
-// acceptedAt. A pessoa aceita e horas depois o convite está pendente de novo. Já houve
-// um caso desse sintoma ao vivo (Raquel, jul/2026), atribuído na época a outra causa.
+// ── (23) Saves genéricos não escrevem relações de organização ──────────────
+// Aceite, cancelamento e remoção passam pela Function de coorganização. Um save
+// atrasado não consegue desfazer o estado dela por meio do merge do cliente.
 {
   const banco = { id: 'T1', participants: [P('u-a')],
-                  coHosts: [{ uid: 'u-co', type: 'cohost', status: 'active', acceptedAt: '2026-07-30T12:06:00Z' }] };
+    coHosts: [{ uid: 'u-co', type: 'cohost', status: 'active', acceptedAt: '2026-07-30T12:06:00Z' }],
+    adminUids: ['dono', 'u-co'] };
   const db = mkDb(banco); DB.db = db;
-  // save atrasado: cópia de ANTES do aceite
-  await DB.saveTournament({ id: 'T1', name: 'editado', participants: [P('u-a')],
-                            coHosts: [{ uid: 'u-co', type: 'cohost', status: 'pending' }] });
-  const co = db._gravado().coHosts[0];
-  ok(co.status === 'active', 'aceite de co-organização NÃO volta pra pendente');
-  ok(co.acceptedAt === '2026-07-30T12:06:00Z', 'e o acceptedAt não é perdido');
-  ok(db._gravado().name === 'editado', 'a edição que o organizador queria PASSA');
-}
-
-// ── (24) ACEITAR continua funcionando (é o caminho normal) ──────────────────
-{
-  const banco = { id: 'T1', participants: [P('u-a')],
-                  coHosts: [{ uid: 'u-co', type: 'cohost', status: 'pending' }] };
-  const db = mkDb(banco); DB.db = db;
-  await DB.saveTournament({ id: 'T1', participants: [P('u-a')],
-                            coHosts: [{ uid: 'u-co', type: 'cohost', status: 'active', acceptedAt: 'AGORA' }] });
-  const co = db._gravado().coHosts[0];
-  ok(co.status === 'active' && co.acceptedAt === 'AGORA', 'aceitar o convite passa normalmente');
-}
-
-// ── (25) CANCELAR o convite continua livre — a regra é só anti-REGRESSÃO ────
-// Cancelar REMOVE a entrada. Se o guard exigisse a presença dela, o organizador
-// perderia o botão de cancelar; por isso a regra trava só aceito→pendente.
-{
-  const banco = { id: 'T1', participants: [P('u-a')],
-                  coHosts: [{ uid: 'u-co', type: 'cohost', status: 'active', acceptedAt: 'X' },
-                            { uid: 'u-c2', type: 'cohost', status: 'pending' }] };
-  const db = mkDb(banco); DB.db = db;
-  await DB.saveTournament({ id: 'T1', participants: [P('u-a')],
-                            coHosts: [{ uid: 'u-co', type: 'cohost', status: 'active', acceptedAt: 'X' }] });
-  const chs = db._gravado().coHosts;
-  ok(chs.length === 1 && chs[0].uid === 'u-co', 'cancelar convite pendente continua funcionando');
+  await DB.saveTournament({ ...banco, name: 'editado',
+    coHosts: [{ uid: 'u-co', type: 'cohost', status: 'pending' }], adminUids: ['dono'] });
+  const payload = db._gravado();
+  ok(!Object.prototype.hasOwnProperty.call(payload, 'coHosts'), 'save não pode regredir o aceite do co-host');
+  ok(!Object.prototype.hasOwnProperty.call(payload, 'adminUids'), 'save não pode reduzir a projeção de admin');
+  ok(payload.name === 'editado', 'edição comum continua no payload');
 }
 
 // ════════ v1.7.32 · a CHAVE não encolhe ═══════════════════════════════════

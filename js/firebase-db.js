@@ -620,7 +620,7 @@ window.FirestoreDB = {
        *
        * ⛔ `adminUids` é quem a regra lê, e FICA. */
       this._apagarEmailDoDocPublico(cleanData);
-      cleanData.adminUids    = this._computeAdminUids(cleanData); // v2.8.79: co-host por uid
+      // Relações de organização e sua projeção são alteradas pela Function de co-host.
       // v1.9.84: memberUids TAMBÉM nunca encolhe — mesma lógica do memberEmails.
       // BUG reportado: depois do sorteio o torneio sumia para os participantes
       // (só aparecia pro organizador). Causa: o sorteio reconstrói
@@ -644,9 +644,6 @@ window.FirestoreDB = {
       if (Array.isArray(cleanData.participants)) cleanData.participants = window._stripStoredNamesForUidEntries(cleanData.participants);
       if (Array.isArray(cleanData.standbyParticipants)) cleanData.standbyParticipants = window._stripStoredNamesForUidEntries(cleanData.standbyParticipants);
       if (Array.isArray(cleanData.waitlist)) cleanData.waitlist = window._stripStoredNamesForUidEntries(cleanData.waitlist);
-      // jul/2026: co-host também é identificado SÓ por uid — o nome sai do doc quando o
-      // perfil é resolvível (o strip preserva o nome de quem NÃO tem perfil).
-      if (Array.isArray(cleanData.coHosts)) cleanData.coHosts = window._stripStoredNamesForUidEntries(cleanData.coHosts);
     }
     // W.O. de contas também é uma relação por UID. Este write door recebe snapshots
     // antigos de abas abertas; sem a limpeza aqui, um save posterior ressuscita nomes
@@ -1353,43 +1350,6 @@ window.FirestoreDB = {
       } catch (_spErr) { /* o guard nunca derruba o save */ }
     }
 
-    // ── v1.7.31 · ACEITE DE CO-ORGANIZAÇÃO NÃO VOLTA A "PENDENTE" ─────────────
-    // MEDIDO: um save atrasado devolve `coHosts[i].status` de 'active' pra 'pending' e
-    // apaga o `acceptedAt` — a pessoa aceita e, horas depois, o convite aparece pendente
-    // outra vez. Já houve um caso ao vivo desse sintoma (Raquel, jul/2026); na época foi
-    // atribuído a um `permission-denied`, e o fix da v1.6.9 tratou aquela causa. Agora sei
-    // que existe uma SEGUNDA porta pro mesmo sintoma, e ela continuava aberta.
-    // (Varri as notificações antes de mexer: o único `pending` de hoje no Confra é da
-    // Fabiana, que nunca aceitou — não há vítima em produção. Isto é preventivo.)
-    //
-    // A regra é MONOTÔNICA e por isso não quebra nada: aceitar é avanço de estado e não
-    // retrocede. CANCELAR o convite (que REMOVE a entrada) segue livre — só a volta
-    // aceito→pendente é barrada. Assim o organizador continua podendo cancelar.
-    if (Array.isArray(cleanData.coHosts)) {
-      try {
-        var _snapC = await this._tRef(docId).get();
-        var _chBanco = _snapC.exists ? ((_snapC.data() || {}).coHosts) : null;
-        if (Array.isArray(_chBanco) && _chBanco.length) {
-          var _aceito = function (c) { return c && (c.status === 'active' || c.status === 'accepted'); };
-          var _porUid = {};
-          _chBanco.forEach(function (c) { if (c && c.uid) _porUid[c.uid] = c; });
-          var _regrediram = [];
-          cleanData.coHosts.forEach(function (c, i) {
-            if (!c || !c.uid) return;
-            var b = _porUid[c.uid];
-            if (!b || !_aceito(b) || _aceito(c)) return;      // não regrediu
-            cleanData.coHosts[i] = b;                          // devolve o estado do banco
-            _regrediram.push(c.uid);
-          });
-          if (_regrediram.length) {
-            if (window._warn) window._warn('[saveTournament] CO-ORGANIZACAO PROTEGIDA em ' + docId +
-              ': o save tentava devolver ' + _regrediram.length + ' aceite(s) para pendente — restaurado(s) (' + _regrediram.join(', ') + ').');
-            try { if (typeof window._captureException === 'function') window._captureException(new Error('cohost accept revert blocked: ' + docId)); } catch (_se) {}
-          }
-        }
-      } catch (_chErr) { /* o guard nunca derruba o save */ }
-    }
-
     var _allowReset = (options && options._allowConfigReset) || cleanData._allowConfigReset === true;
     delete cleanData._allowConfigReset; // flag transiente — nunca persistir no doc
     try {
@@ -1543,6 +1503,10 @@ window.FirestoreDB = {
     // omitir a chave preserva o valor autoritativo no servidor sem tentar forjá-lo.
     cleanData = Object.assign({}, cleanData);
     delete cleanData._phaseReadCertificate;
+    // O save genérico não altera cargo nem a projeção que concede acesso.
+    // O merge preserva os valores frescos, mesmo quando esta aba está atrasada.
+    delete cleanData.coHosts;
+    delete cleanData.adminUids;
     await this._tRef(docId).set(cleanData, { merge: true });
     /* SANDBOX DIVIDIDO: e as partes logo atrás — lendo o que está lá pra escrever só o
      * DELTA (diff canônico), nunca a coleção inteira de novo. Num torneio real esta linha
@@ -1750,6 +1714,10 @@ window.FirestoreDB = {
       var doc = await transaction.get(ref);
       if (!doc.exists) throw new Error('Tournament not found: ' + tournamentId);
       var data = doc.data();
+      var _hasCoHostsFresh = Object.prototype.hasOwnProperty.call(data, 'coHosts');
+      var _hasAdminUidsFresh = Object.prototype.hasOwnProperty.call(data, 'adminUids');
+      var _coHostsFresh = _hasCoHostsFresh ? JSON.parse(JSON.stringify(data.coHosts)) : undefined;
+      var _adminUidsFresh = _hasAdminUidsFresh ? JSON.parse(JSON.stringify(data.adminUids)) : undefined;
       // Capturar antes do mutator: um objeto da UI não é prova do certificado.
       var _phaseCertificateFromServer = Object.prototype.hasOwnProperty.call(data, '_phaseReadCertificate')
         ? JSON.parse(JSON.stringify(data._phaseReadCertificate)) : undefined;
@@ -1846,7 +1814,6 @@ window.FirestoreDB = {
       // `array-contains` de quem depende dele. Ver saveTournament (v1.8.96/1.9.84).
       // SANDBOX: _mergeMemberUids SUBSTITUI (não une) — ver saveTournament/persist-core.
       self._apagarEmailDoDocPublico(data, { integral: true }); // set integral: remover antes de limpar/dividir
-      data.adminUids    = self._computeAdminUids(data);
       data.memberUids   = window._mergeMemberUids(data, data.memberUids, self._computeMemberUids(data));
       if (data.testModeEnabled === true) data.refereeUids = [];
       try {
@@ -1937,6 +1904,12 @@ window.FirestoreDB = {
       // O cliente não pode alterar jogos físicos de produção nem decidir a marca.
       if (_phaseCertificateFromServer === undefined) delete _persist._phaseReadCertificate;
       else _persist._phaseReadCertificate = _phaseCertificateFromServer;
+      // O set integral conserva cargo e projeção do documento lido nesta transação.
+      // Aplicar depois dos strips evita que a sanitização genérica altere coHosts.
+      if (_hasCoHostsFresh) { clean.coHosts = _coHostsFresh; _persist.coHosts = _coHostsFresh; }
+      else { delete clean.coHosts; delete _persist.coHosts; }
+      if (_hasAdminUidsFresh) { clean.adminUids = _adminUidsFresh; _persist.adminUids = _adminUidsFresh; }
+      else { delete clean.adminUids; delete _persist.adminUids; }
       transaction.set(ref, _persist); // set (sem merge) DENTRO da txn = clobber-free
       // Devolve o estado autoritativo HIDRATADO (group.matches como refs) pro caller
       // sincronizar o AppStore sem depender de um render pra reconstruir os grupos.

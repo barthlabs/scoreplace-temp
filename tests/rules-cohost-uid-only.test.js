@@ -71,6 +71,12 @@ const ARR = vs => ({ arrayValue: { values: vs.map(S) } });
   out.donoEdita   = await req('PATCH', 'tournaments/t1?updateMask.fieldPaths=name', DONO,   { fields: { name: S('Confra 2') } });
   out.cohostEdita = await req('PATCH', 'tournaments/t1?updateMask.fieldPaths=name', COHOST, { fields: { name: S('Confra 3') } });
   out.zeEdita     = await req('PATCH', 'tournaments/t1?updateMask.fieldPaths=name', ZE,     { fields: { name: S('Confra do Ze') } });
+  out.adminIgual = await req('PATCH', 'tournaments/t1?updateMask.fieldPaths=adminUids', DONO,
+    { fields: { adminUids: ARR([DONO, COHOST]) } });
+  out.forjaAdmin = await req('PATCH', 'tournaments/t1?updateMask.fieldPaths=adminUids', DONO,
+    { fields: { adminUids: ARR([DONO, COHOST, ZE]) } });
+  out.forjaCoHost = await req('PATCH', 'tournaments/t1?updateMask.fieldPaths=coHosts', DONO,
+    { fields: { coHosts: { arrayValue: { values: [{ mapValue: { fields: { uid: S(ZE), status: S('active') } } }] } } } });
 
   // ── O CASO DA MIGRAÇÃO: admin SÓ por e-mail (adminUids vazio) ───────────────
   // Espelha os 3 torneios reais achados em produção antes do backfill.
@@ -142,6 +148,9 @@ ok(novo.criaTorneio === 200, 'setup: dono cria torneio com o próprio uid (got '
 ok(novo.donoEdita === 200, 'legítimo: dono (creatorUid) edita (got ' + novo.donoEdita + ')');
 ok(novo.cohostEdita === 200, 'legítimo: co-host em adminUids edita (got ' + novo.cohostEdita + ')');
 ok(novo.zeEdita === 403, 'controle: participante comum NÃO edita nome (got ' + novo.zeEdita + ')');
+ok(novo.adminIgual === 200, 'cliente antigo pode reenviar adminUids idêntico (got ' + novo.adminIgual + ')');
+ok(novo.forjaAdmin === 403, 'cliente não altera adminUids diretamente (got ' + novo.forjaAdmin + ')');
+ok(novo.forjaCoHost === 403, 'cliente não altera coHosts diretamente (got ' + novo.forjaCoHost + ')');
 
 ok(novo.adminSoPorEmail === 403,
   '🔒 SÓ-UID: admin apenas por adminEmails é NEGADO (got ' + novo.adminSoPorEmail + ')');
