@@ -26,6 +26,7 @@ Esses são **fatos conceituais**, não proposta de novos campos ou migração. O
 4. **Correção governada pelo estado esportivo.** Antes de recusar placar tardio ou correção, o servidor deve distinguir jogo pendente, vaga fixada, chave apenas prevista e chave já usada. Se uma mudança afetaria confronto publicado, responder com operação de revisão identificável, sem reescrever silenciosamente jogo/dupla/agenda.
 5. **Identidade, atomicidade e repetição.** Classificados atravessam fases por UID/ID manual, inclusive homônimos. Leitura fresca, validação, materialização, snapshot e recibo pertencem à mesma decisão transacional quando o efeito é imediato. Repetir o mesmo comando não duplica jogos nem altera semente, ordem ou marco temporal.
 6. **Categorias não são modos fechados.** As mesmas escolhas produzem o mesmo comportamento com nomes e IDs de torneio distintos. Uma disputa geral sem categorias não cria uma categoria fictícia; uma categoria que termina em ranking não precisa de chave eliminatória. O índice global é consequência do estado de todos os escopos relevantes, não autorização para ignorar uma categoria ainda em jogo.
+7. **Fase do jogo é imutável.** O vínculo de cada confronto à fase deve ser fixado quando ele nasce e usado por pontuação, rótulos, W.O. e resultado. Avançar `currentPhaseIndex` não reclassifica jogos anteriores. Para jogo sem vínculo demonstrável, a [auditoria do fallback](auditoria-identidade-fase-jogo-sem-indice.md) exige tratamento explícito da ambiguidade, sem inferência pelo índice global.
 
 ## Comandos e provas exigidas
 
