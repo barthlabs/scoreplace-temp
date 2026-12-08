@@ -4,6 +4,8 @@ Inventário do checkout local em 07/12/2026, após `91316c5ae`. O [manifesto por
 
 ## Alcance medido
 
+A [passagem pelo próximo jogo entre torneios](auditoria-proximo-jogo-timestamp.md) executou os comparadores da dashboard e `ScoreplaceNextMatch` com dois jogos sintéticos. O compromisso das 10h em objeto Timestamp perdeu para o das 11h em ISO; o mesmo instante em ISO venceu. O teste existente de 13 cenários passou, mas usa ISO. Nível **P** para seleção em VM e **T** para feed e navegador; a ocorrência de Timestamp nesse campo em dados reais não foi medida.
+
 A [passagem por membro versus atleta disputante](auditoria-membro-nao-e-atleta-disputante.md) executou o trecho real da contagem de torneios do jogador com documento completo e resumo derivados de um torneio sintético. Criador fora do elenco, inscrito e pessoa na espera retornaram todos um torneio disputado. Nível **P** para o predicado e a contagem em VM, **T** para rodapé, LetzPlay e histórico assíncrono; sem navegador ou Firestore. A fonte de vitórias do histórico persistente é distinta e não foi invalidada por esta prova.
 
 A [passagem pela completude dos indicadores](auditoria-indicadores-resumos-carregamento.md) executou o produtor de resumo, o filtro de estatísticas e o modal em memória. Dois torneios sintéticos com um inscrito cada mostraram `0/0` nos cartões de únicos/média quando ambos eram resumos, `1/1` quando um estava completo e `2/1` quando ambos estavam completos. Os testes de resumo e isolamento passaram. Nível **P** para a composição em VM e **T** para feed, troca ao abrir e navegador; sem consulta à produção.

@@ -25,6 +25,8 @@ O organizador escolhe as categorias, os dias, as faixas de horário, a quantidad
 
 ## Lacunas verificadas
 
+Na apresentação da agenda pessoal, a [auditoria do próximo jogo entre torneios](auditoria-proximo-jogo-timestamp.md) executou o comparador da dashboard: o jogo das 10h representado como Timestamp perdeu para o das 11h em ISO; ao trocar apenas a representação para ISO, venceu. O normalizador do instante precisa ser comum à seleção e à apresentação. Esta prova é condicional à chegada de Timestamp nesse campo; a origem persistida não foi medida.
+
 Além das lacunas abaixo, a [auditoria da agenda entre edição e reutilização](auditoria-agenda-reutilizacao.md) identifica o uso de rótulos como referências de categoria e a ausência de `scheduleWindow` em ambos os escritores de modelo. A agenda de um torneio existente é validada, mas ainda não constitui uma política reutilizável completa para outro evento. A [auditoria do relógio](auditoria-relogio-janela-operacional.md) demonstra que a agenda identifica o evento como concentrado, mas o marco de contagem regressiva vem das datas gerais das fases; a semântica anunciada pelo cartão precisa ser decidida explicitamente.
 
 A [prova da janela após renomear categoria](auditoria-janela-categoria-renomeada.md) executou o planejador com o mesmo ID de categoria e uma janela específica ainda referida pelo rótulo antigo. A nova sugestão deixou de aplicar essa janela e antecipou os jobs para o primeiro dia e horário gerais. A callable específica de definições não remapeia a agenda no corpo examinado; falta prova transacional da combinação.
