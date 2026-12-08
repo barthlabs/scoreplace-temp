@@ -19,6 +19,7 @@ Leitura estática e testes locais em 07/12/2026. Esta passagem cobre criação, 
 ## Contrato alvo verificável
 
 A [matriz de mutabilidade da configuração](contrato-mutabilidade-configuracao-torneio.md) separa a ficha dos comandos de inscrição, sorteio, resultado e reabertura. Seus gates dependem dos fatos já produzidos, não apenas do texto de `status`.
+A [matriz de mutabilidade do elenco](spec-mutabilidade-elenco.md) faz a mesma separação para vínculo, vaga esportiva, história e elegibilidade futura; ela reúne saídas e mudanças de dupla que hoje não compartilham um gate uniforme.
 
 
 1. **Estados independentes.** Visibilidade, abertura de inscrição, chave em rascunho/publicada, execução esportiva, encerramento oficial, pausa por abandono e exclusão têm fatos e transições próprios. Não sobrecarregar `status:'finished'` para significar título oficial e abandono sem classificação ao mesmo tempo sem discriminador autoritativo.
