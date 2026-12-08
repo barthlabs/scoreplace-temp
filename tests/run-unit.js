@@ -1497,6 +1497,7 @@ const SUITES = [
   'tests/operation-recovery-gate.test.js',
   'tests/operation-gate-sync.test.js',
   'tests/operation-gate-check-live.test.js',
+  'tests/sync-operation-legacy-gate-targeted.test.js',
   'tests/verify-function-source.test.js',
   'tests/next-match-available.test.js',
   'tests/fast8-category-court-queue.test.js',
