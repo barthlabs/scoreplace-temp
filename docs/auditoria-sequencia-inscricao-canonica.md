@@ -10,4 +10,6 @@ Para dupla fixa sem sequência explícita, `pairEntry` copia `Person.order.rank`
 
 Há ainda uma fronteira de tempo na própria transação: `applyCreates` projeta as entradas antes de o escritor adicionar `createdAt: serverTimestamp()`. A resposta imediata pode usar desempate por ordem do array/ID, enquanto uma leitura posterior usa o horário gravado. Esta passagem não mediu divergência concreta entre as duas fotografias nem empate de timestamps em inscrições concorrentes.
 
+A [sonda da leitura da organização](auditoria-ordem-unica-elenco-espera-canonica.md) compôs os dois subconjuntos projetados pela callable com o domínio e o leitor do cliente: uma pessoa em espera desde 10h apareceu atrás de outra confirmada às 11h; a promoção inverteu as posições exibidas.
+
 **Evidência P:** corpo do núcleo de criação, projetor gerado e alocador de sequência executados com dados sintéticos. **Evidência T:** encadeamento do handler e escritor lido, sem Firestore/emulador. Pendente: idempotência em corrida, comportamento da UI completa, pares reais e migração de inscrições antigas com `enrollSeq` explícito. Os testes existentes em `functions/test-registration-roster-core.js` verificam ordem com sequência explícita e casos sem sequência, mas não retirada intermediária nem a unidade de `p1Seq`/`p2Seq` quando a ordem vem de timestamp.
