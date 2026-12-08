@@ -33,6 +33,12 @@ O teste existente `tests/phase-chaining.test.js` passa por `materializeNextPhase
 
 Isso prova que o motor aceita **cortes entre fases classificatórias previamente configuradas**. Não prova que a ficha consiga criar essas fases ou que `rodadas.n` possa conter cortes após cada rodada. Também não autoriza equiparar automaticamente “rodada” e “fase”: transformar uma sequência de cortes em fases adicionais tem consequências para `currentPhaseIndex`, `phaseRounds`, agenda, reabertura e direitos de edição. O modelo de domínio precisa fixar quando uma rodada com corte se torna uma nova fase antes de codificar essa tradução.
 
+## Reabertura e revisão de uma fase ainda não jogada
+
+Em outro cenário sintético, inseri uma classificatória intermediária com `source.mapping` próprio entre a fase inicial e a eliminatória. `FORMAT2.configFromTournament` seguido de `compileToPhases` devolveu apenas **classificatória → eliminatória**, tanto com `fmt2` antigo presente quanto sem `fmt2`; o corte da fase intermediária desapareceu. `configFromTournament` reconstrói principalmente a primeira fase e a primeira eliminatória. A prova é do par de funções em memória, não de um salvamento real.
+
+`future-phase-config-core.plan` recebe `fmt2` e, depois do sorteio inicial, só admite mudanças nos caminhos ativos, `eliminatoria`, `classificados` e `classifScope`. Com a mesma fase intermediária sintética ainda sem jogos e uma mudança de `classificados`, a função retornou um plano com **somente a eliminatória** como fase futura. O handler de edição, quando usa esse plano, substitui `t.phases` por fase inicial mais fases retornadas. Assim, o contrato atual não preserva uma fase intermediária explícita que não esteja representada em `fmt2`. O cenário mistura deliberadamente `phases[]` mais amplo com `fmt2` antigo para medir a fronteira de compatibilidade; não foi demonstrado que tal documento exista em produção ou que passe por toda a transação de edição. Para uma série genérica de cortes, a ficha e o plano de edição precisam preservar cada decisão futura e recusar uma revisão que apagaria uma etapa.
+
 | Cenário mínimo | Decisão do organizador | Resultado requerido |
 | --- | --- | --- |
 | Oito elegíveis, duas rodadas sem corte | Manter elenco, mudar ou não os grupos/pareamento | Oito elegíveis na segunda rodada; nova formação de grupos não implica eliminação. |
