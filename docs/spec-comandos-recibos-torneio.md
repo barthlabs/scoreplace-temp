@@ -28,6 +28,7 @@ Base: commit `6824f2cdb`, 07/12/2026. Esta passagem trata da segurança de repet
 - A consulta de recibo regional procura o ID nas regiões e confere o ator no servidor. A ausência em uma região indisponível não é tratada como ausência global; o roteador conserva a intenção. Ainda falta medir reconciliação de resultados, outbox e projeções quando o efeito existe mas a resposta nunca chegou.
 - A [apuração da enquete de pré-sorteio](auditoria-enquete-pre-sorteio-efeito.md) é outro comando fora do roteador. Seu `resolved:true` impede nova apuração, mas antecede o despacho da contingência pelo navegador; em repetição, `changed:false` impede o despacho. O marcador não é recibo do efeito esportivo.
 - `reconcileBracket` também fica fora do roteador: uma abertura da chave pode iniciar reparos e [fechamento esportivo](auditoria-reconciliacao-chave-fechamento.md) sem `operationId` nem indicador de fechamento próprio no retorno. O handler simulado levou um participante até o gravador e, no replay, retornou `changed:false` sem estado do torneio. Commit Firestore e deduplicação de avisos após resposta perdida não foram provados nesta passagem.
+- [Ocupar placeholder](auditoria-placeholder-jogo-concluido.md) é outra porta sem `operationId`: após um sucesso simulado que retira o suplente da espera, repetir a mesma chamada devolveu `failed-precondition`, sem recibo que identifique o primeiro efeito. A prova é do corpo da callable com estado em memória, não do Firestore.
 
 ## Evidência desta passagem
 
