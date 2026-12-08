@@ -4,6 +4,8 @@ A [auditoria transversal de identidade](contrato-identidade-categoria-configurac
 
 A [auditoria da exclusão de categoria inscrita](auditoria-exclusao-categoria-inscrita.md) separa o botão “excluir vazia” da transição canônica que pode retirar uma categoria usada antes do sorteio: o núcleo marca a inscrição antiga como retirada e cria uma inscrição confirmada sem categoria. O resultado preserva a pessoa, mas a autorização e a apresentação dessa mudança ainda exigem contrato explícito.
 
+A [auditoria da mesclagem](auditoria-mesclagem-categorias-jogos.md) identifica outro limite: no caminho legado, juntar categorias também troca o rótulo de jogo já concluído. Desfazer a junção restaura o elenco, mas preserva o jogo na categoria mesclada. A intenção para fatos históricos precisa ser distinta da intenção para novas inscrições e confrontos.
+
 A [auditoria da espera em categorias paralelas](auditoria-espera-categorias-paralelas.md) mostra que o núcleo calcula um único estado para um pedido com várias categorias: se A está cheia e B tem vaga, pedir as duas juntas põe ambas em espera; pedir B sozinha a confirma. A decisão entre pedido indivisível e capacidade independente por categoria ainda precisa ser fechada como política de produto.
 
 A [auditoria do recibo da espera](auditoria-recibo-espera-inscricao.md) mostra que a resposta pública perde o motivo da espera e que a tela atribui toda entrada na fila a sorteio já realizado, prometendo convocação. Espera por lotação antes do sorteio é um caso diferente; mensagem e recibo precisam representar o estado persistido.

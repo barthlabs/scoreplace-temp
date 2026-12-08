@@ -62,6 +62,13 @@ equivale à execução da escolha vencedora: o servidor grava `resolved:true`, e
 o navegador inicia a contingência depois. Uma resposta perdida pode impedir
 o despacho na repetição; ainda falta recibo recuperável do efeito.
 
+A [mesclagem de categorias](auditoria-mesclagem-categorias-jogos.md) revela uma
+diferença de mutabilidade entre portas: a edição tipada bloqueia mudança após
+sorteio, enquanto a porta legada de mesclagem alcançou o escritor simulado com
+categoria de jogo concluído alterada. Desmesclar restituiu o elenco, mas não o
+rótulo histórico do jogo. A política para alterações futuras e retrospectivas
+ainda precisa de decisão separada.
+
 Os IDs abaixo identificam requisitos desta reconstrução, **não** campos ou versões do banco. “Observado” indica código e teste localizados; não implica aceitação de todas as combinações. “Pendente” exige especificação ou prova adicional.
 
 | ID | Requisito do produto | Evidência atual | Estado |
