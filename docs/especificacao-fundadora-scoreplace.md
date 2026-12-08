@@ -97,6 +97,13 @@ Os IDs abaixo identificam requisitos desta reconstrução, **não** campos ou ve
 | SP-SUP-01 | Web, app e relógio executam a regra esportiva e as permissões da mesma configuração; diferenças de plataforma ficam nas entradas e transportes. Registro de saúde é capacidade pessoal separada do placar. | `index.html`, `capacitor.config.json`, `js/watch-bridge.js`, [spec de superfícies](spec-superficies-cliente.md), [entrega do snapshot](auditoria-entrega-snapshot-relogio.md), [treino e saúde](spec-treino-saude-relogio.md). | Contrato alvo; a ponte deduplica estado após falha/ausência do plugin e o registro do listener não acompanha disponibilidade tardia no cenário sintético. Os plugins nativos não confirmam recebimento no relógio. O Wear OS limpa o treino antes de receber confirmação do celular; a fila Android só protege a etapa seguinte. Paridade real de login, push, placar, treino e reconciliação ainda precisa de prova por plataforma. |
 | SP-SUP-02 | Atualizações e mensagens entre superfícies têm versão, autoria, autorização e retomada segura. | `js/native-update.js`, `extension/content.js`, `js/views/letzplay-bridge.js`, [spec de superfícies](spec-superficies-cliente.md), [auditoria de procedência](auditoria-procedencia-letzplay.md). | Parcial: política nativa e gates existem; a ponte aceita `postMessage` da própria página sem autenticar a extensão, enquanto a Function protege o UID de destino. O acervo compartilhado tem outra autoridade de escrita. |
 
+O [histórico do perfil](auditoria-historico-torneio-ranking-perfil.md) também
+tem uma classificação de apresentação divergente: o agrupador passa uma string
+de formato para um helper que lê `t.format` de um objeto; no caso sintético
+`'Liga'`, a linha e o contador caem em “Torneios”, não em “Rankings”. A
+semântica futura das abas precisa ser definida independentemente de nomes de
+eventos e da sequência visual da ficha.
+
 ## Design system e ordem das decisões
 
 Esta especificação vem **antes** da ordem final da interface: identifica conceitos, dependências e estados válidos. O design system define depois a apresentação progressiva, os componentes canônicos e a sequência da ficha junto ao proprietário. O fluxo de decisões proposto em 03/11/2026 foi rejeitado; nenhum módulo ou ordem de controles atual pode validá-lo por si só. Uma regra nova de interface só vira skill canônica depois de decisão aprovada e prova em componente compartilhado.
