@@ -21,6 +21,10 @@ A [auditoria da privacidade do espelho](auditoria-privacidade-espelho-perfil.md)
 A [auditoria do perfil na análise de inscritos após fusão](auditoria-perfil-inscrito-apos-fusao.md) reproduz outra divergência de projeção: a callable pode resolver um UID absorvido para o sobrevivente, mas a tela indexa a resposta pelo novo UID e procura o antigo. O perfil autorizado deixa de aparecer na linha sem que a inscrição seja alterada. A junção deve preservar a identidade do registro e a do perfil resolvido separadamente.
 
 A [auditoria da divisão entre Torneios e Rankings](auditoria-historico-torneio-ranking-perfil.md) reproduz uma divergência de tipo no agrupador do histórico: ele passa uma string para `_isLigaFormat`, que espera um objeto. Uma competição sintética com `tournamentFormat:'Liga'` entrou em “Torneios” e não contou em “Rankings”. O critério futuro das abas não deve ser inferido do nome do evento ou confundido com a topologia esportiva.
+As duas rotas de histórico entregam `format` como string da raiz. Isso basta
+para a compatibilidade de rótulo, mas não para definir a apresentação de uma
+competição híbrida: o compilador produz `format:'Liga'` tanto com uma
+classificatória isolada quanto com classificatória seguida de eliminatória.
 
 1. **Escopo da privacidade.** A interface explica que placares da chave continuam visíveis, o que é coerente com a autoridade do torneio. Porém o espelho `usersPublic` expõe `_rankStats` e `_trophyIds` a qualquer autenticado mesmo quando a ficha de desempenho foi fechada. O produto precisa decidir se a preferência cobre também resumos públicos e comparação entre amigos, e documentar exatamente o que continua visível.
 2. **Data de nascimento.** O espelho publica `birthDate` porque um desempate histórico lê a data de terceiros. A necessidade de desempate não prova que todos os usuários autenticados precisem ler o valor bruto. Decidir se o servidor pode aplicar o critério e expor só a decisão ou uma faixa adequada.
