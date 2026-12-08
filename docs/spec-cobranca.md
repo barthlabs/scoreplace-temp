@@ -12,6 +12,8 @@ A [auditoria da isenção da taxa do torneio](auditoria-isencao-taxa-torneio.md)
 
 A [auditoria do comprovante em torneio só para a organização](auditoria-comprovante-torneio-organizacao.md) cruza cobrança com visibilidade. Os núcleos aceitaram uma inscrição paga nesse modo e produziram débito pendente, mas `memberUids` omitiu a pessoa; a Rule de Storage exige esse índice para criar o comprovante. Falta definir se a combinação deve ser recusada na inscrição ou suportada com autorização própria do fato financeiro, e prová-la em emulador.
 
+A [spec da importação de inscritos](spec-importacao-inscritos-externos.md) registra outra fronteira: o modo individual recusa preço positivo, mas o núcleo de duplas substituiu nomes de dois placeholders já confirmados em torneio sintético pago sem criar débito. O estado que permitiu esses placeholders e a política de quitação externa ainda precisam ser definidos; a prova não representa um pagamento real.
+
 ## Pagamento da inscrição ao organizador
 
 | Decisão/estado | Comportamento localizado | Limite |

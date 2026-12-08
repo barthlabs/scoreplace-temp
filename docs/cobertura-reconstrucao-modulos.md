@@ -4,6 +4,8 @@ Inventário do checkout local em 07/12/2026, após `91316c5ae`. O [manifesto por
 
 ## Alcance medido
 
+A [passagem pela importação assistida](spec-importacao-inscritos-externos.md) rastreou parser, alocação, cliente, prévia, blocos, núcleo e fronteira canônica. Em memória, o núcleo de duplas aceitou nomes em placeholders confirmados de torneio sintético com cobrança positiva, sem débito; o núcleo individual recusou e o fingerprint foi igual para preço zero/positivo. `tests/tournament-import.test.js` passou. Nível **P** para esses núcleos e fingerprint, **T** para callable, foto, recibo e tela; não houve emulador ou torneio real.
+
 A [passagem pelo vínculo de vaga manual](spec-vinculo-identidade-vaga-manual.md) começou a cobrir `js/views/tournaments-claim.js` e os núcleos de convite e reivindicação. `suggestions` real apresentou a mesma vaga a “Ana Maria Costa” e “Ana Paula Costa” quando o nome manual era “Ana Costa”; os quatro testes dirigidos existentes passaram. Nível **P** para o resolvedor nominal em memória e testes existentes, **T** para as três callables e a interface; o novo contraexemplo não foi executado em emulador, e o restante das projeções de inscrição/jogo não foi revalidado nesta passagem.
 
 A [passagem pela súmula operacional](spec-sumula-operacional.md) começou a cobrir `js/views/tournament-sumula.js`: comparou o resolvedor efetivo de pontuação de uma partida a duas páginas sintéticas do PDF. Pontuação simples até 7 e override da fase foram rotulados como um set a 6. Nível **P** para seleção do modelo e comandos de página em memória; **T** para acesso pelo botão, origem dos jogos, impressão e histórico do elenco. `tests/tournament-sumula.test.js` passou, mas não cobre esses contraexemplos nem as 1.359 linhas do módulo integralmente.
