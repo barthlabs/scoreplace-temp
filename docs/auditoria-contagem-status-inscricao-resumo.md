@@ -14,6 +14,8 @@ Executei `verifiedRoster`, `canonicalCounts`, `helpersComInscricoes` e `buildSum
 
 Isso prova divergência no núcleo para uma fotografia válida de quatro estados. Não prova quantos torneios reais a exibem nem se uma tela específica chama todos esses três campos sob o mesmo texto; é preciso conferir cada apresentação.
 
+A passagem seguinte confirmou que `competitorsCount` chega ao rótulo **Inscritos** da dashboard quando a tela lê o resumo. No documento completo, `_countCompetitors` inclui espera deliberadamente; o [destaque de sorteio](auditoria-destaque-sorteio-espera.md) mostra por que esse total inclusivo não pode ser reutilizado como se fosse número de confirmados aptos. A escolha do significado público de “Inscritos” permanece uma decisão de produto a explicitar.
+
 ## Contrato alvo verificável
 
 1. Cada número publicado declara sua unidade: inscrições registradas, confirmadas que ocupam vaga, pendentes, espera, reservas e times são medidas distintas. O número rotulado como competidores deve seguir a política esportiva de vagas e o mesmo estado que produz o elenco, ou receber outro nome e apresentação explícita.
