@@ -2,6 +2,8 @@
 
 Passagem dirigida em 08/12/2026, com jogos sintéticos e sem alteração de produto. A escolha do “Seu próximo jogo” cruza torneios; a ordem deve depender do compromisso esportivo e do instante, não da representação recebida do Firestore.
 
+**Reclassificação após rastrear escritores:** os caminhos normais de agenda examinados em [horário sem fuso na porta de edição](auditoria-horario-sem-fuso-agenda.md) produzem string ISO. Não foi localizada uma porta atual que grave objeto Timestamp em `m.scheduledAt`. O contraexemplo abaixo prova uma divergência de robustez se esse objeto chegar, mas não demonstra defeito corrente em agenda publicada. A porta genérica aceita texto de data sem fuso; essa lacuna de escrita tem evidência mais direta.
+
 ## Caminho e intenção localizados
 
 `js/views/dashboard.js` reúne jogos pendentes do próprio atleta em `noResult` e `upcoming`, chama `_dashboardUpcomingCards` e mostra o primeiro em “Seu próximo jogo”. `_dashboardSelectNextMatch` escolhe primeiro o jogo de menor `m.round` em cada torneio e, só depois, compara os representantes entre torneios. `_dashboardNextMatchCompare` ordena lados definidos com horário, lados definidos sem horário, lado pendente com horário e lado pendente sem horário. Dentro da mesma classe usa o horário, depois rodada, número e ID. `ScoreplaceNextMatch.knownSide` reconhece marcadores de vaga ainda indefinida. O teste `tests/dashboard-proximo-jogo-agendado.test.js` cobre a precedência de rodada dentro de um torneio, horário ISO entre torneios e cartões extras.
