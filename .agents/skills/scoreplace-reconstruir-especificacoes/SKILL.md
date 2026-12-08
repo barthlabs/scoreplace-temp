@@ -155,6 +155,8 @@ Para prontidão de sorteio, execute o núcleo `drawInitial` com o mesmo cenário
 
 Para avanço de fase, consulte `docs/auditoria-fase-incompleta-sem-jogos-pendentes.md`. Avalie `phaseComplete` junto com rodadas planejadas/materializadas e `pendingMatches`; `false` com lista vazia pode significar rodada ainda não gerada. Compare o motivo do servidor com o texto e a ação da interface, sem usar “conclua jogos” para toda incompletude.
 
+Para botão de próxima rodada, consulte `docs/auditoria-rodada-posterior-alem-do-plano.md`: execute o renderer com uma de duas e duas de duas rodadas completas. Confira a mesma revisão do plano no botão, no comando e na callable; uma ação visual disponível após o teto pode acionar a geração indevida que o servidor também aceita.
+
 Ao avaliar reenvio e concorrência, distinga UUID da intenção, hash do payload, recibo atômico, protocolo para cliente legado e atualização visual após replay. Registre retenção do recibo e cobertura por operação; um comando idempotente não torna automaticamente idempotentes as demais callables. Simule perda de resposta depois do commit e colisão de UUID sempre que a fronteira autoritativa for executável localmente.
 
 Em visibilidade, faça uma matriz separada de consulta/lista, abertura direta por ID e leitura de cada subcoleção. Compare os textos da ficha e do cartão com as Rules, inclusive estados históricos sem flags. Não infira confidencialidade de uma lista que esconde o item: uma Rule de `get` pode permitir acesso por link. Confirme a política de migração antes de mudar a interpretação de documentos legados.

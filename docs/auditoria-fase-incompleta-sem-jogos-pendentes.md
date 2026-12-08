@@ -8,6 +8,8 @@ Base: commit `d28db8c71`, 08/12/2026. Passagem por leitor de fase, comando de av
 
 `advanceMultiPhase` no cliente junta todos os casos restantes em um alerta: **“Conclua todos os jogos da fase atual antes de avançar.”** A callable `advanceTournamentPhase` usa `phase-pending-decision-core::decide` sobre o agregado fresco e devolve `phase-incomplete`; não interpreta ausência de jogo pendente como conclusão. `closePhaseLeagueRound` é uma porta distinta para gerar rodada incremental; a [auditoria de rodada além do plano](auditoria-rodada-posterior-alem-do-plano.md) já mostrou guardas que ainda faltam nessa porta.
 
+A passagem complementar pelo renderer confirmou que o botão de encerrar e gerar a próxima rodada aparece com uma de duas rodadas resolvida, mas também com as duas de duas já resolvidas. Portanto, a ação apropriada para o primeiro estado existe, enquanto o mesmo comando continua oferecido no estado em que deveria respeitar o teto do plano.
+
 ## Prova dirigida
 
 Montei três fases sintéticas, com a fase 1 configurada para duas rodadas. Em `phaseRounds[1]` coloquei somente a rodada 1 com um jogo decidido e `currentPhaseIndex:1`. Os leitores e o decisor reais retornaram:

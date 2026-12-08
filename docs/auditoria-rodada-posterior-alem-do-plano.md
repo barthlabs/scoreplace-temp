@@ -16,9 +16,16 @@ Executei em seguida o corpo real de `closePhaseLeagueRound` num harness de calla
 
 Este é um problema diferente da [rodada extra da fase posterior pela porta legada](auditoria-rodada-extra-fase-posterior.md): aquela opera `t.rounds` da fase inicial; esta usa o slot posterior correto, mas aceita uma fase histórica e ultrapassa o plano.
 
+## Comando mostrado na chave
+
+Passagem complementar em 08/12/2026, base `f2625abc8`: `js/views/bracket.js::renderBracket` passa `phaseLeagueCadence` a `renderStandings` quando a fase posterior é liga incremental. Nesse renderer, o botão **“Encerrar rodada e sortear próxima”** depende de organização, torneio não finalizado e jogos da rodada atual completos; não compara a rodada atual com `phases[phaseIdx].rounds`. `_phaseCloseLeagueRound` encaminha `phaseIdx` e `force` para a callable já auditada.
+
+Executei `renderStandings` real no harness com fase planejada para **duas** rodadas, organizador e confrontos resolvidos. Com uma rodada gerada, o botão apareceu; com as duas rodadas geradas e resolvidas, **também apareceu**. O teste existente `tests/fechar-rodada-liga-nao-duplica-nem-sobrescreve.test.js` passou (8 verificações), mas inspeciona despacho, autorização e transação, não o limite do plano no botão. A prova do renderer usa uma ficha sintética preparada para a função; não substitui teste de navegação pelo `renderBracket` completo.
+
 ## Contrato a fechar
 
 1. “Encerrar a rodada atual” precisa identificar o torneio e a fase correntes no documento fresco. Índice vindo do cliente é condição de concorrência a conferir, não autoridade para escolher outra fase.
 2. O número configurado é teto da geração ordinária. Extensão deliberada deve ser decisão e comando separados, com novo total persistido antes de gerar jogo, agenda revista e recibo; nenhuma rodada já publicada pode ser refeita.
+   O botão ordinário deve sumir ou virar ação explícita de extensão quando esse teto for atingido; a callable deve aplicar a mesma guarda.
 3. Antes de gerar, verificar fase classificatória incremental, torneio não encerrado, última rodada decidida ou política explícita de pendências e ausência de avanço para fase seguinte. Provar que o gerador e o fechamento consultam a mesma revisão do plano.
 4. Testar no emulador fase atual em 1, fase avançada em 2, total atingido, `force`, retry, dois IDs sintéticos e torneio dividido. Conferir `phaseRounds`, resultados físicos, agenda, histórico e notificação.
