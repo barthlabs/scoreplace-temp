@@ -197,7 +197,7 @@ functions/registration-migration-core.js	functions	216	não
 functions/registration-mutations-core.js	functions	263	sim
 functions/registration-payment-core.js	functions	336	sim
 functions/registration-payment-service.js	functions	248	sim
-functions/registration-roster-core.js	functions	4	não
+functions/registration-roster-core.js	functions	4	sim
 functions/reminder-core.js	functions	45	não
 functions/reminder-run.js	functions	87	não
 functions/rename-canonical-participant-core.js	functions	88	não
