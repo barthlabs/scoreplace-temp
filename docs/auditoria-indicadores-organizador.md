@@ -2,6 +2,8 @@
 
 Passagem dirigida em 08/12/2026, sem dados reais nem alteração de produto. A unidade de cada indicador é decisão de domínio, não consequência do formato do array `participants`.
 
+A [passagem sobre resumos e carregamento](auditoria-indicadores-resumos-carregamento.md) encontrou uma falha anterior às duas contagens abaixo: o feed normal entrega documentos leves sem `participants`, e o modal mostra zero até que torneios sejam abertos. Tratar as divergências desta página depois de fixar a fonte e a completude do agregado.
+
 ## Caminho localizado
 
 `js/views/tournaments-analytics.js::_showPlayerStats` inclui `_buildOrganizerAnalyticsForModal` na ficha própria. O bloco exige UID da conta visualizada igual ao atual, pelo menos dois torneios elegíveis e `organizerUid`/`creatorUid` igual ao UID. O leitor `_statsEligibleTournaments` determina quais torneios entram; sua abrangência ainda precisa de prova integrada. `index.html` carrega o módulo. `js/views/dashboard.js::_buildAnalyticsSection` contém uma cópia da lógica, mas a busca de referências no JavaScript localizou apenas sua definição; portanto não a trato como painel em uso.
