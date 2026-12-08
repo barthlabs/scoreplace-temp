@@ -1097,6 +1097,7 @@
       formatCode: elimDuplaRR ? 'elim_dupla' : 'elim_simples',
       format: elimDuplaRR ? 'Dupla Eliminatória' : 'Eliminatórias Simples',
       reiRainha: false, drawMode: 'sorteio', rounds: 1,
+      politicaDaChave: e0.politicaDaChave || 'repescagem',
       gruposCount: 1, gruposClassified: cutRR,
       source: {
         type: 'previous_phase', fromPhaseOffset: 1,

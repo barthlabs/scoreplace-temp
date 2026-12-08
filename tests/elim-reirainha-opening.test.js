@@ -42,6 +42,20 @@ function cfg(over) {
   ok(p1.mapping && p1.mapping[0].rankTo === 4, '(1) mapping rankTo = corte (4)');
 })();
 
+// A política da chave da eliminatória precisa atravessar ambos os caminhos de abertura.
+// A fase Rei/Rainha não é uma chave e não deve receber essa decisão.
+[false, true].forEach(function (classifAtiva) {
+  ['bye', 'repescagem', 'sobra_unica'].forEach(function (politicaDaChave) {
+    var configured = cfg({ classifAtiva:classifAtiva,
+      eliminatoria:{ ativa:true, openReiRainha:true, reiRainhaCut:4, linhas:1,
+        politicaDaChave:politicaDaChave, terceiro:false, grandFinal:false } });
+    var compiled = F.compileToPhases(configured, {sport:'Beach Tennis'});
+    var elimination = compiled.phases[compiled.phases.length-1];
+    ok(elimination.kind === 'elimination' && elimination.politicaDaChave === politicaDaChave,
+      '(1) política ' + politicaDaChave + ' chega à eliminatória após abertura RR, classif=' + classifAtiva);
+  });
+});
+
 (function () {
   var out2 = F.compileToPhases(cfg({ eliminatoria: { ativa: true, openReiRainha: true, reiRainhaCut: 2, formacao: 'equilibrio', linhas: 1 } }), { sport: 'Beach Tennis' });
   ok(out2.phases[1].source.qualifyTopN === 2, '(1) corte 2 → qualifyTopN 2');
@@ -124,6 +138,23 @@ var cs = function (g) { return g.players.map(function (p) { return { name: p.nam
 var groups = [grp(['A1', 'A2', 'A3', 'A4']), grp(['B1', 'B2', 'B3', 'B4'])];
 function members(team) { return (team.participants || []).map(function (m) { return m.name; }); }
 function sameGroup(ns) { var pre = ns.map(function (n) { return n[0]; }); return pre.every(function (p) { return p === pre[0]; }); }
+
+(function policyChangesRealBracket() {
+  var sixPairs = groups.concat([grp(['C1', 'C2', 'C3', 'C4'])]);
+  [false, true].forEach(function (classifAtiva) {
+    [['bye',6],['repescagem',7],['sobra_unica',6]].forEach(function (choice) {
+      var configured = cfg({classifAtiva:classifAtiva,
+        eliminatoria:{ativa:true,openReiRainha:true,reiRainhaCut:4,linhas:1,
+          politicaDaChave:choice[0],terceiro:false,grandFinal:false}});
+      var phases = F.compileToPhases(configured,{sport:'Beach Tennis'}).phases;
+      var result = E.buildPhaseBrackets(sixPairs,phases[phases.length-1],cs,
+        'opening-policy-' + choice[0] + '-' + classifAtiva);
+      ok(result.matches.length === choice[1],
+        '(2) seis duplas, política ' + choice[0] + ', classif=' + classifAtiva +
+        ' → ' + choice[1] + ' jogos (veio ' + result.matches.length + ')');
+    });
+  });
+})();
 
 (function idsDeFaseSeguros() {
   var base = { formatCode: 'elim_simples', fixedPairs: true, grandFinal: false,
