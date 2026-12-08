@@ -4,6 +4,8 @@ Inventário do checkout local em 07/12/2026, após `91316c5ae`. O [manifesto por
 
 ## Alcance medido
 
+A [passagem pela súmula operacional](spec-sumula-operacional.md) começou a cobrir `js/views/tournament-sumula.js`: comparou o resolvedor efetivo de pontuação de uma partida a duas páginas sintéticas do PDF. Pontuação simples até 7 e override da fase foram rotulados como um set a 6. Nível **P** para seleção do modelo e comandos de página em memória; **T** para acesso pelo botão, origem dos jogos, impressão e histórico do elenco. `tests/tournament-sumula.test.js` passou, mas não cobre esses contraexemplos nem as 1.359 linhas do módulo integralmente.
+
 A [passagem pelo PDF de regulamento ligado a ID](auditoria-pdf-regulamento-id-historico.md) seguiu a precedência da referência na subcoleção, os HTMLs históricos e o fallback sem anexo. O teste existente passou e uma sonda em VM confirmou anexo presente versus ausente no mesmo ID. Nível **P** para essa seleção em memória, **T** para a busca Firestore e a apresentação no navegador; não houve censo de documentos reais nem download integrado.
 
 A [passagem pelos desativados e W.O. entre fases](auditoria-inativos-wo-elenco-canonico.md) reconciliou a regra atual com o histórico e executou o corpo de `resolvePhaseInactives` com elenco legado/canônico e escolhas `keep`/`remove`. A guarda recusou apenas `remove` canônico, antes do gravador simulado, embora a tela o ofereça; `deenrollParticipant` tem outra transição canônica individual. Nível **P** para os quatro ramos do handler em VM, **T** para painel e desinscrição individual; sem Firestore, navegador ou torneio real.
