@@ -65,6 +65,13 @@ objeto local sem aguardar o recibo da Function, que o harness não fornece. As
 517 asserções falhas precisam ser tratadas como falha de cobertura até que a
 fronteira do servidor seja exercitada; não são 517 defeitos esportivos provados.
 
+Na porta automática por categoria, a [auditoria do marcador com jogo pendente](auditoria-marcador-categoria-com-jogo-pendente.md)
+mostra que reparar uma chave oficial já instalada pode marcar a categoria
+como materializada antes de conferir os jogos classificatórios restantes.
+Esse marcador é lido pela guarda de lançamento de resultado. O contrato de
+estado precisa separar integridade da chave, conclusão da classificação e
+possibilidade de lançar/corrigir placar.
+
 A [auditoria de rodada extra](auditoria-rodada-extra-fase-posterior.md) distingue
 acrescentar uma rodada à classificatória corrente de re-sorteio e avanço. A
 fase inicial usa `t.rounds`; uma classificatória posterior incremental usa
