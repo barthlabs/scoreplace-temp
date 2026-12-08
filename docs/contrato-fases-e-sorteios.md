@@ -78,6 +78,13 @@ de “suíço”: após cada rodada, os pontos podem mover pessoas entre cluster
 planejador evita repetir parceiros, adversários e sobras até esgotar as opções
 do cluster, mas não bloqueia uma repetição inevitável.
 
+Mover pessoas entre clusters não é cortá-las para a próxima rodada. A
+[spec de progressão e cortes](spec-progressao-rodadas-classificatorias.md)
+separa pareamento por desempenho, seleção de classificados e transição entre
+etapas. O compilador da ficha atual não gera uma sequência configurável de
+cortes intermediários, ainda que o motor consiga receber um pool classificado
+numa fase posterior. Não inferir essa capacidade de `rodadas.n`.
+
 Super 8 tem duas variações dentro da classificatória. Na variação de duplas,
 oito duplas formadas ou sorteadas antes dos jogos permanecem fixas e cada uma
 enfrenta as outras sete uma vez: 28 confrontos em sete rodadas, sem repetição.

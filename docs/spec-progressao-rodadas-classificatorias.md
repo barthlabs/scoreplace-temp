@@ -1,0 +1,36 @@
+# Progressão e cortes entre rodadas classificatórias
+
+Leitura do checkout em 07/12/2026, após `da7051252`. O futuro ranking citado pelo proprietário é **exemplo** de uma capacidade geral: admitir um elenco amplo, com categorias ou sem elas, disputar rodadas sucessivas e classificar participantes para etapas seguintes. O número de pessoas, a quantidade de rodadas, os cortes e a forma dos confrontos pertencem à configuração do organizador. Esta spec não define a ordem visual da ficha, rejeitada anteriormente.
+
+## Decisões que o modelo precisa expressar
+
+1. **Entrada:** pessoas ou duplas, categorias independentes ou classificação geral, identidade estável e política de inscrição/ausência em cada etapa.
+2. **Rodada:** quem entra, como se formam grupos e confrontos, qual regra de pontuação vale, se o pareamento usa sorteio, colocação anterior ou outra política validada. Reordenar por desempenho mantendo todas as pessoas é diferente de cortar o elenco.
+3. **Corte:** depois de qual rodada, quantas pessoas/duplas passam por grupo, categoria ou geral, como se resolvem empates e sobras e o que acontece com quem não passou. Um valor único de “classificados” para a passagem à eliminatória não descreve necessariamente uma série de cortes intermediários.
+4. **Memória:** declarar se classificação, pontos, saldos e restrições de reencontro são acumulados ou reiniciados a cada etapa. Persistir a fotografia de origem, qualificados, regra e versão antes de materializar a rodada seguinte.
+5. **Destino:** uma etapa pode alimentar outra classificatória, uma eliminatória ou encerrar o torneio com colocações. A agenda precisa considerar o elenco restante, janelas e quadras antes de publicar jogos; resultados tardios não podem reescrever uma etapa já disputada.
+
+Esses são eixos de contrato, não afirmações de que cada combinação já seja válida. Quantidades exatas, critérios de pontuação, desempates e política de reclassificação permanecem decisões de produto a fechar por variante, sem derivá-las do nome de um torneio.
+
+## O que o código atual representa
+
+| Fronteira | Evidência localizada | Limite |
+| --- | --- | --- |
+| Ficha e compilador | `js/views/format2.js::compileToPhases` deriva `phases[]` de `classifAtiva`, `rodadas`, `classificados` e `eliminatoria`. `classificationPairing` pode recalcular clusters por colocação a cada rodada. | `rodadas.n` repete confrontos dentro da mesma classificatória; a seleção de `classificados` aparece na `source` da fase seguinte. Não há lista configurável de cortes por rodada no `fmt2` compilado. |
+| Motor de transição | `js/views/phases-engine.js::selectQualifiers` lê `cfg.source` da **próxima fase** e constrói entradas por destino. `buildPhaseLeagueStage` e `_phaseGenNextLeagueRound` conseguem operar uma classificatória posterior a partir de um pool classificado. | O motor aceita estruturas de fase mais amplas que as produzidas pela ficha. Isso não prova que o organizador consiga salvar, editar, validar e executar uma série arbitrária de cortes. A [rodada extra posterior](auditoria-rodada-extra-fase-posterior.md) ainda tem uma porta manual presa a `t.rounds`. |
+| Classificação ao longo da rodada | `js/views/bracket-logic.js::_generateNextRound` usa classificação e histórico de adversários para formar a próxima rodada; a função usa o elenco ativo e não cria, por si, uma `source` de qualificação para a rodada seguinte. | Reparear por ranking não significa eliminar participantes entre rodadas. Corte exige recibo e fonte explícitos. |
+| Estado persistido | `t.rounds` guarda a fase inicial incremental; `phaseRounds[i].rounds` guarda uma posterior. `phases[]` e `currentPhaseIndex` descrevem transições. | Não se deve armazenar cortes intermediários somente como filtros transitórios de UI; correção de resultado, reabertura, agenda, templates e clientes instalados precisam encontrar a mesma fotografia. |
+
+## Prova dirigida do alcance da ficha
+
+Carreguei `format2.js` no harness Node existente e compilei quatro configurações sintéticas de Beach Tennis. A saída foi: apenas classificatória → `[classification]` com `rounds:4`; classificatória mais eliminatória → `[classification, elimination]`, com `source:'previous_phase'` e `qualifyTopN:2` na segunda; eliminação direta → `[elimination]`; classificatória mais formação Rei/Rainha mais eliminatória → `[classification, classification, elimination]`, sendo a fase intermediária o arranjo específico `openReiRainha`. Em outro caso, acrescentei uma propriedade `phases` com duas classificatórias e cortes ao objeto `fmt2`: `normalize` a conservou, mas `compileToPhases` produziu somente a classificatória inicial configurada (`rounds:5`, `source:'enrollment'`).
+
+Nível **P** para essas saídas do compilador em memória; **T** para a trilha de `selectQualifiers`, geradores, UI e persistência. Não houve criação/edição em navegador, validação de Function, sorteio nem Firestore. A ausência de uma configuração de cortes sucessivos foi constatada nos caminhos lidos; não é um censo exaustivo de todas as ferramentas administrativas ou de documentos históricos.
+
+## Contrato de aceitação futuro
+
+- Dois torneios sintéticos, com nomes/IDs diferentes e as mesmas decisões, usam o mesmo algoritmo de grupos, confrontos, cortes, desempates e progressão; a aleatoriedade só pode alterar o sorteio dentro dessa política.
+- Um cenário sem categorias e outro com categorias mostram, antes de cada publicação, quem está elegível, quantos passam e por qual critério. A próxima etapa usa exatamente esse retrato, inclusive com homônimos e contas fundidas.
+- O organizador altera uma decisão ainda não materializada na ficha única; a edição é validada no servidor e os jogos já publicados ficam preservados. Template e reabertura reproduzem as mesmas escolhas, sem campos escondidos conflitantes.
+- Correção de placar que pode mudar o corte exige política explícita de revisão das etapas dependentes. A agenda mede a capacidade com o elenco efetivo e não apresenta proposta inviável como publicada.
+- Testes percorrem criação → sorteio → resultados → classificação → corte → próxima rodada/fase → encerramento e repetem após retry e reconexão. Uma verificação isolada de `compileToPhases` não certifica esse fluxo.
