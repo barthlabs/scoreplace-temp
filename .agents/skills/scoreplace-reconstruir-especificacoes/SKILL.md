@@ -161,6 +161,8 @@ Ao auditar `finished`, consulte `docs/auditoria-encerramento-legado-jogo-pendent
 
 Compare também o predicado de cada leitor público com `docs/auditoria-rotulo-encerrado-por-contagem-jogos.md`: plano de jogos 100% é progresso, e a lista do detalhe pode rotular “🏆 Encerrado” antes do fechamento oficial enquanto a lista geral consulta apenas `status`. Confira rótulos e ações com a mesma fotografia do torneio.
 
+Para pódio legado, consulte `docs/auditoria-podio-sem-resultado-contrato-legado.md`: execute o renderizador com zero, parte e todos os resultados; não trate a primeira linha de `_computeStandings` como campeão só porque a callable antiga gravou `finished`. Separe classificação parcial, pódio oficial e compatibilidade histórica.
+
 Ao avaliar reenvio e concorrência, distinga UUID da intenção, hash do payload, recibo atômico, protocolo para cliente legado e atualização visual após replay. Registre retenção do recibo e cobertura por operação; um comando idempotente não torna automaticamente idempotentes as demais callables. Simule perda de resposta depois do commit e colisão de UUID sempre que a fronteira autoritativa for executável localmente.
 
 Em visibilidade, faça uma matriz separada de consulta/lista, abertura direta por ID e leitura de cada subcoleção. Compare os textos da ficha e do cartão com as Rules, inclusive estados históricos sem flags. Não infira confidencialidade de uma lista que esconde o item: uma Rule de `get` pode permitir acesso por link. Confirme a política de migração antes de mudar a interpretação de documentos legados.
