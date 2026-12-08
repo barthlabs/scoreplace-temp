@@ -12,6 +12,8 @@ Leitura do commit `37cd81668` em 07/12/2026, com entradas sintéticas. A rodada 
 
 O toggle atual da ficha é “Abrir com rodada Rei/Rainha”. `fmt2` não contém um descritor geral de rodada de entrada que escolha confronto, critério de classificação e destino. A estrutura `source.mapping` e as políticas de linha já oferecem peças de roteamento; a especificação geral deve compô-las sem duplicar decisões ou inventar um formato novo para cada exemplo de torneio.
 
+As regras de formação por categoria dessa variante usam rótulos. A [prova de renomeação](auditoria-formacao-apos-renomear-categoria.md) mostrou sete rodadas configuradas para `Azul` se tornarem cinco na leitura de `Verde` quando só o rótulo mudou; a validação completa recusa esse estado, mas a porta específica de definições não revalida a política no corpo examinado.
+
 ## Fase compilada incompleta para a política da chave
 
 Executei `FORMAT2.compileToPhases` com `eliminatoria.politicaDaChave='bye'` nas quatro combinações de classificatória ligada/desligada e abertura Rei/Rainha ligada/desligada. Em todas, `fmt2` e `topLevel.politicaDaChave` preservaram `bye`. Nas duas **sem abertura**, a fase eliminatória trouxe `politicaDaChave:'bye'`; nas duas **com abertura**, a fase eliminatória não trouxe o campo. `_parReiRainhaMaisElim` é a única montagem de fase eliminatória que omite essa projeção.

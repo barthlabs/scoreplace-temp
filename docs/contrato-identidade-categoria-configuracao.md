@@ -31,6 +31,8 @@ A [prova dirigida da janela específica](auditoria-janela-categoria-renomeada.md
 
 A [auditoria da cota de classificados](auditoria-cota-classificados-renomeacao-categoria.md) executou o compilador e o resolvedor da transição: com corte `Azul:1` e corte geral 2, renomear o rótulo para `Verde` sem remapear a regra faz a leitura de `Verde` usar 2. A validação geral detecta o órfão, mas a porta específica de definições não chama esse validador no corpo examinado. A prova não incluiu transação nem chave publicada.
 
+A [auditoria da formação anterior à eliminatória](auditoria-formacao-apos-renomear-categoria.md) reproduziu a mesma fronteira em outra política: com `formationCategoryRules` de sete rodadas para `Azul`, o compilador preservou a linha antiga após receber `Verde` e o resolvedor passou a cinco rodadas. A validação completa recusou o rótulo órfão; a callable específica de definições não revalida a política no corpo lido. Não houve transação nem prova de incidência real.
+
 A [auditoria da mesclagem com jogo concluído](auditoria-mesclagem-categorias-jogos.md) mostra outra semântica de mudança: a porta legada aceita o envelope sintético após sorteio e o núcleo troca a categoria do jogo e da classificação já preenchidos. A desmesclagem devolve o elenco às categorias originais, mas mantém o jogo na categoria mesclada. O efeito foi provado em memória até a fronteira do escritor; falta confirmar persistência e leituras no torneio dividido.
 
 ## Contrato alvo e provas
