@@ -4,6 +4,8 @@ Inventário do checkout local em 07/12/2026, após `91316c5ae`. O [manifesto por
 
 ## Alcance medido
 
+A [passagem pela estabilidade do fuso](auditoria-fuso-derivado-do-perfil.md) executou resolvedores de servidor e cliente com um torneio sintético sem fuso/local suficiente. O perfil atual em São Paulo ou Manaus mudou o instante calculado para 19h em uma hora, sem mudar o torneio. Nível **P** para resolução em memória e **T** para leitura posterior do perfil e efeito na agenda; sem navegador, Firestore ou dados reais.
+
 A [passagem pelo fuso do torneio na agenda](auditoria-fuso-janela-agenda.md) executou resolvedor, janela e guarda com 19h15 sintéticas em São Paulo e Manaus. O primeiro ficou dentro da janela; o segundo foi recusado porque a janela ficou uma hora antes do fuso declarado. A guarda posterior de `requiredDay` também devolveu o dia seguinte para um jogo às 23h15 locais em Manaus. Os testes existentes do núcleo de fuso e da janela passaram. Nível **P** para os helpers em memória, **T** para callables, formulário e persistência; sem emulador ou dados reais.
 
 A [passagem pela representação do horário na escrita](auditoria-horario-sem-fuso-agenda.md) rastreou produtores de agenda e as portas de rascunho/edição. Os produtores examinados emitem ISO; a porta genérica aceita e conserva texto de data sem fuso. A mesma string virou instantes separados por três horas em Node com `TZ=UTC` e `TZ=America/Sao_Paulo`. Nível **P** para o parser em dois ambientes e **T** para a callable; sem emulador ou dado real. A sonda anterior de Timestamp no próximo jogo é agora classificada como robustez condicional, não ocorrência demonstrada.
