@@ -26,7 +26,7 @@ function ehOrganizador(t, uid) {
   if (t.creatorUid && t.creatorUid === uid) return true;
   if (Array.isArray(t.adminUids) && t.adminUids.indexOf(uid) !== -1) return true;
   const ch = Array.isArray(t.coHosts) ? t.coHosts : [];
-  return ch.some((c) => c && c.uid === uid && (c.status === 'active' || c.status === 'accepted'));
+  return ch.some((c) => c && c.uid === uid && c.status === 'active');
 }
 
 /* Cada entrada diz:

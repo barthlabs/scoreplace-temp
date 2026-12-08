@@ -4668,7 +4668,7 @@ function _isTournamentOrgCaller(t, callerUid) {
   if (t.creatorUid && t.creatorUid === callerUid) return true;
   if (Array.isArray(t.adminUids) && t.adminUids.indexOf(callerUid) !== -1) return true;
   const ch = Array.isArray(t.coHosts) ? t.coHosts : [];
-  return ch.some((c) => c && c.uid === callerUid && (c.status === 'active' || c.status === 'accepted'));
+  return ch.some((c) => c && c.uid === callerUid && c.status === 'active');
 }
 
 function _hasCanonicalTournamentDraw(tournament) {

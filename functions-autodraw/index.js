@@ -1209,7 +1209,7 @@ async function _assertSandboxDrawOwner(tx, snap, uid) {
   const originalSnap = await tx.get(db.collection('tournaments').doc(String(sb.sandboxOf)));
   const original = originalSnap.exists ? originalSnap.data() || {} : {};
   const cohost = Array.isArray(original.coHosts) && original.coHosts.some(c =>
-    c && c.uid === uid && (c.status === 'active' || c.status === 'accepted'));
+    c && c.uid === uid && c.status === 'active');
   if (!originalSnap.exists || (!_isTournamentAdmin(original, uid) && !cohost)) {
     throw new HttpsError('not-found', 'Torneio não encontrado.');
   }
@@ -8514,7 +8514,7 @@ exports.getPendingDrawReviewState = onCall(async (request) => {
     const originalSnap = await db.collection('tournaments').doc(String(t.sandboxOf || '')).get();
     const original = originalSnap.exists ? originalSnap.data() || {} : {};
     const cohost = Array.isArray(original.coHosts) && original.coHosts.some(c =>
-      c && c.uid === uid && (c.status === 'active' || c.status === 'accepted'));
+      c && c.uid === uid && c.status === 'active');
     if (t.isSandbox !== true || t.sbState !== 'ready' || t.notificationsMuted !== true ||
         t.sandboxOwnerUid !== uid || !originalSnap.exists || (!_isTournamentAdmin(original,uid) && !cohost)) {
       throw new HttpsError('not-found','Torneio não encontrado.');

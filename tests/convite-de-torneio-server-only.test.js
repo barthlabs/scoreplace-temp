@@ -19,6 +19,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 
 const RAIZ = path.join(__dirname, '..');
 const CORE = path.join(RAIZ, 'functions', 'tournament-invite-core.js');
@@ -79,7 +80,17 @@ console.log('\n② autorização: a régua é a CANÔNICA, não uma cópia\n');
   ok(PERM.ehOrganizador(t, 'dono') === true, 'criador pode');
   ok(PERM.ehOrganizador(t, 'admin1') === true, 'adminUids pode');
   ok(PERM.ehOrganizador(t, 'co1') === true, 'co-host ativo pode');
-  ok(PERM.ehOrganizador(t, 'co2') === true, 'co-host aceito pode');
+  ok(PERM.ehOrganizador(t, 'co2') === false, '⛔ co-host accepted sem projeção ativa não pode');
+  const callerSource = idx.match(/function _isTournamentOrgCaller\(t, callerUid\) \{[\s\S]*?\n\}/);
+  ok(!!callerSource, 'predicado real da Function foi encontrado');
+  if (callerSource) {
+    const isOrgCaller = vm.runInNewContext('(' + callerSource[0] + ')');
+    ok(isOrgCaller(t, 'dono') === true, 'Function: criador pode');
+    ok(isOrgCaller(t, 'admin1') === true, 'Function: adminUids pode');
+    ok(isOrgCaller(t, 'co1') === true, 'Function: co-host ativo pode');
+    ok(isOrgCaller(t, 'co2') === false, 'Function: accepted sem projeção ativa não pode');
+    ok(isOrgCaller(t, 'co3') === false, 'Function: convite pendente não pode');
+  }
   ok(PERM.ehOrganizador(t, 'co3') === false, '⛔ co-host PENDENTE não pode');
   ok(PERM.ehOrganizador(t, 'estranho') === false, '⛔ estranho não pode');
 }
