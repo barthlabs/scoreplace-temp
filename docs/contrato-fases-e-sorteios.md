@@ -51,6 +51,13 @@ fase seguinte enquanto o índice global continua na fase anterior. O contrato
 alvo ainda precisa fixar os estados por fase/categoria e o momento em que as
 vagas deixam de ser variáveis; não interpretar chamada como conclusão esportiva.
 
+A [auditoria de rodada extra](auditoria-rodada-extra-fase-posterior.md) distingue
+acrescentar uma rodada à classificatória corrente de re-sorteio e avanço. A
+fase inicial usa `t.rounds`; uma classificatória posterior incremental usa
+`phaseRounds[i].rounds`. A callable manual hoje seleciona apenas o primeiro
+storage, sem identificar a fase no pedido. A extensão da fase posterior ainda
+precisa de prova integrada e contrato explícito de elegibilidade e recibo.
+
 ## Classificatória e grupos
 
 `classification.structure` aceita apenas `round_robin` ou `groups`. Para
