@@ -39,6 +39,11 @@ demonstrou, no validador e compilador em memória, que três modalidades de
 parceria pedidas com dois grupos passam na validação e viram dupla fixa. A
 criação e a edição precisam explicar ou recusar a combinação, preservando a
 intenção explícita do organizador; as transações ainda não foram executadas.
+Outra [matriz de opções de fase](auditoria-opcoes-fases-normalizadas.md) encontrou
+quatro pares aceitos pelo validador e alterados pelo compilador: ausência de
+fases, Super 8 literal com eliminatória, linhas na dupla eliminação e turnos
+com grupos. A variante `rotation_groups_8` conserva a eliminatória; a
+correspondência exata com o requisito de produto segue aberta.
 
 Os IDs abaixo identificam requisitos desta reconstrução, **não** campos ou versões do banco. “Observado” indica código e teste localizados; não implica aceitação de todas as combinações. “Pendente” exige especificação ou prova adicional.
 

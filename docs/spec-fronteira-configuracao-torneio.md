@@ -27,6 +27,14 @@ compilador troca `parceria` por `fixa`. A ficha também normaliza após mudar
 grupos. Incompatibilidade precisa ser explicada e decidida, não descoberta
 somente na configuração salva.
 
+A [matriz de opções de fase](auditoria-opcoes-fases-normalizadas.md) mostra a
+mesma falha de fronteira em quatro outras combinações aceitas pelo validador:
+nenhuma fase, Super 8 literal com eliminatória, dupla eliminação com três linhas
+e ida e volta em dois grupos. O compilador altera uma das decisões em cada caso.
+Uma variante de rodízio de oito pessoas conserva a eliminatória; a relação
+exata entre ela e o requisito de produto “Super 8 seguido de eliminatória”
+ainda precisa ser decidida.
+
 ## Portas de escrita observadas no código atual
 
 | Operação | Entrada e verificação | Efeito observado |
