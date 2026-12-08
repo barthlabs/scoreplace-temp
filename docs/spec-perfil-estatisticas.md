@@ -22,6 +22,7 @@ A [auditoria do perfil na análise de inscritos após fusão](auditoria-perfil-i
 
 A [auditoria da divisão entre Torneios e Rankings](auditoria-historico-torneio-ranking-perfil.md) reproduz uma divergência de tipo no agrupador do histórico: ele passa uma string para `_isLigaFormat`, que espera um objeto. Uma competição sintética com `tournamentFormat:'Liga'` entrou em “Torneios” e não contou em “Rankings”. O critério futuro das abas não deve ser inferido do nome do evento ou confundido com a topologia esportiva.
 A [auditoria de parceiros e adversários](auditoria-parceiros-adversarios-perfil.md) mostra outra divergência de unidade: a ficha classifica o torneio inteiro pela posição das pessoas no elenco e só depois conta jogos por lado. Com parceiros variáveis, uma vitória conjunta pode aparecer sob um torneio rotulado “Adversários” e não entrar no retrospecto de parceiros.
+A [auditoria dos indicadores da organização](auditoria-indicadores-organizador.md) executou o modal da ficha com dois torneios sintéticos: IDs manuais iguais fundiram pessoas distintas em “Participantes Únicos”, e uma dupla por torneio foi contada como uma pessoa em “Média por Torneio”. O contrato agregado precisa separar identidade global de UID, identidade manual local ao torneio e unidade pessoa/entrada.
 As duas rotas de histórico entregam `format` como string da raiz. Isso basta
 para a compatibilidade de rótulo, mas não para definir a apresentação de uma
 competição híbrida: o compilador produz `format:'Liga'` tanto com uma
