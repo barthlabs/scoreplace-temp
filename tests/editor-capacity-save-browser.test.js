@@ -14,7 +14,7 @@ const root=path.resolve(__dirname,'..');
    window._t=key=>key;window.escapeHtml=s=>String(s||'');window._safeHtml=escapeHtml;
    window._renderBackHeader=o=>'<header class="sticky-back-header">'+o.rightHtml+'</header>';
    window._tourCoverSrc=()=>'';
-   window.AppStore={tournaments:[],currentUser:{uid:'synthetic-org'},users:[],venues:[],customSports:[]};
+   window.AppStore={tournaments:[],currentUser:{uid:'synthetic-org'},users:[],venues:[],customSports:[],_invitedTournamentIds:[]};
    window._isUserOrgOrCoHost=(t,user)=>!!(t&&user&&t.creatorUid===user.uid);
    window.alerts=[];window.saves=[];window.showNotification=()=>{};
   });
@@ -44,13 +44,24 @@ const root=path.resolve(__dirname,'..');
    };
    AppStore.tournaments=[makeFixture('synthetic-a',['Alpha · B','Beta · C'],[16,32]),makeFixture('synthetic-b',['Gamma · D','Delta · E'],[8,16])];
    window._findTournamentById=id=>AppStore.tournaments.find(t=>t.id===id);
+   window._serverFixtures=Object.fromEntries(AppStore.tournaments.map(t=>[t.id,JSON.parse(JSON.stringify(t))]));
+   window._ensureReadCount=0;
+   window._ensureTournamentLoaded=(id,callback,forceFresh)=>{window._ensureReadCount++;setTimeout(()=>callback(window._serverFixtures[id]||null),0);};
+   window._testEditId='';
+   window.initRouter=()=>renderCreateTournamentPage(document.querySelector('#view-container'),window._testEditId||null);
   });
-  async function open(id,fresh=true){
-   await page.evaluate(({id,fresh})=>{
-    _editRouteFreshId=id||'';
-    if(fresh&&id)_editRouteLoadedTournament={id,tournament:_findTournamentById(id)};
+  async function open(id,fresh=true,serverSnapshot=null){
+   await page.evaluate(({id,fresh,serverSnapshot})=>{
+    window._testEditId=id||'';
+    if(id&&fresh)window._serverFixtures[id]=serverSnapshot||JSON.parse(JSON.stringify(_findTournamentById(id)));
+    if(id&&fresh){_editRouteFreshId='';_editRouteLoadedTournament=null;_activeEditRouteId='';location.hash='#novo-torneio/'+id;}
+    else if(!id)location.hash='#novo-torneio';
     renderCreateTournamentPage(document.querySelector('#view-container'),id);
-   },{id,fresh});
+   },{id,fresh,serverSnapshot});
+   if(id&&fresh){
+    await page.waitForFunction(id=>_activeEditRouteId===id||(_editRouteFreshId===id&&_editRouteLoadedTournament?.id===id),id);
+    await page.evaluate(id=>renderCreateTournamentPage(document.querySelector('#view-container'),id),id);
+   }
    await page.waitForTimeout(80); // The route intentionally schedules its final placement/init.
   }
   const active=()=>page.locator('#view-container .modal');
@@ -68,8 +79,15 @@ const root=path.resolve(__dirname,'..');
    },null,{timeout:5000});
    return page.evaluate(()=>({alerts,saves}));
   }
-  await page.evaluate(()=>{setupCreateTournamentModal();_f2MountInEditForm();openEditTournamentModal('synthetic-a',true,_findTournamentById('synthetic-a'));_f2MountInEditForm();});
+  await page.evaluate(async()=>{setupCreateTournamentModal();_f2MountInEditForm();const loaded=await new Promise(resolve=>_ensureTournamentLoaded('synthetic-a',resolve,true));openEditTournamentModal('synthetic-a',true,loaded);_f2MountInEditForm();});
   assert.equal(await page.locator('#category-capacity-section').count(),1,'opening an edit from a pre-mounted creation configurator keeps capacity fields');
+  const canonicalA=await page.evaluate(()=>JSON.parse(JSON.stringify(_findTournamentById('synthetic-a'))));
+  canonicalA.venue='Venue from canonical server';canonicalA.courtCount=9;
+  canonicalA.maxParticipants=48;canonicalA.maxParticipantsByCategory={'Alpha · B':13,'Beta · C':35};
+  await open('synthetic-a',true,canonicalA);
+  assert.equal(await field('tourn-venue').inputValue(),'Venue from canonical server','editor uses the fresh server document, not the stale summary');
+  assert.equal(await field('tourn-court-count').inputValue(),'9','court count comes from the canonical document');
+  assert.deepEqual(await active().locator('input[data-category]').evaluateAll(inputs=>inputs.map(input=>input.value)),['13','35'],'category capacities hydrate from the canonical document');
   await open('synthetic-a');
   assert.equal(await page.locator('#form-create-tournament').count(),1);
   await field('tourn-name').fill('Unsent draft A');
@@ -134,8 +152,7 @@ const root=path.resolve(__dirname,'..');
    result=await save();assert.equal(result.saves.length,0,'an excluded category with nonzero active input is rejected');
    await page.evaluate(()=>{_createTournamentEditorRoot().querySelector('#tourn-excluded-categories').value='[]';document.querySelector('#stale-editor').remove();});
   }
-  await page.evaluate(()=>openEditTournamentModal('synthetic-b',true,_findTournamentById('synthetic-b')));
-  await open('synthetic-b',false);
+  await open('synthetic-b');
   assert.equal(await field('tourn-name').inputValue(),'synthetic-b');
   assert.equal(await field('tourn-max-participants').inputValue(),'24');
   assert.equal(await page.locator('#form-create-tournament').count(),1);
@@ -162,16 +179,36 @@ const root=path.resolve(__dirname,'..');
   await page.evaluate(()=>{_findTournamentById('synthetic-a').regulationUploadPolicy='organization_referees';});
   await open('synthetic-a');
   assert.equal(await field('regulation-upload-policy').inputValue(),'organization_referees','reabertura usa valor persistido');
+  await page.evaluate(()=>{
+   window._normalTournamentLoader=window._ensureTournamentLoaded;
+   window._ensureTournamentLoaded=(id,callback)=>{window._delayedEditCallback=callback;};
+   window._editRouteFreshId='';window._editRouteLoadedTournament=null;
+   window._testEditId='synthetic-b';location.hash='#novo-torneio/synthetic-b';
+   renderCreateTournamentPage(document.querySelector('#view-container'),'synthetic-b');
+  });
+  await page.waitForFunction(()=>typeof window._delayedEditCallback==='function');
+  await page.evaluate(()=>{location.hash='#dashboard';});
+  await page.waitForTimeout(20);
+  await page.evaluate(()=>{
+   const callback=window._delayedEditCallback;window._delayedEditCallback=null;
+   callback(window._serverFixtures['synthetic-b']);
+  });
+  assert.equal(await page.evaluate(()=>location.hash),'#dashboard','late read does not navigate back after leaving the edit route');
+  assert.equal(await page.evaluate(()=>_editRouteFreshId),'','leaving the route invalidates the pending marker');
+  await page.evaluate(()=>{window._ensureTournamentLoaded=window._normalTournamentLoader;});
+  await open('synthetic-b');
+  assert.equal(await field('tourn-name').inputValue(),'synthetic-b','same tournament reopens through a new canonical read');
   await page.evaluate(()=>{_findTournamentById('synthetic-a').regulationUploadPolicy='invalid';});
   await open('synthetic-a');
   assert.equal(await field('regulation-upload-policy-warning').isVisible(),true,'valor inválido avisa que envio está bloqueado');
   await field('regulation-upload-policy').selectOption('organization_referees');
   assert.equal(await field('regulation-upload-policy-warning').isVisible(),false,'escolha explícita limpa o aviso');
   await page.evaluate(()=>{_findTournamentById('synthetic-a').regulationUploadPolicy='organization_referees';});
-  await page.evaluate(()=>{
+  await page.evaluate(async()=>{
     AppStore.currentUser={uid:'visitor'};
+    const fresh=await new Promise(resolve=>_ensureTournamentLoaded('synthetic-a',resolve,true));
     _editRouteFreshId='synthetic-a';
-    _editRouteLoadedTournament={id:'synthetic-a',tournament:_findTournamentById('synthetic-a')};
+    _editRouteLoadedTournament={id:'synthetic-a',tournament:fresh};
     renderCreateTournamentPage(document.querySelector('#view-container'),'synthetic-a');
   });
   assert.match(await page.locator('#view-container').innerText(),/Só a organização pode editar/);
@@ -186,6 +223,22 @@ const root=path.resolve(__dirname,'..');
   assert.equal(await field('tourn-name').inputValue(),'Creation draft');
   assert.equal(await page.locator('#form-create-tournament').count(),1);
   assert.deepEqual(errors,[],'complete real editor flow has no browser exceptions');
+  await page.addScriptTag({path:path.join(root,'js/router.js')});
+  await page.evaluate(()=>{window._log=()=>{};window._warn=()=>{};location.hash='#dashboard';initRouter();});
+  const buttonReadStart=await page.evaluate(()=>_ensureReadCount);
+  await page.evaluate(()=>{window._serverFixtures['synthetic-a']=JSON.parse(JSON.stringify(_findTournamentById('synthetic-a')));window.openEditModal('synthetic-a');});
+  await page.waitForFunction(()=>_activeEditRouteId==='synthetic-a');
+  assert.equal(await page.evaluate(reads=>_ensureReadCount-reads,buttonReadStart),1,'button entry with the production router reads the canonical document once');
+  await page.evaluate(()=>{
+   window._savedTournamentLoader=window._ensureTournamentLoaded;
+   window._ensureTournamentLoaded=(id,callback)=>{window._delayedButtonCallback=callback;};
+   location.hash='#dashboard';initRouter();window.openEditModal('synthetic-a');
+  });
+  await page.waitForFunction(()=>typeof window._delayedButtonCallback==='function');
+  await page.evaluate(()=>{location.hash='#terms';initRouter();window._hashAfterLeavingEdit=location.hash;});
+  await page.evaluate(()=>{const callback=window._delayedButtonCallback;window._delayedButtonCallback=null;callback(window._serverFixtures['synthetic-a']);});
+  assert.equal(await page.evaluate(()=>location.hash),await page.evaluate(()=>window._hashAfterLeavingEdit),'button response does not navigate back after leaving during load');
+  await page.evaluate(()=>{window._ensureTournamentLoaded=window._savedTournamentLoader;});
   console.log('✓ real editor (pre-mounted creation → edit): seven total games saves once with 16/32 capacities; repeated route and A→B→A/new preserve lifecycle; hidden copies ignored by estimate/save; invalid active capacities rejected.');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

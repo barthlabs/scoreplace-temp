@@ -2558,8 +2558,9 @@ function setupCreateTournamentModal() {
     try { box.insertBefore(mount, box.children[1] || null); } catch (e) { box.appendChild(mount); }
     var sport = (typeof window._currentSportName === 'function' && window._currentSportName()) || 'Beach Tennis';
     var initCfg = null, tourn = null;
-    if (editId && typeof window._findTournamentById === 'function') {
-      tourn = window._findTournamentById(editId);
+    if (editId) {
+      var editing = window._editingTournament;
+      tourn = editing && String(editing.id) === String(editId) ? editing : null;
       if (tourn && tourn.fmt2) {
         initCfg = JSON.parse(JSON.stringify(tourn.fmt2));
         // Com a classificatória desligada, a decisão de times fica guardada no fmt2
@@ -6223,7 +6224,7 @@ function setupCreateTournamentModal() {
     // um resumo duplicado (ou o objeto antigo) antes da substituição das listas.
     // Isso fazia o formulário abrir com defaults apesar da leitura do servidor
     // ter sido concluída. Use o objeto retornado pela leitura quando fornecido.
-    const t = loadedTournament || window._findTournamentById(tId);
+    const t = loadedTournament;
     if (!t) return false;
 
     // v1.6.2-beta: defensive reinit — modal may not exist if setupCreateTournamentModal
@@ -6906,6 +6907,65 @@ function setupCreateTournamentModal() {
     if (typeof window._refreshTemplateBtn === 'function') window._refreshTemplateBtn();
     return true;
   };
+
+  // Leitura canônica compartilhada por todos os botões e por deep-link. O token
+  // descarta respostas atrasadas depois que a pessoa sai da rota.
+  window._openEditTournamentFresh = function (tId, options) {
+    options = options || {};
+    var id = String(tId || '');
+    if (!id || typeof window._ensureTournamentLoaded !== 'function') return false;
+    var target = '#novo-torneio/' + id;
+    var sourceHash = window.location.hash || '#dashboard';
+    var loading = '__loading__:' + id;
+    if (window._editRouteFreshId === loading) return true;
+    var token = (Number(window._editRouteLoadToken) || 0) + 1;
+    window._editRouteLoadToken = token;
+    window._editRouteFreshId = loading;
+    window._editRouteLoadedTournament = null;
+    window._activeEditRouteId = '';
+    if (!options.fromRoute && typeof window.showNotification === 'function') {
+      window.showNotification('Carregando torneio', 'Abrindo a edição com os dados completos…', 'info');
+    }
+    window._ensureTournamentLoaded(id, function (loaded) {
+      if (window._editRouteLoadToken !== token || window._editRouteFreshId !== loading) return;
+      if ((options.fromRoute && window.location.hash !== target) ||
+          (!options.fromRoute && window.location.hash !== sourceHash && window.location.hash !== target)) {
+        window._editRouteFreshId = '';
+        window._editRouteLoadedTournament = null;
+        return;
+      }
+      if (!loaded || String(loaded.id || id) !== id) {
+        window._editRouteFreshId = '';
+        window._editRouteLoadedTournament = null;
+        if (options.container && options.container.isConnected) {
+          options.container.innerHTML = '<div style="padding:3rem;text-align:center;color:var(--sp-c-f87171,#f87171);">Não foi possível carregar a configuração do torneio.</div>';
+        }
+        if (typeof window.showNotification === 'function') window.showNotification('Não consegui abrir a edição', 'Atualize a página e tente de novo.', 'warning');
+        return;
+      }
+      window._editRouteLoadedTournament = { id: id, tournament: loaded };
+      window._editRouteFreshId = id;
+      if (options.fromRoute) {
+        if (typeof window.initRouter === 'function') window.initRouter();
+      } else if (typeof window._navigateToCreateTournament === 'function') {
+        window._navigateToCreateTournament(id);
+      }
+    }, true);
+    return true;
+  };
+
+  if (!window._editRouteHashCleanupInstalled) {
+    window._editRouteHashCleanupInstalled = true;
+    window.addEventListener('hashchange', function () {
+      var pending = window._editRouteLoadedTournament;
+      var id = pending && pending.id || String(window._editRouteFreshId || '').replace(/^__loading__:/, '');
+      if (!id || window.location.hash === '#novo-torneio/' + id) return;
+      window._editRouteLoadToken = (Number(window._editRouteLoadToken) || 0) + 1;
+      window._editRouteFreshId = '';
+      window._editRouteLoadedTournament = null;
+      window._activeEditRouteId = '';
+    });
+  }
 
   // NOTE: btn-create-tournament não existe no HTML.
   // A criação é feita via btn-create-tournament-in-box (dashboard.js) → modal-quick-create → main.js.
@@ -9710,37 +9770,33 @@ window._navigateToCreateTournament = function (editId) {
 window.renderCreateTournamentPage = function (container, editId) {
   if (!container) return;
   if (!editId) window._registrationSettingsOriginal = null;
-  // A rota pode ser aberta diretamente por refresh/deep-link. Mesmo que exista
-  // um objeto local aparentemente completo, o Editor deve começar do servidor.
-  // O marco é consumido somente nesta navegação; um novo clique em Editar limpa
-  // e cria outro marco em tournaments.js.
-  if (editId && window._editRouteFreshId !== String(editId)
-      && typeof window._ensureTournamentLoaded === 'function') {
-    window._editRouteFreshId = '__loading__:' + String(editId);
+  // A rota pode vir por deep-link, botão ou refresh; todos exigem o par exato
+  // (marcador + documento fresco). Enquanto a leitura ocorre, não monte defaults.
+  var _activeForm = document.getElementById('form-create-tournament');
+  var _activeFormId = _activeForm && _activeForm.querySelector('#edit-tournament-id');
+  var _sameMountedEdit = editId && window._activeEditRouteId === String(editId) &&
+    String(_activeFormId && _activeFormId.value || '') === String(editId);
+  var _freshPair = editId && window._editRouteFreshId === String(editId) &&
+    window._editRouteLoadedTournament && window._editRouteLoadedTournament.id === String(editId);
+  if (editId && !_freshPair && !_sameMountedEdit) {
     container.innerHTML = '<div aria-busy="true" style="min-height:2rem;"></div>';
-    window._ensureTournamentLoaded(editId, function (_loadedEdit) {
-      if (!_loadedEdit) {
-        window._editRouteFreshId = '';
-        container.innerHTML = '<div style="padding:3rem;text-align:center;color:var(--sp-c-f87171,#f87171);">Não foi possível carregar a configuração do torneio.</div>';
-        return;
-      }
-      // O modal ainda não existe necessariamente neste primeiro passe da rota.
-      // Guarde exatamente o documento retornado pelo servidor; o passe seguinte,
-      // depois de montar o DOM do formulário, fará a hidratação sem voltar ao
-      // resumo local.
-      window._editRouteLoadedTournament = { id: String(editId), tournament: _loadedEdit };
-      window._editRouteFreshId = String(editId);
-      if (window.location.hash === '#novo-torneio/' + editId && typeof window.initRouter === 'function') window.initRouter();
-    }, true);
+    var _loadingRouteId = '__loading__:' + String(editId);
+    if (window._editRouteFreshId !== _loadingRouteId &&
+        (typeof window._openEditTournamentFresh !== 'function' ||
+         !window._openEditTournamentFresh(editId, { fromRoute: true, container: container }))) {
+      container.innerHTML = '<div style="padding:3rem;text-align:center;color:var(--sp-c-f87171,#f87171);">Não foi possível carregar a configuração do torneio.</div>';
+    }
     return;
   }
-  var _routeTournament = editId && window._editRouteLoadedTournament &&
-    window._editRouteLoadedTournament.id === String(editId)
+  var _routeTournament = editId ? (_freshPair
     ? window._editRouteLoadedTournament.tournament
-    : (editId && typeof window._findTournamentById === 'function' ? window._findTournamentById(editId) : null);
+    : (_sameMountedEdit ? window._editingTournament : null)) : null;
   if (editId && _routeTournament &&
       (typeof window._isUserOrgOrCoHost !== 'function' ||
        !window._isUserOrgOrCoHost(_routeTournament, window.AppStore && window.AppStore.currentUser))) {
+    window._editRouteFreshId = '';
+    window._editRouteLoadedTournament = null;
+    window._activeEditRouteId = '';
     if (window._legacyFormatLinkTarget === String(editId)) window._legacyFormatLinkTarget = null;
     container.innerHTML = '<div style="padding:3rem;text-align:center;color:var(--text-muted);">Só a organização pode editar este torneio.</div>';
     return;
@@ -9784,45 +9840,16 @@ window.renderCreateTournamentPage = function (container, editId) {
     }
     if (!_hydrated) {
       window._editRouteFreshId = '';
+      window._editRouteLoadedTournament = null;
       container.innerHTML = '<div style="padding:3rem;text-align:center;color:var(--sp-c-f87171,#f87171);">Não foi possível montar a configuração carregada.</div>';
       return;
     }
+    window._editRouteFreshId = '';
     window._editRouteLoadedTournament = null;
+    window._activeEditRouteId = String(editId);
     modalEl = document.getElementById('modal-create-tournament');
     modalInner = modalEl ? modalEl.querySelector('.modal') : null;
     if (!modalInner) return;
-  }
-
-  // v4.4.17: deep-link/refresh em #novo-torneio/<tId> → repopula o form ANTES de
-  // mover pro container (o wrapper #modal-create-tournament ainda existe, então
-  // openEditTournamentModal não recria um form duplicado). skipNav evita re-navegar.
-  if (editId && (document.getElementById('edit-tournament-id') || {}).value !== editId
-      && typeof window.openEditTournamentModal === 'function'
-      && typeof window._findTournamentById === 'function') {
-    if (window._findTournamentById(editId)) {
-      try { window.openEditTournamentModal(editId, true); } catch (e) {}
-      modalEl = document.getElementById('modal-create-tournament');
-      modalInner = modalEl ? modalEl.querySelector('.modal') : null;
-      if (!modalInner) return;
-    } else if (!window._f2EditRetry) {
-      // Deep-link/refresh: não monte defaults enquanto o documento canônico não chegou.
-      // Antes apenas repetíamos a rota em 600 ms, o que deixava o formulário com 96
-      // vagas e 1 dupla/4 jogos mesmo quando o torneio salvo tinha outra configuração.
-      window._f2EditRetry = true;
-      var _loadEdit = (typeof window._ensureTournamentLoaded === 'function')
-        ? window._ensureTournamentLoaded : null;
-      if (_loadEdit) {
-        _loadEdit(editId, function (_loadedEdit) {
-          window._f2EditRetry = false;
-          if (_loadedEdit && window.location.hash === '#novo-torneio/' + editId && typeof window.initRouter === 'function') window.initRouter();
-        });
-      } else {
-        setTimeout(function () {
-          window._f2EditRetry = false;
-          if (window.location.hash === '#novo-torneio/' + editId && typeof window.initRouter === 'function') window.initRouter();
-        }, 600);
-      }
-    }
   }
 
   if (modalInner.parentNode !== container) {

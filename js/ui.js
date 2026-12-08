@@ -72,11 +72,11 @@ window._garanteModal = _garanteModal;
 if (typeof window.openEditModal !== 'function') {
   window.openEditModal = function (id) {
     try { _garanteModal('modal-create-tournament'); } catch (e) {}
-    if (!window.openEditTournamentModal && typeof window.setupCreateTournamentModal === 'function') {
+    if (typeof window._openEditTournamentFresh !== 'function' && typeof window.setupCreateTournamentModal === 'function') {
       try { window.setupCreateTournamentModal(); } catch (e) {}
     }
-    if (typeof window.openEditTournamentModal === 'function') {
-      try { window.openEditTournamentModal(id); return true; } catch (e) {}
+    if (typeof window._openEditTournamentFresh === 'function') {
+      try { return window._openEditTournamentFresh(id) === true; } catch (e) {}
     }
     if (typeof window.showNotification === 'function') {
       window.showNotification('Não consegui abrir a edição', 'Atualize a página e tente de novo.', 'warning');

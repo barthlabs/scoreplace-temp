@@ -2683,14 +2683,9 @@ if (typeof window.openEditModal !== 'function') {
             typeof window.setupCreateTournamentModal === 'function') {
             try { window.setupCreateTournamentModal(); } catch (e) {}
         }
-        if (typeof window.openEditTournamentModal === 'function') {
-            try {
-                window.openEditTournamentModal(id);
-                return true;
-            } catch (e) {
-                if (typeof window._captureMessage === 'function') {
-                    window._captureMessage('openEditModal: falha ao abrir editor', 'error');
-                }
+        if (typeof window._openEditTournamentFresh === 'function') {
+            try { return window._openEditTournamentFresh(id) === true; } catch (e) {
+                if (typeof window._captureMessage === 'function') window._captureMessage('openEditModal: falha ao abrir editor', 'error');
             }
         }
         if (typeof window.showNotification === 'function') {
@@ -3398,71 +3393,16 @@ function renderTournaments(container, tournamentId = null) {
             if (typeof window._garanteModal === 'function') {
                 try { window._garanteModal('modal-create-tournament'); } catch (e) {}
             }
-            /* A porta do modal é lazy. Em uma navegação rápida ela pode existir no DOM
-             * sem ter terminado de expor as funções do formulário; além disso, o card
-             * pode ter vindo de um resumo/cache. Antes isso virava um retorno silencioso
-             * e o botão parecia morto. Inicialize a porta restante e hidrate o torneio
-             * completo antes de abrir a rota. */
-            if (typeof window.openEditTournamentModal !== 'function' &&
-                typeof window.setupCreateTournamentModal === 'function') {
+            if (typeof window._openEditTournamentFresh !== 'function' && typeof window.setupCreateTournamentModal === 'function') {
                 try { window.setupCreateTournamentModal(); } catch (e) {}
             }
-            var abrirEditorAgora = function () {
-                if (typeof window.openEditTournamentModal === 'function') {
-                    window.openEditTournamentModal(id);
-                    return true;
-                }
-                return false;
-            };
-            var tAtual = typeof window._findTournamentById === 'function'
-                ? window._findTournamentById(id) : null;
-            // Cada clique em Editar é uma nova leitura canônica. Não reutilize
-            // o marco da navegação anterior, mesmo que seja o mesmo torneio.
-            window._editRouteFreshId = '';
-            window._editRouteLoadedTournament = null;
-            // Editar é uma operação de configuração, não uma leitura de vitrine:
-            // sempre busca o documento canônico no servidor antes de montar o form.
-            // Um objeto local pode ter nome suficiente para o card e ainda estar
-            // velho ou sem logo/fmt2/configuração efetiva.
-            if (typeof window._ensureTournamentLoaded === 'function' && typeof window._findTournamentById === 'function') {
-                if (typeof window.showNotification === 'function') {
-                    window.showNotification('Carregando torneio', 'Abrindo a edição com os dados completos…', 'info');
-                }
-                window._ensureTournamentLoaded(id, function (carregado) {
-                    if (carregado) {
-                        // A rota monta o modal de forma lazy. Passe o documento
-                        // recém-lido para ela depois da montagem; não reconsulte
-                        // _findTournamentById, que pode ainda apontar para um
-                        // resumo duplicado.
-                        window._editRouteLoadedTournament = { id: String(id), tournament: carregado };
-                        // A rota usa este marco para não refazer a busca na
-                        // mesma navegação; uma nova abertura limpa o marco.
-                        window._editRouteFreshId = String(id);
-                        if (typeof window._navigateToCreateTournament === 'function') {
-                            window._navigateToCreateTournament(id);
-                        } else if (abrirEditorAgora()) {
-                            return;
-                        }
-                        return;
-                    }
-                    if (typeof window.showNotification === 'function') {
-                        window.showNotification('Não consegui abrir a edição', 'Atualize a página e tente de novo.', 'warning');
-                    }
-                    if (typeof window._captureMessage === 'function') {
-                        window._captureMessage('openEditModal: torneio não carregado ou editor indisponível', 'error');
-                    }
-                }, true);
-                return;
+            if (typeof window._openEditTournamentFresh === 'function') {
+                return window._openEditTournamentFresh(id) === true;
             }
-            if (tAtual && abrirEditorAgora()) return;
-            if (abrirEditorAgora()) return;
             if (typeof window.showNotification === 'function') {
-                window.showNotification('Não consegui abrir a edição',
-                    'Atualize a página e tente de novo.', 'warning');
+                window.showNotification('Não consegui abrir a edição', 'Atualize a página e tente de novo.', 'warning');
             }
-            if (typeof window._captureMessage === 'function') {
-                window._captureMessage('openEditModal: editor indisponível', 'error');
-            }
+            return false;
         };
         window.editModalSetupDone = true;
     }

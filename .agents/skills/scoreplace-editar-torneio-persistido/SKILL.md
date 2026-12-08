@@ -1,0 +1,27 @@
+---
+name: scoreplace-editar-torneio-persistido
+description: Abrir ou depurar a edição de um torneio já salvo no Scoreplace, garantindo que a ficha represente a configuração canônica persistida antes de permitir alterações.
+---
+
+# Edição de torneio persistido
+
+Ao editar um torneio existente, a configuração confirmada no banco é a fonte da verdade. A tela de detalhes, a lista de inscritos, placeholders e resumos não substituem a ficha de configuração completa.
+
+Antes de atribuir perda de dados ou editar o documento:
+
+1. Leia o documento canônico no servidor, incluindo as partes físicas necessárias para remontar o agregado; identifique `updateTime` e a origem da leitura. Não confie em resumo, cache local ou objeto parcial da memória como configuração completa.
+2. Compare a persistência com a ficha carregada nos campos que definem o torneio: local e quadras; categorias, limites e exclusões; datas e agenda; disputa, fases ativas e regras de cada fase; inscrições e demais opções relevantes ao problema relatado.
+3. Separe explicitamente três estados: o que está salvo no banco, o que o formulário mostra depois da hidratação e o que é apenas rascunho ainda não salvo. Não trate jogadores ou placeholders visíveis como prova de que os controles de configuração também foram restaurados.
+4. Se um campo persistido estiver ausente na ficha, rastreie cada porta que pode abrir o editor e o objeto que ela entrega. A leitura canônica precisa terminar antes de exibir a ficha editável; uma rota direta, botão alternativo, resumo duplicado ou montagem tardia não pode substituir os dados por defaults.
+5. Se a leitura completa falhar ou faltar configuração necessária, mostre erro recuperável e não ofereça salvar defaults como se fossem os valores existentes. Nunca sobrescreva silenciosamente os dados persistidos durante a abertura, descarte ou montagem do formulário.
+6. Depois de alterar código, mantenha a mesma intenção persistida ao reabrir e confira que não houve escrita no banco apenas por abrir ou descartar a edição. Em dados reais, leia antes e depois; não migre, corrija ou publique configuração real sem pedido explícito.
+
+## Contrato das rotas de edição
+
+- Toda entrada (lista, detalhe, regulamento, link direto e refresh) passa pelo wrapper `_openEditTournamentFresh` e por `_ensureTournamentLoaded(id, callback, true)`. O callback entrega o documento que a ficha e o montador `fmt2` usam; `_findTournamentById` nunca fornece dados para hidratar ou autorizar a edição.
+- O formulário editável só pode aparecer quando o marcador e o ID do documento recém-lido correspondem exatamente ao ID da rota. Sem esse par, mostre carregamento; em falha, mostre erro recuperável sem defaults.
+- Uma leitura pendente para o mesmo ID não deve gerar uma segunda leitura. Respostas atrasadas após saída da rota são descartadas por token e não podem navegar de volta nem limpar o estado de uma tentativa mais nova.
+- Limpe o par após hidratação, falha, negação de acesso e saída da rota. Reabrir o mesmo ID requer leitura fresca.
+- Mantenha uma única definição efetiva de `openEditModal`; definições que sobrescrevem umas às outras podem reintroduzir a leitura do resumo e devem encaminhar ao mesmo wrapper.
+
+Consulte `scoreplace-generalizar-torneios` para garantir que a decisão continue configurável e que a criação, edição, templates, cliente e servidor compartilhem a mesma intenção. Em particular, `fmt2` é a intenção esportiva; fases compiladas e campos de topo são projeções, não devem sobrescrever uma intenção válida durante a leitura.
