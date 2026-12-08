@@ -27,10 +27,19 @@ Portanto o núcleo pode propor uma fotografia na qual o grupo histórico lista a
 | Sem `group.phaseIndex`, jogo com `phaseIndex:0` | `new` | `old` |
 | Com `group.phaseIndex:0` | `old` | `old` |
 
-Assim, mesmo quando o índice do jogo permite reconhecer a fase passada, a ausência do índice no objeto de grupo deixa o evento posterior alterar seus membros na cópia de cálculo. Não executei a classificação completa nem medi se algum grupo persistido real possui essa forma. A política `reset` usa a mesma guarda de fase; o efeito final em pontos exige prova separada no motor.
+Assim, mesmo quando o índice do jogo permite reconhecer a fase passada, a ausência do índice no objeto de grupo deixa o evento posterior alterar seus membros na cópia de cálculo. Não medi se algum grupo persistido real possui essa forma. A política `reset` usa a mesma guarda de fase; seu efeito foi conferido no motor abaixo.
+
+Executei depois `phases-engine.groupTeamStandings`, usado no corte de grupos, com `currentPhaseIndex:1`, evento da fase 1 e grupo/jogo concluído da fase 0. Os testes existentes de `standings-uid-identity` cobrem herança, zeragem e cadeias na mesma fase; esta sonda cobre consulta à fase passada depois do avanço:
+
+| Política | Grupo com `phaseIndex:0` | Grupo sem `phaseIndex` |
+| --- | --- | --- |
+| `inherit` | Retornou só Rival (0 vitória); a linha de Antiga (1 vitória) sumiu. | Retornou Antiga sem UID (1 vitória), Nova (0) e Rival (0). |
+| `reset` | Retornou só Rival (0 vitória). | Retornou Antiga sem UID (1 vitória) e Rival (0). |
+
+`eligibleRows` filtra a identidade de origem comparando o evento com `t.currentPhaseIndex`, não com a fase da classificação consultada. No grupo explicitamente indexado como fase 0, `projectStandings` corretamente ignorou o evento da fase 1, mas `eligibleRows` ainda retirou Antiga porque o torneio já estava na fase 1. No grupo sem índice, a projeção criou uma linha antiga sem UID, que o filtro não reconheceu. `materializeNextPhase` calcula o corte antes de avançar `currentPhaseIndex`, portanto esta sonda **não demonstra erro no corte normal**; ela demonstra que consultar a classificação de uma fase passada depois do avanço pode produzir outra fotografia. É execução do motor em memória, não prova de tela histórica ou avanço persistido.
 
 ## Contrato a fechar
 
-Definir se `playersUids` do grupo representa **composição histórica** ou **ocupação atual da vaga**. Se for histórico, não substituir fases concluídas; se for ocupação atual, manter uma composição versionada ou projeção explícita para que o leitor não atribua ao substituto jogos/colocação da pessoa anterior. A projeção deve resolver a fase efetiva do grupo/jogo e aplicá-la a todo evento, mesmo quando falta `group.phaseIndex`; se a identidade de fase for ambígua, deve recusar a atribuição em vez de aplicar a todas. A política `inherit`/`reset` deve determinar pontuação prospectiva sem reescrever quem disputou o jogo. Conferir também grupo da fase corrente com jogos mistos, grupos de outra categoria, dupla, W.O., reabertura e resultado corrigido. Testar a transação física e as telas de grupo/classificação em duas fases antes de declarar a substituição historicamente íntegra.
+Definir se `playersUids` do grupo representa **composição histórica** ou **ocupação atual da vaga**. Se for histórico, não substituir fases concluídas; se for ocupação atual, manter uma composição versionada ou projeção explícita para que o leitor não atribua ao substituto jogos/colocação da pessoa anterior. Projeção e filtro de elegibilidade devem receber a **fase consultada**, resolvê-la do grupo/jogo e aplicar o mesmo critério; se for ambígua, devem recusar atribuição em vez de aplicar eventos a todas as fases ou ocultar um vencedor histórico por `currentPhaseIndex`. A política `inherit`/`reset` deve determinar pontuação prospectiva sem reescrever quem disputou o jogo. Conferir também grupo da fase corrente com jogos mistos, grupos de outra categoria, dupla, W.O., reabertura e resultado corrigido. Testar a transação física e as telas de grupo/classificação em duas fases antes de declarar a substituição historicamente íntegra.
 
-**Evidência P:** `patchTree` e `projectStandings` reais em memória e leitura do percurso da callable. **Pendente T:** escritor, emulador, dados históricos, classificação completa e interface.
+**Evidência P:** `patchTree`, `projectStandings` e `groupTeamStandings` reais em memória e leitura do percurso da callable. **Pendente T:** escritor, emulador, dados históricos e interface.
