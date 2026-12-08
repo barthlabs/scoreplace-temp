@@ -18,6 +18,8 @@ A unidade esportiva é **fase × escopo de disputa**. O escopo pode ser o tornei
 
 A [auditoria da ativação por chamada](auditoria-ativacao-precoce-bloqueia-placar.md) executou um cenário com duas categorias: o último jogo classificatório foi chamado, as chaves foram ativadas e o índice global avançou sem nenhum resultado da origem; a guarda de placar do contrato novo então recusou o jogo anterior. Isso reforça que **chamada operacional** não é **conclusão esportiva**. O resultado ainda requer teste da porta transacional completa.
 
+A [auditoria da fase incompleta sem pendências](auditoria-fase-incompleta-sem-jogos-pendentes.md) executou uma liga posterior de duas rodadas com só a primeira resolvida: `phaseComplete=false`, `pendingMatches=[]`, decisor servidor `phase-incomplete`, mas o cliente mandou “Conclua todos os jogos”. O motivo de bloqueio e a próxima ação precisam distinguir geração de rodada de lançamento de resultado.
+
 Esses são **fatos conceituais**, não proposta de novos campos ou migração. Os nomes de armazenamento acima descrevem a implementação atual; qualquer alteração física exige compatibilidade, censo e prova próprios.
 
 ## Invariantes verificáveis
