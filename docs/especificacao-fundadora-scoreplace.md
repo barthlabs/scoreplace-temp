@@ -80,6 +80,12 @@ conservar o escopo de fase e categoria. O núcleo atual, nos cenários sintétic
 ligou partidas classificatórias a eliminatórias e criou uma final comum para
 duas categorias. A porta transacional foi localizada, mas não executada.
 
+A [reconciliação da chave](auditoria-reconciliacao-chave-fechamento.md) também
+executa o fechamento esportivo. A callable aceita participante e pode ser pedida
+ao abrir a chave; no núcleo sintético, uma final decidida mudou `active` para
+`finished` e gerou título. Falta política explícita para esse gatilho e prova
+integrada da transação, resposta e comunicação.
+
 Os IDs abaixo identificam requisitos desta reconstrução, **não** campos ou versões do banco. “Observado” indica código e teste localizados; não implica aceitação de todas as combinações. “Pendente” exige especificação ou prova adicional.
 
 | ID | Requisito do produto | Evidência atual | Estado |
