@@ -46,8 +46,15 @@ A [auditoria da estimativa na análise de inscritos](auditoria-estimativa-analis
 3. **Outras exceções históricas por ID.** A proposta de agenda não seleciona mais arranjo por ID. Há outros seletores de regra, permissão e apresentação no mesmo evento, inventariados em [auditoria-excecoes-id-moveer.md](auditoria-excecoes-id-moveer.md). Sua remoção exige análise própria de compatibilidade; não inferir configuração de produção apenas pelo nome do evento.
 4. **Fluxo visual.** A interface atual expõe os controles necessários desta etapa, mas não implementa o desenho completo de decisões do organizador. A estrutura e a ordem das telas serão fechadas com o proprietário no design system; não reutilizar o fluxo rejeitado.
 
+## Lacuna de apresentação e contrato de edição (auditoria de 09/12/2026)
+
+A lista atual de controles não atende à interação visual pedida. A [auditoria de resumo, edição e agenda](auditoria-resumo-editor-agenda-2026-12-09.md) confirmou que `create-tournament.js` pede faixa inicial e final por categoria, enquanto a intenção aprovada é escolher visualmente dia e início e receber do sistema um término calculado. A grade `phase-grid-editor.js` organiza jogos em quadras depois que há uma proposta; ela não permite alocar categorias no calendário geral. Portanto, “há controles por categoria” não significa que a agenda gráfica esteja implementada.
+
+O próximo editor precisa reaproveitar hierarquia, escala temporal, navegação por dia e padrões visuais da grade pré-sorteio, com outro tipo de bloco: a categoria e sua carga estimada. O fim do bloco é derivado, e a estimativa deve considerar jogos, duração, chamada/aquecimento e quadras compartilhadas. O início é escolha do organizador. Categorias que começam no mesmo instante concorrem pelas quadras gerais; o motor deve apresentar duração/fim e conflito/capacidade antes de gravar. “Concentrar” e “espalhar” são políticas do motor para ordenar os jogos da categoria, não uma faixa de término escolhida manualmente.
+
 ## Critérios para a próxima implementação
 
 - Verificar relações de ordem também quando a fase futura é recomposta, preservando as reservas publicadas. A busca inconclusiva deve permanecer distinta de uma regra inválida.
 - Testar cenários sintéticos idênticos com nomes e IDs distintos, categorias simultâneas, término antecipado, vários dias e restrição impossível. Confirmar que planos antigos continuam intactos.
+- Ao editar a agenda, validar no navegador a representação gráfica de categorias por dia/horário; término e compartilhamento de quadras são calculados e conflitos identificáveis, sem campo final manual.
 - Não publicar nem migrar torneios reais como consequência automática da especificação.

@@ -1,10 +1,14 @@
 # Fronteira de configuração de torneio
 
-Leitura estática do código em 07/12/2026. Este documento separa a cadeia técnica observada do contrato corrigido pelo proprietário: **uma tela de criação/edição, com duas operações de persistência**. A proposta anterior da ordem visual das decisões foi rejeitada e continua fora do contrato.
+Leitura estática inicial do código em 07/12/2026; contrato de hidratação atualizado em 08/12/2026 após o release `1c34506c4`. Este documento separa a cadeia técnica observada do contrato corrigido pelo proprietário: **uma tela de criação/edição, com duas operações de persistência**. A proposta anterior da ordem visual das decisões foi rejeitada e continua fora do contrato.
 
 ## Contrato de produto corrigido
 
 Se o torneio ainda não existe, o organizador o cria; se já existe, edita sua configuração na mesma tela. O formato é parte dessa configuração. As escolhas persistidas determinam quais caminhos dos motores são executados; não existe uma ação de produto separada chamada “aplicar formato”. `#novo-torneio` e `#novo-torneio/<id>` compartilham o formulário. O link antigo `#formato/<id>` é redirecionado à edição; a callable `applyTournamentFormat` continua exportada só para não excluir o endpoint durante a transição, mas recusa sem escrever. Clientes em cache que ainda exibirem o botão antigo precisarão atualizar o aplicativo.
+
+**Ao editar, a configuração persistida precisa ser carregada antes de tornar a ficha editável.** O formulário representa a configuração completa devolvida pela leitura canônica do torneio, e não o resumo do cartão, um objeto parcial no cache, placeholders visíveis ou valores padrão do formulário. Enquanto a leitura está pendente, a ficha permanece em carregamento; falha ou falta de autorização não pode abrir um formulário com defaults que pareçam salvos. Abrir, atualizar e descartar não grava dados. Campos ainda não decididos sobre uma edição permanecem rascunho até o organizador salvar.
+
+O editor recebe a mesma fotografia carregada que autorizou a rota; o montador `fmt2` e os demais campos de configuração usam essa fotografia. Uma nova entrada na edição exige nova leitura. Uma resposta que chega depois de sair da rota não pode reabrir a ficha nem substituir a tentativa mais recente. Ver a [auditoria de hidratação da configuração persistida](auditoria-hidratacao-editor-configuracao-persistida.md).
 
 ## Intenção e projeções
 
@@ -59,6 +63,8 @@ transacional ou no navegador.
 ## Provas já existentes
 
 `tests/l7-tournament-config-cf-only.test.js` verifica que a edição passa pela Function e não altera o cache antes da resposta. `tests/edicao-torneio-escreve-no-fresco.test.js` verifica o patch e a leitura fresca. `tests/format-intent-validation.test.js` exercita validação nas portas de formato. `tests/category-rotation-sliders-emulator.test.js` e `tests/universal-phase-grid-emulator.test.js` exercitam criação, edição, espelhos e recusa após sorteio em cenários específicos. Os espelhos JS do compilador e dos domínios devem passar `scripts/check-vendor-fresh.js` e `scripts/build-domain.js --check`.
+
+`tests/editor-capacity-save-browser.test.js` percorre a montagem real do editor no Chromium com documentos sintéticos e um leitor servidor simulado: verifica que local, quadras e limites por categoria da resposta carregada são exibidos, que a configuração é salva uma vez e que resposta tardia não navega de volta. Isso prova integração da tela com o contrato do loader sob esse harness, não leitura ou gravação no Firestore real. A [auditoria de hidratação](auditoria-hidratacao-editor-configuracao-persistida.md) mantém essa fronteira explícita.
 
 ## Invariantes para cada capacidade nova
 

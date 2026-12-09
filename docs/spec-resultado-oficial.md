@@ -20,6 +20,20 @@ Leitura estática do código em 07/12/2026. Primeira passagem pelo lançamento d
 
 `js/firebase-db.js::enfileirarPlacar`, a Rule de `resultQueue` e o gatilho `applyQueuedResult` implementam intenção offline com UID do autor, reautorização sobre torneio fresco e recibo para reentrega. Porém a busca de invocações no código do produto encontrou apenas a **definição** de `enfileirarPlacar`. `js/store.js::commitResultTx` não a chama após falha: retorna erro e pede nova tentativa. Comentários que dizem que essa fila é o fallback vigente estão defasados. A existência do gatilho e de seus testes não prova que o usuário consiga lançar sem rede. A decisão de produto entre “falha imediata” e “intenção pendente” precisa ser explícita, com status visível e teste de reconexão; não ativar a fila apenas por estar implementada.
 
+## Resolução da regra de pontuação por partida
+
+O jogo precisa carregar sua fase de origem como parte de sua identidade esportiva. O índice global `currentPhaseIndex` descreve o andamento do torneio; não pode reclassificar retrospectivamente um jogo antigo. A [auditoria de identidade da fase](auditoria-identidade-fase-jogo-sem-indice.md) encontrou leitores divergentes para o mesmo jogo sem `phaseIndex`: rótulo e W.O. podem seguir a fase corrente, enquanto a pontuação usa a fase inicial. Essa reprodução foi sintética e não demonstra ocorrência em torneio real.
+
+Contrato requerido:
+
+1. Todo jogo novo recebe `phaseIndex` explícito ao ser criado, inclusive em cada parte física do torneio dividido. Todas as portas autoritativas validam e preservam esse vínculo.
+2. Um único resolvedor determina a fase e a pontuação efetiva. Resultado, placar ao vivo, W.O., dashboard, classificação, súmula, correção e mensagens usam o mesmo resultado do resolvedor.
+3. A configuração de pontuação da fase é a fonte efetiva. Uma fase pode herdar um valor padrão somente quando sua configuração persistida não o sobrescreve; o fallback deve ser determinístico e documentado. A falta de `phaseIndex` não autoriza inferir a regra pela fase atualmente ativa.
+4. Para jogos legados sem vínculo demonstrável, o sistema não inventa uma fase. A leitura identifica a ambiguidade e preserva o registro; qualquer política operacional para resolver ou continuar com esse jogo é uma decisão ainda pendente.
+5. Resolver a regra não substitui a validação esportiva: o servidor reconstrói sets, desempates, vencedor e UIDs a partir do payload e valida tudo contra a regra resolvida antes de produzir efeitos.
+
+Aceite verificável: dois documentos com IDs e nomes diferentes, a mesma configuração e jogos com os mesmos `phaseIndex` resolvem a mesma pontuação; avançar `currentPhaseIndex` não altera a pontuação, rótulo ou regra de W.O. de jogo existente. O cenário de legado sem índice precisa produzir o estado ambíguo especificado, sem fallback para fase 0 ou para a fase corrente. Cobrir isso em chamada direta, aprovação de proposta, placar ao vivo, correção, W.O., dashboard e súmula, tanto no agregado quanto em partes físicas.
+
 ## Requisitos verificáveis
 
 - **RES-01 — Uma regra de pontuação.** O resultado só é aceito se satisfizer a regra efetiva da partida e da fase, no servidor, para entrada manual, ao vivo, relógio ou outro cliente.
@@ -29,6 +43,7 @@ Leitura estática do código em 07/12/2026. Primeira passagem pelo lançamento d
 - **RES-04 — Correção com dependências.** Corrigir ou reabrir invalida todos os derivados afetados e preserva trilha de auditoria; descendente jogado impede desfazer silenciosamente.
 - **RES-05 — Exibição fiel.** A tela mostra o jogo físico confirmado ou informa que a exibição ainda não foi confirmada, sem pedir novo lançamento do mesmo fato.
 - **RES-06 — Offline verdadeiro.** Se o produto oferecer intenção offline, a tela deve separar “salvo no aparelho”, “entregue”, “aplicado” e “recusado”, com idempotência e recuperação após reinício.
+- **RES-07 — Identidade estável da fase.** A regra esportiva e a interpretação operacional de uma partida usam o mesmo vínculo persistido com a fase de origem; avançar o estado global não altera a identidade de partidas existentes. Dados sem vínculo demonstrável são ambíguos até resolução autorizada.
 
 ## Próximas provas necessárias
 
@@ -36,7 +51,7 @@ A [matriz dos derivados do resultado](contrato-derivados-resultado-oficial.md) d
 
 
 1. Completar a [matriz configuração → payload → validação → vencedor](auditoria-validacao-placar.md), cobrindo sets parciais, tie-break, W.O. e formatos por fase. A leitura e a reprodução já demonstraram que a validação esportiva no servidor é parcial; o comentário do `result-core.js` atribui interpretação ao cliente.
-2. Rodada completa desde um jogo de cada topologia até classificação, avanço, título e correção, inclusive grupos, fase intercalada e torneio dividido. O teste de playthrough atual cobre topologias selecionadas, sem Firestore.
+2. Rodada completa desde um jogo de cada topologia até classificação, avanço, título e correção, inclusive grupos, fase intercalada e torneio dividido; cruzar a identidade da fase com pontuação, W.O., rótulo e súmula. O teste de playthrough atual cobre topologias selecionadas, sem Firestore.
 3. Teste de concorrência com dois autores, repetição do mesmo `operationId`, perda da resposta da callable e correção seguida de notificação; comparar jogo físico, recibo, auditoria, classificação e tela.
 4. Decisão e teste da experiência offline, porque a fila está implementada mas não conectada ao `commitResultTx` atual.
 

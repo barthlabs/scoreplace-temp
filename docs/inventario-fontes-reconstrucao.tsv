@@ -267,7 +267,7 @@ js/domain/tournament-billing-core.js	js/domain gerado	161	sim
 js/domain/tv-result-visibility.js	js/domain gerado	52	sim
 js/domain/waitlist.js	js/domain gerado	565	sim
 js/email-templates.js	js/outros	277	não
-js/firebase-db.js	js/outros	4415	sim
+js/firebase-db.js	js/outros	4393	sim
 js/i18n-en.js	js/outros	2371	sim
 js/i18n-pt.js	js/outros	2389	sim
 js/i18n.js	js/outros	219	não
@@ -292,7 +292,7 @@ js/theme.js	js/outros	70	sim
 js/trophies.js	js/outros	1026	sim
 js/trophy-catalog.js	js/outros	824	não
 js/tv-layout-core.js	js/outros	245	sim
-js/ui.js	js/outros	291	não
+js/ui.js	js/outros	291	sim
 js/venue-db.js	js/outros	535	sim
 js/views/arbitros.js	js/views	299	não
 js/views/auth.js	js/views	9930	sim
@@ -303,7 +303,7 @@ js/views/bracket-ui.js	js/views	16502	sim
 js/views/bracket.js	js/views	16145	sim
 js/views/chaves-adapter.js	js/views	1520	sim
 js/views/chaves.js	js/views	773	não
-js/views/create-tournament.js	js/views	10513	sim
+js/views/create-tournament.js	js/views	10540	sim
 js/views/dashboard.js	js/views	6156	sim
 js/views/delete-account.js	js/views	106	não
 js/views/dobra-core.js	js/views	113	não
@@ -368,7 +368,7 @@ js/views/tournaments-org-tools.js	js/views	561	não
 js/views/tournaments-organizer.js	js/views	1797	sim
 js/views/tournaments-sharing.js	js/views	1687	sim
 js/views/tournaments-utils.js	js/views	3905	sim
-js/views/tournaments.js	js/views	6171	sim
+js/views/tournaments.js	js/views	6111	sim
 js/views/trophies-view.js	js/views	665	sim
 js/views/tv-layout-editor.js	js/views	780	sim
 js/views/tv-live.js	js/views	2480	sim
