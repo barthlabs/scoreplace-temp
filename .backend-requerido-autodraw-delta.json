@@ -1,25 +1,13 @@
 {
   "schema": 1,
-  "backendCommit": "0b34a2815f35d8095f520f5d8a2c740945ecd3b1",
-  "scopeNote": "Corte configurável: somente portas que executam criação, compilação, sorteio, agenda, transição de fase, desempate ou preenchimento alterados neste diff. Exige recibo real por função antes do Hosting.",
+  "backendCommit": "bd8d58ca8a9c21d9d799d8911041843abe66d806",
+  "scopeNote": "Resumo público v2: reconciliação de torneios, participantes, inscrições, grupos e criação. Exige recibos reais somente dessas seis Functions antes do Hosting.",
   "functions": [
-    "addTournamentPlaceholders",
-    "advanceTournamentPhase",
-    "applyTournamentFormat",
-    "assignMatchCourt",
-    "autoDraw",
-    "closePhaseLeagueRound",
-    "closeRound",
     "createTournament",
-    "drawRound",
-    "endMatchOnCourt",
-    "finishTournament",
-    "generateExtraTournamentRound",
-    "getPendingInitialDraw",
-    "integrateLateEntries",
-    "resolvePendingDraw",
-    "setPendingInitialSchedule",
-    "startTournament",
-    "updateTournamentConfiguration"
+    "tournamentSummary",
+    "tournamentSummaryMatch",
+    "tournamentSummaryParticipant",
+    "tournamentSummaryRegistration",
+    "tournamentSummaryLegacyGroup"
   ]
 }
