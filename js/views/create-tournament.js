@@ -6224,7 +6224,10 @@ function setupCreateTournamentModal() {
     // um resumo duplicado (ou o objeto antigo) antes da substituição das listas.
     // Isso fazia o formulário abrir com defaults apesar da leitura do servidor
     // ter sido concluída. Use o objeto retornado pela leitura quando fornecido.
-    const t = loadedTournament;
+    const savedEditorDraft = loadedTournament && loadedTournament.editorDraftV1;
+    const t = savedEditorDraft
+      ? Object.assign({}, loadedTournament, savedEditorDraft.fields || {}, { fmt2:savedEditorDraft.fmt2 })
+      : loadedTournament;
     if (!t) return false;
 
     // v1.6.2-beta: defensive reinit — modal may not exist if setupCreateTournamentModal
@@ -6238,6 +6241,22 @@ function setupCreateTournamentModal() {
       return false;
     }
     _titleEl.innerText = _t('create.editTournament');
+    var draftBanner = document.getElementById('tournament-editor-draft-banner');
+    if (savedEditorDraft) {
+      if (!draftBanner) {
+        draftBanner = document.createElement('div');
+        draftBanner.id = 'tournament-editor-draft-banner';
+        draftBanner.className = 'tournament-editor-draft-banner';
+        _titleEl.insertAdjacentElement('afterend', draftBanner);
+      }
+      var _draftIssue = (savedEditorDraft.issues || [])[0];
+      var _draftAdvice = _draftIssue === 'group_cross_incomplete'
+        ? 'Para usar “Cruzar grupos”, ative a classificatória em duplas com rodízio, classifique por grupo e use eliminação simples com duplas pela colocação; ou altere o tipo de sorteio da eliminatória.'
+        : _draftIssue === 'schedule_incomplete'
+          ? 'Confira a data do primeiro sorteio, o intervalo entre rodadas e o fim da fase; escolha sorteio manual se preferir.'
+          : 'Confira as fases e suas regras antes de sortear.';
+      draftBanner.textContent = 'Rascunho salvo. ' + _draftAdvice + ' Você pode continuar editando e salvar novamente.';
+    } else if (draftBanner) draftBanner.remove();
     document.getElementById('edit-tournament-id').value = tId;
     document.getElementById('tourn-name').value = t.name || '';
     var testModeRow = document.getElementById('tourn-test-mode-row');
@@ -7914,20 +7933,53 @@ window._saveTournamentClickHandler = async function(event) {
           if (window._warn) window._warn('[save] format2 indisponível (_f2GetConfig/FORMAT2 nulo) — save ABORTADO (sem fallback)');
           return;
         }
+        async function _saveIncompleteEditorDraft(issue, hint) {
+          if (!editId || typeof window._callCF !== 'function') {
+            showAlertDialog('Configuração pendente', window._safeHtml(hint), null, {type:'warning'});
+            return;
+          }
+          var _draftFields = {};
+          var _catNow = window._getCreateFormCategoryData ? window._getCreateFormCategoryData() : {};
+          Object.assign(tourData, _catNow);
+          var _phaseName = document.getElementById('phase1-name');
+          if (_phaseName) tourData.phase1Name = _phaseName.value.trim();
+          ['name','sport','format','startDate','endDate','endTimeEstimated','roundBounds','maxParticipants','maxParticipantsPerCategory','maxParticipantsByCategory','enrollmentLimitMode','venue','venueAddress','venueCity','venueState','venueCountry','courtCount','courtNames','courtOrder','callTime','warmupTime','gameDuration','categorySchedule','scheduleWindow','genderCategories','skillCategories','ageCategories','customCategories','combinedCategories','excludedCategories','groupFormation','teamCompetition','resultEntry','lateEnrollment','newMatchups','scoring','phase1Name','rankingPrimary','tiebreakers','tiebreakersExcluded','rigor','rigorRequire']
+            .forEach(function(key) { if (tourData[key] !== undefined) _draftFields[key] = tourData[key]; });
+          var _oldDraftTour = window.AppStore.tournaments.find(function(item) { return String(item.id) === String(editId); });
+          var _oldDraft = _oldDraftTour && _oldDraftTour.editorDraftV1;
+          var _saved = await window._callCF('saveTournamentEditorDraft', {
+            tournamentId:String(editId), sandbox:false, action:'save',
+            expectedRevision:_oldDraft ? _oldDraft.revision : null,
+            fields:_draftFields, fmt2:_f2cfg, issues:[issue]
+          }, 'Entre na sua conta para salvar o rascunho.');
+          if (!_saved || !_saved.data || !_saved.data.draft) throw new Error('O servidor não confirmou o rascunho.');
+          if (_oldDraftTour) _oldDraftTour.editorDraftV1 = _saved.data.draft;
+          if (window.AppStore._saveToCache) window.AppStore._saveToCache();
+          showAlertDialog('Rascunho salvo', window._safeHtml(hint + ' Suas alterações foram guardadas; configure isso antes do sorteio.'), null, {type:'warning'});
+        }
         var rotationError = window._f2RotationConfigError && window._f2RotationConfigError();
-        if (rotationError) { showAlertDialog('Confira os grupos', window._safeHtml(rotationError), null, {type:'warning'}); return; }
+        if (rotationError) {
+          var _groupHints = [];
+          if (_f2cfg.eliminatoria && _f2cfg.eliminatoria.semeadura === 'grupos') {
+            if (_f2cfg.classifAtiva === false) _groupHints.push('ative a fase classificatória');
+            if (_f2cfg.disputa !== 'dupla') _groupHints.push('escolha disputa em duplas');
+            if (!['rotation_groups','rotation_groups_8'].includes(_f2cfg.parceria)) _groupHints.push('forme os grupos com rodízio de parceiros');
+            if (_f2cfg.classifScope !== 'per_group') _groupHints.push('classifique os atletas por grupo');
+            if (_f2cfg.eliminatoria.ativa === false || _f2cfg.eliminatoria.dupla || Number(_f2cfg.eliminatoria.linhas || 1) !== 1)
+              _groupHints.push('use uma chave de eliminação simples');
+            if (_f2cfg.eliminatoria.formacao !== 'performance') _groupHints.push('forme as duplas pela colocação');
+          }
+          var _hint = _groupHints.length ? 'Para usar “Cruzar grupos”, ajuste: ' + _groupHints.join('; ') + '. Você também pode trocar explicitamente o tipo de sorteio para não cruzar grupos.' : rotationError;
+          await _saveIncompleteEditorDraft('group_cross_incomplete', _hint); return;
+        }
         if (_f2cfg.parceria === 'super_eight' && !_f2cfg.rodadas.drawManual && !_f2cfg.rodadas.drawFirstDate) {
-          showAlertDialog('Agenda do Super 8',
-            'Informe a data do primeiro sorteio ou ative “Sortear manualmente”.',
-            null, { type:'warning' });
-          return;
+          await _saveIncompleteEditorDraft('schedule_incomplete', 'Informe a data do primeiro sorteio ou ative “Sortear manualmente”.'); return;
         }
         if (_f2cfg.rodadas && _f2cfg.rodadas.modo === 'fixo' && _f2cfg.rodadas.n > 1 &&
             !_f2cfg.rodadas.drawManual &&
             !(_f2cfg.parceria === 'super_eight' && _f2cfg.superEightDrawMode === 'single') &&
             !(parseInt(_f2cfg.rodadas.drawIntervalDays, 10) >= 1)) {
-          showAlertDialog('Sorteio das rodadas', 'Informe o intervalo entre sorteios ou escolha sorteio manual.', null, { type:'warning' });
-          return;
+          await _saveIncompleteEditorDraft('schedule_incomplete', 'Informe o intervalo entre sorteios ou escolha sorteio manual.'); return;
         }
         if (_f2cfg.parceria === 'super_eight' && _f2cfg.superEightDrawMode === 'rounds' &&
             !_f2cfg.rodadas.drawManual && _f2cfg.rodadas.drawFirstDate) {
@@ -7938,10 +7990,7 @@ window._saveTournamentClickHandler = async function(event) {
           var _intervalSuper8 = parseInt(_f2cfg.rodadas.drawIntervalDays, 10);
           if (!(_intervalSuper8 >= 1) || isNaN(_firstSuper8.getTime()) || isNaN(_endSuper8.getTime()) ||
               _firstSuper8.getTime() + Math.max(0, _f2cfg.rodadas.n - 1) * _intervalSuper8 * 86400000 >= _endSuper8.getTime()) {
-            showAlertDialog('Agenda do Super 8',
-              _f2cfg.rodadas.n + ' sorteios automáticos exigem que o último aconteça antes do fim da fase. Para um torneio de um dia, escolha sorteio único ou marque “Sortear manualmente”.',
-              null, { type:'warning' });
-            return;
+            await _saveIncompleteEditorDraft('schedule_incomplete', _f2cfg.rodadas.n + ' sorteios automáticos exigem que o último aconteça antes do fim da fase. Para um torneio de um dia, escolha sorteio único ou marque “Sortear manualmente”.'); return;
           }
         }
         try {
@@ -7973,9 +8022,8 @@ window._saveTournamentClickHandler = async function(event) {
           if (tourData.format === 'Fase de Grupos') { tourData.ligaRoundFormat = 'standard'; tourData.ligaDrawMode = 'standard'; }
           if (window._log) window._log('[save] format2: ' + window.FORMAT2.summary(_f2cfg) + ' | phases=' + _f2out.phases.length);
         } catch (_f2e) {
-          if (typeof showNotification === 'function') showNotification('Erro no formato', 'Não foi possível compilar o formato. Recarregue a página — nada foi salvo.', 'error');
           if (window._warn) window._warn('[save] format2 compile falhou: ' + _f2e);
-          return; // sem fallback silencioso — aborta
+          await _saveIncompleteEditorDraft('format_incomplete', 'O formato ainda não pode ser sorteado: ' + (_f2e && _f2e.message || 'confira as fases e suas regras.')); return;
         }
         // v2.6.49: nome custom da Fase 1 persiste SEMPRE. Gravado como espelho top-level
         // (as fases compiladas pelo format2 já trazem seus próprios nomes canônicos).
@@ -8140,6 +8188,7 @@ window._saveTournamentClickHandler = async function(event) {
               // coverImagePatch já distingue foto nova, remoção pelo modo cor
               // e campo vazio enquanto uma foto existente ainda hidrata.
             }
+            if (t.editorDraftV1 && t.editorDraftV1.revision) tourData._clearEditorDraftRevision = t.editorDraftV1.revision;
             await window.AppStore.addTournament(tourData);
             var _freshEdit = window.AppStore.tournaments.find(function (x) { return String(x.id) === String(editId); }) || t;
             // A presença é um comando próprio; só é sincronizada depois de a configuração

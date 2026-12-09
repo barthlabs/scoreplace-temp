@@ -2579,6 +2579,7 @@ const PRENDEM_PORTA = [
   'tests/e08-fase14-emulator.test.js', // E08: 14 jogos, CAS e rollback no Firestore Emulator
   'tests/storage-payment-proof.test.js',         // Firestore + Storage nas portas 8130/9198
   'tests/rules-tournament-billing.test.js',       // Firestore 8125; o hub compartilhado falhou sob carga paralela na CI
+  'tests/rules-editor-draft.test.js',             // Firestore 8126; cliente não apaga rascunho do servidor
   'tests/result-history-visibility-parity.test.js', // Firestore 8134; paridade de autorização da 3.2.8
   'tests/result-history-page-emulator.test.js', // Firestore em porta dinâmica; consulta Admin da 3.2.8
   'tests/e12-duplas-emulator.test.js',      // Firestore em porta dinâmica; partilha hub/logging do Firebase CLI

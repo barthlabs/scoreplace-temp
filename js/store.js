@@ -15153,6 +15153,8 @@ window.AppStore = {
     // ficha inteira nem grava uma transação genérica: só recebe de volta o estado fresco.
     if (_isExisting) {
       var _editPatch = Object.assign({}, data);
+      var _clearEditorDraftRevision = _editPatch._clearEditorDraftRevision;
+      delete _editPatch._clearEditorDraftRevision;
       ['id', '_allowConfigReset', '_coverRemovalRequested', 'storageCanonico', 'coHosts', 'creatorUid',
         'creatorEmail', 'organizerUid', 'organizerEmail', 'organizerName',
         'logoData', 'coverPhotoData'].forEach(function (key) { delete _editPatch[key]; });
@@ -15161,6 +15163,7 @@ window.AppStore = {
         // podem destravar alteração estrutural depois que a chave já existe.
         if (JSON.stringify(_editPatch[key]) === JSON.stringify(tourData[key])) delete _editPatch[key];
       });
+      if (_clearEditorDraftRevision && !Object.keys(_editPatch).length && data.fmt2) _editPatch.fmt2 = data.fmt2;
       // Storage é assíncrono. A imagem vira URL antes de ir no mesmo comando de
       // configuração; a escrita Firestore continua exclusivamente na Function.
       var _images = [['logoData', 'logoUrl', 'logo'], ['coverPhotoData', 'coverUrl', 'cover']];
@@ -15211,7 +15214,8 @@ window.AppStore = {
       })).then(function () {
         if (!Object.keys(_editPatch).length) return { data: { ok: true, changed: false, tournament: tourData } };
         if (typeof window._callCF !== 'function') throw new Error('Função de atualização indisponível.');
-        return window._callCF('updateTournamentConfiguration', { tournamentId: String(id), sandbox: String(id).startsWith('sb_'), patch: _editPatch }, 'Entre na sua conta para atualizar o torneio.');
+        return window._callCF('updateTournamentConfiguration', { tournamentId: String(id), sandbox: String(id).startsWith('sb_'), patch: _editPatch,
+          ...(_clearEditorDraftRevision ? { clearEditorDraftRevision:_clearEditorDraftRevision } : {}) }, 'Entre na sua conta para atualizar o torneio.');
       }).then(function (out) {
         var fresh = out && out.data && out.data.tournament;
         if (!fresh || String(fresh.id) !== String(id)) throw new Error('O servidor não confirmou a atualização.');

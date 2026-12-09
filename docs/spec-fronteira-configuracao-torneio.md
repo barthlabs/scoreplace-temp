@@ -10,6 +10,12 @@ Se o torneio ainda não existe, o organizador o cria; se já existe, edita sua c
 
 O editor recebe a mesma fotografia carregada que autorizou a rota; o montador `fmt2` e os demais campos de configuração usam essa fotografia. Uma nova entrada na edição exige nova leitura. Uma resposta que chega depois de sair da rota não pode reabrir a ficha nem substituir a tentativa mais recente. Ver a [auditoria de hidratação da configuração persistida](auditoria-hidratacao-editor-configuracao-persistida.md).
 
+### Edição incompleta como rascunho
+
+Ao editar um torneio existente sem jogos publicados, `Salvar` deve aceitar escolhas ainda incompatíveis com o sorteio e guardar a intenção em `editorDraftV1`. Isso não altera a configuração esportiva ativa nem executa sorteio. A ficha reabre a cópia da configuração canônica coberta pelos campos do rascunho; o resumo e os inscritos continuam refletindo o torneio ativo. A interface identifica a pendência e os controles para resolvê-la, especialmente quando “Cruzar grupos” foi escolhido sem classificatória em duplas com rodízio e classificação por grupo. A escolha entre completar esses requisitos e mudar o tipo de sorteio pertence ao organizador.
+
+A callable de rascunho aceita apenas campos declarativos, exclui participantes, mídia, resultados, credenciais e ACL, limita o tamanho e usa revisão CAS. Salvar uma configuração válida promove a intenção via `updateTournamentConfiguration` e remove o rascunho na mesma transação. Enquanto ele existir, sorteio manual, automático e ensaio recusam a operação. Escritores integrais do documento devem preservar `editorDraftV1` do snapshot fresco; clientes não podem alterá-lo diretamente pelas Rules. Pendências de agenda ou de compilação do formato também podem ser guardadas e apresentadas como rascunho.
+
 ## Intenção e projeções
 
 O [catálogo de decisões](catalogo-decisoes-organizador.md) lista condições de
@@ -18,7 +24,7 @@ aplicabilidade e fontes das escolhas esportivas, operacionais e de reutilizaçã
 chamada de configurável depois de atravessar esta fronteira de criação/edição
 e os consumidores pertinentes.
 
-`fmt2` guarda a intenção esportiva de torneios novos. `FORMAT2.normalize` prepara essa intenção e `FORMAT2.compileToPhases` deriva `phases[]` e campos estruturais de topo usados pelos motores existentes. O editor lê `_f2GetConfig()` e compila antes de salvar; se o configurador ou compilador faltar, o salvamento aborta. Categorias, datas, inscrições, pontuação e apresentação também têm campos de topo, alguns com espelho na fase. O código atual ainda precisa reconciliar cada par de espelhos; chamar `fmt2` de canônico não prova, sozinho, que todo leitor usa a cópia certa.
+`fmt2` guarda a intenção esportiva de torneios novos. `FORMAT2.normalize` prepara essa intenção e `FORMAT2.compileToPhases` deriva `phases[]` e campos estruturais de topo usados pelos motores existentes. O editor lê `_f2GetConfig()` e compila antes de promover a configuração ativa. Se o configurador não carregou, a gravação aborta; se a intenção editada ainda não compila, uma edição existente pode guardar apenas o rascunho. Categorias, datas, inscrições, pontuação e apresentação também têm campos de topo, alguns com espelho na fase. O código atual ainda precisa reconciliar cada par de espelhos; chamar `fmt2` de canônico não prova, sozinho, que todo leitor usa a cópia certa.
 
 A [auditoria do botão Salvar](auditoria-salvamento-ficha-unica.md) encontra uma segunda fronteira: em edição, qualquer alteração visual ou da TV toma um ramo que salva somente personalização e retorna antes de montar a configuração da ficha. Uma escolha simultânea de esporte ou fase nem chega ao servidor para ser aceita ou recusada. A proteção de jogos publicados que motivou o ramo é necessária, mas a ficha única precisa declarar e confirmar todas as mudanças pedidas no clique.
 

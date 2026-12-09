@@ -16,6 +16,13 @@ Antes de atribuir perda de dados ou editar o documento:
 5. Se a leitura completa falhar ou faltar configuração necessária, mostre erro recuperável e não ofereça salvar defaults como se fossem os valores existentes. Nunca sobrescreva silenciosamente os dados persistidos durante a abertura, descarte ou montagem do formulário.
 6. Depois de alterar código, mantenha a mesma intenção persistida ao reabrir e confira que não houve escrita no banco apenas por abrir ou descartar a edição. Em dados reais, leia antes e depois; não migre, corrija ou publique configuração real sem pedido explícito.
 
+## Salvar antes de concluir o sorteio
+
+- `Salvar` numa edição existente pode registrar uma intenção incompleta em `editorDraftV1`, sem promover `fmt2` ou `phases` para a configuração ativa. O rascunho deve sobreviver à reabertura, usando a leitura fresca do root como base para a ficha.
+- Mostre a pendência em termos dos controles que a resolvem. Para “Cruzar grupos”, explique classificatória, disputa em duplas, rodízio, classificação por grupo e chave simples; permita ao organizador trocar explicitamente o tipo de sorteio. Não escolha por ele.
+- Um rascunho salvo não é um torneio pronto para sortear. As portas de sorteio e ensaio devem recusá-lo; a promoção da configuração completa remove o rascunho na mesma transação com comparação da revisão.
+- Nunca trate um erro de compilação como licença para sobrescrever a configuração ativa com defaults. A callable de rascunho só recebe campos declarativos permitidos, sem inscritos, credenciais, mídia ou resultados. Teste reabertura, revisão concorrente e preservação diante de escritores integrais do root.
+
 ## Contrato das rotas de edição
 
 - Toda entrada (lista, detalhe, regulamento, link direto e refresh) passa pelo wrapper `_openEditTournamentFresh` e por `_ensureTournamentLoaded(id, callback, true)`. O callback entrega o documento que a ficha e o montador `fmt2` usam; `_findTournamentById` nunca fornece dados para hidratar ou autorizar a edição.

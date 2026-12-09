@@ -1507,6 +1507,7 @@ window.FirestoreDB = {
     // O merge preserva os valores frescos, mesmo quando esta aba está atrasada.
     delete cleanData.coHosts;
     delete cleanData.adminUids;
+    delete cleanData.editorDraftV1;
     await this._tRef(docId).set(cleanData, { merge: true });
     /* SANDBOX DIVIDIDO: e as partes logo atrás — lendo o que está lá pra escrever só o
      * DELTA (diff canônico), nunca a coleção inteira de novo. Num torneio real esta linha
@@ -1718,6 +1719,8 @@ window.FirestoreDB = {
       var _hasAdminUidsFresh = Object.prototype.hasOwnProperty.call(data, 'adminUids');
       var _coHostsFresh = _hasCoHostsFresh ? JSON.parse(JSON.stringify(data.coHosts)) : undefined;
       var _adminUidsFresh = _hasAdminUidsFresh ? JSON.parse(JSON.stringify(data.adminUids)) : undefined;
+      var _hasEditorDraftFresh = Object.prototype.hasOwnProperty.call(data, 'editorDraftV1');
+      var _editorDraftFresh = _hasEditorDraftFresh ? JSON.parse(JSON.stringify(data.editorDraftV1)) : undefined;
       // Capturar antes do mutator: um objeto da UI não é prova do certificado.
       var _phaseCertificateFromServer = Object.prototype.hasOwnProperty.call(data, '_phaseReadCertificate')
         ? JSON.parse(JSON.stringify(data._phaseReadCertificate)) : undefined;
@@ -1910,6 +1913,8 @@ window.FirestoreDB = {
       else { delete clean.coHosts; delete _persist.coHosts; }
       if (_hasAdminUidsFresh) { clean.adminUids = _adminUidsFresh; _persist.adminUids = _adminUidsFresh; }
       else { delete clean.adminUids; delete _persist.adminUids; }
+      if (_hasEditorDraftFresh) { clean.editorDraftV1 = _editorDraftFresh; _persist.editorDraftV1 = _editorDraftFresh; }
+      else { delete clean.editorDraftV1; delete _persist.editorDraftV1; }
       transaction.set(ref, _persist); // set (sem merge) DENTRO da txn = clobber-free
       // Devolve o estado autoritativo HIDRATADO (group.matches como refs) pro caller
       // sincronizar o AppStore sem depender de um render pra reconstruir os grupos.

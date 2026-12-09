@@ -22,6 +22,8 @@ async function cleanParticipantTournament(db, ref, uid, deps) {
       next = Object.assign({}, t, { participants: parts });
     }
     next = deps.purgeUidEverywhere(next, uid, jogou);
+    if (Object.prototype.hasOwnProperty.call(t, 'editorDraftV1')) next.editorDraftV1 = t.editorDraftV1;
+    else delete next.editorDraftV1;
     next.memberUids = (next.memberUids || []).filter((u) => u !== uid);
     next.updatedAt = deps.nowIso;
     tx.set(ref, next);

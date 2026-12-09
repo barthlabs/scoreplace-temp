@@ -141,6 +141,7 @@ function makeService({ db, HttpsError }) {
       const [root, oldBase] = await Promise.all([tx.get(ref), tx.get(baseline)]);
       const t = root.exists ? root.data() : null;
       authority(uid, id, t);
+      if (t.editorDraftV1) fail('failed-precondition', 'Conclua o rascunho da ficha antes de iniciar o ensaio.');
       const previous = oldBase.exists ? oldBase.data() : null;
       // A failed final verification must preserve the original photograph.
       // Resuming capture here would overwrite it with rehearsal data.
@@ -310,6 +311,7 @@ function makeService({ db, HttpsError }) {
       if (!live.exists || !saved.exists || marker(live.data()) !== 'resetting' || saved.data().hash !== base.hash) {
         fail('aborted', 'Estado do reset mudou.');
       }
+      if (live.data().editorDraftV1) fail('failed-precondition', 'Rascunho encontrado durante restauração; nenhuma configuração foi apagada.');
       tx.set(ref, restoredRoot); // Preserve the TV layout last saved before reset.
       tx.update(baseline, { state: repeatable ? 'active' : 'restored', step: 'verified', restoredAt: new Date().toISOString() });
     });

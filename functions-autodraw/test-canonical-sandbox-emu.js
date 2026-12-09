@@ -42,6 +42,38 @@ const categories = [{ id: 'light', label: 'Light' }];
   const testDeveloperUid = 'B17n7JCXYOfqahlcLZ0fKxGGyUu1';
   const testDeveloper = await token(testDeveloperUid);
 
+  const draftId = 'tour_1234567890123_' + 'd'.repeat(32);
+  const draftRef = db.collection('tournaments').doc(draftId);
+  await draftRef.set({ id:draftId, creatorUid:'sb-owner', adminUids:['sb-owner'],
+    participants:[], matches:[], rounds:[], groups:[], phases:[], status:'open', nextDrawAt:1 });
+  const draftInput = { tournamentId:draftId, sandbox:false, action:'save', expectedRevision:null,
+    fields:{ name:'Torneio em edição', maxParticipantsByCategory:{ 'A 16':16 } },
+    fmt2:{ eliminatoria:{ semeadura:'grupos' }, teamCompetition:{schedule:{
+      groupFormationByCategory:{'A 16':{mode:'size',value:4}}
+    }} }, issues:['group_cross_incomplete'] };
+  assert.equal((await callFn('saveTournamentEditorDraft',draftInput,stranger)).body.error.status,'PERMISSION_DENIED');
+  const firstDraft = await callFn('saveTournamentEditorDraft',draftInput,owner);
+  assert.equal(firstDraft.status,200,JSON.stringify(firstDraft.body));
+  const revision = firstDraft.body.result.draft.revision;
+  assert.ok(revision);
+  const storedDraft = (await draftRef.get()).data();
+  assert.equal(storedDraft.editorDraftV1.revision,revision);
+  assert.equal(storedDraft.nextDrawAt,undefined);
+  assert.equal((await callFn('saveTournamentEditorDraft',draftInput,owner)).body.error.status,'ABORTED');
+  assert.equal((await callFn('drawRound',{tournamentId:draftId,sandbox:false},owner)).body.error.status,'FAILED_PRECONDITION');
+  assert.equal((await callFn('updateTournamentConfiguration',{
+    tournamentId:draftId,sandbox:false,patch:{name:'Promovido'},clearEditorDraftRevision:'outra-revisao'
+  },owner)).body.error.status,'ABORTED');
+  const promoted = await callFn('updateTournamentConfiguration',{
+    tournamentId:draftId,sandbox:false,patch:{name:'Promovido'},clearEditorDraftRevision:revision
+  },owner);
+  assert.equal(promoted.status,200,JSON.stringify(promoted.body));
+  assert.equal((await draftRef.get()).data().editorDraftV1,undefined);
+  assert.equal((await callFn('saveTournamentEditorDraft',{
+    ...draftInput,tournamentId:'sb_not-a-tournament',sandbox:true
+  },owner)).body.error.status,'INVALID_ARGUMENT');
+  console.log('✓ rascunho: autorização, categoria com espaço, CAS, bloqueio de sorteio e limpeza');
+
   // Desligar o teste sem repetir a preferência precisa limpar a configuração
   // antiga antes das validações e restaurar a visibilidade anterior.
   const resetConfigId = 'tour_1234567890123_' + 'a'.repeat(32);

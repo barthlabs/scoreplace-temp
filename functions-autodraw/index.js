@@ -45,6 +45,7 @@ const _placeholderFill = require('./placeholder-fill-core.js');
 const _manualRegistrationNameKey = require('./vendor/manual-name-key-core.js').nameKey;
 const _tournamentBilling = require('./vendor/tournament-billing-core.js');
 const _billingSnapshots = new WeakMap();
+const _editorDraftReads = new WeakMap();
 const _tournamentFeeStripeKey = defineSecret('STRIPE_SECRET_KEY');
 const _matchTiming = require('./vendor/match-timing.js');
 const _courtOccupancy = require('./vendor/court-occupancy.js');
@@ -1096,6 +1097,11 @@ async function _leTorneio(tx, ref, tId, readCounter = null, projectLateCandidate
   if (readCounter) readCounter.documents = 1;
   if (!snap.exists) return null;
   const t = snap.data(); t.id = tId;
+  if (tx !== _TX_LEITURA) {
+    const reads = _editorDraftReads.get(tx) || new Map();
+    reads.set(ref.path, Object.prototype.hasOwnProperty.call(t, 'editorDraftV1') ? t.editorDraftV1 : null);
+    _editorDraftReads.set(tx, reads);
+  }
   // ⭐ UM CAMINHO SÓ (ver montarDoBanco no split-core). O que é daqui: ler coleção DENTRO
   // da transação — e transação exige todas as leituras antes de qualquer escrita, que é
   // por isso que esta função existe separada do gravador.
@@ -1572,6 +1578,17 @@ function _activateOfficialPhasePlanOnCall(t, calledMatch, nowIso) {
  * ⛔ E `participants`/`history` só saem do documento se estiverem NO MARCADOR — `dividir`
  * extrai os três por natureza, e gravar a config crua dele zeraria o elenco. */
 function _gravaTorneio(tx, ref, tDepois, tAntes, ctx) {
+  const reads = _editorDraftReads.get(tx);
+  if (!reads || !reads.has(ref.path)) throw new HttpsError('internal', 'Leitura fresca do torneio ausente.');
+  const savedDraft = reads.get(ref.path);
+  if (savedDraft) {
+    if (ctx?.clearEditorDraftRevision === savedDraft.revision) delete tDepois.editorDraftV1;
+    else if (tDepois.editorDraftV1 && tDepois.editorDraftV1.revision !== savedDraft.revision)
+      throw new HttpsError('aborted', 'Rascunho alterado em outra aba. Recarregue a ficha.');
+    else tDepois.editorDraftV1 = savedDraft;
+  } else if (tDepois.editorDraftV1) {
+    throw new HttpsError('aborted', 'Rascunho alterado em outra aba. Recarregue a ficha.');
+  }
   if(tDepois?.fmt2?.eliminatoria) delete tDepois.fmt2.eliminatoria.groupCrossChangeConfirmed;
   if (_drawCheckpoint.locked(tAntes)) {
     throw new HttpsError('failed-precondition', 'A fotografia ou restauração do sorteio está em andamento; operação temporariamente bloqueada.');
@@ -1872,7 +1889,8 @@ function _applyWriteBoundary(data) {
    * documento na consulta do cron pra sempre (L6.P1).
    * ⛔ Sem fuso seguro, o campo SAI: sem ele não há calendário, e chutar horário é pior que
    * não agendar. O diagnóstico é escrito por quem chama (autoDraw/autoDrawReconcile). */
-  try {
+  if (data.editorDraftV1) delete data.nextDrawAt;
+  else try {
     const owed = w._nextOwedDrawMs(data);
     if (typeof owed !== 'number') {
       delete data.nextDrawAt;
@@ -2048,6 +2066,7 @@ exports.drawRound = onCall(async (request) => {
     return snap;
   }) : await ref.get();
   if (!pre.exists) throw _drawFail('not-found', 'Torneio não encontrado.', { tId, uid });
+  if (pre.data().editorDraftV1) throw new HttpsError('failed-precondition', 'Há um rascunho de configuração. Conclua ou descarte as pendências antes de sortear.');
   if (!_isTournamentAdmin(pre.data(), uid)) {
     const _p = pre.data();
     throw _drawFail('permission-denied', 'Só o organizador ou um co-organizador pode sortear.',
@@ -2108,6 +2127,7 @@ exports.drawRound = onCall(async (request) => {
     if (sandbox) await _assertSandboxDrawOwner(tx, await tx.get(ref), uid);
     const t = await _leTorneio(tx, ref, tId);
     if (!t) throw new HttpsError('not-found', 'Torneio não encontrado.');
+    if (t.editorDraftV1) throw new HttpsError('failed-precondition', 'Conclua o rascunho antes de sortear.');
     if (_drawCheckpoint.locked(t)) {
       throw new HttpsError('failed-precondition', 'A fotografia do sorteio anterior ainda está em andamento. Use “Resetar teste” para retomar com segurança.');
     }
@@ -2918,11 +2938,13 @@ exports.generateExtraTournamentRound = onCall(async (request) => {
   if(!drawWindow||typeof drawWindow._generateNextRound!=='function') throw new HttpsError('internal','Motor de rodadas indisponível no servidor.');
   const ref=db.collection('tournaments').doc(tId), pre=await ref.get();
   if(!pre.exists) throw new HttpsError('not-found','Torneio não encontrado.');
+  if(pre.data().editorDraftV1) throw new HttpsError('failed-precondition','Conclua o rascunho antes de gerar uma rodada.');
   if(!_isTournamentAdmin(pre.data(),uid)) throw _drawFail('permission-denied','Só a organização gera rodada extra.',{tId,uid});
   await _preloadDrawNames(pre.data());
   const agoraIso=new Date().toISOString();
   return db.runTransaction(async tx=>{
     const t=await _leTorneio(tx,ref,tId); if(!t) throw new HttpsError('not-found','Torneio não encontrado.');
+    if(t.editorDraftV1) throw new HttpsError('failed-precondition','Conclua o rascunho antes de gerar uma rodada.');
     if(!_isTournamentAdmin(t,uid)) throw _drawFail('permission-denied','Só a organização gera rodada extra.',{tId,uid});
     if(t.superEight === true && t.superEightDrawMode === 'single') {
       throw new HttpsError('failed-precondition','O sorteio único já preparou todas as rodadas configuradas.');
@@ -6352,17 +6374,22 @@ function _clonaConfigDeclarativa(value, depth, path) {
   if (keys.length > 64) throw new HttpsError('invalid-argument', 'Objeto de configuração grande demais.');
   const out = {};
   const parent = at.join('.');
-  const categoryMap = parent === 'maxParticipantsByCategory' || ['pairsPerTeamByCategory', 'gamesPerPairByCategory'].some(map =>
+  const numericCategoryMap = parent === 'maxParticipantsByCategory' || ['pairsPerTeamByCategory', 'gamesPerPairByCategory'].some(map =>
     parent === 'teamCompetition.schedule.' + map ||
     parent === 'fmt2.teamCompetition.schedule.' + map ||
     parent === 'phases.*.teamCompetition.schedule.' + map);
+  const categoryMap = numericCategoryMap || [
+    'teamCompetition.schedule.groupFormationByCategory',
+    'fmt2.teamCompetition.schedule.groupFormationByCategory',
+    'phases.*.teamCompetition.schedule.groupFormationByCategory'
+  ].includes(parent);
   keys.forEach(k => {
     const unsafe = ['__proto__', 'constructor', 'prototype'].includes(k);
     const allowed = categoryMap
       ? !!k.trim() && k.length <= 160 && !/[\x00-\x1f\x7f]/.test(k)
       : /^[A-Za-z0-9_-]{1,80}$/.test(k);
     if (unsafe || !allowed) throw new HttpsError('invalid-argument', 'Chave de configuração inválida.');
-    if (categoryMap && (typeof value[k] !== 'number' || !Number.isFinite(value[k]))) {
+    if (numericCategoryMap && (typeof value[k] !== 'number' || !Number.isFinite(value[k]))) {
       throw new HttpsError('invalid-argument', 'Número de configuração inválido.');
     }
     out[k] = _clonaConfigDeclarativa(value[k], d + 1, at.concat(k));
@@ -6465,6 +6492,59 @@ exports.uploadTournamentImage = onCall({ timeoutSeconds: 60, memory: '512MiB' },
   return { ok: true, url: 'https://firebasestorage.googleapis.com/v0/b/' + bucket.name + '/o/' + encodeURIComponent(file.name) + '?alt=media&token=' + token };
 });
 
+const _EDITOR_DRAFT_FIELDS = new Set([
+  'name','sport','format','startDate','endDate','endTimeEstimated','roundBounds',
+  'maxParticipants','maxParticipantsPerCategory','maxParticipantsByCategory','enrollmentLimitMode',
+  'venue','venueAddress','venueCity','venueState','venueCountry','courtCount','courtNames','courtOrder',
+  'callTime','warmupTime','gameDuration','categorySchedule','scheduleWindow','genderCategories',
+  'skillCategories','ageCategories','customCategories','combinedCategories','excludedCategories',
+  'groupFormation','teamCompetition','resultEntry','lateEnrollment','newMatchups','scoring',
+  'phase1Name','rankingPrimary','tiebreakers','tiebreakersExcluded','rigor','rigorRequire'
+]);
+const _EDITOR_DRAFT_ISSUES = new Set(['group_cross_incomplete','schedule_incomplete','format_incomplete']);
+exports.saveTournamentEditorDraft = onCall({ timeoutSeconds:60 }, async request => {
+  const uid = request.auth?.uid;
+  const input = request.data || {};
+  const id = String(input.tournamentId || '');
+  if (!uid) throw new HttpsError('unauthenticated', 'Entre na sua conta.');
+  if (!/^tour_[A-Za-z0-9_-]+$/.test(id) || input.sandbox !== false)
+    throw new HttpsError('invalid-argument', 'Rascunho permitido apenas em torneio real.');
+  if (!['save','clear'].includes(input.action)) throw new HttpsError('invalid-argument', 'Ação inválida.');
+  const ref = db.collection('tournaments').doc(id);
+  return db.runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpsError('not-found', 'Torneio não encontrado.');
+    const current = snap.data();
+    if (!_isTournamentAdmin(current, uid)) throw new HttpsError('permission-denied', 'Só a organização salva o rascunho.');
+    if (hasDrawnBracket(current) || Number(current._nJogos || 0) > 0 || current.status === 'finished' ||
+        current.rehearsal?.state || _drawCheckpoint.locked(current))
+      throw new HttpsError('failed-precondition', 'Não é possível guardar rascunho durante sorteio ou ensaio.');
+    const previous = current.editorDraftV1 || null;
+    if ((input.expectedRevision || null) !== (previous?.revision || null))
+      throw new HttpsError('aborted', 'A ficha mudou em outra aba. Recarregue antes de salvar.');
+    if (input.action === 'clear') {
+      if (previous) tx.update(ref, { editorDraftV1:FieldValue.delete(), updatedAt:FieldValue.serverTimestamp() });
+      return { ok:true, draft:null };
+    }
+    const rawFields = input.fields;
+    if (!rawFields || typeof rawFields !== 'object' || Array.isArray(rawFields) ||
+        Object.keys(rawFields).some(key => !_EDITOR_DRAFT_FIELDS.has(key)))
+      throw new HttpsError('invalid-argument', 'Campos do rascunho inválidos.');
+    const fields = {};
+    Object.keys(rawFields).forEach(key => { fields[key] = _clonaConfigDeclarativa(rawFields[key], 0, [key]); });
+    const fmt2 = _clonaConfigDeclarativa(input.fmt2, 0, ['fmt2']);
+    const issues = input.issues;
+    if (!fmt2 || typeof fmt2 !== 'object' || !Array.isArray(issues) ||
+        issues.some(issue => !_EDITOR_DRAFT_ISSUES.has(issue)))
+      throw new HttpsError('invalid-argument', 'Pendências do rascunho inválidas.');
+    const draft = { version:1, revision:randomUUID(), savedAt:new Date().toISOString(), fields, fmt2, issues };
+    if (Buffer.byteLength(JSON.stringify(draft), 'utf8') > 64 * 1024)
+      throw new HttpsError('invalid-argument', 'Rascunho grande demais.');
+    tx.update(ref, { editorDraftV1:draft, nextDrawAt:FieldValue.delete(), updatedAt:FieldValue.serverTimestamp() });
+    return { ok:true, draft };
+  });
+});
+
 exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512MiB' }, async (request) => {
   const uid = request.auth && request.auth.uid;
   const data = request.data || {};
@@ -6560,6 +6640,10 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
     const t = await _leTorneio(tx, ref, tId);
     if (!t) throw new HttpsError('not-found', 'Torneio não encontrado.');
     if (!_isTournamentAdmin(t, uid)) throw _drawFail('permission-denied', 'Só a organização atualiza a configuração.', { tId, uid });
+    if (data.clearEditorDraftRevision !== undefined &&
+        (typeof data.clearEditorDraftRevision !== 'string' ||
+          t.editorDraftV1?.revision !== data.clearEditorDraftRevision))
+      throw new HttpsError('aborted', 'O rascunho mudou em outra aba. Recarregue a ficha.');
     if (t.testModeEnabled === true && uid !== TEST_DEVELOPER_UID) {
       throw new HttpsError('permission-denied', 'Torneio em teste.');
     }
@@ -7374,6 +7458,7 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
       Object.assign(t.drawCheckpoint, existingCapture);
     }
     const b = _gravaTorneio(tx, ref, t, antes, { agoraIso, extras,
+      clearEditorDraftRevision:data.clearEditorDraftRevision,
       finishingRehearsal: !!retiringRehearsal });
     if (retiringRehearsal) {
       tx.update(retiringRehearsal.baselineRef, { state: 'retired', finalize: true,
@@ -9644,6 +9729,7 @@ exports.autoDraw = onSchedule('every 1 minutes', async (event) => {
   for (const doc of snap.docs) {
     let t = doc.data();   // reatribuído pelo torneio MONTADO quando a rodada nasce
     const tId = doc.id;
+    if (t.editorDraftV1) { await doc.ref.update({ nextDrawAt:FieldValue.delete() }); continue; }
     if (_rehearsal.enrollmentFrozen(t)) continue; // ensaio é sorteado apenas sob comando
 
     // v3.1.14 (brick 4 etapa 4): Liga incremental "Pontos Corridos rodada a rodada" de
@@ -9752,6 +9838,7 @@ exports.autoDraw = onSchedule('every 1 minutes', async (event) => {
           // com o dado real e ainda ser clobber-free.
           const tf = await _leTorneio(tx, _refT, tId);
           if (!tf) return { pulou: 'torneio-sumiu' };
+          if (tf.editorDraftV1) return { pulou: 'rascunho-de-configuracao' };
           tf.id = tId;
           const _tAntes = _antesDoMotor(tf);
           if (tf.status === 'finished') return { pulou: 'finished' };
@@ -10047,6 +10134,7 @@ async function _autoDrawIncrementalPhaseRound(t, tId, now) {
   const _outF = await db.runTransaction(async (tx) => {
     const tf = await _leTorneio(tx, _ref, tId);
     if (!tf) return { pulou: 'torneio-sumiu' };
+    if (tf.editorDraftV1) return { pulou: 'rascunho-de-configuracao' };
     tf.id = tId;
     const _tAntesF = _antesDoMotor(tf);
     if (tf.status === 'finished') return { pulou: 'finished' };
@@ -10396,6 +10484,10 @@ exports.autoDrawReconcile = onSchedule('every 30 minutes', async (event) => {
   for (const doc of snap.docs) {
     scanned++;
     const t = doc.data();
+    if (t.editorDraftV1) {
+      if (t.nextDrawAt != null) await doc.ref.update({ nextDrawAt:FieldValue.delete() });
+      continue;
+    }
     if (t.externalOfficialDraw) continue;
     if (_rehearsal.enrollmentFrozen(t)) continue;
     /* ── L6.R1 · A MESMA DECISÃO CANÔNICA DO `autoDraw` ────────────────────────────────

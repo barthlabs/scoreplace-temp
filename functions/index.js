@@ -8266,7 +8266,11 @@ exports.editCamisManualParticipant = onCall(
           action,oldName,newName,manualParticipantId,newManualParticipantId,now });
       } catch (error) { throw new HttpsError('failed-precondition',error.message); }
       const targetRef = ref.collection('registrations').doc(planned.target.id);
-      tx.set(ref,{ ...planned.nextRoot,updatedAt:now });
+      const nextRoot = { ...planned.nextRoot, updatedAt:now };
+      if (Object.prototype.hasOwnProperty.call(rootSnap.data(), 'editorDraftV1'))
+        nextRoot.editorDraftV1 = rootSnap.data().editorDraftV1;
+      else delete nextRoot.editorDraftV1;
+      tx.set(ref,nextRoot);
       tx.set(baselineRef,planned.nextBaseline);
       if (action === 'rename') {
         tx.update(targetRef,{ manualDisplayName:newName,manualNameKey:_historicalAthleteClaim.nameKey(newName),updatedAt:now });
