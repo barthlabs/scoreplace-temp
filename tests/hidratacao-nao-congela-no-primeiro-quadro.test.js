@@ -25,6 +25,7 @@ const W = H.sandbox;
 // `_dashNum` (o estado honesto que a tela imprime) mora na dashboard — o harness não a
 // carrega por padrão. Carregar aqui é o que faz o teste medir a função REAL da tela.
 try { require('./headless').load('dashboard.js'); } catch (e) { /* medido abaixo */ }
+try { require('./headless').load('tournaments-categories.js'); } catch (e) { /* card de categorias */ }
 
 let falhas = 0;
 const ok = (n, c, extra) => { if (c) console.log('  ✓ ' + n); else { console.log('  ✗ ' + n + (extra ? '\n      ' + extra : '')); falhas++; } };
@@ -123,13 +124,33 @@ console.log('──── ⑤ vazio DE VERDADE não é carregando ────')
 console.log('──── ⑥ o resumo responde na hora, sem esperar parte nenhuma ────');
 {
   const t4 = primeiroQuadro();
-  t4.competitorsCount = 14; t4.teamsCount = 7;
+  t4._resumo = true; t4.competitorsCountVersion = 2; t4.competitorsCount = 14;
+  t4.teamsCount = 7; t4.waitlistCount = 0; t4.categoryCount = 1;
   const cc = W._cardCompetidores(t4);
-  ok('⭐⭐ com o número do resumo, o contador afirma mesmo faltando partes (achar é fato)',
+  ok('⭐⭐ com resumo v2 certificado, o contador afirma mesmo faltando partes',
     cc.people === 14 && cc.teams === 7 && cc.carregando === false, JSON.stringify(cc));
   const t5 = primeiroQuadro();
   t5.hasDraw = true;
   ok('⭐⭐ e `hasDraw` do resumo responde na hora', W._cardTemChave(t5) === true);
+
+  const v1 = primeiroQuadro();
+  v1._resumo = true; v1.competitorsCount = 14; v1.teamsCount = 7;
+  const rejected = W._cardCompetidores(v1);
+  ok('⛔ resumo antigo sem versão v2 não afirma o contador legado',
+    rejected.people === null && rejected.confiavel === false, JSON.stringify(rejected));
+  ok('⛔ gate explicitamente não certificado não é revertido por _dadosConfiaveis',
+    W._dashNum(rejected.people, v1, rejected.confiavel) === '…',
+    'obtido: ' + JSON.stringify(W._dashNum(rejected.people, v1, rejected.confiavel)));
+
+  const flagged = Object.assign({}, t4, { requiresFullRead: true });
+  ok('⛔ requiresFullRead invalida até uma contagem v2 antiga',
+    W._cardCompetidores(flagged).people === null && W._cardCompetidores(flagged).confiavel === false);
+  ok('⛔ falha de espera não publica zero antigo', W._cardEspera(v1) === null);
+  const categorySummary = Object.assign({}, t4, { categoryCount: 7 });
+  const categoryHtml = W._buildCategoryCountHtml(categorySummary);
+  ok('⭐ resumo leve mostra a contagem de categorias certificada', /7 categorias/.test(categoryHtml), categoryHtml);
+  ok('⛔ resumo sem categoria v2 não mostra um zero inventado',
+    W._buildCategoryCountHtml(v1) === '');
 }
 
 console.log('──── ⑦ CONTROLE DESKTOP: documento completo, comportamento inalterado ────');

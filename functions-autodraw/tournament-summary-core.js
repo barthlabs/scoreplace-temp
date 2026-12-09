@@ -71,10 +71,15 @@ function canonicalCounts(registrations, expectedCount) {
   var pairs = Object.create(null);
   active.forEach(function (r) {
     if (!r.registrationId || !r.participantKey) throw new Error('inscrição canônica sem identidade');
-    if (r.fixedPairId) pairs[String(r.fixedPairId)] = (pairs[String(r.fixedPairId)] || 0) + 1;
+    if (r.fixedPairId) {
+      var pairId = String(r.fixedPairId);
+      var pair = pairs[pairId] || (pairs[pairId] = { count: 0, status: r.status });
+      if (pair.status !== r.status) throw new Error('status divergente na dupla canônica: ' + pairId);
+      pair.count++;
+    }
   });
   Object.keys(pairs).forEach(function (id) {
-    if (pairs[id] !== 2) throw new Error('dupla canônica incompleta: ' + id);
+    if (pairs[id].count !== 2) throw new Error('dupla canônica incompleta: ' + id);
   });
   return { people: active.length, teams: Object.keys(pairs).length };
 }
@@ -96,8 +101,7 @@ function helpersComInscricoes(torneio, helpers, registrations) {
     var expected = Number(migracao.registrationCount);
     if (!Number.isInteger(expected) || expected < 0) throw new Error('recibo canônico inválido');
     var canonical = canonicalCounts(registrations || [], expected);
-    H.competitors = function () { return canonical; };
-    H.canonicalParticipants = canonical.people;
+    H.activeRegistrationsCount = canonical.people;
   }
   return H;
 }
@@ -116,17 +120,33 @@ function helpersComInscricoes(torneio, helpers, registrations) {
  * @param {string} id id do documento
  * @returns {object|null}
  */
-function buildSummary(t, id, H) {
+function buildSummary(t, id, H, competitorProjection) {
   if (!t || typeof t !== 'object') return null;
   H = H || {};
+  var fingerprinted = !!(t.canonicalRegistrationMigration && t.canonicalRegistrationMigration.fingerprint);
+  var projectionAvailable = !fingerprinted || !!(competitorProjection && typeof competitorProjection === 'object');
+  var competitorSource = fingerprinted ? competitorProjection : t;
   var prog = (typeof H.progress === 'function') ? (H.progress(t) || null) : null;
-  var comp = (typeof H.competitors === 'function') ? (H.competitors(t) || null) : null;
-  var espera = (typeof H.waitlistPeople === 'function') ? H.waitlistPeople(t) : null;
+  var comp = projectionAvailable && typeof H.competitors === 'function'
+    ? (H.competitors(competitorSource) || null) : null;
+  var espera = projectionAvailable && typeof H.waitlistPeople === 'function'
+    ? H.waitlistPeople(competitorSource) : null;
   var nome = String(t.name || '').trim();
   var local = String(t.venueName || t.venue || '').trim();
   var esporte = String(t.sport || '').trim();
   var participantes = _arr(t.participants);
   var index = summaryIndexFields(t, id);
+  var categorySource = _arr(t.categoryDefinitions).length
+    ? _arr(t.categoryDefinitions).filter(function (c) { return c && c.enabled !== false; })
+    : _arr(t.categories);
+  var categoryNames = categorySource.map(function (c) {
+    return String((c && (c.name || c.label || c)) || '').trim();
+  }).filter(Boolean);
+  var categoryCount = categoryNames.length;
+  var summaryV2Valid = projectionAvailable && typeof H.competitors === 'function' &&
+    typeof H.waitlistPeople === 'function' && comp && typeof comp.people === 'number' && Number.isFinite(comp.people) &&
+    typeof comp.teams === 'number' && Number.isFinite(comp.teams) &&
+    typeof espera === 'number' && Number.isFinite(espera);
 
   return {
     id: index.id,
@@ -223,18 +243,20 @@ function buildSummary(t, id, H) {
     registrationLimit: (t.registrationLimit != null) ? t.registrationLimit : null,
     ligaSeasonMonths: (t.ligaSeasonMonths != null) ? t.ligaSeasonMonths : null,
     combinedCategories: t.combinedCategories === true,
-    categoryNames: _arr(t.categories).map(function (c) {
-      return String((c && (c.name || c.label || c)) || '');
-    }).filter(Boolean).slice(0, 24),
+    categoryNames: categoryNames.slice(0, 24),
+    categoryCount: summaryV2Valid ? categoryCount : null,
 
     // ── CONTAGENS E PROGRESSO: o cálculo sai do aparelho e vem pra cá ─────
     // contagens CRUAS (não são regra: é tamanho de lista)
-    participantsCount: (typeof H.canonicalParticipants === 'number') ? H.canonicalParticipants : participantes.length,
+    participantsCount: fingerprinted
+      ? (projectionAvailable && Number.isFinite(Number(H.activeRegistrationsCount)) ? Number(H.activeRegistrationsCount) : null)
+      : participantes.length,
     standbyCount: _arr(t.standbyParticipants).length,
     // ── DERIVADOS: vêm das funções do APP (H). Sem elas, NULL — nunca chute ──
     competitorsCount: comp ? comp.people : null,   // _countCompetitors(t).people
     teamsCount: comp ? comp.teams : null,          // _countCompetitors(t).teams
     waitlistCount: (espera != null) ? espera : null, // _waitlistPeopleCount(t)
+    ...(summaryV2Valid ? { competitorsCountVersion: 2 } : {}),
     matchesTotal: prog ? prog.total : null,        // _getTournamentProgress(t).total
     matchesDone: prog ? prog.completed : null,
     progressPct: prog ? prog.pct : null,
@@ -319,6 +341,16 @@ function summaryMudou(antes, depois, id, H) {
   return JSON.stringify(a) !== JSON.stringify(b);
 }
 
+/** Root roster/category buckets that invalidate fingerprinted projections. */
+function summaryRootBucketsMudaram(antes, depois) {
+  var fields = ['participants', 'waitlist', 'standbyParticipants', 'placeholderReservations',
+    'monarchWaitlist', 'categories', 'categoryDefinitions'];
+  return fields.some(function (field) {
+    return JSON.stringify(antes && antes[field] == null ? null : antes[field]) !==
+      JSON.stringify(depois && depois[field] == null ? null : depois[field]);
+  });
+}
+
 /** Monta `H` a partir do `window` do shim (servidor) ou do navegador (teste).
  *  ⛔ Se alguma função faltar, o campo correspondente sai NULL — de propósito. */
 function helpersDe(win) {
@@ -341,4 +373,5 @@ function helpersDe(win) {
 
 module.exports = { buildSummary: buildSummary, summaryMudou: summaryMudou, helpersDe: helpersDe,
   canonicalCounts: canonicalCounts, validarHelpers: validarHelpers, helpersComInscricoes: helpersComInscricoes,
-  summaryIndexFields: summaryIndexFields, CAMPOS_QUE_IMPORTAM: CAMPOS_QUE_IMPORTAM };
+  summaryIndexFields: summaryIndexFields, summaryRootBucketsMudaram: summaryRootBucketsMudaram,
+  CAMPOS_QUE_IMPORTAM: CAMPOS_QUE_IMPORTAM };

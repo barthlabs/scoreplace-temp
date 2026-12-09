@@ -112,7 +112,8 @@ console.log('──── o cartão lê o RESUMO ou o DOCUMENTO, com o mesmo res
   for (let i = 1; i <= 96; i += 2) pairs.push({ p1Uid: 'canon_' + i, p2Uid: 'canon_' + (i + 1) });
   const t = {
     id: 'canonical-neon',
-    canonicalRegistrationMigration: { fingerprint: 'fp' },
+    canonicalRegistrationMigration: { fingerprint: 'fp', registrationCount: 48 },
+    _canonicalRosterReceipt: 'fp:48',
     competitorsCount: 256,
     teamsCount: 8,
     participants: pairs,

@@ -54,6 +54,9 @@ async function reprocessarUm(id, portas) {
   const { lerRaiz, lerResumo, lerColecao, montar, construir, gravar, apagar, apply } = portas;
   const resumoAtual = await lerResumo(id);
   const antes = caminhosProibidos(resumoAtual);
+  if (apply && resumoAtual && resumoAtual.competitorsCountVersion === 2) {
+    return { acao: 'abortado', motivo: 'resumo v2 protegido; use refresh-tournament-summaries.js', antes, depois: antes };
+  }
 
   const raiz = await lerRaiz(id);
   if (!raiz) {

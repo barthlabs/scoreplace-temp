@@ -29,7 +29,9 @@ const root = {
 const docs = new Map([
   ['tournaments/' + root.id, root],
   ['tournaments_summary/' + root.id, Object.assign(Summary.buildSummary(root, root.id,
-    Summary.helpersComInscricoes(root, helpers, [])), { sourceVersionMicros: 100 })]
+    Summary.helpersComInscricoes(root, helpers, []), Object.assign({}, root, {
+      participants: [], waitlist: [], standbyParticipants: [], placeholderReservations: []
+    })), { sourceVersionMicros: 100 })]
 ]);
 const initialSummary = docs.get('tournaments_summary/' + root.id);
 assert.equal(initialSummary.coverMode, 'color');
@@ -41,6 +43,9 @@ assert.equal(initialSummary.coverGradientBalance, 65);
 assert.equal(initialSummary.coverGradientBlend, 35);
 assert.equal(initialSummary.titleColor, '#ffffff');
 assert.deepEqual(initialSummary.dateCardColors, root.dateCardColors);
+assert.equal(initialSummary.competitorsCountVersion, 2, 'criação publica projeção v2 vazia certificada');
+assert.equal(initialSummary.competitorsCount, 0);
+assert.equal(initialSummary.categoryCount, 0);
 assert.equal(Object.hasOwn(initialSummary, 'logoData'), false, 'projeção visual não inclui imagens base64');
 assert.equal(Object.hasOwn(initialSummary, 'coverPhotoData'), false, 'projeção visual não inclui capa base64');
 assert(Summary.CAMPOS_QUE_IMPORTAM.includes('coverColor'), 'mudança de cor invalida o resumo derivado');
@@ -92,6 +97,12 @@ db.runTransaction = async (callback, options) => {
   assert.deepEqual(transactionOptions[1], { maxAttempts: 5 }, 'commit transacional curto');
   assert(collectionReads.includes('tournaments/' + root.id + '/inscritos'),
     'callback lê a coleção física mapeada para participantes sem remapeá-la');
+
+  const summaryWithoutProof = Summary.buildSummary(root, root.id,
+    Summary.helpersComInscricoes(root, helpers, []));
+  assert.equal(Object.hasOwn(summaryWithoutProof, 'competitorsCountVersion'), false,
+    'builder sem projeção de torneio fingerprintado não certifica v2');
+  assert.equal(summaryWithoutProof.competitorsCount, null);
 
   docs.set('tournaments/' + root.id + '/matches/m1', {
     _chave: 'm1', _loc: { tipo: 'matches', mi: 0 }, jogo: { id: 'm1', p1: 'A', p2: 'B', score1: 6, score2: 3 }
@@ -177,6 +188,19 @@ db.runTransaction = async (callback, options) => {
     'índice atualizado não é regravado sem mudança');
 
   root.canonicalRegistrationMigration = { fingerprint: 'native:fixture', registrationCount: 1 };
+  docs.set('tournaments/' + root.id + '/registrations/waitlisted-1', {
+    registrationId: 'waitlisted-1', participantKey: 'uid:waitlisted-person',
+    participantUid: 'waitlisted-person', participantKind: 'account',
+    categoryId: 'cat-a', status: 'waitlisted'
+  });
+  docs.set('tournaments/' + root.id, root);
+  const waitlistProjection = await reconcile({ db, tournamentId: root.id, split: Split,
+    summaryCore: Summary, helpers, eventTime: '2026-11-21T12:00:02Z' });
+  assert.equal(waitlistProjection.action, 'written');
+  assert.equal(docs.get('tournaments_summary/' + root.id).waitlistCount, 1,
+    'inscrição waitlisted entra no total da lista de espera, sem virar competidor confirmado');
+
+  root.canonicalRegistrationMigration = { fingerprint: 'native:fixture', registrationCount: 2 };
   docs.set('tournaments/' + root.id, root);
   await assert.rejects(() => reconcile({ db, tournamentId: root.id, split: Split,
     summaryCore: Summary, helpers, eventTime: '2026-11-21T12:00:03Z' }),

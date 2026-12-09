@@ -505,6 +505,13 @@ window._dashNum = function (n, t, fonteConfirmada) {
   // Um resumo canônico (competitorsCount/teamsCount) já é completo no documento-base;
   // não o esconda por uma subcoleção pesada ainda estar hidratando.
   if (fonteConfirmada && typeof n === 'number' && isFinite(n)) return n;
+  // `fonteConfirmada === false` significa que o helper do cartão rejeitou o número
+  // por falta de resumo v2/roster completo. `_dadosConfiaveis` só cobre hidratação
+  // e shell, então não pode promover de volta uma contagem legada.
+  if (fonteConfirmada === false) {
+    if (typeof window._partesFalharam === 'function' && window._partesFalharam(t)) return '—';
+    return '…';
+  }
   if (typeof window._dadosConfiaveis === 'function' && window._dadosConfiaveis(t)) return n;
   /* ⛔ R1.1.1 · "…" QUER DIZER "JÁ VOLTO". Depois de esgotado o teto de tentativas nada
    * mais está a caminho, e continuar mostrando reticências é prometer o que não vai
@@ -1137,7 +1144,7 @@ function renderDashboard(container) {
                        <div class="stat-box" style="flex-direction: column; border-color: rgba(251,191,36,0.45);${_pReadBg ? 'background:' + window._spCor(_pReadBg, 'background')+';color:'+_pReadFg+' !important;' : ''}">
                           <div style="display: flex; align-items: center; gap: 4px;">
                              <span style="font-size: 1.1rem;">⏱️</span>
-                             <span class="stat-accent" style="font-size: 1.4rem; font-weight: 800; line-height: 1;">${window._dashNum(_standbyCount, t)}</span>
+                             <span class="stat-accent" style="font-size: 1.4rem; font-weight: 800; line-height: 1;">${window._dashNum(_standbyCount, t, true)}</span>
                           </div>
                           <span class="stat-accent" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1px; margin-top: 3px; opacity: 0.95;">${_t('dashboard.statWaiting')}</span>
                        </div>
@@ -1301,7 +1308,8 @@ function renderDashboard(container) {
                    * contador; quem tem o elenco continua contando o elenco. */
                   var _pTotal = (t.participants && (Array.isArray(t.participants) ? t.participants.length : Object.keys(t.participants).length))
                     ? (Array.isArray(t.participants) ? t.participants : Object.values(t.participants)).length
-                    : (typeof t.participantsCount === 'number' ? t.participantsCount : 0);
+                    : (typeof t.participantsCount === 'number' && isFinite(t.participantsCount) ? t.participantsCount : null);
+                  var _pTotalLabel = _pTotal == null ? '—' : _pTotal;
                   var _pUser = window.AppStore.currentUser;
                   var _pUserEmail = (_pUser && _pUser.email) ? _pUser.email : '';
                   /* ⛔ UID PRIMEIRO, e-mail só como legado. Esta linha consultava SÓ o
@@ -1320,7 +1328,7 @@ function renderDashboard(container) {
                   _html += '<div style="width:42px;height:42px;background:linear-gradient(135deg,#6366f1,#8b5cf6);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;">🗳️</div>';
                   _html += '<div>';
                   _html += '<div style="font-weight:900;font-size:1.15rem;color:var(--text-bright);letter-spacing:0.02em;">ENQUETE</div>';
-                  _html += '<div style="font-size:0.7rem;color:var(--text-muted);margin-top:1px;">' + _pStatusText + ' · ' + _pVotes + '/' + _pTotal + ' ' + _t('dashboard.votes') + '</div>';
+                  _html += '<div style="font-size:0.7rem;color:var(--text-muted);margin-top:1px;">' + _pStatusText + ' · ' + _pVotes + '/' + _pTotalLabel + ' ' + _t('dashboard.votes') + '</div>';
                   _html += '</div></div>';
                   _html += '<div style="text-align:center;background:var(--sp-g-0-0-0-02,rgba(0,0,0,0.2));padding:6px 14px;border-radius:10px;">';
                   _html += '<div style="font-size:1.4rem;font-weight:900;color:var(--sp-c-a5b4fc,#a5b4fc);line-height:1;font-variant-numeric:tabular-nums;">' + _pTimeStr + '</div>';

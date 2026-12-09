@@ -166,6 +166,9 @@ function cenario(opcoes) {
   // A prontidão da nova capacidade é validada pelo gate próprio; o laboratório
   // de ordem usa serviço fictício e precisa manter essa validação externa neutra.
   fs.writeFileSync(path.join(repo, 'scripts', 'check-end-court-readiness.js'), 'process.exit(0);\n');
+  // O gate de contagens v2 exige Firestore real e é testado em sua suíte própria;
+  // este cenário usa um repositório e um Firebase fictícios para provar a ordem do deploy.
+  fs.writeFileSync(path.join(repo, 'scripts', 'check-tournament-summaries-v2.js'), 'process.exit(0);\n');
   fs.writeFileSync(path.join(repo,'scripts','check-primary-operation-readiness.js'),
     'const fs=require("fs");fs.appendFileSync('+JSON.stringify(path.join(marcas,'ordem.txt'))+',"principal\\n");'+
     (o.principalDivergente?'process.exit(1);':'process.exit(0);'));

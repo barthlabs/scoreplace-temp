@@ -278,6 +278,7 @@ const SUITES = [
   'tests/email-do-organizador-so-para-o-elenco.test.js',
   'tests/aviso-exclui-por-uid-e-por-email.test.js',
   'tests/card-do-resumo-conta-pelo-contador.test.js',
+  'tests/summary-v2-release-gate.test.js',
   'tests/omitir-nao-apaga-precisa-de-sentinela.test.js',
   'tests/convite-de-amigos-nao-baixa-contatos.test.js',
   'tests/analise-de-inscritos-usa-porta-restrita.test.js',

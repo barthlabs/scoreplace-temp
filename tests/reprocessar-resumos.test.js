@@ -68,6 +68,17 @@ console.log('──── reprocessar resumos públicos ────');
 function seguir() {
   // ── C. já limpo: não grava nada ────────────────────────────────────────────
   return (async () => {
+    let gravouV2 = false;
+    const protegido = await R.reprocessarUm('v2', {
+      apply: true,
+      lerRaiz: async () => ({ id: 'v2' }),
+      lerResumo: async () => ({ competitorsCountVersion: 2, competitorsCount: 12 }),
+      montar: async x => x, construir: () => ({}),
+      gravar: async () => { gravouV2 = true; }, apagar: async () => {}
+    });
+    ok(protegido.acao === 'abortado' && !gravouV2,
+      'resumo v2 não é regravado pelo backfill antigo sem helpers oficiais');
+
     let gravou = false;
     const r = await R.reprocessarUm('ok1', {
       apply: true,

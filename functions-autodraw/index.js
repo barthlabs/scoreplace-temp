@@ -10609,9 +10609,13 @@ exports.tournamentSummary = onDocumentWritten(
     if (!id) return;
     const before = event.data && event.data.before && event.data.before.exists ? event.data.before.data() : null;
     const after = event.data && event.data.after && event.data.after.exists ? event.data.after.data() : null;
+    const fingerprinted = !!((before && before.canonicalRegistrationMigration && before.canonicalRegistrationMigration.fingerprint) ||
+      (after && after.canonicalRegistrationMigration && after.canonicalRegistrationMigration.fingerprint));
+    const rootRosterChanged = fingerprinted && _tourSummary.summaryRootBucketsMudaram(before, after);
     if (before && after && before.testModeEnabled === after.testModeEnabled && after.testModeEnabled !== true &&
         !_tourSummary.summaryMudou(before, after, id, _tourSummary.helpersDe(drawWindow)) &&
-        JSON.stringify(before.canonicalRegistrationMigration || null) === JSON.stringify(after.canonicalRegistrationMigration || null)) return;
+        JSON.stringify(before.canonicalRegistrationMigration || null) === JSON.stringify(after.canonicalRegistrationMigration || null) &&
+        !rootRosterChanged) return;
     return _reconcileTournamentSummary(event, id);
   }
 );

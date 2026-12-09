@@ -203,8 +203,8 @@
     // ⚠️ O NOME DO FORMATO É SÓ EXIBIÇÃO: t.format guarda 'Liga', a tela diz "Pontos
     // Corridos". Passa pelo tradutor canônico — nunca imprimir t.format cru.
     var fmt = (typeof window._formatDisplayName === 'function') ? window._formatDisplayName(t.format) : (t.format || '');
-    var n = (typeof t.competitorsCount === 'number') ? t.competitorsCount
-      : (typeof t.participantsCount === 'number') ? t.participantsCount : null;
+    var n = t.competitorsCountVersion === 2 && typeof t.competitorsCount === 'number' && isFinite(t.competitorsCount)
+      ? t.competitorsCount : null;
     var meta = [];
     if (t.sport) meta.push('🎾 ' + _esc(t.sport));
     if (t.venueName) meta.push('📍 ' + _esc(t.venueName));

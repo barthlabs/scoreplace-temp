@@ -120,6 +120,12 @@ if [[ -n "${SP_FIREBASE_COFRE:-}" && "$SP_FIREBASE_COFRE" != "$SP_DEPLOY_PREVIOU
 fi
 trap _sp_finish EXIT
 
+echo "▸ gate do Scoreplace: toda ficha visível precisa ter contagens v2 certificadas"
+node "$RAIZ/scripts/check-tournament-summaries-v2.js" || {
+  echo "✗ Hosting bloqueado: os resumos históricos precisam ser atualizados e certificados primeiro."
+  exit 1
+}
+
 
 # ── L6.R2.3 · UMA CÓPIA FIEL, MONTADA NUM LUGAR SÓ ───────────────────────────────────
 # O preflight e a publicação precisam da MESMA cópia: mesma extração, mesmos symlinks,

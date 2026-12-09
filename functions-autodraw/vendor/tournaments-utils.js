@@ -1019,65 +1019,40 @@ var _num = function (v) { return (typeof v === 'number' && isFinite(v)) ? v : nu
  * [[project_derivado_nao_se_guarda_standings]] */
 window._cardCompetidores = function (t) {
   if (!t) return { people: 0, teams: 0, carregando: false };
-  // Torneios canônicos têm duas fotografias possíveis: registros individuais
-  // brutos e a projeção estrutural (duplas). O resumo legado pode ter sido
-  // calculado antes da materialização de placeholders e, portanto, não é uma
-  // fonte segura para esse caso. Recalcular pela lista canônica evita exibir
-  // 256 quando o roster real é 96 + 32 = 128.
-  var _isCanonical = !!(t.canonicalRegistrationMigration && t.canonicalRegistrationMigration.fingerprint);
-  // A ficha pode carregar o roster canônico já recomposto sem trazer a marca de
-  // migração (é o caso das reservas antigas em `placeholderReservations`). Nesse
-  // caminho o resumo `competitorsCount` ainda é o valor legado (96) e não pode
-  // vencer a lista real (128). Sempre que houver a fonte de reservas, conte a
-  // lista recomposta; o fallback abaixo continua válido para resumos leves.
-  var _hasPlaceholderRoster = Array.isArray(t.placeholderReservations) && t.placeholderReservations.length > 0;
-  if ((_isCanonical || _hasPlaceholderRoster) && Array.isArray(t.participants) && typeof window._countCompetitors === 'function') {
-    var _canonicalCount = window._countCompetitors(t);
+  var _summaryV2 = t._resumo === true && t.requiresFullRead !== true &&
+    t.competitorsCountVersion === 2 && typeof t.competitorsCount === 'number' && isFinite(t.competitorsCount) &&
+    typeof t.categoryCount === 'number' && isFinite(t.categoryCount) &&
+    typeof t.waitlistCount === 'number' && isFinite(t.waitlistCount);
+  if (_summaryV2) {
     return {
-      people: _canonicalCount.people,
-      teams: _num(t.teamsCount) || _canonicalCount.teams,
+      people: t.competitorsCount,
+      teams: typeof t.teamsCount === 'number' && isFinite(t.teamsCount) ? t.teamsCount : null,
       carregando: false,
       confiavel: true
     };
   }
-  var p = _num(t.competitorsCount);
-  // Se o documento traz a projeção canônica, ela é a autoridade mesmo quando o
-  // resumo antigo ainda diz 96. O contador deduplica pessoas e reservas, portanto
-  // não infla duplas materializadas para 256.
-  var _listaConfiavel = typeof window._elencoCarregado !== 'function' || window._elencoCarregado(t);
-  if (_listaConfiavel && typeof window._countCompetitors === 'function' && Array.isArray(t.participants)) {
+  var _elencoCompleto = t._resumo !== true && t.requiresFullRead !== true &&
+    (typeof window._elencoCarregado !== 'function' || window._elencoCarregado(t));
+  if (_elencoCompleto && typeof window._countCompetitors === 'function' && Array.isArray(t.participants)) {
     var _computed = window._countCompetitors(t);
-    if (_computed && _computed.people != null && (p == null || _computed.people > p)) {
-      return {
-        people: _computed.people,
-        teams: _num(t.teamsCount) || _computed.teams,
-        carregando: false,
-        confiavel: true
-      };
+    if (_computed && typeof _computed.people === 'number' && isFinite(_computed.people)) {
+      return { people: _computed.people, teams: _computed.teams, carregando: false, confiavel: true };
     }
   }
-  // O resumo é publicado no documento-base junto da inscrição. Portanto, mesmo quando
-  // a subcoleção `inscritos` ainda está chegando, estes números já são fatos — não são
-  // uma lista parcial. Sem esta marca o cartão chamava `_dashNum`, via a hidratação
-  // pendente, e trocava 96/8 por reticências logo após anular uma chave.
-  if (p != null) return { people: p, teams: _num(t.teamsCount) || 0, carregando: false, confiavel: true };
-  // sem o número do resumo, a conta sai da LISTA — que num torneio dividido pode não ter
-  // chegado ainda. Aí não há número a dar.
-  if (typeof window._elencoCarregado === 'function' && !window._elencoCarregado(t)) {
-    return { people: null, teams: null, carregando: true, confiavel: false };
-  }
-  var c = (typeof window._countCompetitors === 'function')
-    ? window._countCompetitors(t) : { people: 0, teams: 0 };
-  return { people: c.people, teams: c.teams, carregando: false, confiavel: true };
+  return { people: null, teams: null, carregando: true, confiavel: false };
 };
 
 window._cardEspera = function (t) {
   if (!t) return 0;
-  var n = _num(t.waitlistCount);
-  if (n != null) return n;
-  return (typeof window._waitlistPeopleCount === 'function')
-    ? window._waitlistPeopleCount(t)
-    : (Array.isArray(t.waitlist) ? t.waitlist.length : 0);
+  if (t._resumo === true && t.requiresFullRead !== true && t.competitorsCountVersion === 2 &&
+      typeof t.waitlistCount === 'number' && isFinite(t.waitlistCount) &&
+      typeof t.categoryCount === 'number' && isFinite(t.categoryCount) &&
+      typeof t.competitorsCount === 'number' && isFinite(t.competitorsCount)) return t.waitlistCount;
+  var completo = t._resumo !== true && t.requiresFullRead !== true &&
+    (typeof window._elencoCarregado !== 'function' || window._elencoCarregado(t));
+  if (!completo || typeof window._waitlistPeopleCount !== 'function') return null;
+  var n = window._waitlistPeopleCount(t);
+  return typeof n === 'number' && isFinite(n) ? n : null;
 };
 
 window._cardProgresso = function (t) {

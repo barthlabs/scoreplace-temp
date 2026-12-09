@@ -1,6 +1,7 @@
 'use strict';
 
 const MAX_DOCS_PER_ATTEMPT = 600;
+const { rosterFromRegistrations } = require('./vendor/registration-roster.js');
 
 function eventMicros(value) {
   if (typeof value !== 'string') return 0;
@@ -62,6 +63,7 @@ async function buildProjectionReadOnly({ tx, db, tournamentId, split, summaryCor
   const complete = await split.montarDoBanco(JSON.parse(JSON.stringify(root)), readCollection);
   const migration = root.canonicalRegistrationMigration;
   let registrations = [];
+  let registrationStatusCounts = null;
   if (migration && migration.fingerprint) {
     const expected = Number(migration.registrationCount);
     if (!Number.isInteger(expected) || expected < 0) throw new Error('invalid canonical registration count');
@@ -83,12 +85,29 @@ async function buildProjectionReadOnly({ tx, db, tournamentId, split, summaryCor
       updateTime: doc.updateTime && doc.updateTime.toMillis ? doc.updateTime.toMillis() : null
     }));
     registrations = snap.docs.map((doc) => doc.data());
+    registrationStatusCounts = registrations.reduce((counts, registration) => {
+      const status = registration && typeof registration.status === 'string' ? registration.status : 'invalid';
+      counts[status] = (counts[status] || 0) + 1;
+      return counts;
+    }, {});
   }
   const H = summaryCore.helpersComInscricoes(complete, helpers, registrations);
-  const next = summaryCore.buildSummary(complete, tournamentId, H);
+  let competitorProjection;
+  if (migration && migration.fingerprint) {
+    const confirmed = registrations.filter((registration) => registration && registration.status === 'confirmed')
+      .map((registration) => Object.assign({}, registration, { status: 'confirmed' }));
+    const waitlisted = registrations.filter((registration) => registration && registration.status === 'waitlisted')
+      .map((registration) => Object.assign({}, registration, { status: 'confirmed' }));
+    competitorProjection = Object.assign({}, complete, {
+      participants: rosterFromRegistrations(confirmed),
+      waitlist: rosterFromRegistrations(waitlisted)
+    });
+  }
+  const next = summaryCore.buildSummary(complete, tournamentId, H, competitorProjection);
   if (!next) throw new Error('summary builder returned empty projection');
   return {
     action: 'projection-built', tournamentId, next, reads,
+    registrationStatusCounts,
     sourceDocuments,
     rootUpdateTime: rootSnap.updateTime && rootSnap.updateTime.toMillis
       ? rootSnap.updateTime.toMillis() : null
@@ -115,6 +134,11 @@ async function commitProjection({ tx, db, projection, eventTime, rehearsal, even
     return { action: summarySnap.exists ? 'test-excluded' : 'test-excluded', reads: 2 };
   }
   if (projection.action !== 'projection-built') return { action: projection.action, reads: 2 };
+
+  if (projection.expectedNext && JSON.stringify(withoutVersion(projection.expectedNext)) !==
+      JSON.stringify(withoutVersion(projection.next))) {
+    return { action: 'preview-changed', reads: 2 };
+  }
 
   const incomingVersion = eventMicros(eventTime) || Date.now() * 1000;
   const currentVersion = current && Number.isSafeInteger(current.sourceVersionMicros)
@@ -203,13 +227,14 @@ async function markRequiresFullRead({ tx, db, tournamentId, rehearsal, eventBefo
 }
 
 async function reconcile({ db, tournamentId, split, summaryCore, helpers, eventTime, rehearsal,
-  eventBefore, eventAfter, maxDocs = MAX_DOCS_PER_ATTEMPT }) {
+  eventBefore, eventAfter, maxDocs = MAX_DOCS_PER_ATTEMPT, expectedNext }) {
   // Firestore's read-only transaction provides a consistent readTime without
   // holding write locks on hundreds of matches while points are being entered.
   for (let attempt = 0; attempt < 3; attempt++) {
     const projection = await db.runTransaction((tx) => buildProjectionReadOnly({
       tx, db, tournamentId, split, summaryCore, helpers, rehearsal, eventBefore, eventAfter, maxDocs
     }), { readOnly: true });
+    if (expectedNext) projection.expectedNext = expectedNext;
     const result = await db.runTransaction((tx) => commitProjection({
       tx, db, projection, eventTime, rehearsal, eventBefore, eventAfter
     }), { maxAttempts: 5 });

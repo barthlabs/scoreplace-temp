@@ -684,6 +684,15 @@ function _ensureMistoGenderProfiles(t, uidsNeeded) {
 
 // Build HTML showing category participant counts
 window._buildCategoryCountHtml = function(t) {
+    // Resumos leves não carregam o elenco completo para calcular cada categoria.
+    // Mostram a contagem certificada pelo servidor, sem produzir falsos zeros.
+    if (t && t._resumo === true) {
+        if (t.requiresFullRead === true || t.competitorsCountVersion !== 2 ||
+            typeof t.categoryCount !== 'number' || !isFinite(t.categoryCount)) return '';
+        var summaryCategoryCount = t.categoryCount;
+        return '<div class="tournament-category-count" style="margin-top:0.45rem;font-size:0.78rem;color:var(--text-muted);">🏷️ ' +
+            summaryCategoryCount + ' ' + (summaryCategoryCount === 1 ? 'categoria' : 'categorias') + '</div>';
+    }
     var cats = window._getTournamentCategories(t);
     if (!window._showTournamentCategoryLabels(t)) return '';
     var sorted = window._sortCategoriesBySkillOrder(cats, t.skillCategories);

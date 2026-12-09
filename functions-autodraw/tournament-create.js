@@ -270,7 +270,10 @@ function makeCreateTournament({ db, HttpsError, FieldValue, fields, cloneConfig,
           throw new Error('builder/helpers oficiais do resumo indisponíveis');
         }
         const helpers = summaryCore.helpersComInscricoes(persistido, summaryHelpers(), []);
-        resumoInicial = summaryCore.buildSummary(persistido, id, helpers);
+        const rosterVazio = Object.assign({}, persistido, {
+          participants: [], waitlist: [], standbyParticipants: [], placeholderReservations: [], monarchWaitlist: {}
+        });
+        resumoInicial = summaryCore.buildSummary(persistido, id, helpers, rosterVazio);
         if (!resumoInicial) throw new Error('builder não produziu resumo');
         resumoInicial.sourceVersionMicros = clock * 1000;
       } catch (error) {
