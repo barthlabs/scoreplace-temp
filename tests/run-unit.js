@@ -1095,6 +1095,7 @@ const SUITES = [
   // abrir "criar torneio", a função não existia e o `typeof` engolia o clique. Guarda as
   // duas metades: montar pela porta única, e FALAR se ainda faltar.
   'tests/editar-do-card-monta-o-modal-antes.test.js',
+  'tests/editar-rota-direta-inicializa-modal.test.js',
   // 2.1.99 — o 💬 de contato passou a aparecer em TODO card de jogo (organizador vê todos,
   // participante só onde joga). Guarda duas coisas: a decisão continua numa PORTA SÓ
   // (`_contactPersonIconHtml`), e o chip fica FORA da `.sp-mc-box` — dentro dela mudaria a

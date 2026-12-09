@@ -9770,6 +9770,14 @@ window._navigateToCreateTournament = function (editId) {
 window.renderCreateTournamentPage = function (container, editId) {
   if (!container) return;
   if (!editId) window._registrationSettingsOriginal = null;
+  // O link direto chega antes do primeiro uso do modal sob demanda. O abridor
+  // da edição nasce dentro do setup: instale-o pela porta única antes do guard
+  // que decide se a configuração pode ser lida. A ficha continua oculta até
+  // a leitura fresca confirmar o documento da rota.
+  if (editId && typeof window._openEditTournamentFresh !== 'function' &&
+      typeof window._garanteModal === 'function') {
+    window._garanteModal('modal-create-tournament');
+  }
   // A rota pode vir por deep-link, botão ou refresh; todos exigem o par exato
   // (marcador + documento fresco). Enquanto a leitura ocorre, não monte defaults.
   var _activeForm = document.getElementById('form-create-tournament');

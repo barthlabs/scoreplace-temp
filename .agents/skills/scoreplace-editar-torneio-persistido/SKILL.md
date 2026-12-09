@@ -19,6 +19,7 @@ Antes de atribuir perda de dados ou editar o documento:
 ## Contrato das rotas de edição
 
 - Toda entrada (lista, detalhe, regulamento, link direto e refresh) passa pelo wrapper `_openEditTournamentFresh` e por `_ensureTournamentLoaded(id, callback, true)`. O callback entrega o documento que a ficha e o montador `fmt2` usam; `_findTournamentById` nunca fornece dados para hidratar ou autorizar a edição.
+- No link direto ou refresh, inicialize o modal sob demanda com `_garanteModal('modal-create-tournament')` antes de verificar `_openEditTournamentFresh`: o wrapper nasce dentro do setup do modal. A ausência inicial do wrapper não significa perda de configuração no banco.
 - O formulário editável só pode aparecer quando o marcador e o ID do documento recém-lido correspondem exatamente ao ID da rota. Sem esse par, mostre carregamento; em falha, mostre erro recuperável sem defaults.
 - Uma leitura pendente para o mesmo ID não deve gerar uma segunda leitura. Respostas atrasadas após saída da rota são descartadas por token e não podem navegar de volta nem limpar o estado de uma tentativa mais nova.
 - Limpe o par após hidratação, falha, negação de acesso e saída da rota. Reabrir o mesmo ID requer leitura fresca.

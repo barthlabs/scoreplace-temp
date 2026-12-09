@@ -42,6 +42,10 @@ Em `js/views/create-tournament.js::_openEditTournamentFresh`, qualquer resposta 
 
 Qualquer nova rota de edição deve usar o mesmo loader e o mesmo objeto canônico. Um teste deve distinguir o resumo/cache dos valores frescos e afirmar que nenhuma leitura incompleta produz uma ficha editável. A prova em emulador deve ser acrescentada quando o loader ou a montagem de partes mudar; mudanças apenas de layout não transformam o nível P em prova de Firestore.
 
+## Falha do link direto após a montagem sob demanda
+
+Em produção, a leitura autenticada do torneio afetado devolveu o agregado completo com 120 participantes e 7 categorias. A rota, porém, exibia o erro sem chamar essa leitura: `_openEditTournamentFresh` estava indefinido porque é instalado apenas por `setupCreateTournamentModal`, e `renderCreateTournamentPage` testava a existência do wrapper antes de montar o modal. A correção inicializa o modal pela porta idempotente `_garanteModal` antes desse teste. O formulário permanece em carregamento até receber o documento fresco; abrir a edição não escreve no banco.
+
 ## Compatibilidade de definições persistidas legadas
 
 O leitor `getCanonicalTournamentRoster` aplicava `normalizeCategoryDefinitions` estrito a `categoryDefinitions`; definições persistidas em formato legado podem conter `id`, `label` e `enabled` sem `dimension`. A validação rejeitava o documento e a falha do callable era convertida em `null` pelo leitor da ficha, resultando na mensagem genérica “Não foi possível carregar a configuração do torneio”. A correção foi motivada pelo contrato do código e pelo formato legado já suportado; nenhuma leitura ou dado de produção foi incluído nesta especificação.
