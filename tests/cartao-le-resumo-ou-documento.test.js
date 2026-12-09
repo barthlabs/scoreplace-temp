@@ -86,6 +86,8 @@ console.log('──── o cartão lê o RESUMO ou o DOCUMENTO, com o mesmo res
   ok(W._cardCompetidores(null).people === 0 && W._cardEspera(null) === 0,
      'entrada nula devolve zero, não NaN');
   const vazio = { id: 'x' };
+  ok(W._cardCompetidores(vazio).people === 0,
+     'documento completo sem campo participants representa corretamente um elenco vazio');
   const p = W._cardProgresso(vazio);
   ok(p.total === 0 && p.completed === 0 && p.pct === 0, 'torneio vazio devolve 0/0 (0%)');
   ok(W._cardTemChave(vazio) === false, 'e "já sorteou?" é false, não undefined');

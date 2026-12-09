@@ -1033,7 +1033,7 @@ window._cardCompetidores = function (t) {
   }
   var _elencoCompleto = t._resumo !== true && t.requiresFullRead !== true &&
     (typeof window._elencoCarregado !== 'function' || window._elencoCarregado(t));
-  if (_elencoCompleto && typeof window._countCompetitors === 'function' && Array.isArray(t.participants)) {
+  if (_elencoCompleto && typeof window._countCompetitors === 'function') {
     var _computed = window._countCompetitors(t);
     if (_computed && typeof _computed.people === 'number' && isFinite(_computed.people)) {
       return { people: _computed.people, teams: _computed.teams, carregando: false, confiavel: true };
