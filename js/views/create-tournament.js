@@ -123,6 +123,66 @@ window._tournamentHasDraw = function(t) {
 
 // A mesma janela diária que o planejamento do sorteio lê e confirma. Não há uma
 // segunda regra de horários no editor; sem alteração, o campo nem entra no patch.
+function _ensureEstimatedBaselines(state) {
+  if (state.globalStartBaseline === undefined) state.globalStartBaseline=(document.getElementById('tourn-start-time') || {}).value || '';
+  if (state.globalEndBaseline === undefined) state.globalEndBaseline=(document.getElementById('tourn-end-time') || {}).value || '23:59';
+}
+window._confirmTournamentWindowChange = function (kind) {
+  var state=window._estimatedGameHoursState;
+  if (!state || state.locked) return;
+  _ensureEstimatedBaselines(state);
+  var start=(document.getElementById('tourn-start-time') || {}).value || '';
+  var end=(document.getElementById('tourn-end-time') || {}).value || '';
+  var oldStart=state.globalStartBaseline || '',oldEnd=state.globalEndBaseline || '';
+  if (kind==='startTime' && start && oldStart && start!==oldStart) {
+    _estimatedGameDays().forEach(function(day){
+      var saved=(state.saved?.days || []).find(function(row){return row.day===day;}) || {};
+      var current=state.valuesByDay[day] || {};
+      if ((current.startTime || saved.startTime || oldStart)===oldStart)
+        state.valuesByDay[day]=Object.assign({},current,{startTime:start});
+    });
+    (state.saved?.categoryWindows || []).forEach(function(row){
+      var key=row.category+'\u0000'+row.day;
+      if (!Object.prototype.hasOwnProperty.call(state.categoryByKey,key)) state.categoryByKey[key]=Object.assign({},row);
+    });
+    Object.keys(state.categoryByKey).forEach(function(key){
+      var row=state.categoryByKey[key];if(row && row.startTime===oldStart) row.startTime=start;
+    });
+  }
+  if (kind==='endTime' && end && oldEnd && end!==oldEnd) {
+    _estimatedGameDays().forEach(function(day){
+      var saved=(state.saved?.days || []).find(function(row){return row.day===day;}) || {};
+      var current=state.valuesByDay[day] || {};
+      if ((current.endTime || saved.endTime || oldEnd)===oldEnd)
+        state.valuesByDay[day]=Object.assign({},current,{endTime:end});
+    });
+    (state.saved?.categoryWindows || []).forEach(function(row){
+      var key=row.category+'\u0000'+row.day;
+      if (!Object.prototype.hasOwnProperty.call(state.categoryByKey,key)) state.categoryByKey[key]=Object.assign({},row);
+    });
+    Object.keys(state.categoryByKey).forEach(function(key){
+      var row=state.categoryByKey[key];if(row && row.endTime===oldEnd) row.endTime=end;
+    });
+  }
+  if (start) state.globalStartBaseline=start;
+  if (end) state.globalEndBaseline=end;
+  state.touched=true;
+  window._f2RecalcRoundsFromWindow?.();
+  window._renderEstimatedGameHours(true);
+  window._phaseGridRefreshDraft?.(true);
+};
+window._applySuggestedEnd=function(button){
+  var day=document.getElementById('tourn-end-date'),time=document.getElementById('tourn-end-time');
+  if(!day || !time || !/^\d{4}-\d{2}-\d{2}$/.test(button.dataset.endDate || '') || !/^\d{2}:\d{2}$/.test(button.dataset.endTime || ''))return;
+  day.value=button.dataset.endDate;time.value=button.dataset.endTime;
+  window._confirmTournamentWindowChange('endTime');window._recalcDuration?.();
+};
+window._addSuggestedDay=function(){
+  var day=document.getElementById('tourn-end-date');if(!day || !/^\d{4}-\d{2}-\d{2}$/.test(day.value))return;
+  var date=new Date(day.value+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+1);
+  day.value=date.toISOString().slice(0,10);
+  window._confirmTournamentWindowChange('endDate');window._recalcDuration?.();
+};
 function _estimatedGameDays(determinedOnly) {
   var start = (document.getElementById('tourn-start-date') || {}).value || '';
   var end = (document.getElementById('tourn-end-date') || {}).value || '';
@@ -183,6 +243,7 @@ window._renderEstimatedGameHours = function (datesChanged) {
   var mount = document.getElementById('estimated-games-window-days');
   if (!mount) return;
   var state = window._estimatedGameHoursState || (window._estimatedGameHoursState = { saved:null, valuesByDay:{}, categoryByKey:{}, touched:false, locked:false, isNew:true });
+  _ensureEstimatedBaselines(state);
   if (datesChanged && !state.locked) state.touched = true;
   var days = _estimatedGameDays();
   var savedDays = state.saved && Array.isArray(state.saved.days) ? state.saved.days : [];
@@ -226,8 +287,8 @@ window._renderEstimatedGameHours = function (datesChanged) {
     return;
   }
   var saved = (state.saved && Array.isArray(state.saved.days)) ? state.saved.days : [];
-  var defaultStart = (document.getElementById('tourn-start-time') || {}).value || '09:00';
-  var defaultEnd = (document.getElementById('tourn-end-time') || {}).value || '22:00';
+  var defaultStart = state.globalStartBaseline || '';
+  var defaultEnd = state.globalEndBaseline || '';
   mount.innerHTML = (multipleDays && !state.locked ? '<div class="estimated-games-add" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
     + '<label>Dia com jogos <input id="estimated-games-add-day" type="date" class="form-control" min="' + startDate + '" max="' + endDate + '"></label>'
     + '<button type="button" class="btn btn-secondary" onclick="window._addEstimatedGameDay()">Adicionar dia</button></div>' : '') + days.map(function (day) {
@@ -237,8 +298,8 @@ window._renderEstimatedGameHours = function (datesChanged) {
     var label = new Date(day + 'T12:00:00').toLocaleDateString('pt-BR', { weekday:'short', day:'2-digit', month:'2-digit' });
     return '<div class="estimated-games-day" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--sp-b-255-255-255-008,rgba(255,255,255,0.08))">'
       + '<strong style="min-width:110px">' + label + '</strong>'
-      + '<label>Das <input type="time" class="form-control" style="width:110px;display:inline-block" value="' + start + '" data-day="' + day + '" data-kind="startTime" oninput="window._setEstimatedGameHour(this)"' + (state.locked ? ' disabled' : '') + '></label>'
-      + '<label>às <input type="time" class="form-control" style="width:110px;display:inline-block" value="' + end + '" data-day="' + day + '" data-kind="endTime" oninput="window._setEstimatedGameHour(this)"' + (state.locked ? ' disabled' : '') + '></label>'
+      + '<label>Das <input type="time" class="form-control" style="width:110px;display:inline-block" value="' + start + '" data-day="' + day + '" data-kind="startTime" onchange="window._setEstimatedGameHour(this)"' + (state.locked ? ' disabled' : '') + '></label>'
+      + '<label>às <input type="time" class="form-control" style="width:110px;display:inline-block" value="' + end + '" data-day="' + day + '" data-kind="endTime" onchange="window._setEstimatedGameHour(this)"' + (state.locked ? ' disabled' : '') + '></label>'
       + (multipleDays && !state.locked && days.length > 1 ? '<button type="button" class="btn btn-secondary" onclick="window._removeEstimatedGameDay(\'' + day + '\')">Retirar dia</button>' : '')
       + '</div>';
   }).join('');
@@ -247,32 +308,9 @@ window._renderEstimatedGameHours = function (datesChanged) {
   var scheduleText=function(key,fallback){var name='scheduleOrder.'+key,value=window._t?.(name);return value && value!==name ? value : fallback;};
   var courtCount=Number((document.getElementById('tourn-court-count') || {}).value || 0);
   var courtText=function(key,fallback){var name='scheduleCourts.'+key,value=window._t?.(name);return value && value!==name ? value : fallback;};
-  if(categories.length) mount.insertAdjacentHTML('beforeend', '<section class="estimated-games-categories" aria-label="Horários por categoria">'
-    + '<h4>Horários por categoria</h4><p>Escolha as faixas de cada categoria. Sem faixa própria, ela usa os dias gerais.</p>'
-    + categories.map(function(cat){
-      var encoded=encodeURIComponent(cat);
-      var preference=Object.prototype.hasOwnProperty.call(state.distributionByCategory || {},cat)
-        ? state.distributionByCategory[cat] : (state.saved?.categoryDistribution || []).find(function(row){return row.category===cat;})?.mode || 'compact';
-      return '<div class="estimated-games-category"><strong>'+escSchedule(cat)+'</strong> '
-        + '<label>Distribuição <select class="form-control" data-category="'+encoded+'" onchange="window._setCategoryDistribution(this)"'+(state.locked?' disabled':'')+'>'
-        + '<option value="compact"'+(preference==='compact'?' selected':'')+'>Concentrar</option>'
-        + '<option value="spread"'+(preference==='spread'?' selected':'')+'>Espalhar</option></select></label>'
-        + days.map(function(day){
-          var key=cat+'\u0000'+day, current=Object.prototype.hasOwnProperty.call(state.categoryByKey || {},key)
-            ? state.categoryByKey[key] : (state.saved?.categoryWindows || []).find(function(row){return row.category===cat && row.day===day;});
-          return '<div class="estimated-games-category-day"><label><input type="checkbox" data-category="'+encoded+'" data-day="'+day+'" onchange="window._setCategoryGameWindow(this)"'
-            +(current?' checked':'')+(state.locked?' disabled':'')+'> '+day+'</label>'
-            +(current?'<label>Das <input type="time" class="form-control" data-category="'+encoded+'" data-day="'+day+'" data-kind="startTime" value="'+escSchedule(current.startTime)+'" onchange="window._setCategoryGameWindow(this)"'+(state.locked?' disabled':'')+'></label>'
-              +'<label>às <input type="time" class="form-control" data-category="'+encoded+'" data-day="'+day+'" data-kind="endTime" value="'+escSchedule(current.endTime)+'" onchange="window._setCategoryGameWindow(this)"'+(state.locked?' disabled':'')+'></label>':'')
-            +(courtCount>1 && courtCount<=128 ? (function(){
-              var selected=Object.prototype.hasOwnProperty.call(state.courtsByKey || {},key) ? state.courtsByKey[key] :
-                (state.saved?.categoryCourts || []).find(function(row){return row.category===cat && row.day===day;})?.courts;
-              return '<details class="estimated-games-category-courts" data-category="'+encoded+'" data-day="'+day+'"><summary>'+courtText('title','Quadras permitidas')+'</summary>'
-                +Array.from({length:courtCount},function(_,index){var court=index+1;return '<label><input type="checkbox" data-court="'+court+'" onchange="window._setCategoryCourts(this)"'
-                  +(!selected || selected.includes(court)?' checked':'')+(state.locked?' disabled':'')+'> '+courtText('court','Quadra')+' '+court+'</label>';}).join('')+'</details>';
-            })() : '')+'</div>';
-        }).join('')+'</div>';
-    }).join('')+'</section>');
+  if (categories.length && typeof window._categoryAllocationGridHtml === 'function') {
+    mount.insertAdjacentHTML('beforeend', window._categoryAllocationGridHtml({categories:categories,days:days,courtCount:courtCount,state:state}));
+  }
   var openingText=function(key,fallback){var name='scheduleOpening.'+key,value=window._t?.(name);return value && value!==name ? value : fallback;};
   if(categories.length && courtCount>0 && courtCount<=128) mount.insertAdjacentHTML('beforeend',
     '<section class="estimated-games-openings" aria-label="'+openingText('title','Reservas de abertura')+'">'
@@ -335,14 +373,14 @@ window._setCategoryGameWindow = function (input) {
   if (!cat || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
   if (input.type === 'checkbox') {
     var global = state.valuesByDay[day] || (state.saved && (state.saved.days || []).find(function (item) { return item.day === day; })) || {};
-    state.categoryByKey[key] = input.checked ? { category:cat, day:day, startTime:global.startTime || '09:00', endTime:global.endTime || '22:00' } : null;
+    state.categoryByKey[key] = input.checked ? { category:cat, day:day, startTime:global.startTime || state.globalStartBaseline, endTime:global.endTime || state.globalEndBaseline } : null;
     state.touched = true;
     window._renderEstimatedGameHours();
     if(window._phaseGridRefreshDraft) window._phaseGridRefreshDraft(true);
     return;
   }
   var current = state.categoryByKey[key] || (state.saved && (state.saved.categoryWindows || []).find(function (item) { return item.category === cat && item.day === day; }));
-  if (!current || (input.dataset.kind !== 'startTime' && input.dataset.kind !== 'endTime')) return;
+  if (!current || input.dataset.kind !== 'startTime') return;
   state.categoryByKey[key] = Object.assign({}, current, { [input.dataset.kind]:input.value });
   state.touched = true;
   if(window._phaseGridRefreshDraft) window._phaseGridRefreshDraft(true);
@@ -367,6 +405,7 @@ window._setCategoryCourts = function(input) {
   var total=group.querySelectorAll('input[data-court]').length,key=category+'\u0000'+day;
   state.courtsByKey=state.courtsByKey || {};
   state.courtsByKey[key]=selected.length===total ? null : selected;
+  if(state.autoCourtsByKey) delete state.autoCourtsByKey[key];
   state.touched=true;
   if(window._phaseGridRefreshDraft) window._phaseGridRefreshDraft(true);
 };
@@ -379,7 +418,7 @@ window._setCategoryOpening = function(input) {
   if(field==='enabled') {
     var days=_estimatedGameDays(),day=days[0],dayRow=(state.saved?.days || []).find(function(row){return row.day===day;});
     state.openingsByCategory[category]=input.checked ? {category:category,day:day,
-      startTime:dayRow?.startTime || '09:00',courts:[1]} : null;
+      startTime:state.valuesByDay?.[day]?.startTime || dayRow?.startTime || state.globalStartBaseline,courts:[1]} : null;
     state.touched=true;window._renderEstimatedGameHours();
   } else {
     var row=state.openingsByCategory[category] || (state.saved?.categoryOpenings || []).find(function(item){return item.category===category;});
@@ -454,14 +493,32 @@ window._setEstimatedGameHour = function (input) {
   if (!state || state.locked) return;
   var day = input.dataset.day, kind = input.dataset.kind;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || (kind !== 'startTime' && kind !== 'endTime')) return;
+  var prior = state.valuesByDay[day] || (state.saved?.days || []).find(function(row){return row.day===day;}) || {};
+  var oldStart = prior.startTime || state.globalStartBaseline;
+  var oldEnd = prior.endTime || state.globalEndBaseline;
   var values = state.valuesByDay[day] || (state.valuesByDay[day] = {});
   values[kind] = input.value;
+  Object.keys(state.categoryByKey || {}).forEach(function(key){
+    var windowRow=state.categoryByKey[key];
+    if (!windowRow || windowRow.day!==day) return;
+    if (kind==='startTime' && windowRow.startTime===oldStart) windowRow.startTime=input.value;
+    if (kind==='endTime' && windowRow.endTime===oldEnd) windowRow.endTime=input.value;
+  });
+  (state.saved?.categoryWindows || []).forEach(function(row){
+    var key=row.category+'\u0000'+day;
+    if (row.day!==day || Object.prototype.hasOwnProperty.call(state.categoryByKey,key)) return;
+    state.categoryByKey[key]=Object.assign({},row);
+    if (kind==='startTime' && row.startTime===oldStart) state.categoryByKey[key].startTime=input.value;
+    if (kind==='endTime' && row.endTime===oldEnd) state.categoryByKey[key].endTime=input.value;
+  });
   state.touched = true;
+  window._categoryGridRefresh?.();
 };
 
 window._readEstimatedGameHours = function () {
   var state = window._estimatedGameHoursState;
   if (!state || state.locked) return null;
+  _ensureEstimatedBaselines(state);
   if (state.mode === 'participants') {
     // Um documento legado sem modo poderia ainda gerar horários por inferência
     // da duração. Gravar a escolha exibida mesmo sem tocar no toggle.
@@ -487,8 +544,8 @@ window._readEstimatedGameHours = function () {
   var days = _estimatedGameDays();
   if (!days.length) return { error:'Informe as datas de início e fim da fase antes de definir os jogos.' };
   var saved = (state.saved && Array.isArray(state.saved.days)) ? state.saved.days : [];
-  var defaultStart = (document.getElementById('tourn-start-time') || {}).value || '09:00';
-  var defaultEnd = (document.getElementById('tourn-end-time') || {}).value || '22:00';
+  var defaultStart = state.globalStartBaseline || '';
+  var defaultEnd = state.globalEndBaseline || '';
   var result = days.map(function (day) {
     var original = saved.find(function (item) { return item && item.day === day; }) || {};
     var values = state.valuesByDay[day] || {};
@@ -1099,15 +1156,15 @@ function setupCreateTournamentModal() {
                   <div style="flex:1; min-width:0; display:flex; flex-direction:column; background:var(--sp-g-255-255-255-003,rgba(255,255,255,0.03)); border:1px solid var(--sp-b-255-255-255-008,rgba(255,255,255,0.08)); border-radius:10px; padding:8px 6px;">
                     <div style="font-size:0.7rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">${_t('create.phaseStart')}</div>
                     <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:auto;">
-                      <input type="date" class="form-control" id="tourn-start-date" aria-label="Data de início da fase" style="padding:5px 3px; font-size:0.68rem; flex:1 1 0; min-width:0; white-space:nowrap; box-sizing:border-box;" required oninput="window._recalcDuration(); window._checkWeather(); window._f2RecalcRoundsFromWindow && window._f2RecalcRoundsFromWindow(); window._renderEstimatedGameHours(true)">
-                      <input type="time" class="form-control" id="tourn-start-time" aria-label="Hora de início da fase" style="padding:5px 3px; font-size:0.74rem; width:58px; flex-shrink:0; box-sizing:border-box;" oninput="window._recalcDuration(); window._checkWeather(); window._f2RecalcRoundsFromWindow && window._f2RecalcRoundsFromWindow(); window._renderEstimatedGameHours(true)">
+                      <input type="date" class="form-control" id="tourn-start-date" aria-label="Data de início da fase" style="padding:5px 3px; font-size:0.68rem; flex:1 1 0; min-width:0; white-space:nowrap; box-sizing:border-box;" required oninput="window._recalcDuration(); window._checkWeather()" onchange="window._confirmTournamentWindowChange('startDate')">
+                      <input type="time" class="form-control" id="tourn-start-time" aria-label="Hora de início da fase" style="padding:5px 3px; font-size:0.74rem; width:58px; flex-shrink:0; box-sizing:border-box;" oninput="window._recalcDuration(); window._checkWeather()" onchange="window._confirmTournamentWindowChange('startTime')">
                     </div>
                   </div>
                   <div style="flex:1; min-width:0; display:flex; flex-direction:column; background:var(--sp-g-255-255-255-003,rgba(255,255,255,0.03)); border:1px solid var(--sp-b-255-255-255-008,rgba(255,255,255,0.08)); border-radius:10px; padding:8px 6px;">
                     <div style="font-size:0.7rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">${_t('create.phaseEnd')}</div>
                     <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:auto;">
-                      <input type="date" class="form-control" id="tourn-end-date" aria-label="Data de término da fase" style="padding:5px 3px; font-size:0.68rem; flex:1 1 0; min-width:0; white-space:nowrap; box-sizing:border-box;" required oninput="window._recalcDuration(); window._f2RecalcRoundsFromWindow && window._f2RecalcRoundsFromWindow(); window._renderEstimatedGameHours(true)">
-                      <input type="time" class="form-control" id="tourn-end-time" aria-label="Hora de término da fase" style="padding:5px 3px; font-size:0.74rem; width:58px; flex-shrink:0; box-sizing:border-box;" oninput="window._recalcDuration(); window._f2RecalcRoundsFromWindow && window._f2RecalcRoundsFromWindow(); window._renderEstimatedGameHours(true)">
+                      <input type="date" class="form-control" id="tourn-end-date" aria-label="Data de término da fase" style="padding:5px 3px; font-size:0.68rem; flex:1 1 0; min-width:0; white-space:nowrap; box-sizing:border-box;" required oninput="window._recalcDuration()" onchange="window._confirmTournamentWindowChange('endDate')">
+                      <input type="time" class="form-control" id="tourn-end-time" aria-label="Hora de término da fase" style="padding:5px 3px; font-size:0.74rem; width:58px; flex-shrink:0; box-sizing:border-box;" oninput="window._recalcDuration()" onchange="window._confirmTournamentWindowChange('endTime')">
                     </div>
                   </div>
                 </div>
@@ -5941,14 +5998,14 @@ function setupCreateTournamentModal() {
     };
 
     // Helper: build a suggestion card html
-    const _sugCard = (icon, title, body, btnText, btnAction) => {
+    const _sugCard = (icon, title, body, btnText, btnAction, btnData) => {
       return '<div style="padding:8px 10px; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.2); border-radius:8px; font-size:0.8rem; color:var(--text-main);">' +
         '<div style="display:flex; align-items:flex-start; gap:8px;">' +
         '<span style="font-size:1rem; flex-shrink:0;">' + icon + '</span>' +
         '<div style="flex:1;">' +
         '<div style="font-weight:600; color:var(--text-bright); margin-bottom:2px;">' + title + '</div>' +
         '<div style="color:var(--text-muted); line-height:1.4;">' + body + '</div>' +
-        (btnText ? '<button onclick="' + btnAction + '" style="margin-top:6px; padding:4px 12px; background:rgba(99,102,241,0.2); border:1px solid rgba(99,102,241,0.3); border-radius:6px; color:var(--sp-c-818cf8,#818cf8); font-size:0.75rem; font-weight:600; cursor:pointer; transition:all 0.15s;">' + btnText + '</button>' : '') +
+        (btnText ? '<button onclick="' + btnAction + '" ' + (btnData || '') + ' style="margin-top:6px; padding:4px 12px; background:rgba(99,102,241,0.2); border:1px solid rgba(99,102,241,0.3); border-radius:6px; color:var(--sp-c-818cf8,#818cf8); font-size:0.75rem; font-weight:600; cursor:pointer; transition:all 0.15s;">' + btnText + '</button>' : '') +
         '</div></div></div>';
     };
 
@@ -6078,7 +6135,7 @@ function setupCreateTournamentModal() {
         suggestions.push(_sugCard('⏰', _t('create.extendTime'),
           _t('create.extendTimeBody', { time: _fmtMin(extraNeeded), desc: _descOption(fmt, n) + ' ' + _t('create.fitsInTime') }) + (sameDay ? '' : _t('create.spansMultipleDays')),
           extLabel,
-          'document.getElementById(\\\'tourn-end-date\\\').value=\\\'' + newEndDate + '\\\'; document.getElementById(\\\'tourn-end-time\\\').value=\\\'' + newEndHHMM + '\\\'; window._recalcDuration()'));
+          'window._applySuggestedEnd(this)', 'data-end-date="' + newEndDate + '" data-end-time="' + newEndHHMM + '"'));
 
         // Suggestion 3: Add extra day
         const extraDayMin = availableMin + 480;
@@ -6088,7 +6145,7 @@ function setupCreateTournamentModal() {
           suggestions.push(_sugCard('📅', _t('create.addExtraDay'),
             _t('create.extraDayBody', { desc: _descOption(fmt, Math.min(n, maxExtraDay)) }) + (n <= maxExtraDay ? _t('create.fitsSuffix') : _t('create.maxSuffix', { max: _descOption(fmt, maxExtraDay) })),
             _t('create.addDay'),
-            'var d=document.getElementById(\\\'tourn-end-date\\\'); var dt=new Date(d.value); dt.setDate(dt.getDate()+1); d.value=dt.toISOString().split(\\\'T\\\')[0]; window._recalcDuration()'));
+            'window._addSuggestedDay()'));
         }
 
         // Suggestion 4: Change format
@@ -6228,7 +6285,7 @@ function setupCreateTournamentModal() {
     const t = savedEditorDraft
       ? Object.assign({}, loadedTournament, savedEditorDraft.fields || {}, { fmt2:savedEditorDraft.fmt2 })
       : loadedTournament;
-    if (!t) return false;
+    if (!t) { window._tournamentEditDraftState = null; return false; }
 
     // v1.6.2-beta: defensive reinit — modal may not exist if setupCreateTournamentModal
     // was skipped at boot (script load race on iOS). Sentry #7475975789 (count=2).
@@ -6240,6 +6297,13 @@ function setupCreateTournamentModal() {
       window._warn('[openEditTournamentModal] create-modal-title not found — modal init failed');
       return false;
     }
+    // A revisão de escrita pertence ao documento aberto, não ao resumo da lista.
+    window._tournamentEditDraftState = {
+      tournamentId:String(tId),
+      revision:savedEditorDraft && savedEditorDraft.revision || null,
+      loadedDraft:savedEditorDraft || null,
+      scheduleWindow:t.scheduleWindow || null
+    };
     _titleEl.innerText = _t('create.editTournament');
     var draftBanner = document.getElementById('tournament-editor-draft-banner');
     if (savedEditorDraft) {
@@ -6380,10 +6444,10 @@ function setupCreateTournamentModal() {
       (t.superEight === true && !Object.prototype.hasOwnProperty.call(t, 'endTimeEstimated') && endT === '23:59')) ? '' : endT;
     window._estimatedGameHoursState = {
       saved:t.scheduleWindow || null, valuesByDay:{}, categoryByKey:{}, distributionByCategory:{}, touched:false,
+      globalStartBaseline:startT || '', globalEndBaseline:(t.endTimeEstimated === true ? '23:59' : endT) || '23:59',
       locked:typeof window._tournamentHasDraw === 'function' && window._tournamentHasDraw(t),
       isNew:false
     };
-    window._renderEstimatedGameHours();
     window._phaseCallOrderState = {
       tournament:t, plan:t.scheduleWindow && t.scheduleWindow.interleavedPlan || null,
       day:t.scheduleWindow && t.scheduleWindow.days && t.scheduleWindow.days[0],
@@ -6391,7 +6455,7 @@ function setupCreateTournamentModal() {
         ? window.ScoreplacePhaseGridPlan.expand(t.scheduleWindow.interleavedPlan, t) : [],
       locked:typeof window._tournamentHasDraw === 'function' && window._tournamentHasDraw(t), touched:false
     };
-    window._renderPhaseCallOrder();
+    window._renderEstimatedGameHours();
     /* ⏱️ 2.1.98 — a divisão das rodadas da FASE ATUAL volta pro slider. Lê da fase (é onde
      * o cartão de progresso procura) e cai no campo do topo só na fase 0, pela mesma regra
      * do `_limitesDasRodadas`. `window._editingTournament` fica pro slider poder descobrir
@@ -7497,17 +7561,12 @@ window._saveTournamentClickHandler = async function(event) {
         const endDateVal = endTimeRaw ? endDateRaw + 'T' + endTimeRaw
           : (endDateRaw && window._estimatedGameHoursState && window._estimatedGameHoursState.mode === 'organizer'
             ? endDateRaw + 'T23:59' : endDateRaw);
-        const estimatedGameHours = window._readEstimatedGameHours();
+        const estimatedGameHoursRead = window._readEstimatedGameHours();
         const phaseCallOrder = window._readPhaseCallOrder();
-        const phaseGridPlan = typeof window._readPhaseGridPlan === 'function' ? window._readPhaseGridPlan() : null;
-        if (estimatedGameHours && estimatedGameHours.error) {
-          showAlertDialog('Horários dos jogos', estimatedGameHours.error, null, { type:'warning' });
-          return;
-        }
-        if (phaseGridPlan && phaseGridPlan.error) {
-          showAlertDialog('Grade de quadras', phaseGridPlan.error, null, { type:'warning' });
-          return;
-        }
+        const phaseGridPlanRead = typeof window._readPhaseGridPlan === 'function' ? window._readPhaseGridPlan() : null;
+        const scheduleIssue = estimatedGameHoursRead?.error || phaseGridPlanRead?.error || '';
+        const estimatedGameHours = estimatedGameHoursRead?.error ? null : estimatedGameHoursRead;
+        const phaseGridPlan = phaseGridPlanRead?.error ? null : phaseGridPlanRead;
         const regOpenDateRaw = document.getElementById('tourn-reg-open-date').value || '';
         const regOpenTimeRaw = document.getElementById('tourn-reg-open-time').value || '';
         const regOpenDateVal = regOpenTimeRaw ? regOpenDateRaw + 'T' + regOpenTimeRaw : regOpenDateRaw;
@@ -7938,24 +7997,35 @@ window._saveTournamentClickHandler = async function(event) {
             showAlertDialog('Configuração pendente', window._safeHtml(hint), null, {type:'warning'});
             return;
           }
-          var _draftFields = {};
+          var _draftState = window._tournamentEditDraftState;
+          if (!_draftState || _draftState.tournamentId !== String(editId)) throw new Error('A ficha aberta não corresponde ao torneio. Reabra a edição antes de salvar.');
+          // O servidor substitui fields por inteiro. Começar pelo rascunho lido
+          // preserva campos cuja seção ainda não foi montada nesta visita.
+          var _draftFields = Object.assign({}, _draftState.loadedDraft && _draftState.loadedDraft.fields || {});
           var _catNow = window._getCreateFormCategoryData ? window._getCreateFormCategoryData() : {};
           Object.assign(tourData, _catNow);
           var _phaseName = document.getElementById('phase1-name');
           if (_phaseName) tourData.phase1Name = _phaseName.value.trim();
+          if (tourData.scheduleWindow === undefined && _draftState.scheduleWindow) tourData.scheduleWindow = _draftState.scheduleWindow;
           ['name','sport','format','startDate','endDate','endTimeEstimated','roundBounds','maxParticipants','maxParticipantsPerCategory','maxParticipantsByCategory','enrollmentLimitMode','venue','venueAddress','venueCity','venueState','venueCountry','courtCount','courtNames','courtOrder','callTime','warmupTime','gameDuration','categorySchedule','scheduleWindow','genderCategories','skillCategories','ageCategories','customCategories','combinedCategories','excludedCategories','groupFormation','teamCompetition','resultEntry','lateEnrollment','newMatchups','scoring','phase1Name','rankingPrimary','tiebreakers','tiebreakersExcluded','rigor','rigorRequire']
             .forEach(function(key) { if (tourData[key] !== undefined) _draftFields[key] = tourData[key]; });
-          var _oldDraftTour = window.AppStore.tournaments.find(function(item) { return String(item.id) === String(editId); });
-          var _oldDraft = _oldDraftTour && _oldDraftTour.editorDraftV1;
           var _saved = await window._callCF('saveTournamentEditorDraft', {
             tournamentId:String(editId), sandbox:false, action:'save',
-            expectedRevision:_oldDraft ? _oldDraft.revision : null,
+            expectedRevision:_draftState.revision,
             fields:_draftFields, fmt2:_f2cfg, issues:[issue]
           }, 'Entre na sua conta para salvar o rascunho.');
           if (!_saved || !_saved.data || !_saved.data.draft) throw new Error('O servidor não confirmou o rascunho.');
+          _draftState.revision = _saved.data.draft.revision;
+          _draftState.loadedDraft = _saved.data.draft;
+          _draftState.scheduleWindow = _saved.data.draft.fields && _saved.data.draft.fields.scheduleWindow || _draftState.scheduleWindow;
+          var _oldDraftTour = window.AppStore.tournaments.find(function(item) { return String(item.id) === String(editId); });
           if (_oldDraftTour) _oldDraftTour.editorDraftV1 = _saved.data.draft;
+          if (window._editingTournament && String(window._editingTournament.id) === String(editId)) window._editingTournament.editorDraftV1 = _saved.data.draft;
           if (window.AppStore._saveToCache) window.AppStore._saveToCache();
           showAlertDialog('Rascunho salvo', window._safeHtml(hint + ' Suas alterações foram guardadas; configure isso antes do sorteio.'), null, {type:'warning'});
+        }
+        if (scheduleIssue) {
+          await _saveIncompleteEditorDraft('schedule_incomplete', scheduleIssue); return;
         }
         var rotationError = window._f2RotationConfigError && window._f2RotationConfigError();
         if (rotationError) {
@@ -8188,8 +8258,11 @@ window._saveTournamentClickHandler = async function(event) {
               // coverImagePatch já distingue foto nova, remoção pelo modo cor
               // e campo vazio enquanto uma foto existente ainda hidrata.
             }
-            if (t.editorDraftV1 && t.editorDraftV1.revision) tourData._clearEditorDraftRevision = t.editorDraftV1.revision;
+            var _promoteDraftState = window._tournamentEditDraftState;
+            if (_promoteDraftState && _promoteDraftState.tournamentId === String(editId) && _promoteDraftState.revision)
+              tourData._clearEditorDraftRevision = _promoteDraftState.revision;
             await window.AppStore.addTournament(tourData);
+            if (_promoteDraftState && _promoteDraftState.tournamentId === String(editId)) window._tournamentEditDraftState = null;
             var _freshEdit = window.AppStore.tournaments.find(function (x) { return String(x.id) === String(editId); }) || t;
             // A presença é um comando próprio; só é sincronizada depois de a configuração
             // canônica ter sido aceita no servidor.
@@ -8346,6 +8419,8 @@ window._blankTournamentDates = function() {
     var el = document.getElementById(id);
     if (el) el.value = '';
   });
+  window._estimatedGameHoursState = {saved:null,valuesByDay:{},categoryByKey:{},distributionByCategory:{},
+    globalStartBaseline:'',globalEndBaseline:'23:59',touched:false,locked:false,isNew:true};
   window._renderEstimatedGameHours();
 };
 

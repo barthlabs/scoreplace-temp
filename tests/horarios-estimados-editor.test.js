@@ -2,7 +2,7 @@
 const fs = require('fs');
 const vm = require('vm');
 const source = fs.readFileSync('js/views/create-tournament.js', 'utf8');
-const start = source.indexOf('function _estimatedGameDays(');
+const start = source.indexOf('function _ensureEstimatedBaselines(');
 const end = source.indexOf('function setupCreateTournamentModal()', start);
 let failures = 0;
 function ok(value, label) { console.log((value ? '✓ ' : '✗ ') + label); if (!value) failures++; }

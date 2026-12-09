@@ -90,7 +90,7 @@ async function datedReview(browser,scripts) {
   const page=await browser.newPage();
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.setContent('<input id="tourn-start-date" type="date"><input id="tourn-end-date" type="date"><input id="tourn-court-count" value="2">'+
+  await page.setContent('<input id="tourn-start-date" type="date"><input id="tourn-end-date" type="date"><input id="tourn-start-time" value="09:00"><input id="tourn-end-time" value="20:00"><input id="tourn-court-count" value="2">'+
     '<div id="estimated-games-window-section"><div id="estimated-games-window-days"></div></div>'+
     '<section id="phase-call-order-editor"></section>');
   const load=file=>page.addScriptTag({path:path.resolve(__dirname,'../js/'+file+'.js')});
@@ -123,8 +123,9 @@ async function datedReview(browser,scripts) {
     window._getCreateFormCategoryData=()=>({combinedCategories:['Categoria A']});
     window._renderEstimatedGameHours();
   });
-  await page.locator('.estimated-games-category-day > label > input[type=checkbox]').check();
-  await page.locator('.estimated-games-category select').selectOption('spread');
+  await page.locator('.category-grid-source[data-category="Categoria%20A"]').click();
+  await page.locator('.category-grid-card').first().locator('.category-grid-settings > summary').click();
+  await page.locator('.category-grid-card select[data-category]').first().selectOption('spread');
   assert.deepEqual(await page.evaluate(()=>{
     const selected=_readEstimatedGameHours();
     return [selected.categoryWindows[0].category,selected.categoryWindows[0].day,
@@ -135,11 +136,14 @@ async function datedReview(browser,scripts) {
     window._renderEstimatedGameHours();
   });
   const categoryCourts=page.locator('.estimated-games-category-courts').first();
+  await page.locator('.category-grid-card').first().locator('.category-grid-settings > summary').click();
   await categoryCourts.locator('summary').click();
   await categoryCourts.locator('input[data-court="2"]').uncheck();
   assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryCourts),
     [{category:'Categoria A',day:D[0].day,courts:[1]}],
     'o editor entrega as quadras permitidas da categoria');
+  await page.locator('.category-grid-card').first().locator('.category-grid-settings > summary').click();
+  await categoryCourts.locator('summary').click();
   await categoryCourts.locator('input[data-court="2"]').check();
   assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryCourts),[],
     'marcar todas remove a linha redundante de restrição');

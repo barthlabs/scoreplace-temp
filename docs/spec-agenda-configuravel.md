@@ -48,9 +48,17 @@ A [auditoria da estimativa na análise de inscritos](auditoria-estimativa-analis
 
 ## Lacuna de apresentação e contrato de edição (auditoria de 09/12/2026)
 
-A lista atual de controles não atende à interação visual pedida. A [auditoria de resumo, edição e agenda](auditoria-resumo-editor-agenda-2026-12-09.md) confirmou que `create-tournament.js` pede faixa inicial e final por categoria, enquanto a intenção aprovada é escolher visualmente dia e início e receber do sistema um término calculado. A grade `phase-grid-editor.js` organiza jogos em quadras depois que há uma proposta; ela não permite alocar categorias no calendário geral. Portanto, “há controles por categoria” não significa que a agenda gráfica esteja implementada.
+### Grade de alocação na edição e conferência no pré-sorteio
 
-O próximo editor precisa reaproveitar hierarquia, escala temporal, navegação por dia e padrões visuais da grade pré-sorteio, com outro tipo de bloco: a categoria e sua carga estimada. O fim do bloco é derivado, e a estimativa deve considerar jogos, duração, chamada/aquecimento e quadras compartilhadas. O início é escolha do organizador. Categorias que começam no mesmo instante concorrem pelas quadras gerais; o motor deve apresentar duração/fim e conflito/capacidade antes de gravar. “Concentrar” e “espalhar” são políticas do motor para ordenar os jogos da categoria, não uma faixa de término escolhida manualmente.
+A edição mostra uma grade por dia e horário com cartões de categoria arrastáveis. O organizador escolhe dia e início; o cartão não possui campo de término. O término mostrado vem das partidas projetadas por `suggestProjected`, com vagas, duração, chamada, aquecimento e quadras. Sem insumos suficientes, a interface declara que o término ainda não foi calculado. Os controles de dia e início também podem ser usados sem arrastar. `Concentrar`/`Espalhar` e quadras permitidas continuam em cada cartão. Categorias no mesmo início repartem as quadras livres em subconjuntos tão equilibrados quanto possível quando o organizador ainda não definiu restrições próprias. Quatro categorias e seis quadras recebem grupos 2/2/1/1.
+
+A ficha grava em `scheduleWindow` as mesmas `categoryWindows`, `categoryDistribution`, `categoryCourts` e `interleavedPlan` consumidas no pré-sorteio. A revisão pré-sorteio exibe as categorias na escala temporal e os blocos de jogos; o sorteio usa o plano confirmado. O início geral é confirmado em `change`, quando `state.touched` passa a verdadeiro e apenas as janelas que ainda começam no início geral anterior acompanham o novo início. A digitação parcial não altera a agenda. O fim da categoria é limite diário para o planejador, não uma entrada nem o término projetado. Sem hora final geral explícita, o limite operacional implícito é 23:59. As sugestões de estender o fim e adicionar dia usam a mesma confirmação; a soma de dia é feita em UTC.
+
+`Salvar` de uma edição existente preserva uma configuração esportiva ou uma agenda ainda incompleta no rascunho, com diagnóstico específico; o sorteio continua condicionado à proposta válida. A revisão de rascunho usa a revisão da leitura fresca e é atualizada após cada gravação confirmada.
+
+A [auditoria de resumo, edição e agenda](auditoria-resumo-editor-agenda-2026-12-09.md) registrou o estado anterior: uma lista exigia início e fim manual por categoria. A implementação da grade remove esse campo final manual e usa o planejador existente para projetar o término. A auditoria permanece como registro da regressão que motivou o corte.
+
+A edição reaproveita hierarquia, escala temporal, navegação por dia e padrões visuais da grade pré-sorteio, com a categoria como unidade de alocação. A previsão segue o plano de jogos e mostra falhas de capacidade antes de sortear. “Concentrar” e “espalhar” são políticas do motor para ordenar os jogos da categoria.
 
 ## Critérios para a próxima implementação
 

@@ -18,6 +18,9 @@ Antes de atribuir perda de dados ou editar o documento:
 
 ## Salvar antes de concluir o sorteio
 
+- A grade de categorias configurada na ficha é a fonte da conferência no pré-sorteio. A ficha usa `scheduleWindow.categoryWindows`, `categoryDistribution`, `categoryCourts` e `interleavedPlan`; o pré-sorteio apresenta a mesma alocação e o sorteio consome o plano confirmado. Não substitua essa grade por lista de controles por categoria ou por cálculo separado.
+- Dia e início são escolhas editáveis; término por categoria é projeção de jogos, tempo por jogo, chamada, aquecimento e quadras. Mudança do início geral acompanha apenas janelas vinculadas ao início geral anterior. Teste o fluxo editar → salvar → reabrir → pré-sorteio → sortear, inclusive categorias simultâneas e várias gravações de rascunho na mesma sessão.
+
 - `Salvar` numa edição existente pode registrar uma intenção incompleta em `editorDraftV1`, sem promover `fmt2` ou `phases` para a configuração ativa. O rascunho deve sobreviver à reabertura, usando a leitura fresca do root como base para a ficha.
 - Mostre a pendência em termos dos controles que a resolvem. Para “Cruzar grupos”, explique classificatória, disputa em duplas, rodízio, classificação por grupo e chave simples; permita ao organizador trocar explicitamente o tipo de sorteio. Não escolha por ele.
 - Um rascunho salvo não é um torneio pronto para sortear. As portas de sorteio e ensaio devem recusá-lo; a promoção da configuração completa remove o rascunho na mesma transação com comparação da revisão.

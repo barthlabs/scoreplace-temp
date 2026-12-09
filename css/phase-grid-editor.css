@@ -92,3 +92,37 @@
 .phase-grid-lane > .phase-grid-illustrative { padding:3px; gap:1px; }
 .phase-grid-lane > .phase-grid-illustrative .phase-grid-example-category { font-size:.6rem; }
 .phase-grid-lane > .phase-grid-illustrative .phase-grid-single { border:0; padding:0; }
+
+/* A mesma escala temporal usada para confirmar os jogos no pré-sorteio. */
+.category-grid { margin:18px 0; padding:16px; border:1px solid var(--border-color); border-radius:12px; background:var(--bg-card); color:var(--text-main); }
+.category-grid h4,.category-grid h5 { margin:0 0 8px; color:var(--text-main); }
+.category-grid p { margin:0 0 12px; color:var(--text-muted); }
+.category-grid-palette { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.category-grid-source { min-height:42px; padding:8px 12px; border:1px solid var(--primary-color); border-radius:8px; background:var(--bg-dark); color:var(--text-main); cursor:grab; }
+.category-grid-days { display:flex; gap:12px; overflow-x:auto; padding-bottom:8px; }
+.category-grid-day { flex:1 0 320px; min-width:320px; }
+.category-grid-lane { position:relative; margin-left:54px; border:1px solid var(--border-color); border-radius:8px; background:repeating-linear-gradient(to bottom,var(--bg-dark) 0,var(--bg-dark) 47px,var(--border-color) 48px); }
+.category-grid-hour { position:absolute; left:-52px; width:49px; font-size:.72rem; transform:translateY(-50%); color:var(--text-muted); }
+.category-grid-position { position:absolute; z-index:1; padding:2px; box-sizing:border-box; }
+.category-grid-card { height:100%; overflow:auto; padding:8px; box-sizing:border-box; border:2px solid var(--primary-color); border-radius:8px; background:var(--bg-card); color:var(--text-main); cursor:grab; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+.category-grid-card-head { display:flex; justify-content:space-between; gap:4px; }
+.category-grid-card strong { overflow-wrap:anywhere; }
+.category-grid-card small { display:block; margin:4px 0; color:var(--text-muted); }
+.category-grid-card-fields { display:flex; flex-wrap:wrap; gap:6px; }
+.category-grid-card-fields label { display:flex; flex-direction:column; gap:2px; font-size:.72rem; min-width:96px; }
+.category-grid-card-fields .form-control { max-width:140px; padding:4px; font-size:.77rem; }
+.category-grid-card details { margin-top:6px; font-size:.74rem; }
+.category-grid-card details label { display:inline-flex; margin:4px; gap:3px; }
+.category-grid-remove { border:0; background:transparent; color:var(--text-main); font-size:1.3rem; cursor:pointer; }
+#category-grid-message:not(:empty) { padding:8px; margin:8px 0; border:1px solid var(--danger-color,#ef4444); border-radius:6px; }
+@media (max-width:700px) { .category-grid-day { flex-basis:280px; min-width:280px; } .category-grid-card-fields label { min-width:75px; } }
+.phase-grid-category-review { flex:none; max-height:260px; overflow:auto; border:1px solid var(--border-color); border-radius:8px; }
+.phase-grid-category-review > summary { padding:10px; cursor:pointer; color:var(--text-main); font-weight:700; }
+.phase-grid-category-review .category-grid { margin:0; }
+.phase-grid-category-review .category-grid-palette { display:none; }
+.phase-grid-category-review .category-grid-lane { max-height:180px; overflow:auto; }
+.category-grid-position:has(.category-grid-settings[open]) { z-index:20; }
+.category-grid-card { overflow:visible; }
+.category-grid-settings { font-size:.74rem; }
+.category-grid-settings > summary { cursor:pointer; font-weight:600; }
+.category-grid-settings[open] { position:absolute; z-index:21; top:calc(100% - 4px); left:2px; width:min(300px,80vw); max-height:320px; overflow:auto; padding:10px; border:1px solid var(--primary-color); border-radius:8px; background:var(--bg-card); box-shadow:0 8px 24px rgba(0,0,0,.25); }
