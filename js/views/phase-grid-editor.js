@@ -457,7 +457,7 @@
       (state.saved?.categoryCourts || []).find(function(item){return item.category===category && item.day===day;})?.courts;
     return '<article class="category-grid-card" draggable="'+(!state.locked)+'" data-category="'+encoded+'" data-day="'+day+'" ondragstart="window._categoryGridDragStart(event)" aria-label="'+esc(category)+' em '+day+'">'
       +'<div class="category-grid-card-head"><strong>⠿ '+esc(category)+'</strong>'
-      +(state.locked?'':'<button type="button" class="category-grid-remove" title="Retirar deste dia" onclick="window._categoryGridRemove(this)">×</button>')+'</div>'
+      +(state.locked?'':'<button type="button" class="cancel-x-btn category-grid-remove" title="Retirar deste dia" aria-label="Retirar '+esc(category)+' deste dia" onclick="window._categoryGridRemove(this)">×</button>')+'</div>'
       +'<small>'+estimate(category,day,previewTiles)+'</small>'
       +(state.locked?'':'<details class="category-grid-settings"><summary>Ajustar categoria</summary>')
       +'<div class="category-grid-card-fields"><label>Dia <select class="form-control" data-field="day" onchange="window._categoryGridMoveControl(this)"'+(state.locked?' disabled':'')+'>'
