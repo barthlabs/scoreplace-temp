@@ -56,7 +56,7 @@ async function call(tournamentId, idToken, sandbox) {
   const root = {
     id, creatorUid: 'pub-org', isPublic: true, status: 'finished',
     canonicalRegistrationMigration: { fingerprint: 'fixture', registrationCount: 7 },
-    categoryDefinitions: [{ id: 'cat-a', label: 'Categoria A', dimension: 'skill',
+    categoryDefinitions: [{ id: 'cat-a', label: 'Categoria A',
       exclusivityGroup: 'skill', criteria: {} }],
     placeholderReservations: []
   };

@@ -41,3 +41,11 @@ Em `js/views/create-tournament.js::_openEditTournamentFresh`, qualquer resposta 
 ## Regra de regressão
 
 Qualquer nova rota de edição deve usar o mesmo loader e o mesmo objeto canônico. Um teste deve distinguir o resumo/cache dos valores frescos e afirmar que nenhuma leitura incompleta produz uma ficha editável. A prova em emulador deve ser acrescentada quando o loader ou a montagem de partes mudar; mudanças apenas de layout não transformam o nível P em prova de Firestore.
+
+## Compatibilidade de definições persistidas legadas
+
+O leitor `getCanonicalTournamentRoster` aplicava `normalizeCategoryDefinitions` estrito a `categoryDefinitions`; definições persistidas em formato legado podem conter `id`, `label` e `enabled` sem `dimension`. A validação rejeitava o documento e a falha do callable era convertida em `null` pelo leitor da ficha, resultando na mensagem genérica “Não foi possível carregar a configuração do torneio”. A correção foi motivada pelo contrato do código e pelo formato legado já suportado; nenhuma leitura ou dado de produção foi incluído nesta especificação.
+
+Correção em código: `legacy-category-definition-core.normalizePersistedDefinitions` completa dimensão ausente com `custom` numa cópia em memória, preservando ID, rótulo, critérios, exclusividade e estado. A normalização estrita continua rejeitando dimensão explicitamente inválida e demais campos malformados. O mesmo adaptador é usado pelo leitor do roster, inscrição e mutações que consomem definições persistidas. Salvamentos de rótulos reutilizam os objetos crus existentes para não gravar a projeção; categorias novas mantêm `custom` explicitamente tipado. Nenhuma escrita ou migração de dados reais foi feita.
+
+Provas locais a registrar após execução: teste puro da normalização/ID de reserva, caso canônico de inscrição, callable de roster no Emulator e `check-vendor-fresh`. A publicação é limitada aos exports principais e autodraw nomeados no plano aprovado; os demais leitores do aplicativo e a leitura de Firestore de produção seguem como fronteiras distintas de evidência.

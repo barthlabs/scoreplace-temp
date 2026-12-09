@@ -5484,7 +5484,7 @@ exports.reclassifyCanonicalRegistration = onCall(
         throw new HttpsError('failed-precondition', 'A categoria da inscrição não pode mudar após o sorteio.');
       }
       let definitions;
-      try { definitions = _categoryEligibility.normalizeCategoryDefinitions(tournament.categoryDefinitions); }
+      try { definitions = _legacyCategoryDefinitions.normalizePersistedDefinitions(tournament.categoryDefinitions); }
       catch (error) { throw new HttpsError("failed-precondition", error.message); }
       // Uma dupla formada antes da classificação usa a sentinela canônica
       // `__uncategorized__` como categoria de origem. Ela não é uma definição
@@ -5709,7 +5709,7 @@ async function _applyCanonicalAssignmentBatch(request, input) {
     }
     let definitions;
     try {
-      definitions = _categoryEligibility.normalizeCategoryDefinitions(tournament.categoryDefinitions);
+      definitions = _legacyCategoryDefinitions.normalizePersistedDefinitions(tournament.categoryDefinitions);
       const requested = input.edits.flatMap((item) => item.fromCategoryId === _registrationCore.UNCATEGORIZED_CATEGORY_ID
         ? [item.toCategoryId] : [item.fromCategoryId, item.toCategoryId])
         .concat(input.reservations.map((item) => item.toCategoryId));
@@ -5971,7 +5971,7 @@ exports.assignCanonicalPlaceholderCategoryBatch = onCall(
       }
       let definitions;
       try {
-        definitions = _categoryEligibility.normalizeCategoryDefinitions(tournament.categoryDefinitions);
+        definitions = _legacyCategoryDefinitions.normalizePersistedDefinitions(tournament.categoryDefinitions);
         _registrationCategoryBridge.categoryIdsFromTypedIds(definitions, [toCategoryId]);
       } catch (error) { throw new HttpsError('invalid-argument', error.message); }
       const checked = await _loadCanonicalRosterForMutation(tx, ref, tournament, logicalId);
@@ -7145,7 +7145,7 @@ exports.requestCanonicalRegistration = onCall(
         };
       }
       let definitions;
-      try { definitions = _categoryEligibility.normalizeCategoryDefinitions(tournament.categoryDefinitions); }
+      try { definitions = _legacyCategoryDefinitions.normalizePersistedDefinitions(tournament.categoryDefinitions); }
       catch (_) { throw new HttpsError("failed-precondition", "torneio sem categorias tipadas válidas"); }
 
       // Esta é a porta inaugural: antes de criar o recibo, qualquer documento
@@ -7293,7 +7293,7 @@ exports.getCanonicalTournamentRoster = onCall(
       try { checked = _canonicalRegistrationBoundary.verifiedRoster(rosterIdentity, registrations); }
       catch (error) { throw new HttpsError("failed-precondition", error.message); }
       let categoryDefinitions;
-      try { categoryDefinitions = _categoryEligibility.normalizeCategoryDefinitions(tournament.categoryDefinitions); }
+      try { categoryDefinitions = _legacyCategoryDefinitions.normalizePersistedDefinitions(tournament.categoryDefinitions); }
       catch (error) { throw new HttpsError("failed-precondition", error.message); }
       const participants = checked.participants;
       const belongsToRoster = !!callerUid && participants.some((entry) => [entry.uid, entry.p1Uid, entry.p2Uid]

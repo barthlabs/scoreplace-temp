@@ -4,6 +4,7 @@
  * autenticação, perfil e transação; este módulo não conhece Firestore nem
  * rótulos visíveis. */
 const eligibility = require('./category-eligibility-core');
+const legacyCategoryDefinitions = require('./legacy-category-definition-core');
 const categoryBridge = require('./registration-category-bridge-core');
 const mutations = require('./registration-mutations-core');
 const registration = require('./registration-core');
@@ -18,7 +19,7 @@ function decide(input) {
   const organizerManual = value.organizerManual === true && tournament.status !== 'finished';
   const window = enrollCore.enrollmentOpen(tournament, value.nowMs);
   if (!window.open && !organizerManual) return { outcome: window.notOpenYet ? 'notOpenYet' : 'closed' };
-  const definitions = eligibility.normalizeCategoryDefinitions(tournament.categoryDefinitions);
+  const definitions = legacyCategoryDefinitions.normalizePersistedDefinitions(tournament.categoryDefinitions);
   const rigor = tournament.enrollmentRigor ||
     ({ moderado:'moderate', oficial:'official' }[tournament.rigor] || tournament.rigor) || 'casual';
   // Inclusão manual da organização pode ficar sem categoria até a Análise.

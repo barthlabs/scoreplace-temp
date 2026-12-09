@@ -5,7 +5,8 @@
  * tipado. Não deduz regra de gênero, idade, habilidade ou exclusividade: sem
  * informação estrutural confiável, inventar uma regra poderia excluir alguém
  * de um torneio que já existe. A tradução preserva os rótulos e passa a usar
- * IDs opacos e estáveis.
+ * IDs opacos e estáveis. `dimension: custom` só completa o campo de schema
+ * ausente durante leitura; não cria critério nem é gravado automaticamente.
  */
 
 const crypto = require('crypto');
@@ -73,10 +74,35 @@ function projectedDefinitions(tournament, records) {
   return { definitions: eligibility.normalizeCategoryDefinitions(definitions), defaultCategoryId: general ? definitions[0].id : '' };
 }
 
+function normalizePersistedDefinitions(input) {
+  if (!Array.isArray(input)) return eligibility.normalizeCategoryDefinitions(input);
+  const completed = input.map((raw) => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+    if (raw.dimension !== undefined && raw.dimension !== null && raw.dimension !== '') return raw;
+    return Object.assign({}, raw, { dimension: 'custom' });
+  });
+  return eligibility.normalizeCategoryDefinitions(completed);
+}
+
+function preserveExistingByLabel(previous, projected) {
+  const byLabel = new Map();
+  values(previous).forEach((definition) => {
+    const normalized = key(definition && definition.label);
+    if (!normalized) return;
+    if (byLabel.has(normalized)) throw new Error('rótulos de categoria existentes ambíguos');
+    byLabel.set(normalized, definition);
+  });
+  return values(projected).map((definition) => {
+    const normalized = key(definition && definition.label);
+    const existing = byLabel.get(normalized);
+    return existing ? Object.assign({}, existing, { label: definition.label }) : Object.assign({}, definition);
+  });
+}
+
 function resolve(tournament, records) {
   const raw = tournament && tournament.categoryDefinitions;
   if (Array.isArray(raw) && raw.length) {
-    const definitions = eligibility.normalizeCategoryDefinitions(raw);
+    const definitions = normalizePersistedDefinitions(raw);
     return { definitions, categoryIdForLegacyLabel: bridge.categoryBridge(definitions), defaultCategoryId: '', shouldPersist: false, source: 'existing' };
   }
   if (raw != null && !Array.isArray(raw)) throw new Error('definições de categoria legadas inválidas');
@@ -90,4 +116,4 @@ function resolve(tournament, records) {
   };
 }
 
-module.exports = { legacyLabels, projectedDefinitions, resolve, idForLabel };
+module.exports = { legacyLabels, projectedDefinitions, normalizePersistedDefinitions, preserveExistingByLabel, resolve, idForLabel };

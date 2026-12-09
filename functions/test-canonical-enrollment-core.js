@@ -29,6 +29,12 @@ try { C.decide({ ...uncategorized, tournament:{ ...uncategorized.tournament, rig
   ok('oficial sem categoria bloqueia', false); }
 catch (_) { ok('oficial sem categoria bloqueia', true); }
 ok('aceita inscrição tipada e cria registro confirmado', result.outcome === 'enrolled' && result.enrollment.creates.length === 1 && result.enrollment.creates[0].participantUid === 'u1');
+const legacyCategoryResult = C.decide({ ...input,
+  tournament: { ...base, categoryDefinitions: [{ id: 'fem-a', label: 'Fem A', criteria: {} }] },
+  participant: { uid: 'u-legacy-category', categoryIds: ['fem-a'] }
+});
+ok('inscrição canônica mantém definição antiga sem dimension', legacyCategoryResult.outcome === 'enrolled' &&
+  legacyCategoryResult.enrollment.creates[0].categoryId === 'fem-a');
 const confirmed = result.enrollment.creates[0];
 result = C.decide(Object.assign({}, input, { tournament: Object.assign({}, base, { matches: [{ id: 'm1' }], format: 'liga', ligaOpenEnrollment: true }) }));
 ok('fase sorteada com inscrição tardia manda para espera', result.outcome === 'waitlisted' && result.enrollment.creates[0].status === 'waitlisted');

@@ -584,20 +584,19 @@ async function _assertCategoryConfigBeforeDraw(tx, ref, t, options = {}) {
 // mudança em inscrições ligadas às categorias removidas.
 async function _categoryDefinitionsForLabels(tx, ref, t, combinedCategories, options) {
   const legacy = require('./vendor/legacy-category-definition-core.js');
-  const eligibility = require('./vendor/category-eligibility-core.js');
   let labels, projected;
   try {
     labels = legacy.legacyLabels({ combinedCategories }, []);
     projected = labels.length ? legacy.projectedDefinitions({ combinedCategories: labels }, []).definitions : [];
   } catch (error) { throw new HttpsError('invalid-argument', error.message); }
   const previous = Array.isArray(t.categoryDefinitions) ? t.categoryDefinitions : [];
-  const normalize = (label) => String(label || '').trim().normalize('NFKC').toLocaleLowerCase('pt-BR');
-  const byLabel = new Map(previous.map((def) => [normalize(def && def.label), def]));
-  const definitions = projected.map((def) => {
-    const existing = byLabel.get(normalize(def.label));
-    return existing ? Object.assign({}, existing, { label: def.label }) : def;
-  });
-  try { eligibility.normalizeCategoryDefinitions(definitions); }
+  let definitions;
+  try {
+    definitions = legacy.preserveExistingByLabel(previous, projected);
+    // Valida a projeção compatível, mas persiste abaixo os objetos crus de
+    // `definitions`: completar `dimension` em memória não migra o documento.
+    legacy.normalizePersistedDefinitions(definitions);
+  }
   catch (error) { throw new HttpsError('failed-precondition', error.message); }
   const nextIds = new Set(definitions.map((def) => def.id));
   const removed = new Set(previous.map((def) => def && def.id).filter((id) => id && !nextIds.has(id)));
