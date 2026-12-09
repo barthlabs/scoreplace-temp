@@ -12,12 +12,14 @@ const writePath = serverSource.slice(serverSource.indexOf('function _gravaTornei
 assert(writePath.indexOf('_phasePendingDecision.changedFrozenMatchIds(tAntes,') >= 0 &&
   writePath.indexOf('_phasePendingDecision.changedFrozenMatchIds(tAntes,') < writePath.indexOf('_wp.applyPlan(tx,'),
   'todas as rotas de W.O. e substituição passam pela guarda antes da gravação');
+const writeTx = {}, writeRef = {path:'tournaments/phase-pending-test'};
 const writeContext = { drawWindow: null, _phasePendingDecision: pendingDecision,
+  _editorDraftReads: new WeakMap([[writeTx, new Map([[writeRef.path, null]])]]),
   _drawCheckpoint: { locked: () => false },
   HttpsError: class HttpsError extends Error { constructor(code, message) { super(message); this.code = code; } } };
 vm.createContext(writeContext);
 vm.runInContext(writePath, writeContext);
-assert.throws(() => writeContext._gravaTorneio({}, {}, {}, {
+assert.throws(() => writeContext._gravaTorneio(writeTx, writeRef, {}, {
   history: [{ seedChoiceAccepted: true, ignoredPendingMatchIds: ['7'] }],
   groups: [{ matches: [{ id: '7', p1: 'A', p2: 'B' }] }]
 }, { agoraIso: '2026-11-03T12:00:00Z' }), error => error.code === 'internal',

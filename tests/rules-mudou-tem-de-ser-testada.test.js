@@ -72,10 +72,12 @@ must(!ignorado,
  * `test:rules` (as que sobem emulador) e `run-unit` (as que não sobem, como esta). O que
  * não pode é uma existir e não rodar em lugar nenhum, que é como as 4 apodreceram. */
 const runUnit = fs.readFileSync(path.join(raiz, 'tests/run-unit.js'), 'utf8');
+const catalog = fs.readFileSync(path.join(raiz, 'scripts/check-test-catalog.js'), 'utf8');
 const arquivos = fs.readdirSync(path.join(raiz, 'tests'))
   .filter((f) => /^rules-.*\.test\.js$/.test(f));
 const orfas = arquivos.filter((f) =>
-  pkg.scripts['test:rules'].indexOf(f) === -1 && runUnit.indexOf(f) === -1);
+  pkg.scripts['test:rules'].indexOf(f) === -1 && runUnit.indexOf(f) === -1 &&
+  catalog.indexOf('tests/' + f) === -1);
 must(orfas.length === 0,
   '⑤ ⛔ nenhuma suíte de regras fica órfã de comando (órfãs: ' + orfas.join(', ') + ')');
 must(arquivos.length >= 13,

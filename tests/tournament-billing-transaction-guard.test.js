@@ -21,8 +21,11 @@ assert(start > 0 && end > start, 'leitor canônico encontrado');
 const reader = { get() { throw new Error('use a leitura simulada'); } };
 const snapshots = new WeakMap();
 const phaseReadProofs = new WeakMap();
+const editorDraftReads = new WeakMap();
 const context = {
-  _TX_LEITURA:reader, _billingSnapshots:snapshots, _phaseReadProofs:phaseReadProofs, createHash,
+  _TX_LEITURA:reader, _billingSnapshots:snapshots, _phaseReadProofs:phaseReadProofs,
+  _editorDraftReads:editorDraftReads, createHash,
+  HttpsError:class HttpsError extends Error { constructor(code, message) { super(message); this.code = code; } },
   _reconcileOfficialPhasePlan:() => {},
   _visibilityFence:{ read:async () => ({ exists:false }) },
   _tSplit:{ montarDoBanco:async t => ({ ...t }), partesDe:() => [] },
@@ -79,12 +82,13 @@ function tx() {
     registrationSettings:{ source:'scoreplace', pricing:{ mode:'single', cents:100 } },
     billingSettlement:{ state:'paid', quoteId:'q1', fingerprint:second }, status:'closed' };
   const writeTx = tx(), ctx = { agoraIso:'2026-10-29T12:00:00.000Z' };
+  editorDraftReads.set(writeTx, new Map([[ref.path, null]]));
   assert.throws(() => write(writeTx, ref, { ...paidBefore, matches:[{}] }, null, ctx),
     /gravação sem estado anterior/, 'sem estado anterior não contorna a guarda');
   assert.throws(() => write(writeTx, ref, { ...paidBefore, matches:[{}] }, paidBefore, ctx),
     /conferência dos pagamentos/, 'sem leitura transacional não libera sorteio');
   assert.throws(() => write(writeTx, { path:'tournaments/outro' }, { ...paidBefore, matches:[{}] }, paidBefore, ctx),
-    /conferência dos pagamentos/, 'snapshot de outro torneio não libera sorteio');
+    /Leitura fresca do torneio ausente/, 'snapshot de outro torneio não libera sorteio');
   parent = { ...paidBefore, canonicalRegistrationMigration:{ fingerprint:'native:test', registrationCount:1 } };
   await read(writeTx, ref, 'test');
   for (const key of ['matches', 'rounds', 'groups', 'phaseRounds', 'phaseGroups']) {
