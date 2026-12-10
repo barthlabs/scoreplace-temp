@@ -476,6 +476,14 @@
     var own=(tiles || []).filter(function(tile){return tile.category===category && tile.day===day;});
     return own.length ? Math.max.apply(null,own.map(function(tile){return model.minutes(tile.startTime)+Number(tile.duration || 0);})) : null;
   }
+  function openingFinish(state,category,day,tiles) {
+    var opening=Object.prototype.hasOwnProperty.call(state.openingsByCategory || {},category) ?
+      state.openingsByCategory[category] : (state.saved?.categoryOpenings || []).find(function(row){return row.category===category;});
+    if(!opening || opening.day!==day)return null;
+    var first=(tiles || []).filter(function(tile){return tile.category===category && tile.day===day &&
+      tile.startTime===opening.startTime && opening.courts.includes(tile.court);});
+    return first.length ? Math.max.apply(null,first.map(function(tile){return model.minutes(tile.startTime)+Number(tile.duration || 0);})) : null;
+  }
   function orderWouldCycle(orders,day,before,after){
     function reaches(from,target,seen){if(from===target)return true;if(seen.has(from))return false;seen.add(from);
       return orders.some(function(item){return item.day===day && item.before===from && reaches(item.after,target,seen);});}
@@ -501,6 +509,10 @@
   }
   function categoryCourtSelection(state,category,day,tiles,courtCount) {
     var key=category+'\u0000'+day;
+    var opening=Object.prototype.hasOwnProperty.call(state.openingsByCategory || {},category) ?
+      state.openingsByCategory[category] : (state.saved?.categoryOpenings || []).find(function(row){return row.category===category;});
+    if(opening?.day===day && Array.isArray(opening.courts) && opening.courts.length)
+      return opening.courts.slice().sort(function(a,b){return a-b;});
     var chosen=state.courtsByKey?.[key] || (state.saved?.categoryCourts || []).find(function(row){return row.category===category && row.day===day;})?.courts;
     if(Array.isArray(chosen) && chosen.length)return chosen.slice().sort(function(a,b){return a-b;});
     var own=(tiles || []).filter(function(tile){return tile.category===category && tile.day===day;});
@@ -520,7 +532,7 @@
       +'<div class="category-grid-card-head"><strong>⠿ '+esc(category)+'</strong>'
       +(state.locked?'':'<button type="button" class="cancel-x-btn category-grid-remove" title="Retirar deste dia" aria-label="Retirar '+esc(category)+' deste dia" onclick="window._categoryGridRemove(this)">×</button>')+'</div>'
       +'<small>'+estimate(category,day,previewTiles,row.startTime).map(esc).join('<br>')+'</small>'
-      +'<small>Quadras '+selectedCourts.join(', ')+'</small>'
+      +'<small>'+(openingFinish(state,category,day,previewTiles)!==null?'Abertura nas quadras ':'Quadras ')+selectedCourts.join(', ')+'</small>'
       +(state.locked?'':'<label class="category-grid-court-count">Quadras simultâneas <input type="range" min="1" max="'+Math.max(selectedCourts.length,categoryCourtLimit(category,day,previewTiles,courtCount))+'" value="'+selectedCourts.length+'" data-category="'+encoded+'" data-day="'+day+'" aria-label="Quadras simultâneas para '+esc(category)+'" onchange="window._categoryGridSetCourtCount(this)"><output>'+selectedCourts.length+'</output></label><button type="button" class="category-grid-resize" title="Arraste para ajustar as quadras" aria-label="Arraste para ajustar as quadras de '+esc(category)+'" onpointerdown="window._categoryGridResizeStart(event)">⋮</button>')
       +(state.locked?'':'<details class="category-grid-settings"><summary>Ajustar categoria</summary>')
       +'<div class="category-grid-card-fields"><label>Dia <select class="form-control" data-field="day" onchange="window._categoryGridMoveControl(this)"'+(state.locked?' disabled':'')+'>'
@@ -581,7 +593,7 @@
             var selected=categoryCourtSelection(state,item.category,day,previewTiles,courtCount);
             var first=Math.min.apply(null,selected),lastCourt=Math.max.apply(null,selected);
             var top=Math.max(0,(model.minutes(item.row.startTime)-start)*categoryPixelsPerMinute),projected=previewTiles.filter(function(tile){return tile.category===item.category && tile.day===day;});
-            var last=categoryFinish(item.category,day,projected) ?? model.minutes(item.row.startTime);
+            var last=openingFinish(state,item.category,day,projected) ?? categoryFinish(item.category,day,projected) ?? model.minutes(item.row.startTime);
             var cardHeight=Math.max(96,(last-model.minutes(item.row.startTime))*categoryPixelsPerMinute);
             return '<div class="category-grid-position" style="top:'+top+'px;left:'+((first-1)*100/courtCount)+'%;width:'+((lastCourt-first+1)*100/courtCount)+'%;height:'+cardHeight+'px">'
               +categoryCard(state,item.category,day,courtCount,days,previewTiles,selected)+'</div>';}).join('')+'</div></div>';
@@ -597,7 +609,10 @@
         var used=new Set(),unassigned=0;
         for(var category of names) {
           var key=category+'\u0000'+day;
-          var selected=state.courtsByKey?.[key] || (state.saved?.categoryCourts || []).find(function(row){return row.category===category && row.day===day;})?.courts;
+          var opening=Object.prototype.hasOwnProperty.call(state.openingsByCategory || {},category) ?
+            state.openingsByCategory[category] : (state.saved?.categoryOpenings || []).find(function(row){return row.category===category;});
+          var selected=opening?.day===day && opening.startTime===time ? opening.courts :
+            state.courtsByKey?.[key] || (state.saved?.categoryCourts || []).find(function(row){return row.category===category && row.day===day;})?.courts;
           if(!Array.isArray(selected)){unassigned++;continue;}
           for(var court of selected) {
             if(used.has(court))return 'A quadra '+court+' foi atribuída a mais de uma categoria às '+time+' em '+day+'. Ajuste as quadras antes do sorteio.';
@@ -662,6 +677,12 @@
       state.categoryByKey[oldKey]=null;
     }
     state.categoryByKey[key]={category:category,day:toDay,startTime:startTime,endTime:target.endTime || state.globalEndBaseline};
+    var opening=Object.prototype.hasOwnProperty.call(state.openingsByCategory || {},category) ?
+      state.openingsByCategory[category] : (state.saved?.categoryOpenings || []).find(function(row){return row.category===category;});
+    if(opening && (!fromDay || opening.day===fromDay || opening.day===toDay)) {
+      state.openingsByCategory=state.openingsByCategory || {};
+      state.openingsByCategory[category]=Object.assign({},opening,{day:toDay,startTime:startTime});
+    }
     if(!keepOrder)state.timingOrders=(state.timingOrders || state.saved?.categoryTimingOrders || []).filter(function(item){return !(item.after===category && item.boundary==='after_end');});
     state.touched=true;balanceParallelCourts();window._categoryGridRefresh();
   }
@@ -689,7 +710,8 @@
     var groups=[];
     (window._estimatedGameDays?.() || []).forEach(function(day){
       var intervals=categories.flatMap(function(category){var row=categoryRow(state,category,day);if(!row)return [];
-        var first=model.minutes(row.startTime),projected=categoryFinish(category,day,window._phaseCallOrderState?.tiles);
+        var first=model.minutes(row.startTime),projected=openingFinish(state,category,day,window._phaseCallOrderState?.tiles) ??
+          categoryFinish(category,day,window._phaseCallOrderState?.tiles);
         var next=(state.timingOrders || state.saved?.categoryTimingOrders || []).filter(function(order){return order.day===day && order.before===category && order.boundary==='after_end';})
           .map(function(order){return categoryRow(state,order.after,day);}).filter(Boolean)
           .map(function(following){return model.minutes(following.startTime);});
@@ -704,7 +726,12 @@
     });
     groups.forEach(function(rows){
       var reserved=new Set(),open=[];
-      rows.forEach(function(row){var key=row.category+'\u0000'+row.day,own=state.courtsByKey?.[key] ||
+      rows.forEach(function(row){var key=row.category+'\u0000'+row.day,opening=Object.prototype.hasOwnProperty.call(state.openingsByCategory || {},row.category) ?
+        state.openingsByCategory[row.category] : (state.saved?.categoryOpenings || []).find(function(item){return item.category===row.category;});
+        if(opening?.day===row.day && opening.startTime===clock(row.first)){
+          opening.courts.forEach(function(court){reserved.add(court);});return;
+        }
+        var own=state.courtsByKey?.[key] ||
         (state.saved?.categoryCourts || []).find(function(item){return item.category===row.category && item.day===row.day;})?.courts;
         if(own?.length) own.forEach(function(court){reserved.add(court);});else open.push(row);
       });
@@ -734,12 +761,19 @@
       return other!==category && categoryRow(state,other,day)?.startTime===categoryRow(state,category,day)?.startTime;
     });
     var occupied=new Set(peers.flatMap(function(other){var otherKey=other+'\u0000'+day;
+      var opening=Object.prototype.hasOwnProperty.call(state.openingsByCategory || {},other) ?
+        state.openingsByCategory[other] : (state.saved?.categoryOpenings || []).find(function(row){return row.category===other;});
+      if(opening?.day===day && opening.startTime===categoryRow(state,other,day)?.startTime)return opening.courts;
       return state.autoCourtsByKey?.[otherKey] ? [] : state.courtsByKey?.[otherKey] ||
       (state.saved?.categoryCourts || []).find(function(row){return row.category===other && row.day===day;})?.courts || [];}));
     var available=Array.from({length:total},function(_,index){return index+1;}).filter(function(court){return !occupied.has(court);});
     if(available.length<count){input.value=String(Math.max(1,available.length));return;}
     state.courtsByKey=state.courtsByKey || {};
-    state.courtsByKey[key]=count===total ? null : available.slice(0,count);
+    var opening=Object.prototype.hasOwnProperty.call(state.openingsByCategory || {},category) ?
+      state.openingsByCategory[category] : (state.saved?.categoryOpenings || []).find(function(row){return row.category===category;});
+    state.courtsByKey[key]=opening?.day===day || count===total ? null : available.slice(0,count);
+    if(opening?.day===day){state.openingsByCategory=state.openingsByCategory || {};
+      state.openingsByCategory[category]=Object.assign({},opening,{courts:available.slice(0,count)});}
     if(state.autoCourtsByKey)delete state.autoCourtsByKey[key];
     state.touched=true;balanceParallelCourts();window._categoryGridRefresh();
   };
@@ -763,19 +797,49 @@
     try{source=JSON.parse(event.dataTransfer.getData('text/plain'));}catch(error){return;}
     var state=window._estimatedGameHoursState,row=dayRow(state,lane.dataset.day),snap=categoryGridSnap(event,lane,source);
     if(snap.minute>=model.minutes(row.endTime || '00:00'))return;
+    var nextOrders=null;
     if(snap.kind==='after'){
       var orders=(state.timingOrders || state.saved?.categoryTimingOrders || []).filter(function(item){return !(item.after===source.category && item.boundary==='after_end');});
       if(orderWouldCycle(orders,lane.dataset.day,snap.category,source.category)){
         var message=document.getElementById('category-grid-message');if(message)message.textContent='Essa ordem cria um ciclo entre categorias.';
         window._categoryGridDragEnd();return;
       }
-      state.timingOrders=orders.concat({day:lane.dataset.day,before:snap.category,after:source.category,boundary:'after_end'});
+      nextOrders=orders.concat({day:lane.dataset.day,before:snap.category,after:source.category,boundary:'after_end'});
     }
+    var total=Number((document.getElementById('tourn-court-count') || {}).value || 0);
+    var rect=lane.getBoundingClientRect(),pointerX=Number.isFinite(event.clientX)?event.clientX:rect.left;
+    var court=Math.max(1,Math.min(total,Math.floor((pointerX-rect.left)/rect.width*total)+1));
+    var limit=Math.min(8,categoryCourtLimit(source.category,lane.dataset.day,window._categoryGridDragTiles || [],total));
+    var peers=(window._getCreateFormCategoryData?.().combinedCategories || []).filter(function(category){
+      return category!==source.category && categoryRow(state,category,lane.dataset.day)?.startTime===clock(snap.minute);
+    });
+    var occupied=new Set(peers.flatMap(function(category){
+      var opening=Object.prototype.hasOwnProperty.call(state.openingsByCategory || {},category) ?
+        state.openingsByCategory[category] : (state.saved?.categoryOpenings || []).find(function(row){return row.category===category;});
+      if(opening?.day===lane.dataset.day && opening.startTime===clock(snap.minute))return opening.courts;
+      return state.courtsByKey?.[category+'\u0000'+lane.dataset.day] ||
+        (state.saved?.categoryCourts || []).find(function(row){return row.category===category && row.day===lane.dataset.day;})?.courts || [];
+    }));
+    var selected=[];
+    for(var candidate=court;candidate<=total && selected.length<limit && !occupied.has(candidate);candidate++)selected.push(candidate);
+    if(!selected.length){
+      var warning=document.getElementById('category-grid-message');if(warning)warning.textContent='A quadra '+court+' já está ocupada nesse horário. Solte a categoria numa quadra livre.';
+      window._categoryGridDragEnd();return;
+    }
+    if(nextOrders)state.timingOrders=nextOrders;
+    state.openingsByCategory=state.openingsByCategory || {};
+    state.openingsByCategory[source.category]={category:source.category,day:lane.dataset.day,startTime:clock(snap.minute),courts:selected};
+    state.courtsByKey=state.courtsByKey || {};
+    state.courtsByKey[source.category+'\u0000'+lane.dataset.day]=null;
+    if(state.autoCourtsByKey)delete state.autoCourtsByKey[source.category+'\u0000'+lane.dataset.day];
     window._categoryGridDragEnd();
     putCategory(source.category,source.day,lane.dataset.day,clock(snap.minute),snap.kind==='after');
   };
   window._categoryGridAdd=function(button){var state=window._estimatedGameHoursState,days=window._estimatedGameDays?.() || [];if(!days.length)return;var row=dayRow(state,days[0]);putCategory(decodeURIComponent(button.dataset.category),'',days[0],row.startTime);};
-  window._categoryGridRemove=function(button){var card=button.closest('.category-grid-card'),state=window._estimatedGameHoursState;if(!card || !state || state.locked)return;var category=decodeURIComponent(card.dataset.category),day=card.dataset.day;state.categoryByKey[category+'\u0000'+day]=null;state.timingOrders=(state.timingOrders || state.saved?.categoryTimingOrders || []).filter(function(item){return !(item.day===day && (item.before===category || item.after===category));});state.touched=true;balanceParallelCourts();window._categoryGridRefresh();};
+  window._categoryGridRemove=function(button){var card=button.closest('.category-grid-card'),state=window._estimatedGameHoursState;if(!card || !state || state.locked)return;var category=decodeURIComponent(card.dataset.category),day=card.dataset.day;state.categoryByKey[category+'\u0000'+day]=null;
+    var opening=state.openingsByCategory?.[category] || (state.saved?.categoryOpenings || []).find(function(row){return row.category===category;});
+    if(opening?.day===day){state.openingsByCategory=state.openingsByCategory || {};state.openingsByCategory[category]=null;}
+    state.timingOrders=(state.timingOrders || state.saved?.categoryTimingOrders || []).filter(function(item){return !(item.day===day && (item.before===category || item.after===category));});state.touched=true;balanceParallelCourts();window._categoryGridRefresh();};
   window._categoryGridMoveControl=function(input){var card=input.closest('.category-grid-card');if(!card)return;var category=decodeURIComponent(card.dataset.category),day=card.dataset.day;putCategory(category,day,input.dataset.field==='day'?input.value:day,input.dataset.field==='startTime'?input.value:card.querySelector('input[data-field="startTime"]').value);};
   window._categoryGridInvalidateTiles=function(){
     var phase=window._phaseCallOrderState,editId=(document.getElementById('edit-tournament-id') || {}).value || '';

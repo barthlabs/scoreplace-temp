@@ -17,7 +17,7 @@ assert.equal(state.categoryByKey['A\0'+'2026-12-19'].startTime,'09:00');
 assert.equal(state.categoryByKey['A\0'+'2026-12-19'].endTime,'20:00');
 html=window._categoryAllocationGridHtml({categories:['A','B','C','D'],days:['2026-12-19','2026-12-20'],courtCount:6,state});
 assert.match(html,/Quadra 6/);
-assert.match(html,/style="top:0px;left:0%;width:100%;height:/,'09:00 aparece exatamente na primeira linha do dia');
+assert.match(html,/style="top:0px;left:0%;width:16\.666666666666668%;height:/,'reserva existente da quadra 1 aparece exatamente na primeira linha do dia');
 state.courtsByKey['A\0'+'2026-12-19']=[1,2];
 window._categoryGridMoveControl({dataset:{field:'day'},value:'2026-12-20',closest(){return {dataset:{category:encodeURIComponent('A'),day:'2026-12-19'},querySelector(){return {value:'09:00'};}};}});
 assert.equal(state.categoryByKey['A\0'+'2026-12-19'],null);
@@ -84,10 +84,15 @@ html=window._categoryAllocationGridHtml({categories:['A','B','C','D'],days:['202
 assert.match(html,/4 categorias começam às 09:00/,'excesso de categorias não muda horário nem sobrepõe quadras');
 assert.doesNotMatch(html,/Cruzar grupos exige/,'falha de formato fica fora dos cartões');
 assert.match(html,/Início 09:00/,'sem projeção, não inventa duração');
-window._estimatedGameHoursState=parallelState;
+const magnetState=JSON.parse(JSON.stringify(parallelState));
+magnetState.categoryByKey['B\0'+'2026-12-19']=null;
+magnetState.categoryByKey['C\0'+'2026-12-19']=null;
+magnetState.categoryByKey['D\0'+'2026-12-19']=null;
+magnetState.courtsByKey={};
+window._estimatedGameHoursState=magnetState;
 let droppedTime;
-window._categoryGridRefresh=()=>{droppedTime=parallelState.categoryByKey['A\0'+'2026-12-19'].startTime;};
-function drop(clientY,target,category='A'){window._categoryGridDrop({preventDefault(){},currentTarget:{dataset:{day:'2026-12-19'},getBoundingClientRect(){return {top:100};}},target,clientY,dataTransfer:{getData(){return JSON.stringify({category,day:'2026-12-19'});}}});}
+window._categoryGridRefresh=()=>{droppedTime=magnetState.categoryByKey['A\0'+'2026-12-19'].startTime;};
+function drop(clientY,target,category='A',clientX=50){window._categoryGridDrop({preventDefault(){},currentTarget:{dataset:{day:'2026-12-19'},getBoundingClientRect(){return {top:100,left:0,width:600};}},target,clientY,clientX,dataTransfer:{getData(){return JSON.stringify({category,day:'2026-12-19'});}}});}
 drop(143.2,{closest(){return null;}});
 assert.equal(droppedTime,'09:27','fora do raio magnético, conserva o minuto escolhido');
 drop(111.2,{closest(){return null;}});
@@ -96,11 +101,12 @@ drop(120,{closest(){return {dataset:{time:'09:00'}};}});
 assert.equal(droppedTime,'09:00','drop no marcador 09:00 conserva exatamente 09:00');
 window._categoryGridDragTiles=[{category:'A',day:'2026-12-19',startTime:'09:00',duration:75,court:1}];
 drop(213.6,{closest(){return null;}},'B');
-assert.equal(parallelState.categoryByKey['B\0'+'2026-12-19'].startTime,'10:15','perto do fim atrai para depois da categoria');
-assert.equal(parallelState.timingOrders[0].boundary,'after_end','a ordem magnética persiste');
-drop(111.2,{closest(){return null;}},'B');
-assert.equal(parallelState.categoryByKey['B\0'+'2026-12-19'].startTime,'09:00','perto do início alinha categorias');
-assert.equal(parallelState.timingOrders.length,0,'alinhamento substitui ordem posterior');
+assert.equal(magnetState.categoryByKey['B\0'+'2026-12-19'].startTime,'10:15','perto do fim atrai para depois da categoria');
+assert.equal(magnetState.timingOrders[0].boundary,'after_end','a ordem magnética persiste');
+magnetState.openingsByCategory.A.courts=[1,2,3,4];
+drop(111.2,{closest(){return null;}},'B',550);
+assert.equal(magnetState.categoryByKey['B\0'+'2026-12-19'].startTime,'09:00','perto do início alinha categorias');
+assert.equal(magnetState.timingOrders.length,0,'alinhamento substitui ordem posterior');
 const reservedState=JSON.parse(JSON.stringify(parallelState));
 reservedState.categoryByKey['C\0'+'2026-12-19']=null;reservedState.categoryByKey['D\0'+'2026-12-19']=null;
 reservedState.courtsByKey={['A\0'+'2026-12-19']:[1,2],['B\0'+'2026-12-19']:null};
@@ -173,6 +179,35 @@ overlap.categoryByKey['B\0'+'2026-12-19'].startTime='12:00';
 window._categoryGridAdd({dataset:{category:'A'}});
 assert.equal(overlap.courtsByKey['B\0'+'2026-12-19'],undefined,
   'categoria posterior ao término pode reutilizar as seis quadras');
+const lanes={mode:'organizer',saved:{days:[{day:'2026-12-19',startTime:'09:00',endTime:'19:00'}],categoryWindows:[],categoryCourts:[]},
+  valuesByDay:{},categoryByKey:{['A\0'+'2026-12-19']:{category:'A',day:'2026-12-19',startTime:'09:00',endTime:'19:00'}},
+  courtsByKey:{['A\0'+'2026-12-19']:[1,2,3,4]},openingsByCategory:{A:{category:'A',day:'2026-12-19',startTime:'09:00',courts:[1,2,3,4]}},
+  globalStartBaseline:'09:00',globalEndBaseline:'19:00'};
+window._estimatedGameHoursState=lanes;
+window._getCreateFormCategoryData=()=>({combinedCategories:['A','B','C']});
+window._estimatedGameDays=()=>['2026-12-19'];
+window._categoryGridRefresh=()=>{};
+window._categoryGridDragTiles=[1,2,3,4].map(groupNumber=>({category:'B',day:'2026-12-19',phaseIndex:0,kind:'groups',groupNumber,
+  startTime:'09:00',duration:85,games:3,court:groupNumber}));
+window._categoryGridDrop({preventDefault(){},currentTarget:{dataset:{day:'2026-12-19'},getBoundingClientRect(){return {top:100,left:0,width:600};}},
+  target:{closest(){return {dataset:{time:'09:00'}};}},clientY:100,clientX:450,
+  dataTransfer:{getData(){return JSON.stringify({category:'B',day:''});}}});
+assert.equal(lanes.openingsByCategory.B.courts.join(','),'5,6', 'soltar na quinta coluna fixa a abertura nas quadras 5 e 6');
+assert.equal(lanes.courtsByKey['B\0'+'2026-12-19'],null,'os grupos seguintes podem usar quadras liberadas');
+assert.equal(lanes.openingsByCategory.A.courts.join(','),'1,2,3,4','a abertura feminina permanece nas quadras 1 a 4');
+window._phaseCallOrderState={tiles:[
+  ...[1,2,3,4].map(court=>({category:'A',day:'2026-12-19',phaseIndex:0,kind:'groups',groupNumber:court,startTime:'09:00',duration:85,games:3,court})),
+  ...[5,6].map((court,index)=>({category:'B',day:'2026-12-19',phaseIndex:0,kind:'groups',groupNumber:index+1,startTime:'09:00',duration:85,games:3,court})),
+  ...[1,2].map((court,index)=>({category:'B',day:'2026-12-19',phaseIndex:0,kind:'groups',groupNumber:index+3,startTime:'10:25',duration:85,games:3,court}))
+]};
+lanes.categoryByKey['C\0'+'2026-12-19']={category:'C',day:'2026-12-19',startTime:'11:00',endTime:'19:00'};
+window._categoryGridMoveControl({dataset:{field:'startTime'},value:'11:00',closest(){return {dataset:{category:'C',day:'2026-12-19'},querySelector(){return {value:'11:00'};}};}});
+assert.equal(lanes.courtsByKey['C\0'+'2026-12-19'],undefined,
+  'categoria posterior não fica artificialmente presa à abertura das anteriores');
+html=window._categoryAllocationGridHtml({categories:['A','B','C'],days:['2026-12-19'],courtCount:6,state:lanes});
+assert.match(html,/style="top:0px;left:66\.66666666666667%;width:33\.333333333333336%;height:136px"/,
+  'cartão masculino aparece nas quadras 5 e 6 sem esconder as femininas');
+assert.doesNotMatch(html,/A quadra 1 foi atribuída/);
 const previewState={mode:'organizer',saved:{days:[{day:'2026-12-19',startTime:'09:00',endTime:'19:00'}],categoryWindows:[],categoryCourts:[]},
   valuesByDay:{},categoryByKey:{['A\0'+'2026-12-19']:{category:'A',day:'2026-12-19',startTime:'09:00',endTime:'19:00'}},
   courtsByKey:{['A\0'+'2026-12-19']:[1,2,3,4]},globalStartBaseline:'09:00',globalEndBaseline:'19:00'};

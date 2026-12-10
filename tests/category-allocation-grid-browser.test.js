@@ -42,6 +42,16 @@ const {chromium}=require('@playwright/test');
     assert.deepEqual(await page.evaluate(()=>[window._estimatedGameHoursState.courtsByKey['Feminino B\0'+'2026-12-19'],
       window._estimatedGameHoursState.courtsByKey['Feminino BC\0'+'2026-12-19']]),[[1,2,3,4],[5,6]],
       'arrastar a lateral muda a divisão de 3+3 para 4+2');
+    await page.evaluate(()=>{
+      const lane=document.querySelector('.category-grid-lane'),rect=lane.getBoundingClientRect();
+      window._categoryGridDrop({preventDefault(){},currentTarget:lane,target:lane,clientX:rect.left+rect.width*4.5/6,
+        clientY:rect.top,dataTransfer:{getData(){return JSON.stringify({category:'Feminino BC',day:'2026-12-19'});}}});
+      window.renderGrid();
+    });
+    assert.deepEqual(await page.evaluate(()=>window._estimatedGameHoursState.openingsByCategory['Feminino BC'].courts),[5,6]);
+    const masculine=await page.locator('.category-grid-card[data-category="Feminino%20BC"]').locator('..').boundingBox();
+    const laneAfter=await page.locator('.category-grid-lane').boundingBox();
+    assert(Math.abs((masculine.x-laneAfter.x)/laneAfter.width-4/6)<0.01,'cartão solto na quinta coluna aparece nas quadras 5 e 6');
     console.log('✓ Chromium: seis colunas físicas, duas livres, limite de quatro e ajuste 3+3 → 4+2.');
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

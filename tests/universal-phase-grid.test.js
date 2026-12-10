@@ -118,6 +118,23 @@ if (require.main===module) {
       'ao dividir 6 quadras em 3 por categoria, o término é recalculado');
   }
   const timedTournament=directTournament(['A','B'],[[1,2,3,4],[5,6]]);
+  const released=directTournament(['Fem B+ A','Masc C- D+'],[[1,2,3,4],[5,6]]);
+  released.scheduleWindow.categoryCourts=[];
+  released.scheduleWindow.categoryOpenings=[
+    {category:'Fem B+ A',day:directDay.day,startTime:'09:00',courts:[1,2,3,4]},
+    {category:'Masc C- D+',day:directDay.day,startTime:'09:00',courts:[5,6]}
+  ];
+  const releasedPlan=G.suggestProjected(released,[directDay],w);
+  assert(!releasedPlan.error,releasedPlan.error);
+  const firstFem=releasedPlan.tiles.filter(tile=>tile.category==='Fem B+ A' && tile.kind==='groups');
+  const firstMasc=releasedPlan.tiles.filter(tile=>tile.category==='Masc C- D+' && tile.kind==='groups');
+  assert.deepEqual(firstFem.map(tile=>[tile.groupNumber,tile.startTime,tile.court]),
+    [[1,'09:00',1],[2,'09:00',2],[3,'09:00',3],[4,'09:00',4]]);
+  assert.deepEqual(firstMasc.filter(tile=>tile.startTime==='09:00').map(tile=>tile.court),[5,6]);
+  assert(firstFem.every(tile=>tile.duration===85),'três jogos de 25 minutos e preparação de 10 minutos terminam às 10:25');
+  assert.deepEqual(firstMasc.filter(tile=>tile.startTime>'09:00').map(tile=>[tile.startTime,tile.court]),
+    [['10:25',3],['10:25',4]],'os grupos masculinos seguintes entram nas quadras liberadas pela primeira leva feminina');
+  G.assertPlan(released,releasedPlan.plan,[directDay],w);
   const timedProposal=G.suggestProjected(timedTournament,[directDay],w);
   assert(!timedProposal.error,timedProposal.error);
   const timedRows=G.suggestedAssignments(timedProposal.tiles,6,timedTournament).map(row=>({
