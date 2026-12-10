@@ -791,7 +791,7 @@
     state.courtsByKey=state.courtsByKey || {};
     var opening=Object.prototype.hasOwnProperty.call(state.openingsByCategory || {},category) ?
       state.openingsByCategory[category] : (state.saved?.categoryOpenings || []).find(function(row){return row.category===category;});
-    state.courtsByKey[key]=opening?.day===day || count===total ? null : available.slice(0,count);
+    state.courtsByKey[key]=count===total ? null : available.slice(0,count);
     if(opening?.day===day){state.openingsByCategory=state.openingsByCategory || {};
       state.openingsByCategory[category]=Object.assign({},opening,{courts:available.slice(0,count)});}
     if(state.autoCourtsByKey)delete state.autoCourtsByKey[key];
@@ -850,7 +850,7 @@
     state.openingsByCategory=state.openingsByCategory || {};
     state.openingsByCategory[source.category]={category:source.category,day:lane.dataset.day,startTime:clock(snap.minute),courts:selected};
     state.courtsByKey=state.courtsByKey || {};
-    state.courtsByKey[source.category+'\u0000'+lane.dataset.day]=null;
+    state.courtsByKey[source.category+'\u0000'+lane.dataset.day]=selected.slice();
     if(state.autoCourtsByKey)delete state.autoCourtsByKey[source.category+'\u0000'+lane.dataset.day];
     window._categoryGridDragEnd();
     putCategory(source.category,source.day,lane.dataset.day,clock(snap.minute),snap.kind==='after');

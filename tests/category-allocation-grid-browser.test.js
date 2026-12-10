@@ -49,6 +49,8 @@ const {chromium}=require('@playwright/test');
       window.renderGrid();
     });
     assert.deepEqual(await page.evaluate(()=>window._estimatedGameHoursState.openingsByCategory['Feminino BC'].courts),[5,6]);
+    assert.deepEqual(await page.evaluate(()=>window._estimatedGameHoursState.courtsByKey['Feminino BC\0'+'2026-12-19']),[5,6],
+      'as quadras escolhidas valem para todos os jogos da categoria, não só a abertura');
     await page.evaluate(()=>{
       window._phaseCallOrderState={tiles:[5,6].map((court,index)=>({category:'Feminino BC',day:'2026-12-19',phaseIndex:0,
         kind:'groups',groupNumber:index+1,startTime:'09:00',duration:85,games:3,court}))};window.renderGrid();

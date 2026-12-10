@@ -119,7 +119,6 @@ if (require.main===module) {
   }
   const timedTournament=directTournament(['A','B'],[[1,2,3,4],[5,6]]);
   const released=directTournament(['Fem B+ A','Masc C- D+'],[[1,2,3,4],[5,6]]);
-  released.scheduleWindow.categoryCourts=[];
   released.scheduleWindow.categoryOpenings=[
     {category:'Fem B+ A',day:directDay.day,startTime:'09:00',courts:[1,2,3,4]},
     {category:'Masc C- D+',day:directDay.day,startTime:'09:00',courts:[5,6]}
@@ -133,7 +132,9 @@ if (require.main===module) {
   assert.deepEqual(firstMasc.filter(tile=>tile.startTime==='09:00').map(tile=>tile.court),[5,6]);
   assert(firstFem.every(tile=>tile.duration===85),'três jogos de 25 minutos e preparação de 10 minutos terminam às 10:25');
   assert.deepEqual(firstMasc.filter(tile=>tile.startTime>'09:00').map(tile=>[tile.startTime,tile.court]),
-    [['10:25',3],['10:25',4]],'os grupos masculinos seguintes entram nas quadras liberadas pela primeira leva feminina');
+    [['10:25',5],['10:25',6]],'os grupos masculinos seguintes permanecem nas duas quadras atribuídas à categoria');
+  assert.equal(Math.max(...firstMasc.map(tile=>G.minutes(tile.startTime)+tile.duration)),710,
+    'doze jogos Rei/Rainha em duas quadras terminam às 11:50');
   G.assertPlan(released,releasedPlan.plan,[directDay],w);
   const timedProposal=G.suggestProjected(timedTournament,[directDay],w);
   assert(!timedProposal.error,timedProposal.error);

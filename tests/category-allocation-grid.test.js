@@ -195,12 +195,12 @@ window._categoryGridDrop({preventDefault(){},currentTarget:{dataset:{day:'2026-1
   target:{closest(){return {dataset:{time:'09:00'}};}},clientY:100,clientX:450,
   dataTransfer:{getData(){return JSON.stringify({category:'B',day:''});}}});
 assert.equal(lanes.openingsByCategory.B.courts.join(','),'5,6', 'soltar na quinta coluna fixa a abertura nas quadras 5 e 6');
-assert.equal(lanes.courtsByKey['B\0'+'2026-12-19'],null,'os grupos seguintes podem usar quadras liberadas');
+assert.equal(lanes.courtsByKey['B\0'+'2026-12-19'].join(','),'5,6','todos os grupos masculinos ficam nas quadras escolhidas até terminar a categoria');
 assert.equal(lanes.openingsByCategory.A.courts.join(','),'1,2,3,4','a abertura feminina permanece nas quadras 1 a 4');
 window._phaseCallOrderState={tiles:[
   ...[1,2,3,4].map(court=>({category:'A',day:'2026-12-19',phaseIndex:0,kind:'groups',groupNumber:court,startTime:'09:00',duration:85,games:3,court})),
   ...[5,6].map((court,index)=>({category:'B',day:'2026-12-19',phaseIndex:0,kind:'groups',groupNumber:index+1,startTime:'09:00',duration:85,games:3,court})),
-  ...[1,2].map((court,index)=>({category:'B',day:'2026-12-19',phaseIndex:0,kind:'groups',groupNumber:index+3,startTime:'10:25',duration:85,games:3,court}))
+  ...[5,6].map((court,index)=>({category:'B',day:'2026-12-19',phaseIndex:0,kind:'groups',groupNumber:index+3,startTime:'10:25',duration:85,games:3,court}))
 ]};
 lanes.categoryByKey['C\0'+'2026-12-19']={category:'C',day:'2026-12-19',startTime:'11:00',endTime:'19:00'};
 window._categoryGridMoveControl({dataset:{field:'startTime'},value:'11:00',closest(){return {dataset:{category:'C',day:'2026-12-19'},querySelector(){return {value:'11:00'};}};}});
@@ -208,14 +208,14 @@ assert.equal(lanes.courtsByKey['C\0'+'2026-12-19'],undefined,
   'categoria posterior não fica artificialmente presa à abertura das anteriores');
 html=window._categoryAllocationGridHtml({categories:['A','B','C'],days:['2026-12-19'],courtCount:6,state:lanes});
 assert.match(html,/09:00 · Grupo 1 na quadra 5/);
-assert.match(html,/10:25 · Grupo 3 na quadra 1/);
+assert.match(html,/10:25 · Grupo 3 na quadra 5/);
 assert.match(html,/12 jogos · 09:00–11:50/,'o resumo masculino cobre os quatro grupos até o fim dos jogos');
 assert.equal((html.match(/class="category-grid-game" data-category="B"/g)||[]).length,12,
   'as doze partidas masculinas aparecem individualmente na linha do tempo');
 assert.match(html,/data-category="B" data-court="5"[^>]+style="top:0px;left:66\.66666666666667%/,
   'primeiro jogo masculino aparece na quadra 5 sem esconder o feminino');
-assert.match(html,/data-category="B" data-court="1"[^>]+style="top:136px;left:0%/,
-  'grupo masculino seguinte ocupa a quadra 1 às 10:25');
+assert.match(html,/data-category="B" data-court="5"[^>]+style="top:136px;left:66\.66666666666667%/,
+  'grupo masculino seguinte permanece na quadra 5 às 10:25');
 assert.doesNotMatch(html,/A quadra 1 foi atribuída/);
 const previewState={mode:'organizer',saved:{days:[{day:'2026-12-19',startTime:'09:00',endTime:'19:00'}],categoryWindows:[],categoryCourts:[]},
   valuesByDay:{},categoryByKey:{['A\0'+'2026-12-19']:{category:'A',day:'2026-12-19',startTime:'09:00',endTime:'19:00'}},
