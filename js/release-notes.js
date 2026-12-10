@@ -1,3 +1,4 @@
+// 2.7.167 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // Próximo corte web — Os ajustes das categorias da grade ficam recolhidos por padrão. Durante o arraste, a página rola nas bordas superior e inferior e a faixa dos dias rola nas bordas laterais, permitindo alcançar quadras e horários fora da área visível.
 // 2.7.166 — A grade começa vazia e mostra somente categorias colocadas pelo organizador. Cada fase aparece em um bloco legível, colorido por categoria, com eliminatória em outra tonalidade. O bloco inteiro pode ser arrastado, e o X retira a categoria da grade.
 // 2.7.165 — Atualização consolidada de produção com as correções validadas desde a última publicação.
