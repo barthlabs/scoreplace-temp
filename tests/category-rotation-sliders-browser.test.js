@@ -196,10 +196,19 @@ const {chromium}=require('@playwright/test');
   assert.equal(direct.eliminatoria.formationCategoryRules[0].groupFormation.value,8);
   assert.match(await page.locator('#f2-rotation-preview-1-0').innerText(),/^Super Oito/);
   await set('f2-rotation-size-1-0',4);
+  await set('f2-rotation-qualifiers-1-0',3);
+  assert.equal(await page.locator('[data-rotation-phase="1"] .sp-opening-pairing-choice').count(),0,
+    'com corte ímpar não há escolha de formação de duplas');
+  await set('f2-rotation-qualifiers-1-0',4);
+  assert.equal(await page.locator('[data-rotation-phase="1"] .sp-opening-pairing-choice').count(),1,
+    'com quatro classificados a formação das duplas aparece junto do corte');
+  assert(await page.locator('#f2-rotation-qualifiers-1-0').evaluate(el=>!!(el.compareDocumentPosition(document.querySelector('.sp-opening-pairing-choice')) & Node.DOCUMENT_POSITION_FOLLOWING)),
+    'a escolha fica depois de Classificados por grupo');
   await set('f2-rotation-qualifiers-1-0',2);
   direct=await page.evaluate(()=>window._f2GetConfig());
   assert.equal(direct.eliminatoria.formationQualificationCategoryRules[0].perGroup,2);
-  assert.match(await page.locator('#f2-config-mount').innerText(),/Classificam-se 1º e 2º de cada grupo/);
+  assert.equal(await page.locator('[data-rotation-phase="1"] .sp-opening-pairing-choice').count(),0,
+    'com dois classificados o controle inteiro desaparece');
   assert.doesNotMatch(await page.locator('#f2-config-mount').innerHTML(),/window\._f2Formacao\('equilibrio'\)/,
     'com uma dupla por grupo o editor não oferece equilíbrio');
   await page.evaluate(()=>window._f2SliderCommon(1,true));

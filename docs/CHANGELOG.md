@@ -1,3 +1,7 @@
+## 2.7.160 — 10/dez/2026 (formação das duplas junto ao corte)
+
+- A escolha Performance/Equilíbrio fica logo abaixo de “Classificados por grupo” na abertura Rei/Rainha. Ela aparece para cortes pares acima de dois e desaparece quando só passam duas pessoas, que sempre formam a dupla por performance.
+
 ## 2.7.159 — 10/dez/2026 (abertura Rei/Rainha e clareza da edição)
 
 - “Cruzar grupos” aceita abertura Rei/Rainha diretamente na eliminatória. Com duas pessoas classificadas por grupo, a dupla é sempre formada por performance.

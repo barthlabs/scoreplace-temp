@@ -220,19 +220,6 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
            '. Quatro pessoas e três jogos por pessoa formam Rei/Rainha; as duplas são definidas pela colocação no grupo.')
         : 'Ative para configurar uma rodada de grupos que forma as duplas antes da chave.') + '</div>';
     if (!on) return s;
-    var cuts = cfg.eliminatoria.formationQualificationCategoryRules;
-    var onlyTopPair = cuts?.length
-      ? cuts.every(function(rule){ return Number(rule.perGroup) === 2; })
-      : Number(cfg.eliminatoria.reiRainhaCut) === 2;
-    if (onlyTopPair) return s + '<div style="font-size:0.72rem;color:var(--text-muted);margin:6px 0 12px;line-height:1.45;">' +
-      'Classificam-se 1º e 2º de cada grupo; eles formam a dupla por performance.</div>';
-    var fx = (cfg.eliminatoria.formacao === 'equilibrio') ? 'equilibrio' : 'performance';
-    s += '<div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:5px;">Como formar as duplas no grupo</div>' +
-      _pill(fx === 'performance', 'window._f2Formacao(\'performance\')', '📈 Performance') +
-      _pill(fx === 'equilibrio', 'window._f2Formacao(\'equilibrio\')', '⚖️ Equilíbrio') +
-      '<div style="font-size:0.72rem;color:var(--text-muted);margin:6px 0 12px;line-height:1.45;">' + (fx === 'performance'
-        ? 'Performance: os melhores do grupo jogam juntos (1º+2º, depois 3º+4º).'
-        : 'Equilíbrio: forte com fraco (1º+4º, 2º+3º) — duplas mais parelhas.') + '</div>';
     if (!temClassif && S.mode !== 'form') s += _sec('Desempate da rodada Rei/Rainha',
       _pill(cfg.tieResolution !== 'singles_then_draw', "window._f2TieResolution('draw_order')", '🎲 Ordem do sorteio original') +
       _pill(cfg.tieResolution === 'singles_then_draw', "window._f2TieResolution('singles_then_draw')", '🎾 Simples / triangular') +
@@ -1240,6 +1227,17 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
   function _rotationSliderCards(phase) {
     var disabled = _hasDrawnGames() ? ' disabled' : '', rules = _sliderRules(phase), sport = _sliderSport(phase);
     var mode = _sliderMode(phase,rules);
+    function openingPairingControls(perGroup) {
+      if (!phase || !S.cfg.eliminatoria.openReiRainha || perGroup <= 2 || perGroup % 2) return '';
+      var fx=S.cfg.eliminatoria.formacao==='equilibrio'?'equilibrio':'performance';
+      return '<div class="sp-opening-pairing-choice" style="grid-column:1/-1;margin-top:8px">'+
+        '<div style="font-size:.82rem;font-weight:700;margin-bottom:6px">Como formar as duplas classificadas</div>'+
+        _pill(fx==='performance', 'window._f2Formacao(\'performance\')', '📈 Performance')+
+        _pill(fx==='equilibrio', 'window._f2Formacao(\'equilibrio\')', '⚖️ Equilíbrio')+
+        '<div style="font-size:.75rem;color:var(--text-muted);margin-top:6px;line-height:1.45">'+
+        (fx==='performance'?'Por colocação: 1º+2º e 3º+4º.':'Por equilíbrio: 1º+4º e 2º+3º.')+
+        '</div></div>';
+    }
     function partnerControls(rule,index,data) {
       if(sport==='team') return '<div style="font-size:.75rem">Cada jogador mantém sua dupla. A grade por times usa adversários distintos.</div>';
       var html=_sliderToggle(_sliderId('partners',phase,index),sport==='rotation'?'Não repetir parceiro':'Não repetir adversário',!rule.allowRepeatPartners,
@@ -1300,6 +1298,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
         slider('size','Pessoas por grupo',Math.max(data.minimum,data.size),data.sizeText,data.minimum,Math.max(data.minimum,data.size,Math.min(128*data.unit,data.people || 128*data.unit)),data.unit)+
         slider('games','Jogos por jogador',rule.rounds,rule.rounds,1,data.maxGames)+
         slider('qualifiers',sport==='pairs'?'Duplas classificadas por grupo':'Classificados por grupo',rule.perGroup,rule.perGroup,1,maxQual,1,!eligible)+
+        openingPairingControls(rule.perGroup)+
         (mode.common && rules.length>1 && !phase && sport==='rotation'?'':partnerControls(rule,index,data))+'</div>'+
         (!eligible?'<div style="font-size:.75rem;color:var(--text-muted);margin-top:8px">Sem próxima fase para esta categoria.</div>':'')+
         (mode.common?'':preview(rule,index,data))+'</fieldset>';
