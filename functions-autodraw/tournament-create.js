@@ -1,6 +1,5 @@
 'use strict';
 const { createHash } = require('crypto');
-const regulationPolicy = require('./vendor/regulation-upload-policy');
 const tvResultVisibility = require('./vendor/tv-result-visibility');
 const Split = require('./vendor/tournament-split-core.js');
 const LegacyCategories = require('./vendor/legacy-category-definition-core.js');
@@ -68,6 +67,7 @@ function makeCreateTournament({ db, HttpsError, FieldValue, fields, cloneConfig,
     const incoming = input.config;
     if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) fail('invalid-argument', 'Configuração inválida.');
     const raw = withoutRuntimeState(incoming);
+    delete raw.regulationUploadPolicy;
     checkNested(raw, fail);
     const config = {};
     Object.keys(raw).forEach(key => {
@@ -78,9 +78,6 @@ function makeCreateTournament({ db, HttpsError, FieldValue, fields, cloneConfig,
       catch (error) { fail('invalid-argument', error.message); }
     });
     checkNested(config, fail);
-    if (Object.hasOwn(config, 'regulationUploadPolicy') && !regulationPolicy.valid(config.regulationUploadPolicy))
-      fail('invalid-argument', 'Permissão de envio do regulamento inválida.');
-    if (!Object.hasOwn(config, 'regulationUploadPolicy')) config.regulationUploadPolicy = 'organization';
     try { config.tvResultVisibility = tvResultVisibility.normalize(
       Object.hasOwn(config, 'tvResultVisibility') ? config.tvResultVisibility : tvResultVisibility.empty()); }
     catch (error) { fail('invalid-argument', error.message); }

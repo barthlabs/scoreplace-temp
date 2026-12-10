@@ -39,29 +39,26 @@ const limit=Buffer.alloc(LIMIT);pdf.copy(limit);assert.equal(readFile(payload(li
  await assert.rejects(service.getFile({data:{...readInput,revision:first.requestId},auth:{uid:'owner'}}),e=>e.code==='failed-precondition');
  onDownloaded=()=>docs.delete(parentPath);await assert.rejects(service.getFile(readRequest),e=>e.code==='not-found','exclusão entre autorização e resposta é revalidada');docs.set(parentPath,original);
  const refereeUpload={...payload(),expectedRevision:administrative.regulation.revision};
- await assert.rejects(call(refereeUpload,'referee'),e=>e.code==='permission-denied',
-  'árbitro de outro torneio não recebe a nova permissão de upload');
+ result=await call(refereeUpload,'referee');assert.equal(result.regulation.revision,refereeUpload.requestId);
  const moveerTid='tour_1795032904592_b767e74d477070775d1086045c6bfe12';
  docs.set('tournaments/'+moveerTid,{...original,name:'MOVEER FINALS'});
  const moveerUpload={...payload(),tournamentId:moveerTid};
  result=await call(moveerUpload,'referee');assert.equal(result.regulation.revision,moveerUpload.requestId);
- // A escolha explícita funciona por configuração em qualquer ID e prevalece no legado.
- docs.get(parentPath).regulationUploadPolicy='organization_referees';
- const genericReferee={...payload(),expectedRevision:administrative.regulation.revision};
+ // Valores legados não alteram a regra fixa.
+ docs.get(parentPath).regulationUploadPolicy='organization';
+ const genericReferee={...payload(),expectedRevision:refereeUpload.requestId};
  result=await call(genericReferee,'referee');assert.equal(result.regulation.revision,genericReferee.requestId);
  await assert.rejects(call({...payload(),expectedRevision:genericReferee.requestId},'invited'),e=>e.code==='permission-denied');
- docs.get(parentPath).regulationUploadPolicy='organization';
- await assert.rejects(call({...payload(),expectedRevision:genericReferee.requestId},'referee'),e=>e.code==='permission-denied');
  docs.get('tournaments/'+moveerTid).regulationUploadPolicy='organization';
- await assert.rejects(call({...payload(),tournamentId:moveerTid,expectedRevision:moveerUpload.requestId},'referee'),e=>e.code==='permission-denied');
+ assert((await call({...payload(),tournamentId:moveerTid,expectedRevision:moveerUpload.requestId},'referee')).ok);
  docs.get(parentPath).regulationUploadPolicy='unknown';
- await assert.rejects(call({...payload(),expectedRevision:genericReferee.requestId},'owner'),e=>e.code==='permission-denied');
- docs.get(parentPath).regulationUploadPolicy='organization_referees';
- onSaved=()=>{docs.get(parentPath).regulationUploadPolicy='organization';};
- await assert.rejects(call({...payload(),expectedRevision:genericReferee.requestId},'referee'),e=>e.code==='permission-denied','revogação entre as duas transações');
- docs.get(parentPath).regulationUploadPolicy='organization_referees';
+ assert((await call({...payload(),expectedRevision:genericReferee.requestId},'owner')).ok);
+ const currentRevision=docs.get(currentPath).revision;
+ onSaved=()=>{docs.get(parentPath).regulationUploadPolicy='organization_referees';};
+ assert((await call({...payload(),expectedRevision:currentRevision},'referee')).ok,'mudança do campo legado não revoga árbitro');
+ const nextRevision=docs.get(currentPath).revision;
  onSaved=()=>{docs.get(parentPath).arbitros=[{uid:'referee',status:'invited'}];};
- await assert.rejects(call({...payload(),expectedRevision:genericReferee.requestId},'referee'),e=>e.code==='permission-denied','confirmação revogada entre as transações');
+ await assert.rejects(call({...payload(),expectedRevision:nextRevision},'referee'),e=>e.code==='permission-denied','confirmação revogada entre as transações');
  const sandboxId='sb_regulation_policy';
  docs.set('sandboxes/'+sandboxId,{isSandbox:true,sandboxOwnerUid:'owner',regulationUploadPolicy:'organization_referees',arbitros:[{uid:'referee',status:'confirmed'}]});
  const sandboxUpload={...payload(),tournamentId:sandboxId,sandbox:true};

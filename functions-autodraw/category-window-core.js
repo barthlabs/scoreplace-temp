@@ -142,7 +142,7 @@ function validate(t, HttpsError) {
     timingOrders.forEach(row => {
       if (!row || typeof row !== 'object' || Array.isArray(row) ||
           Object.keys(row).sort().join(',') !== 'after,before,boundary,day' ||
-          !days.has(row.day) || !['start', 'end'].includes(row.boundary) ||
+          !days.has(row.day) || !['start', 'end', 'after_end'].includes(row.boundary) ||
           typeof row.before !== 'string' || typeof row.after !== 'string' ||
           row.before === row.after || !categories.has(row.before) || !categories.has(row.after))
         fail('Ordem entre categorias inválida. Revise o dia e as categorias selecionadas.');
@@ -150,10 +150,10 @@ function validate(t, HttpsError) {
       if (seen.has(key)) fail('Relação de ordem repetida entre ' + row.before + ' e ' + row.after + '.');
       seen.add(key);
       if ((timingGroups || []).some(group => group.day === row.day &&
-          (group.align === row.boundary || group.align === 'both') &&
+          (group.align === row.boundary || (row.boundary !== 'after_end' && group.align === 'both')) &&
           group.categories.includes(row.before) && group.categories.includes(row.after)))
         fail('As categorias ' + row.before + ' e ' + row.after + ' não podem começar ou terminar juntas e em ordem no mesmo limite.');
-      const graphKey = JSON.stringify([row.day, row.boundary]);
+      const graphKey = JSON.stringify([row.day, row.boundary === 'after_end' ? 'start' : row.boundary]);
       if (!graphs.has(graphKey)) graphs.set(graphKey, new Map());
       const graph = graphs.get(graphKey);
       if (!graph.has(row.before)) graph.set(row.before, new Set());

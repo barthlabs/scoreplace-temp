@@ -1,6 +1,6 @@
 # Auditoria da projeção de configuração para modelos
 
-Base: commit `4fecbe91a`, 07/12/2026. Um modelo é um ponto de partida editável na mesma ficha de criação/edição. Esta passagem compara os **campos de topo construídos** pelos dois comandos de salvar modelo; não declara equivalência esportiva integral nem autoriza alterar torneios existentes.
+Base: commit `4fecbe91a`, 07/12/2026. Esta é uma medição histórica. Desde 10/12/2026, o envio do regulamento é permissão fixa da organização e dos árbitros confirmados; o campo de permissão citado abaixo é obsoleto e não pertence aos modelos. Um modelo é um ponto de partida editável na mesma ficha de criação/edição. Esta passagem compara os **campos de topo construídos** pelos dois comandos de salvar modelo; não declara equivalência esportiva integral nem autoriza alterar torneios existentes.
 
 ## Censo reproduzível dos escritores
 

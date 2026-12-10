@@ -357,7 +357,7 @@ window._renderEstimatedGameHours = function (datesChanged) {
       +[['before',scheduleText('before','Antes')],['after',scheduleText('after','Depois')]].map(function(entry){return '<label>'+entry[1]+' <select class="form-control" data-field="'+entry[0]+'" onchange="window._setCategoryTimingOrder(this)"'+(state.locked?' disabled':'')+'>'
         +categories.map(function(category){return '<option value="'+encodeURIComponent(category)+'"'+(row[entry[0]]===category?' selected':'')+'>'+escSchedule(category)+'</option>';}).join('')+'</select></label>';}).join('')
       +'<label>'+scheduleText('boundary','Comparar')+' <select class="form-control" data-field="boundary" onchange="window._setCategoryTimingOrder(this)"'+(state.locked?' disabled':'')+'>'
-      +[['start',scheduleText('start','Primeiro jogo')],['end',scheduleText('end','Último término')]].map(function(entry){return '<option value="'+entry[0]+'"'+(row.boundary===entry[0]?' selected':'')+'>'+entry[1]+'</option>';}).join('')+'</select></label>'
+      +[['start',scheduleText('start','Primeiro jogo')],['end',scheduleText('end','Último término')],['after_end','Começar após o término']].map(function(entry){return '<option value="'+entry[0]+'"'+(row.boundary===entry[0]?' selected':'')+'>'+entry[1]+'</option>';}).join('')+'</select></label>'
       +(state.locked?'':'<button type="button" class="btn btn-secondary" onclick="window._removeCategoryTimingOrder('+index+')">'+scheduleText('remove','Retirar ordem')+'</button>')
       +'</div>';}).join('')
     +(state.locked?'':'<button type="button" class="btn btn-secondary" onclick="window._addCategoryTimingOrder()">'+scheduleText('add','Definir ordem')+'</button>')
@@ -604,7 +604,7 @@ window._readEstimatedGameHours = function () {
     return {day:row.day,before:row.before,after:row.after,boundary:row.boundary};
   });
   if(categoryTimingOrders.some(function(row){return !days.includes(row.day) || !cats.includes(row.before) ||
-    !cats.includes(row.after) || row.before===row.after || !['start','end'].includes(row.boundary);})) {
+    !cats.includes(row.after) || row.before===row.after || !['start','end','after_end'].includes(row.boundary);})) {
     var name='scheduleOrder.invalid',message=window._t?.(name);
     return {error:message && message!==name ? message : 'Revise o dia e as categorias das relações de ordem.'};
   }
@@ -1061,15 +1061,6 @@ function setupCreateTournamentModal() {
                 </div>
                 <p id="vis-desc" style="margin:8px 0 0;font-size:0.8rem;color:var(--text-muted);">${_t('create.publicDesc')}</p>
               </div>
-              <div id="regulation-upload-section" class="form-group mb-2">
-                <label for="regulation-upload-policy" style="display:block;margin-bottom:.5rem;">Quem pode enviar o regulamento?</label>
-                <select id="regulation-upload-policy" class="form-control" data-explicit="1" onchange="this.dataset.explicit='1';document.getElementById('regulation-upload-policy-warning').hidden=true">
-                  <option value="organization">Somente a organização</option>
-                  <option value="organization_referees">Organização e árbitros confirmados</option>
-                </select>
-                <small id="regulation-upload-policy-warning" role="alert" hidden>A permissão salva é inválida e o envio está bloqueado. Escolha uma opção para corrigir.</small>
-              </div>
-
               <details id="registration-settings" class="registration-settings form-group mb-2">
                 <summary>📝 Inscrições</summary>
                 <div class="registration-settings-content">
@@ -6648,15 +6639,6 @@ function setupCreateTournamentModal() {
     if (_reHidden) _reHidden.value = _reArr.length === 1 ? _reArr[0] : JSON.stringify(_reArr);
     var _reBox = document.getElementById('phase-re-buttons-0');
     if (_reBox && typeof window._resultEntryButtonsHtml === 'function') _reBox.outerHTML = window._resultEntryButtonsHtml(0);
-    var _regPolicy = document.getElementById('regulation-upload-policy');
-    if (_regPolicy) {
-      var _regChoice = window.ScoreplaceRegulationUploadPolicy.effective(t, t.id);
-      _regPolicy.value = _regChoice || 'organization';
-      _regPolicy.dataset.explicit = Object.prototype.hasOwnProperty.call(t, 'regulationUploadPolicy') && _regChoice ? '1' : '0';
-      var _regWarning = document.getElementById('regulation-upload-policy-warning');
-      if (_regWarning) _regWarning.hidden = !!_regChoice;
-    }
-
     // Venue / Courts / Time
     document.getElementById('tourn-venue').value = t.venue || '';
     // L6.R2.1: legado (string) e novo (number) repovoam igual — o input é texto por
@@ -7774,11 +7756,6 @@ window._saveTournamentClickHandler = async function(event) {
           startDate: startDateVal,
           endDate: endDateVal,
           endTimeEstimated,
-          ...((function () {
-            var control = document.getElementById('regulation-upload-policy');
-            return control && control.dataset.explicit === '1'
-              ? { regulationUploadPolicy: control.value } : {};
-          })()),
           ...((estimatedGameHours || phaseCallOrder || phaseGridPlan) ? { scheduleWindow:Object.assign({},
             window._editingTournament && window._editingTournament.scheduleWindow || {}, estimatedGameHours || {},
             phaseCallOrder ? { phaseCallOrder:phaseCallOrder } : {},
@@ -9722,14 +9699,6 @@ window._prefillFromTemplate = function(tpl) {
     var _tplReBox = document.getElementById('phase-re-buttons-0');
     if (_tplReBox && typeof window._resultEntryButtonsHtml === 'function') _tplReBox.outerHTML = window._resultEntryButtonsHtml(0);
   }
-  var _tplReg = document.getElementById('regulation-upload-policy');
-  if (_tplReg) {
-    _tplReg.value = window.ScoreplaceRegulationUploadPolicy.valid(tpl.regulationUploadPolicy)
-      ? tpl.regulationUploadPolicy : 'organization';
-    _tplReg.dataset.explicit = '1';
-    var _tplRegWarning = document.getElementById('regulation-upload-policy-warning');
-    if (_tplRegWarning) _tplRegWarning.hidden = true;
-  }
   if (tpl.autoCloseOnFull !== undefined) _setC('tourn-auto-close', tpl.autoCloseOnFull);
   // Sorteio de Vagas: modelo de inscrição + vagas + chamada da fila
   if (tpl.enrollmentLimitMode) {
@@ -10324,11 +10293,6 @@ window._saveCurrentFormAsTemplate = function(saveButton) {
       targetSlots: parseInt(get('tourn-target-slots')) || '',
       callPolicy: get('call-policy') || 'present',
       resultEntry: get('select-result-entry') || 'organizer',
-      regulationUploadPolicy: (function () {
-        var control = document.getElementById('regulation-upload-policy');
-        return control && window.ScoreplaceRegulationUploadPolicy.valid(control.value)
-          ? control.value : 'organization';
-      })(),
       woScope: 'individual',
       lateEnrollment: get('late-enrollment') || 'closed',
       newMatchups: get('late-enrollment') !== 'closed' && get('new-matchups') === 'true',

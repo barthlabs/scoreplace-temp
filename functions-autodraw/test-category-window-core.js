@@ -35,6 +35,9 @@ assert.equal(validate(timing,HttpsError).length,3,'alinhamento válido pode acom
 const ordered=structuredClone(distributed);
 ordered.scheduleWindow.categoryTimingOrders=[{day,before:'Diamante',after:'Ouro',boundary:'start'}];
 assert.equal(validate(ordered,HttpsError).length,3,'ordem válida pode acompanhar a agenda');
+const sequential=structuredClone(distributed);
+sequential.scheduleWindow.categoryTimingOrders=[{day,before:'Diamante',after:'Ouro',boundary:'after_end'}];
+assert.equal(validate(sequential,HttpsError).length,3,'categoria pode começar após o término de outra');
 const courtLimited=structuredClone(distributed);
 courtLimited.scheduleWindow.categoryCourts=[{category:'Diamante',day,courts:[1]}];
 assert.equal(validate(courtLimited,HttpsError).length,3,'quadra por categoria válida acompanha a agenda');

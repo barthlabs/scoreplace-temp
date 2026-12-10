@@ -103,8 +103,10 @@
 .category-grid-day { flex:1 0 320px; min-width:320px; }
 .category-grid-lane { position:relative; margin-left:54px; border:1px solid var(--border-color); border-radius:8px; background:repeating-linear-gradient(to bottom,var(--bg-dark) 0,var(--bg-dark) 47px,var(--border-color) 48px); }
 .category-grid-hour { position:absolute; left:-52px; width:49px; font-size:.72rem; transform:translateY(-50%); color:var(--text-muted); }
+.category-grid-snap-guide { position:absolute; z-index:30; left:0; right:0; border-top:2px solid var(--primary-color); color:var(--text-main); font-size:.72rem; font-weight:700; pointer-events:none; text-align:right; text-shadow:0 1px 2px var(--bg-dark); }
+.category-grid-snap-guide[hidden] { display:none; }
 .category-grid-position { position:absolute; z-index:1; padding:2px; box-sizing:border-box; }
-.category-grid-card { height:100%; overflow:auto; padding:8px; box-sizing:border-box; border:2px solid var(--primary-color); border-radius:8px; background:var(--bg-card); color:var(--text-main); cursor:grab; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+.category-grid-card { height:100%; overflow:hidden; padding:8px; box-sizing:border-box; border:2px solid var(--primary-color); border-radius:8px; background:var(--bg-card); color:var(--text-main); cursor:grab; box-shadow:0 2px 8px rgba(0,0,0,.15); }
 .category-grid-card-head { display:flex; justify-content:space-between; gap:4px; }
 .category-grid-card strong { overflow-wrap:anywhere; }
 .category-grid-card small { display:block; margin:4px 0; color:var(--text-muted); }
@@ -122,7 +124,7 @@
 .phase-grid-category-review .category-grid-palette { display:none; }
 .phase-grid-category-review .category-grid-lane { max-height:180px; overflow:auto; }
 .category-grid-position:has(.category-grid-settings[open]) { z-index:20; }
-.category-grid-card { overflow:visible; }
+.category-grid-card:has(.category-grid-settings[open]) { overflow:visible; }
 .category-grid-settings { font-size:.74rem; }
 .category-grid-settings > summary { cursor:pointer; font-weight:600; }
 .category-grid-settings[open] { position:absolute; z-index:21; top:calc(100% - 4px); left:2px; width:min(300px,80vw); max-height:320px; overflow:auto; padding:10px; border:1px solid var(--primary-color); border-radius:8px; background:var(--bg-card); box-shadow:0 8px 24px rgba(0,0,0,.25); }

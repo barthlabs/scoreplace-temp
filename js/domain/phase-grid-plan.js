@@ -1084,7 +1084,9 @@
   function orderViolations(tiles,tournament) {
     return timingOrders(tournament).flatMap(order=>{
       var bounds=timingBounds(tiles,{day:order.day,categories:[order.before,order.after]});
-      return bounds.some(row=>row.missing) || bounds[0][order.boundary]>=bounds[1][order.boundary] ?
+      var invalid=order.boundary==='after_end' ? bounds[0].end>bounds[1].start :
+        bounds[0][order.boundary]>=bounds[1][order.boundary];
+      return bounds.some(row=>row.missing) || invalid ?
         [{order:order,bounds:bounds}] : [];
     });
   }

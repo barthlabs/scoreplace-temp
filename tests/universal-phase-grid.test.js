@@ -89,6 +89,34 @@ if (require.main===module) {
   assert.deepEqual(phases(propose(two)),[40,12,2]);
   two.fmt2.eliminatoria.formationCategoryRules=two.fmt2.rotationCategoryRules.map(r=>({...r,groupFormation:{mode:'size',value:4},rounds:3}));
   assert.deepEqual(phases(propose(two)),[40,12,2]);
+  const directCfg=F.defaultConfig('Beach Tennis');
+  directCfg.classifAtiva=false;directCfg.disputa='dupla';
+  Object.assign(directCfg.eliminatoria,{ativa:true,openReiRainha:true,reiRainhaCut:2,
+    formacao:'performance',semeadura:'performance',linhas:1,dupla:false,terceiro:true});
+  const directDay={day:'2026-12-19',startTime:'09:00',endTime:'19:00'};
+  function directTournament(categories,courtsByCategory){
+    return {fmt2:directCfg,sport:'Beach Tennis',combinedCategories:categories,
+      maxParticipantsByCategory:Object.fromEntries(categories.map(category=>[category,16])),
+      courtCount:6,gameDuration:25,callTime:5,warmupTime:5,setupScope:'first_round',
+      scheduleWindow:{mode:'organizer',days:[directDay],
+        categoryWindows:categories.map(category=>({category,day:directDay.day,startTime:'09:00',endTime:'19:00'})),
+        categoryCourts:categories.map((category,index)=>({category,day:directDay.day,courts:courtsByCategory[index]}))}};
+  }
+  const directOne=G.suggestProjected(directTournament(['A'],[[1,2,3,4,5,6]]),[directDay],w);
+  assert(!directOne.error,directOne.error);
+  assert.deepEqual([0,1].map(index=>directOne.tiles.filter(tile=>tile.phaseIndex===index).reduce((n,tile)=>n+tile.games,0)),[12,4],
+    '16 pessoas formam 4 quartetos com 3 jogos, depois semifinal, final e terceiro lugar');
+  assert.equal(Math.min(...directOne.tiles.map(tile=>G.minutes(tile.startTime))),540,'primeira fase começa às 09:00');
+  const directTwo=G.suggestProjected(directTournament(['A','B'],[[1,2,3],[4,5,6]]),[directDay],w);
+  assert(!directTwo.error,directTwo.error);
+  for(const category of ['A','B']){
+    const tiles=directTwo.tiles.filter(tile=>tile.category===category);
+    assert.deepEqual([0,1].map(index=>tiles.filter(tile=>tile.phaseIndex===index).reduce((n,tile)=>n+tile.games,0)),[12,4]);
+    assert.equal(Math.min(...tiles.map(tile=>G.minutes(tile.startTime))),540);
+    assert(Math.max(...tiles.map(tile=>G.minutes(tile.startTime)+tile.duration))>
+      Math.max(...directOne.tiles.map(tile=>G.minutes(tile.startTime)+tile.duration)),
+      'ao dividir 6 quadras em 3 por categoria, o término é recalculado');
+  }
   const fixed=scenario(['Times'],[16],[4],[3],null,'fixa');
   fixed.fmt2.rodadas={modo:'todos',turnos:'ida'};
   fixed.fmt2.teamCompetition={enabled:true,teamCount:8,teamNames:Array.from({length:8},(_,i)=>'Time '+i),
@@ -142,6 +170,14 @@ if (require.main===module) {
   const startOrderProposal=G.suggestProjected(orderedStart,D,w);
   assert(!startOrderProposal.error,startOrderProposal.error);
   assert.equal(G.orderViolations(startOrderProposal.tiles,orderedStart).length,0);
+  const sequentialOrder=structuredClone(orderedStart);
+  sequentialOrder.scheduleWindow.categoryTimingOrders[0].boundary='after_end';
+  const sequentialProposal=G.suggestProjected(sequentialOrder,D,w);
+  assert(!sequentialProposal.error,sequentialProposal.error);
+  assert.equal(G.orderViolations(sequentialProposal.tiles,sequentialOrder).length,0);
+  assert(Math.min(...sequentialProposal.tiles.filter(tile=>tile.category==='B' && tile.day===D[0].day).map(tile=>G.minutes(tile.startTime)))>=
+    Math.max(...sequentialProposal.tiles.filter(tile=>tile.category==='A' && tile.day===D[0].day).map(tile=>G.minutes(tile.startTime)+tile.duration)));
+  G.assertPlan(sequentialOrder,sequentialProposal.plan,D,w);
   const openingTournament=structuredClone(orderedStart);
   openingTournament.courtCount=3;
   openingTournament.scheduleWindow.categoryTimingOrders=[];

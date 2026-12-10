@@ -186,7 +186,7 @@ const {chromium}=require(root+'/node_modules/@playwright/test');
   });
   for(let i=0;i<3;i++){
    await tp.evaluate(()=>_applyTemplateInCreate(0));
-   assert.equal(await tp.locator('#regulation-upload-policy').inputValue(),'organization_referees','template restaura permissão do regulamento');
+   assert.equal(await tp.locator('#regulation-upload-policy').count(),0,'template não configura permissão do regulamento');
    assert.equal(await tp.locator('#tourn-name').inputValue(),'Finals Ranking Social Paineiras 2026');
    assert.equal(await tp.evaluate(()=>originalFields.every(el=>el&&el===document.getElementById(el.id))),true,'mesmos nós sobrevivem ao template');
    assert.equal(await tp.evaluate(()=>[...document.querySelectorAll('[id]')].every(el=>document.querySelectorAll('[id="'+el.id+'"]').length===1)),true,'sem IDs duplicados');

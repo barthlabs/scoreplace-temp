@@ -18,6 +18,10 @@ Antes de atribuir perda de dados ou editar o documento:
 
 ## Salvar antes de concluir o sorteio
 
+- Enviar ou substituir o regulamento é permissão fixa da organização e dos árbitros confirmados. A ficha não apresenta escolha, não copia essa decisão em modelos e não a grava ao salvar. Um atributo legado de permissão no documento não restringe árbitros confirmados.
+- Na grade de categorias, o minuto de início escolhido aparece literalmente. Categorias com o mesmo início ficam lado a lado e dividem as quadras disponíveis; a duração por fase deriva dos jogos projetados e dos tempos de jogo, chamada e aquecimento. Se faltar configuração esportiva, mantenha categoria e início visíveis, sem projetar uma duração inventada nem colocar o erro dentro do cartão; a conferência antes do sorteio faz a validação. Mais categorias simultâneas que quadras, ou quadras explícitas conflitantes, são inviáveis e não deslocam silenciosamente o início.
+- O arrasto sugere visualmente início do dia, início junto de outra categoria ou logo após o término calculado dela; a escolha após o término fica gravada como relação de ordem e é reajustada quando a projeção muda. Fora do raio magnético, preserve o minuto escolhido. Quadras fixadas não podem deixar outra categoria simultânea sem quadra livre.
+
 - A grade de categorias configurada na ficha é a fonte da conferência no pré-sorteio. A ficha usa `scheduleWindow.categoryWindows`, `categoryDistribution`, `categoryCourts` e `interleavedPlan`; o pré-sorteio apresenta a mesma alocação e o sorteio consome o plano confirmado. Não substitua essa grade por lista de controles por categoria ou por cálculo separado.
 - Dia e início são escolhas editáveis; término por categoria é projeção de jogos, tempo por jogo, chamada, aquecimento e quadras. Mudança do início geral acompanha apenas janelas vinculadas ao início geral anterior. Teste o fluxo editar → salvar → reabrir → pré-sorteio → sortear, inclusive categorias simultâneas e várias gravações de rascunho na mesma sessão.
 
