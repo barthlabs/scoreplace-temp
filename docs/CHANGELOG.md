@@ -1,3 +1,8 @@
+## 2.7.161 — 10/dez/2026 (horário e quadras por grupo)
+
+- O editor da grade permite escolher o dia, o horário de início e as quadras de cada grupo. Categorias podem dividir o início do dia ou ocupar quadras que vagam mais tarde.
+- As escolhas de cada grupo são preservadas ao salvar e reabrir. A validação confere conflitos de quadra e horários antes de efetivar a grade; os horários do Ranking Social Paineiras permanecem para configuração no editor.
+
 ## 2.7.160 — 10/dez/2026 (formação das duplas e sequência das categorias)
 
 - A escolha Performance/Equilíbrio fica logo abaixo de “Classificados por grupo” na abertura Rei/Rainha. Ela aparece para cortes pares acima de dois e desaparece quando só passam duas pessoas, que sempre formam a dupla por performance.
