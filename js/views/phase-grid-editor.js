@@ -863,7 +863,7 @@
         });
         delete tournament.scheduleWindow.interleavedPlan;
       }
-      var activePlan=placedCategories.length<categoryNames.length ? null : window._phaseCallOrderState?.plan;
+      var activePlan=placedCategories.length && placedCategories.length<categoryNames.length ? null : window._phaseCallOrderState?.plan;
       if(options.onlyIfStale && activePlan?.schema===2 && activePlan.schedulePolicyVersion!==1) {
         try {model.assertPlan(tournament,model.toPlan(activePlan,prior.tiles),days,window);return null;}
         catch(error) {return fail('A grade histórica precisa de revisão. Peça uma nova proposta explicitamente para substituir os horários salvos. '+error.message);}

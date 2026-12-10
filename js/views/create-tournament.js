@@ -8051,7 +8051,10 @@ window._saveTournamentClickHandler = async function(event) {
           if (_phaseName) tourData.phase1Name = _phaseName.value.trim();
           var _rawSchedule=typeof window._captureEstimatedGameHoursDraft==='function' ? window._captureEstimatedGameHoursDraft() : null;
           if (_rawSchedule) tourData.scheduleWindow=Object.assign({},tourData.scheduleWindow || {},_rawSchedule);
-          if(incompleteAllocation && tourData.scheduleWindow) delete tourData.scheduleWindow.interleavedPlan;
+          var _placedDraft=new Set((_rawSchedule?.categoryWindows || []).map(function(row){return row.category;}));
+          if(_rawSchedule?.mode==='organizer' && _placedDraft.size &&
+              (_catNow.combinedCategories || []).some(function(category){return !_placedDraft.has(category);}) && tourData.scheduleWindow)
+            delete tourData.scheduleWindow.interleavedPlan;
           if (tourData.scheduleWindow === undefined && _draftState.scheduleWindow) tourData.scheduleWindow = _draftState.scheduleWindow;
           ['name','sport','format','startDate','endDate','endTimeEstimated','roundBounds','maxParticipants','maxParticipantsPerCategory','maxParticipantsByCategory','waitlistCapacity','enrollmentLimitMode','venue','venueAddress','venueCity','venueState','venueCountry','courtCount','courtNames','courtOrder','callTime','warmupTime','gameDuration','categorySchedule','scheduleWindow','genderCategories','skillCategories','ageCategories','customCategories','combinedCategories','excludedCategories','groupFormation','teamCompetition','resultEntry','lateEnrollment','newMatchups','scoring','phase1Name','rankingPrimary','tiebreakers','tiebreakersExcluded','rigor','rigorRequire']
             .forEach(function(key) { if (tourData[key] !== undefined) _draftFields[key] = tourData[key]; });
