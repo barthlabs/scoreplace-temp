@@ -1,3 +1,4 @@
+// Próximo corte web — Os ajustes das categorias da grade ficam recolhidos por padrão. Durante o arraste, a página rola nas bordas superior e inferior e a faixa dos dias rola nas bordas laterais, permitindo alcançar quadras e horários fora da área visível.
 // 2.7.166 — A grade começa vazia e mostra somente categorias colocadas pelo organizador. Cada fase aparece em um bloco legível, colorido por categoria, com eliminatória em outra tonalidade. O bloco inteiro pode ser arrastado, e o X retira a categoria da grade.
 // 2.7.165 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.164 — Atualização consolidada de produção com as correções validadas desde a última publicação.
@@ -2030,7 +2031,7 @@ window._RELEASE_NOTES_HTML = (function () {
     '<div style="margin-bottom:1rem;padding:14px 16px;">' +
       '<div style="font-weight:800;margin-bottom:8px;">v2.7 — Configuração de torneios</div>' +
       '<p>O organizador pode configurar a abertura da eliminatória com grupos Rei/Rainha, com ou sem uma classificatória anterior. Em Inscritos e vagas, “Preencher as vagas” completa as reservas até o limite de cada categoria ou até o total do torneio.</p>' +
-      '<p>A agenda ganhou controles de horários, quadras e distribuição por categoria, além de avisos de capacidade. A grade começa vazia e mostra somente as categorias colocadas pelo organizador, em blocos coloridos por categoria e fase; o bloco inteiro pode ser arrastado e o X retira a categoria. A classificação por times, os títulos por posição, o envio do regulamento e os resultados recentes da TV passaram a usar escolhas explícitas do torneio.</p>' +
+      '<p>A agenda ganhou controles de horários, quadras e distribuição por categoria, além de avisos de capacidade. A grade começa vazia e mostra somente as categorias colocadas pelo organizador, em blocos coloridos por categoria e fase; o bloco inteiro pode ser arrastado e o X retira a categoria. Os ajustes das categorias ficam recolhidos por padrão, e o arraste junto às bordas rola a grade para alcançar outros horários e quadras. A classificação por times, os títulos por posição, o envio do regulamento e os resultados recentes da TV passaram a usar escolhas explícitas do torneio.</p>' +
       '<p>A edição e a criação compartilham a configuração do torneio; a tabela fixa de rodízio e a previsão de término também usam regras configuráveis. As novas escolhas não dependem do nome do evento.</p>' +
     '</div>' +
     // v2.7.84 — ordem prevista e combinação ausente.

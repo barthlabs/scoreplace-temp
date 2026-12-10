@@ -132,6 +132,7 @@ async function datedReview(browser,scripts) {
     window._renderEstimatedGameHours();
   });
   await page.locator('.category-grid-source[data-category="Categoria%20A"]').click();
+  await page.locator('.category-grid-scheduled-panel > summary').click();
   await page.locator('.category-grid-card').first().locator('.category-grid-settings > summary').click();
   await page.locator('.category-grid-card select[data-category]').first().selectOption('spread');
   assert.deepEqual(await page.evaluate(()=>{

@@ -626,10 +626,10 @@
         var span=Math.max(120,end-start),height=Math.max(220,span*categoryPixelsPerMinute), rows=categories.flatMap(function(category){var row=categoryRow(state,category,day);return row?[{category:category,row:row}]:[];});
         var markers=[];for(var minute=0;minute<=span;minute+=60) markers.push('<div class="category-grid-hour" data-time="'+String(Math.floor((start+minute)/60)).padStart(2,'0')+':'+String((start+minute)%60).padStart(2,'0')+'" style="top:'+minute*categoryPixelsPerMinute+'px">'+String(Math.floor((start+minute)/60)).padStart(2,'0')+':'+String((start+minute)%60).padStart(2,'0')+'</div>');
         return '<div class="category-grid-day"><h5>'+esc(day)+' · '+esc(schedule.startTime || '—')+'–'+esc(schedule.endTime || '—')+'</h5>'
-          +'<div class="category-grid-scheduled">'+rows.map(function(item){
+          +'<details class="category-grid-scheduled-panel" data-day="'+day+'"'+(state.cardsExpandedByDay?.[day]?' open':'')+'><summary onclick="window._categoryGridToggleCards(this.parentElement,!this.parentElement.open)">'+rows.length+' categoria'+(rows.length===1?'':'s')+' na grade · '+(state.cardsExpandedByDay?.[day]?'Ocultar ajustes':'Mostrar ajustes')+'</summary><div class="category-grid-scheduled">'+rows.map(function(item){
             var selected=categoryCourtSelection(state,item.category,day,previewTiles,courtCount);
             return '<div class="category-grid-position">'+categoryCard(state,item.category,day,courtCount,days,previewTiles,selected)+'</div>';
-          }).join('')+'</div>'
+          }).join('')+'</div></details>'
           +'<div class="category-grid-court-heads" style="--court-count:'+courtCount+'">'+Array.from({length:courtCount},function(_,index){return '<span>Quadra '+(index+1)+'</span>';}).join('')+'</div>'
           +'<div class="category-grid-lane" data-day="'+day+'" style="height:'+height+'px;--court-count:'+courtCount+'" ondragover="window._categoryGridDragOver(event)" ondragleave="window._categoryGridDragLeave(event)" ondrop="window._categoryGridDrop(event)">'
           +'<div class="category-grid-snap-guide" hidden></div>'+markers.join('')+
@@ -668,9 +668,63 @@
     var preview=window._phaseGridSuggest?.({quiet:true,previewOnly:true});
     window._categoryGridDragTiles=preview?.tiles || window._phaseCallOrderState?.tiles || [];
     event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',JSON.stringify(window._categoryGridDragging));
+    document.addEventListener?.('dragover',categoryGridTrackDrag,{passive:false});
   };
   window._categoryGridDragEnd=function(){window._categoryGridDragging=null;window._categoryGridDragTiles=null;
+    document.removeEventListener?.('dragover',categoryGridTrackDrag);
+    if(categoryGridScrollFrame)cancelAnimationFrame?.(categoryGridScrollFrame);
+    categoryGridScrollFrame=0;categoryGridDragPoint=null;
     document.querySelectorAll?.('.category-grid-snap-guide').forEach(function(guide){guide.hidden=true;});};
+  window._categoryGridToggleCards=function(panel,nextOpen){
+    var state=window._estimatedGameHoursState;if(!state)return;
+    state.cardsExpandedByDay=state.cardsExpandedByDay || {};
+    state.cardsExpandedByDay[panel.dataset.day]=nextOpen;
+    panel.querySelector('summary').textContent=panel.querySelectorAll('.category-grid-card').length+
+      ' categoria'+(panel.querySelectorAll('.category-grid-card').length===1?'':'s')+' na grade · '+(nextOpen?'Ocultar ajustes':'Mostrar ajustes');
+  };
+  var categoryGridDragPoint=null,categoryGridScrollFrame=0;
+  function categoryGridScrollSpeed(position,min,max){
+    var edge=72;
+    return position<min+edge ? -Math.ceil((min+edge-position)/edge*22) :
+      position>max-edge ? Math.ceil((position-(max-edge))/edge*22) : 0;
+  }
+  function categoryGridTrackDrag(event){
+    if(!window._categoryGridDragging)return;
+    categoryGridDragPoint={x:event.clientX,y:event.clientY};
+    if(!categoryGridScrollFrame)categoryGridScrollFrame=requestAnimationFrame(categoryGridAutoScroll);
+  }
+  function categoryGridAutoScroll(){
+    categoryGridScrollFrame=0;
+    if(!window._categoryGridDragging || !categoryGridDragPoint)return;
+    var point=categoryGridDragPoint,element=document.elementFromPoint(point.x,point.y),candidates=[];
+    for(var node=element;node && node!==document.body;node=node.parentElement){
+      if(node.scrollHeight>node.clientHeight+2 && /auto|scroll/.test(getComputedStyle(node).overflowY))candidates.push(node);
+    }
+    var grid=document.querySelector('.category-grid');
+    for(var node=grid?.parentElement;node && node!==document.body;node=node.parentElement){
+      if(node.scrollHeight>node.clientHeight+2 && /auto|scroll/.test(getComputedStyle(node).overflowY) && !candidates.includes(node))candidates.push(node);
+    }
+    var page=document.scrollingElement;
+    if(page && page.scrollHeight>page.clientHeight+2)candidates.push(page);
+    var moved=false;
+    for(var scroller of candidates){
+      var rect=scroller===page?{top:0,bottom:window.innerHeight}:scroller.getBoundingClientRect();
+      if(point.y<rect.top-8 || point.y>rect.bottom+8)continue;
+      var speed=categoryGridScrollSpeed(point.y,rect.top,rect.bottom),before=scroller.scrollTop;
+      if(speed)scroller.scrollTop+=speed;
+      if(scroller.scrollTop!==before){moved=true;break;}
+    }
+    var days=document.querySelector('.category-grid-days');
+    if(days && days.scrollWidth>days.clientWidth+2){
+      var rect=days.getBoundingClientRect();
+      if(point.y>=rect.top && point.y<=rect.bottom){
+        var speed=categoryGridScrollSpeed(point.x,rect.left,rect.right),before=days.scrollLeft;
+        if(speed)days.scrollLeft+=speed;
+        moved=moved || days.scrollLeft!==before;
+      }
+    }
+    if(moved)categoryGridScrollFrame=requestAnimationFrame(categoryGridAutoScroll);
+  }
   function categoryGridSnap(event,lane,source){
     var state=window._estimatedGameHoursState,day=lane.dataset.day,row=dayRow(state,day),base=model.minutes(row.startTime || '00:00');
     var raw=base+Math.max(0,Math.round((event.clientY-lane.getBoundingClientRect().top)/categoryPixelsPerMinute));

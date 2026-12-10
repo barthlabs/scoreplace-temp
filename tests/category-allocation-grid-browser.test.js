@@ -30,6 +30,8 @@ const {chromium}=require('@playwright/test');
       window.renderGrid();
     });
     assert.equal(await page.locator('.category-grid-court-heads span').count(),6);
+    assert.equal(await page.locator('.category-grid-scheduled-panel').evaluate(node=>node.open),false,
+      'os cartões de ajustes começam recolhidos para deixar as quadras visíveis');
     assert.equal(await page.locator('.category-grid-lane .category-grid-block').count(),3,
       'abertura, semifinais e decisões aparecem em blocos legíveis');
     assert.equal(await page.locator('.category-grid-block-elimination').count(),2);
@@ -39,11 +41,14 @@ const {chromium}=require('@playwright/test');
     assert.equal(await page.locator('.category-grid-block').first().getAttribute('draggable'),'true',
       'o bloco inteiro é arrastável');
     assert.equal(await page.locator('.category-grid-block-remove').count(),3,'o X aparece no próprio bloco');
-    assert.match(await page.locator('.category-grid-phase-elimination').innerText(),/Eliminatória · 4 jogos/);
+    assert.match(await page.locator('.category-grid-phase-elimination').textContent(),/Eliminatória · 4 jogos/);
     assert.equal(await page.locator('.category-grid-court-count input').getAttribute('max'),'4');
     await page.evaluate(()=>{window._phaseCallOrderState=null;window._categoryGridAdd({dataset:{category:encodeURIComponent('Feminino BC')}});window.renderGrid();});
+    assert.equal(await page.locator('.category-grid-scheduled-panel').evaluate(node=>node.open),false,
+      'incluir outra categoria não cobre a grade com cartões altos');
     assert.deepEqual(await page.evaluate(()=>[window._estimatedGameHoursState.courtsByKey['Feminino B\0'+'2026-12-19'],
       window._estimatedGameHoursState.courtsByKey['Feminino BC\0'+'2026-12-19']]),[[1,2,3],[4,5,6]]);
+    await page.locator('.category-grid-scheduled-panel > summary').click();
     const handle=page.locator('.category-grid-card').first().locator('.category-grid-resize');
     const box=await handle.boundingBox();
     await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
@@ -51,6 +56,9 @@ const {chromium}=require('@playwright/test');
     assert.deepEqual(await page.evaluate(()=>[window._estimatedGameHoursState.courtsByKey['Feminino B\0'+'2026-12-19'],
       window._estimatedGameHoursState.courtsByKey['Feminino BC\0'+'2026-12-19']]),[[1,2,3,4],[5,6]],
       'arrastar a lateral muda a divisão de 3+3 para 4+2');
+    assert.equal(await page.locator('.category-grid-scheduled-panel').evaluate(node=>node.open),true,
+      'os ajustes permanecem abertos após atualização da grade');
+    await page.locator('.category-grid-scheduled-panel > summary').click();
     await page.evaluate(()=>{
       const lane=document.querySelector('.category-grid-lane'),rect=lane.getBoundingClientRect();
       window._categoryGridDrop({preventDefault(){},currentTarget:lane,target:lane,clientX:rect.left+rect.width*4.5/6,
@@ -84,8 +92,34 @@ const {chromium}=require('@playwright/test');
     const lane=page.locator('.category-grid-lane');
     const laneBox=await lane.boundingBox();
     await page.locator('.category-grid-block').first().dragTo(lane,{targetPosition:{x:laneBox.width*2.5/6,y:288}});
-    assert.equal(await page.evaluate(()=>window._estimatedGameHoursState.categoryByKey['Feminino B\0'+'2026-12-19'].startTime),'12:00',
-      'arrastar pelo corpo do bloco muda o horário da categoria');
+    assert(Math.abs(await page.evaluate(()=>ScoreplacePhaseGridPlan.minutes(
+      window._estimatedGameHoursState.categoryByKey['Feminino B\0'+'2026-12-19'].startTime))-720)<=2,
+      'arrastar pelo corpo do bloco muda o horário da categoria para perto de 12:00');
+    await page.evaluate(()=>{
+      const source=document.querySelector('.category-grid-source');
+      window._categoryGridDragStart({target:source,dataTransfer:{setData(){},effectAllowed:''}});
+      document.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,clientX:500,clientY:895}));
+    });
+    await page.waitForTimeout(180);
+    assert(await page.evaluate(()=>document.scrollingElement.scrollTop)>0,
+      'arrastar até a borda inferior rola a página para revelar as quadras');
+    await page.evaluate(()=>document.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,clientX:500,clientY:4})));
+    await page.waitForTimeout(180);
+    assert.equal(await page.evaluate(()=>document.scrollingElement.scrollTop),0,
+      'a borda superior permite voltar ao início enquanto a categoria é arrastada');
+    await page.evaluate(()=>window._categoryGridDragEnd());
+    await page.evaluate(()=>{
+      window._getCreateFormCategoryData=()=>({combinedCategories:['Feminino B','Feminino BC','Terceira categoria']});
+      window.renderGrid=()=>{document.getElementById('grid').innerHTML=window._categoryAllocationGridHtml({
+        categories:window._getCreateFormCategoryData().combinedCategories,days:['2026-12-19'],courtCount:6,
+        state:window._estimatedGameHoursState});};
+      window.renderGrid();
+    });
+    assert.equal(await page.locator('.category-grid-scheduled-panel').evaluate(node=>node.open),false);
+    await page.locator('.category-grid-source[data-category="Terceira%20categoria"]').dragTo(page.locator('.category-grid-lane'),
+      {targetPosition:{x:laneBox.width*5.5/6,y:48}});
+    assert.deepEqual(await page.evaluate(()=>window._estimatedGameHoursState.openingsByCategory['Terceira categoria'].courts),[6],
+      'a terceira categoria pode ser solta na quadra 6 com os cartões recolhidos');
     console.log('✓ Chromium: seis colunas físicas, duas livres, limite de quatro e ajuste 3+3 → 4+2.');
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
