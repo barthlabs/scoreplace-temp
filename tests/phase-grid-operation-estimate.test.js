@@ -55,6 +55,17 @@ assert.deepEqual(openingForecast.phaseMatches,[{label:'Rei/Rainha',matches:90},{
 assert.equal(openingForecast.minutes,600);
 assert.equal(openingForecast.pairCount,0,'rodízio não é rotulado como 60 duplas fixas');
 assert.equal(openingForecast.format,'Rei/Rainha + Eliminatórias');
+const savedDraftShape=structuredClone(opening);
+savedDraftShape.fmt2.eliminatoria.reiRainhaCut=4;
+savedDraftShape.fmt2.eliminatoria.semeadura='grupos';
+savedDraftShape.fmt2.eliminatoria.formationQualificationCategoryRules=categories.map(category=>({category,perGroup:2}));
+assert.equal(w.FORMAT2.groupCrossError(savedDraftShape.fmt2),'',
+  'cruzar grupos usa a abertura Rei/Rainha mesmo sem classificatória separada');
+assert.equal(G.estimateOperation(savedDraftShape,w).matches,119,
+  'corte por categoria de dois prevalece sobre o valor geral antigo de quatro');
+savedDraftShape.fmt2.eliminatoria.formacao='equilibrio';
+assert.equal(w.FORMAT2.normalize(savedDraftShape.fmt2,savedDraftShape.sport).eliminatoria.formacao,'performance',
+  'com dois classificados por grupo a única dupla possível é 1º + 2º');
 const bothPairs=structuredClone(opening);bothPairs.fmt2.eliminatoria.reiRainhaCut=4;
 const bothPairProjection=G.project(bothPairs,w);
 assert.deepEqual([0,1].map(index=>bothPairProjection.jobs.filter(job=>job.phaseIndex===index).reduce((sum,job)=>sum+job.games,0)),
@@ -67,4 +78,14 @@ const card=browserWindow._buildDurationForecast(opening);
 assert.match(card,/120 participantes · 119 jogos/);
 assert.match(card,/90 jogos Rei\/Rainha \+ 29 jogos Eliminatória/);
 assert.doesNotMatch(card,/60 duplas/,'rodízio não expõe pares fixos fictícios no cartão');
+browserWindow.ScoreplacePhaseGridPlan={estimateOperation:tournament=>G.estimateOperation(tournament,w)};
+browserWindow.AppStore={currentUser:{uid:'organizer'}};
+browserWindow._isUserOrgOrCoHost=()=>true;
+const savedIntent={...event,editorDraftV1:{fmt2:savedDraftShape.fmt2,fields:{}}};
+const previewCard=browserWindow._buildDurationForecast(savedIntent);
+assert.match(previewCard,/Estimativa da edição/);
+assert.match(previewCard,/119 jogos/,'organização vê a previsão da configuração salva na edição');
+browserWindow._isUserOrgOrCoHost=()=>false;
+assert.match(browserWindow._buildDurationForecast(savedIntent),/60 jogos/,
+  'leitores públicos continuam vendo somente o formato ativo');
 console.log('✓ estimativa: 92 jogos, 7h20, preparo35/35, legado congelado7h10, memoização e zero mutações ('+elapsed.toFixed(1)+'ms inicial)');

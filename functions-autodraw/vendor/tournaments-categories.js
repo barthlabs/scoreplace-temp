@@ -803,7 +803,17 @@ window._buildTimeEstimation = function(t, opts) {
   // A duração é propriedade do plano da primeira fase. Depois da projeção
   // canônica, `t.format` pode continuar apenas como rótulo histórico do
   // torneio e não pode esconder/forjar esta estimativa.
-  var canonicalEstimate=window.ScoreplacePhaseGridPlan?.estimateOperation?.(t,window);
+  // A organização vê a previsão da configuração que salvou na edição, mesmo
+  // enquanto a validação do sorteio ainda impede promovê-la ao formato ativo.
+  // Para os demais leitores, a ficha pública continua usando somente o root.
+  var previewDraft=!!(t.editorDraftV1?.fmt2 && t.status!=='finished' &&
+    !t.sorteioDrawId && !t.drawTimestamp &&
+    window._isUserOrgOrCoHost?.(t,window.AppStore?.currentUser));
+  var estimateSource=previewDraft
+    ? Object.assign({},t,t.editorDraftV1.fields || {},{fmt2:t.editorDraftV1.fmt2}) : t;
+  var canonicalEstimate=window.ScoreplacePhaseGridPlan?.estimateOperation?.(estimateSource,window);
+  if(previewDraft && canonicalEstimate && !canonicalEstimate.error)
+    canonicalEstimate=Object.assign({},canonicalEstimate,{editorPreview:true});
   if(canonicalEstimate) {
     if(opts?.dataOnly) return canonicalEstimate;
     return canonicalEstimate.error ? '' : (window._buildDurationForecast?.(t) || '');
@@ -1250,6 +1260,7 @@ window._buildDurationForecast = function(t) {
     }
     var _isFin = !!(t && t.status === 'finished');
     var _titleLbl = 'Estimativa de duração total';
+    if (d.editorPreview) _titleLbl = 'Estimativa da edição';
     if (_isFin) {
       _titleLbl = 'Duração';
       var _actMin = _actualDurationMinutes(t);

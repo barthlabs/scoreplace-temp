@@ -93,7 +93,7 @@ const {chromium}=require('@playwright/test');
   await set('f2-rotation-groups-0',2);
   assert.equal(await page.evaluate(()=>_f2GetConfig().rotationCategoryRules[1].groupFormation.value),2);
   assert.equal(await page.locator('#f2-rotation-size-1').count(),0,'modo comum tem apenas um conjunto de sliders');
-  await page.locator('[data-rotation-phase="0"] [data-slider-priority="size"]').click();
+  await page.locator('#f2-slider-priority-0').check();
   assert.equal(await page.locator('#f2-rotation-size-0').inputValue(),'8');
   assert.equal(await page.evaluate(()=>_f2GetConfig().rotationCategoryRules[1].groupFormation.value),8);
   assert.match(await page.locator('#f2-rotation-preview-1').innerText(),/3 grupos/);
@@ -199,6 +199,13 @@ const {chromium}=require('@playwright/test');
   await set('f2-rotation-qualifiers-1-0',2);
   direct=await page.evaluate(()=>window._f2GetConfig());
   assert.equal(direct.eliminatoria.formationQualificationCategoryRules[0].perGroup,2);
+  assert.match(await page.locator('#f2-config-mount').innerText(),/Classificam-se 1º e 2º de cada grupo/);
+  assert.doesNotMatch(await page.locator('#f2-config-mount').innerHTML(),/window\._f2Formacao\('equilibrio'\)/,
+    'com uma dupla por grupo o editor não oferece equilíbrio');
+  await page.evaluate(()=>window._f2SliderCommon(1,true));
+  assert.equal(await page.locator('#f2-slider-priority-1').count(),1,
+    'modo comum explica qual medida do grupo fica fixa');
+  assert.match(await page.locator('.sp-slider-priority-choice').last().innerText(),/Quando o número de vagas mudar/);
   await page.evaluate(()=>{window._f2ClassifAtiva(true);window._f2ClassifAtiva(false);});
   direct=await page.evaluate(()=>window._f2GetConfig());
   assert.equal(direct.classifAtiva,false);

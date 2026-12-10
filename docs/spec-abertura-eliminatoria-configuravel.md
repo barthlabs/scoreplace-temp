@@ -7,6 +7,8 @@ Uma eliminatória pode começar por uma rodada de grupos que classifica pessoas 
 - `eliminatoria.openReiRainha` é o interruptor histórico da abertura. Quando está ligado sem regras explícitas, preserva Rei/Rainha de quatro pessoas e três jogos por pessoa. O nome do campo é legado; com `formationCategoryRules`, a geometria pode ser quatro, oito ou outro tamanho válido.
 - `eliminatoria.formationCategoryRules` define, por categoria, `groupFormation`, `rounds`, repetição de parceiros e destino. Quatro pessoas/três jogos sem repetir parceiro são apresentadas como Rei/Rainha; oito são apresentadas como Super Oito; outras geometrias são grupos.
 - `eliminatoria.formationQualificationCategoryRules` define quantas pessoas de cada grupo passam à chave. Sem ela, `reiRainhaCut` (2 ou 4) é o corte legado. As duplas são formadas por colocação dentro do grupo segundo `eliminatoria.formacao`.
+- Com duas pessoas classificadas por grupo, a única dupla é 1º + 2º: a formação efetiva é sempre por performance. O corte por categoria prevalece sobre `reiRainhaCut` legado. O editor oculta a opção de equilíbrio quando todas as categorias classificam duas pessoas.
+- “Cruzar grupos” também aceita a abertura Rei/Rainha diretamente na eliminatória, sem classificatória principal, desde que a chave posterior seja simples e forme duplas por colocação. Salvar essa combinação válida promove a edição guardada ao formato ativo; a conferência esportiva completa permanece antes do sorteio.
 - `eliminatoria.politicaDaChave` pertence à fase eliminatória que vem depois da abertura; `bye`, `repescagem` e `sobra_unica` são projetadas mesmo quando há classificatória anterior. A rodada Rei/Rainha não recebe essa política de chave.
 - Desligar apenas `classifAtiva` preserva as regras e cotas da abertura. Desligar a abertura, desligar a eliminatória ou mudar para disputa individual limpa ambas. Uma fase classificatória principal desligada não conserva regras de rodízio ou cotas ativas próprias.
 
@@ -24,6 +26,7 @@ Uma eliminatória pode começar por uma rodada de grupos que classifica pessoas 
 
 `tests/elim-opening-configurable.test.js` cobre compilação, validação, sorteio, avanço e dois IDs sintéticos para quartetos, grupos de oito e outra geometria. `tests/category-rotation-sliders-browser.test.js` cobre a tela, a separação dos sliders e a preservação do corte ao alternar a classificatória anterior.
 `tests/elim-reirainha-opening.test.js` também confere a política de chave nas três opções, com e sem classificatória anterior; seis duplas geram seis jogos com `bye` ou `sobra_unica`, e sete com `repescagem` no cenário sintético.
+`tests/phase-grid-operation-estimate.test.js` cobre sete categorias com 120 participantes e corte de dois por grupo: 90 jogos na abertura e 29 na chave, incluindo os terceiros lugares configurados. Confere também que a organização vê a previsão da edição guardada enquanto o público vê o formato ativo até a promoção.
 
 ## Decisões ainda abertas
 

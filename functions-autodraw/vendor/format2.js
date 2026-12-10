@@ -890,6 +890,11 @@
     // e a compilação é a MESMA (_parReiRainhaMaisElim); o que muda é só DE ONDE vem o pool.
     e.openReiRainha = (e.openReiRainha === true) && isDupla;
     e.reiRainhaCut = (parseInt(e.reiRainhaCut, 10) === 2) ? 2 : 4;
+    // Com uma única dupla classificada por quarteto, ela é sempre 1º + 2º.
+    // Equilíbrio (1º + 4º) só existe quando ambos os pares avançam.
+    var openingCuts=e.formationQualificationCategoryRules;
+    if (e.openReiRainha && (openingCuts?.length
+      ? openingCuts.every(r=>Number(r.perGroup)===2) : e.reiRainhaCut===2)) e.formacao='performance';
     e.qualifyAll = !!e.qualifyAll;
     // 'inherit' (default) = a elim segue a inscrição da fase inicial; só coage o que for inválido.
     if (['inherit', 'closed', 'standby', 'expand'].indexOf(e.lateEnrollment) === -1) e.lateEnrollment = 'inherit';
@@ -1226,6 +1231,18 @@
   function groupCrossError(cfg) {
     if(cfg?.eliminatoria?.semeadura!=='grupos') return '';
     var e=cfg.eliminatoria;
+    var directOpening=cfg.classifAtiva===false && e.openReiRainha===true && cfg.disputa==='dupla';
+    if(directOpening) {
+      var directCuts=e.formationQualificationCategoryRules;
+      var onlyTopPair=directCuts?.length
+        ? directCuts.every(r=>Number(r.perGroup)===2) : Number(e.reiRainhaCut)===2;
+      if(e.ativa===false || e.dupla || Number(e.linhas || 1)!==1 || e.qualifyAll ||
+         (!onlyTopPair && e.formacao!=='performance') || e.bestNextByGroup?.count || e.lineAssignment==='rank_ranges')
+        return 'Cruzar grupos na abertura Rei/Rainha exige uma chave simples e duplas por colocação.';
+      if((directCuts?.length ? directCuts.map(r=>r.perGroup) : [e.reiRainhaCut]).some(n=>![2,4].includes(Number(n))))
+        return 'Na abertura Rei/Rainha, classifique duas ou quatro pessoas por grupo.';
+      return '';
+    }
     if(cfg.classifAtiva===false || cfg.disputa!=='dupla' || !['rotation_groups','rotation_groups_8'].includes(cfg.parceria) ||
        cfg.classifScope!=='per_group' || e.ativa===false || e.dupla || Number(e.linhas || 1)!==1 || e.openReiRainha ||
        e.qualifyAll || e.formacao!=='performance' || e.bestNextByGroup?.count || e.lineAssignment==='rank_ranges')

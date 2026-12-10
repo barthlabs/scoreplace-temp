@@ -1579,9 +1579,10 @@
         }
       });
       var rotation=first.classification?.partnerRotation==='groups' || !!first.reiRainha || !!first.superEight;
+      var openingReiRainha=t.fmt2?.classifAtiva===false && t.fmt2?.eliminatoria?.openReiRainha===true;
       var teamSize=rotation?1:Math.max(1,Number(t.teamSize)|| (t.fmt2.disputa==='dupla'?2:1));
       var phaseMatches=projection.phases.map(function(phase,index){
-        return {label:phase.reiRainha?'Rei/Rainha':phase.kind==='elimination'?'Eliminatória':'Classificatória',
+        return {label:phase.reiRainha || index===0 && openingReiRainha?'Rei/Rainha':phase.kind==='elimination'?'Eliminatória':'Classificatória',
           matches:projection.jobs.filter(job=>job.phaseIndex===index).reduce((n,job)=>n+job.games,0)};
       }).filter(row=>row.matches>0);
       value={realCount:projection.people,unitCount:Math.floor(projection.people/teamSize),pairCount:teamSize===2?Math.floor(projection.people/2):0,rotation:rotation,
@@ -1589,7 +1590,7 @@
         phaseMatches:phaseMatches,
         categories:projection.capacities.length,
         format:first.kind==='elimination' ? 'Eliminatórias Simples' :
-          first.reiRainha ? 'Rei/Rainha + Eliminatórias' : 'Fase de Grupos',
+          first.reiRainha || openingReiRainha ? 'Rei/Rainha + Eliminatórias' : 'Fase de Grupos',
         timingVersion:plan.timingVersion || 1,
         endAtLocal:Number.isFinite(lastEnd)?new Date(lastEnd*60000).toISOString().slice(0,16):null};
     }catch(error){value={error:error.message};}

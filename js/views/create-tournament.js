@@ -7035,6 +7035,7 @@ function setupCreateTournamentModal() {
     window._editRouteFreshId = loading;
     window._editRouteLoadedTournament = null;
     window._activeEditRouteId = '';
+    if (typeof window._showLoading === 'function') window._showLoading('Carregando configuração do torneio…');
     if (!options.fromRoute && typeof window.showNotification === 'function') {
       window.showNotification('Carregando torneio', 'Abrindo a edição com os dados completos…', 'info');
     }
@@ -7044,11 +7045,13 @@ function setupCreateTournamentModal() {
           (!options.fromRoute && window.location.hash !== sourceHash && window.location.hash !== target)) {
         window._editRouteFreshId = '';
         window._editRouteLoadedTournament = null;
+        if (typeof window._hideLoading === 'function') window._hideLoading();
         return;
       }
       if (!loaded || String(loaded.id || id) !== id) {
         window._editRouteFreshId = '';
         window._editRouteLoadedTournament = null;
+        if (typeof window._hideLoading === 'function') window._hideLoading();
         if (options.container && options.container.isConnected) {
           options.container.innerHTML = '<div style="padding:3rem;text-align:center;color:var(--sp-c-f87171,#f87171);">Não foi possível carregar a configuração do torneio.</div>';
         }
@@ -7076,6 +7079,7 @@ function setupCreateTournamentModal() {
       window._editRouteFreshId = '';
       window._editRouteLoadedTournament = null;
       window._activeEditRouteId = '';
+      if (typeof window._hideLoading === 'function') window._hideLoading();
     });
   }
 
@@ -9947,7 +9951,10 @@ window.renderCreateTournamentPage = function (container, editId) {
   var _freshPair = editId && window._editRouteFreshId === String(editId) &&
     window._editRouteLoadedTournament && window._editRouteLoadedTournament.id === String(editId);
   if (editId && !_freshPair && !_sameMountedEdit) {
-    container.innerHTML = '<div aria-busy="true" style="min-height:2rem;"></div>';
+    container.innerHTML = '<div aria-busy="true" role="status" style="min-height:60vh;display:flex;align-items:center;justify-content:center;">' +
+      (typeof window._spLoaderBodyHtml === 'function'
+        ? window._spLoaderBodyHtml('Carregando configuração do torneio…', { size:'4rem' })
+        : 'Carregando configuração do torneio…') + '</div>';
     var _loadingRouteId = '__loading__:' + String(editId);
     if (window._editRouteFreshId !== _loadingRouteId &&
         (typeof window._openEditTournamentFresh !== 'function' ||
@@ -10010,6 +10017,7 @@ window.renderCreateTournamentPage = function (container, editId) {
       window._editRouteFreshId = '';
       window._editRouteLoadedTournament = null;
       container.innerHTML = '<div style="padding:3rem;text-align:center;color:var(--sp-c-f87171,#f87171);">Não foi possível montar a configuração carregada.</div>';
+      if (typeof window._hideLoading === 'function') window._hideLoading();
       return;
     }
     window._editRouteFreshId = '';
@@ -10017,7 +10025,10 @@ window.renderCreateTournamentPage = function (container, editId) {
     window._activeEditRouteId = String(editId);
     modalEl = document.getElementById('modal-create-tournament');
     modalInner = modalEl ? modalEl.querySelector('.modal') : null;
-    if (!modalInner) return;
+    if (!modalInner) {
+      if (typeof window._hideLoading === 'function') window._hideLoading();
+      return;
+    }
   }
 
   if (modalInner.parentNode !== container) {
@@ -10026,6 +10037,7 @@ window.renderCreateTournamentPage = function (container, editId) {
     container.appendChild(modalInner);
   }
   if (modalEl && modalEl.parentNode === document.body) modalEl.remove();
+  if (editId && typeof window._hideLoading === 'function') window._hideLoading();
 
   // Re-render header on every navigation so button labels/padding reflect actual
   // viewport (the CSS media query handles layout, but the DOM must exist in-situ).

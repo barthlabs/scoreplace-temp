@@ -33,6 +33,8 @@ let form = null;
 let setups = 0;
 let loads = 0;
 let hydrated = null;
+let loadingShown = 0;
+let loadingHidden = 0;
 const container = { innerHTML:'', isConnected:true };
 const modal = { querySelector:() => null, remove() {} };
 const document = {
@@ -46,6 +48,9 @@ const document = {
 const window = {
   location:{ hash:'#novo-torneio/' + id },
   AppStore:{ currentUser:{ uid:'organizador' } },
+  _showLoading(message) { assert.match(message,/Carregando configuração/); loadingShown++; },
+  _hideLoading() { loadingHidden++; },
+  _spLoaderBodyHtml(message) { return '<div class="loader-canonico">'+message+'</div>'; },
   _isUserOrgOrCoHost:() => true,
   _ensureTournamentLoaded(tid, callback, forceFresh) {
     assert.equal(tid, id);
@@ -84,5 +89,7 @@ assert.equal(formId.value, id);
 assert.equal(hydrated.maxParticipants, 120);
 assert.equal(hydrated.categoryDefinitions.length, 7);
 assert.equal(window._activeEditRouteId, id);
+assert.equal(loadingShown,1,'a leitura fresca abre o carregamento canônico');
+assert(loadingHidden>=1,'o carregamento termina após hidratar o editor');
 assert.doesNotMatch(container.innerHTML, /Não foi possível carregar/);
 console.log('✓ link direto instala o modal e hidrata a ficha com a configuração persistida');

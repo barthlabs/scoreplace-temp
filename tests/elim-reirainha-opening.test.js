@@ -59,7 +59,7 @@ function cfg(over) {
 (function () {
   var out2 = F.compileToPhases(cfg({ eliminatoria: { ativa: true, openReiRainha: true, reiRainhaCut: 2, formacao: 'equilibrio', linhas: 1 } }), { sport: 'Beach Tennis' });
   ok(out2.phases[1].source.qualifyTopN === 2, '(1) corte 2 → qualifyTopN 2');
-  ok(out2.phases[1].pairingStrategy === 'balanced', '(1) equilíbrio → balanced');
+  ok(out2.phases[1].pairingStrategy === 'top', '(1) corte 2 → dupla dos dois melhores');
   ok(out2.phases[1].mapping[0].rankTo === 2, '(1) mapping rankTo = 2');
 })();
 

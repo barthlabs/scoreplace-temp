@@ -220,6 +220,12 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
            '. Quatro pessoas e três jogos por pessoa formam Rei/Rainha; as duplas são definidas pela colocação no grupo.')
         : 'Ative para configurar uma rodada de grupos que forma as duplas antes da chave.') + '</div>';
     if (!on) return s;
+    var cuts = cfg.eliminatoria.formationQualificationCategoryRules;
+    var onlyTopPair = cuts?.length
+      ? cuts.every(function(rule){ return Number(rule.perGroup) === 2; })
+      : Number(cfg.eliminatoria.reiRainhaCut) === 2;
+    if (onlyTopPair) return s + '<div style="font-size:0.72rem;color:var(--text-muted);margin:6px 0 12px;line-height:1.45;">' +
+      'Classificam-se 1º e 2º de cada grupo; eles formam a dupla por performance.</div>';
     var fx = (cfg.eliminatoria.formacao === 'equilibrio') ? 'equilibrio' : 'performance';
     s += '<div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:5px;">Como formar as duplas no grupo</div>' +
       _pill(fx === 'performance', 'window._f2Formacao(\'performance\')', '📈 Performance') +
@@ -1254,10 +1260,17 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       html += _sliderToggle('f2-slider-common-'+phase,'Personalizar por categoria',!mode.common,
         'window._f2SliderCommon('+phase+',!this.checked)',!!disabled)+
         '<div style="font-size:.75rem;color:var(--text-muted)">'+(mode.common?'Mesma configuração para todas as categorias':'Configuração de cada categoria')+'</div>';
-      if (mode.common) ['count','size'].forEach(function (key) {
-        html += '<button type="button" data-slider-priority="'+key+'" aria-pressed="'+(rules[0].groupFormation.mode===key)+'"'+disabled+
-          ' onclick="window._f2SliderPriority('+phase+',\''+key+'\')">'+(key==='size'?'Pessoas por grupo':'Grupos por categoria')+'</button>';
-      });
+      if (mode.common) {
+        var keepSize=rules[0].groupFormation.mode==='size';
+        html += '<div class="sp-slider-priority-choice" style="margin:12px 0;padding:12px;border:1px solid var(--sp-b-255-255-255-02);border-radius:10px;">'+
+          '<div style="font-size:.82rem;font-weight:700;margin-bottom:6px;">Quando o número de vagas mudar</div>'+
+          _sliderToggle('f2-slider-priority-'+phase,'Manter pessoas por grupo',keepSize,
+            'window._f2SliderPriority('+phase+',this.checked?\'size\':\'count\')',!!disabled)+
+          '<div style="font-size:.75rem;color:var(--text-muted);line-height:1.45;">'+
+          (keepSize?'O tamanho de cada grupo fica fixo; a quantidade de grupos se ajusta automaticamente.':
+            'A quantidade de grupos fica fixa; o número de pessoas em cada grupo se ajusta automaticamente.')+
+          '</div></div>';
+      }
     }
     function preview(rule,index,data) {
       var grid=_capacityField('category-capacity-grid');

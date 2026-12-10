@@ -1,3 +1,9 @@
+## 2.7.159 — 10/dez/2026 (abertura Rei/Rainha e clareza da edição)
+
+- “Cruzar grupos” aceita abertura Rei/Rainha diretamente na eliminatória. Com duas pessoas classificadas por grupo, a dupla é sempre formada por performance.
+- A organização vê a estimativa da edição guardada, com os jogos da abertura e da chave até a final e o terceiro lugar; a previsão pública usa o formato ativo até salvar a edição válida.
+- O editor mostra o carregamento padrão ao abrir e substitui os botões ambíguos de formação dos grupos por um interruptor explicado.
+
 ## 2.7.139 — 06/dez/2026 (logo e classificação final na TV)
 
 - O logo fixo da classificação volta ao tamanho original.
