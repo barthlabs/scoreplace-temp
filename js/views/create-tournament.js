@@ -526,7 +526,7 @@ window._readEstimatedGameHours = function () {
     // Um documento legado sem modo poderia ainda gerar horários por inferência
     // da duração. Gravar a escolha exibida mesmo sem tocar no toggle.
     return state.isNew || state.touched || !state.saved || !state.saved.mode
-      ? { version:1, mode:'participants', days:[], categoryWindows:[], categoryDistribution:[], categoryTimingGroups:[], categoryTimingOrders:[], categoryCourts:[], categoryOpenings:[] } : null;
+      ? { version:1, mode:'participants', days:[], categoryWindows:[], categoryDistribution:[], categoryTimingGroups:[], categoryTimingOrders:[], categoryCourts:[], categoryOpenings:[], autoCourtPriority:false, categoryPriority:[], categoryAllocation:[] } : null;
   }
   var automatic=Object.prototype.hasOwnProperty.call(state,'autoCourtPriority') ? state.autoCourtPriority===true :
     state.saved?.autoCourtPriority===true || !!state.isNew && !state.saved;
@@ -578,6 +578,10 @@ window._readEstimatedGameHours = function () {
       .forEach(function(row){if(!order.includes(row.category))order.push(row.category);});
     return {day:day,categories:order};
   });
+  var categoryAllocation=automatic ? days.map(function(day){
+    return {day:day,mode:state.categoryAllocationByDay?.[day] ||
+      (state.saved?.categoryAllocation || []).find(function(row){return row.day===day;})?.mode || 'compact'};
+  }) : [];
   if (categoryWindows.some(function (item) {
     var global = result.find(function (day) { return day.day === item.day; });
     return !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.startTime || '') || !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.endTime || '') ||
@@ -622,7 +626,7 @@ window._readEstimatedGameHours = function () {
     return {error:message && message!==name ? message : 'Revise o dia e as categorias das relações de ordem.'};
   }
   return { version:1, mode:'organizer', days:result, categoryWindows:categoryWindows,
-    autoCourtPriority:automatic,categoryPriority:categoryPriority,
+    autoCourtPriority:automatic,categoryPriority:automatic?categoryPriority:[],categoryAllocation:categoryAllocation,
     categoryDistribution:automatic?[]:categoryDistribution,categoryTimingGroups:automatic?[]:categoryTimingGroups,
     categoryTimingOrders:automatic?[]:categoryTimingOrders,categoryCourts:automatic?[]:categoryCourts,
     categoryOpenings:automatic?[]:categoryOpenings };
@@ -635,7 +639,7 @@ window._captureEstimatedGameHoursDraft = function () {
   if(!state || state.locked) return null;
   var draft=JSON.parse(JSON.stringify(state.saved || {}));
   draft.version=1;draft.mode=state.mode || draft.mode || 'participants';
-  if(draft.mode!=='organizer') return Object.assign(draft,{days:[],categoryWindows:[]});
+  if(draft.mode!=='organizer') return Object.assign(draft,{days:[],categoryWindows:[],autoCourtPriority:false,categoryPriority:[],categoryAllocation:[]});
   var days=typeof window._estimatedGameDays==='function' ? window._estimatedGameDays() : [];
   if(!days.length) days=(draft.days || []).map(function(row){return row.day;});
   draft.days=days.map(function(day){
@@ -660,10 +664,13 @@ window._captureEstimatedGameHoursDraft = function () {
       rows.slice().sort(function(a,b){return a.startTime.localeCompare(b.startTime);}).forEach(function(row){if(!order.includes(row.category))order.push(row.category);});
       return {day:day,categories:order};
     });
+    draft.categoryAllocation=days.map(function(day){return {day:day,mode:state.categoryAllocationByDay?.[day] ||
+      (draft.categoryAllocation || []).find(function(row){return row.day===day;})?.mode || 'compact'};});
     draft.categoryCourts=[];draft.categoryOpenings=[];draft.categoryDistribution=[];
     draft.categoryTimingGroups=[];draft.categoryTimingOrders=[];delete draft.interleavedPlan;
     return draft;
   }
+  draft.categoryPriority=[];draft.categoryAllocation=[];
   var courts=new Map((draft.categoryCourts || []).map(function(row){return [row.category+'\u0000'+row.day,row];}));
   Object.keys(state.courtsByKey || {}).forEach(function(key){
     var value=state.courtsByKey[key];

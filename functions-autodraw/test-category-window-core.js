@@ -29,6 +29,18 @@ distributed.scheduleWindow.categoryDistribution = [
 ];
 assert.equal(validate(distributed, HttpsError).length, 3,
   'a preferência de distribuição é persistida junto da agenda');
+const automatic=structuredClone(t);
+Object.assign(automatic.scheduleWindow,{mode:'organizer',autoCourtPriority:true,
+  categoryPriority:[{day,categories:['Diamante','Ouro','Prata']}],categoryAllocation:[{day,mode:'spread'}]});
+assert.equal(validate(automatic,HttpsError).length,3,'prioridade e repartição automática chegam ao servidor');
+for(const allocation of [[{day,mode:'wrong'}],[{day,mode:'compact'},{day,mode:'spread'}],
+  [{day:'2026-11-14',mode:'spread'}]]) {
+  const invalid=structuredClone(automatic);invalid.scheduleWindow.categoryAllocation=allocation;
+  assert.throws(()=>validate(invalid,HttpsError),/Uso das quadras por dia inválido/);
+}
+const invalidPriority=structuredClone(automatic);
+invalidPriority.scheduleWindow.categoryPriority[0].categories=['Diamante','Diamante'];
+assert.throws(()=>validate(invalidPriority,HttpsError),/Prioridade das categorias inválida/);
 const timing=structuredClone(distributed);
 timing.scheduleWindow.categoryTimingGroups=[{day,categories:['Diamante','Ouro'],align:'both'}];
 assert.equal(validate(timing,HttpsError).length,3,'alinhamento válido pode acompanhar as janelas');

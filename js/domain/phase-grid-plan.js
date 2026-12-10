@@ -973,7 +973,7 @@
     return (!tile.requiredDay || tile.requiredDay===day) && (!tile.windows?.length ||
       tile.windows.some(row=>row.day===day && start>=minutes(row.startTime) && start+tile.duration<=minutes(row.endTime)));
   }
-  function arrange(jobs,days,courts,spread,allowOverflow,finishPlacedCategories) {
+  function arrange(jobs,days,courts,spread,allowOverflow,finishPlacedCategories,allocationByDay) {
     var categories=Array.from(new Set(jobs.map(job=>job.category))).sort((a,b)=>{
       var first=jobs.find(job=>job.category===a),second=jobs.find(job=>job.category===b);
       return (first?.schedulePriority ?? Infinity)-(second?.schedulePriority ?? Infinity);
@@ -1047,9 +1047,24 @@
             remaining.get(job)===0 && readyAt.get(job)<=at && waveStartFloor(job,placed)<=at &&
             !pending.some(other=>other!==job && issuedBefore(other,job)));
           if (!ready.length) continue;
-          if(ready.some(job=>Number.isFinite(job.exactAt) || Number.isFinite(job.openingAt))) ready.sort((a,b)=>
-            Number.isFinite(b.openingAt)-Number.isFinite(a.openingAt) || Number.isFinite(b.exactAt)-Number.isFinite(a.exactAt));
-          var item=ready[spread ? (cursor++ % ready.length) : 0];
+          var daily=allocationByDay?.get(day.day),distributing=daily?.mode==='spread';
+          if(daily){
+            var dayCategories=daily.categories || categories,occupied=new Map();
+            placed.forEach(tile=>{
+              if(tile.day===day.day && absoluteDay(tile.day)+minutes(tile.startTime)<=at &&
+                  absoluteDay(tile.day)+minutes(tile.startTime)+tile.duration>at)
+                occupied.set(tile.category,(occupied.get(tile.category) || 0)+1);
+            });
+            ready.sort((a,b)=>Number.isFinite(b.openingAt)-Number.isFinite(a.openingAt) ||
+              Number.isFinite(b.exactAt)-Number.isFinite(a.exactAt) ||
+              (distributing ? (occupied.get(a.category) || 0)-(occupied.get(b.category) || 0) : 0) ||
+              dayCategories.indexOf(a.category)-dayCategories.indexOf(b.category) ||
+              a.phaseIndex-b.phaseIndex || a.wave-b.wave || a.groupNumber-b.groupNumber || a.sequence-b.sequence);
+          } else if(ready.some(job=>Number.isFinite(job.exactAt) || Number.isFinite(job.openingAt))) {
+            ready.sort((a,b)=>Number.isFinite(b.openingAt)-Number.isFinite(a.openingAt) ||
+              Number.isFinite(b.exactAt)-Number.isFinite(a.exactAt));
+          }
+          var item=ready[distributing ? 0 : spread ? (cursor++ % ready.length) : 0];
           pending.splice(pending.indexOf(item),1);
           var finish=at+item.duration;
           lanes[court]=finish;
@@ -1338,6 +1353,12 @@
       var jobs=projection.jobs.map((job,i)=>{var tile=Object.assign({},job,{id:'p'+i,duration:v2Duration(job,Object.assign({},t,{phases:projection.phases}),plan,alternating)});delete tile.matchIds;return tile;});
       var configuredWindows=t.scheduleWindow?.categoryWindows || [];
       var automatic=t.scheduleWindow?.autoCourtPriority===true;
+      var allocationByDay=automatic ? new Map(days.map(day=>{
+        var mode=(t.scheduleWindow?.categoryAllocation || []).find(row=>row.day===day.day)?.mode || 'compact';
+        var order=(t.scheduleWindow?.categoryPriority || []).find(row=>row.day===day.day)?.categories || [];
+        var rest=projection.jobs.map(job=>job.category).filter(category=>!order.includes(category));
+        return [day.day,{mode:mode,categories:order.concat(Array.from(new Set(rest)))}];
+      })) : null;
       var configuredCourts=automatic?[]:categoryCourts(t);
       var distribution=automatic?[]:t.scheduleWindow?.categoryDistribution || [];
       var aligned=automatic?[]:timingGroups(t);
@@ -1393,14 +1414,14 @@
           {error:'A distribuição das quadras não cumpre as relações entre categorias. Revise a grade.'} : assigned;
       }
       if(configuredWindows.length || configuredCourts.length || distribution.length || aligned.length || ordered.length || openings.length || categorySlots.length) {
-        var constrained=aligned.length ? arrangeAligned(jobs,days,courts,t) : arrange(jobs,days,courts,false,true,configuredWindows.length>0);
+        var constrained=aligned.length ? arrangeAligned(jobs,days,courts,t) : arrange(jobs,days,courts,false,true,configuredWindows.length>0,allocationByDay);
         if(constrained.error) return constrained;
         if(ordered.length) constrained=arrangeOrdered(jobs,days,courts,t,constrained);
         if(constrained.error) return constrained;
         var assessed=assessCapacity(constrained.tiles,plan,days,t);
         if(!assessed.feasible && spreadCategories.size && !aligned.length && !ordered.length && !openings.length) {
           jobs.forEach(job=>{delete job.preferredAt;});
-          var fallback=arrange(jobs,days,courts,false,true,configuredWindows.length>0);
+          var fallback=arrange(jobs,days,courts,false,true,configuredWindows.length>0,allocationByDay);
           if(!fallback.error && assessCapacity(fallback.tiles,plan,days,t).feasible) constrained=fallback;
         }
         if(openings.length) {
@@ -1455,7 +1476,8 @@
       ['categoryDistribution',(t.scheduleWindow?.categoryDistribution || []).map(r=>[r.category,r.mode])],
       ['categorySchedule',(t.categorySchedule?.slots || []).map(r=>[r.category,r.day,r.order])]);
     if(t.scheduleWindow?.autoCourtPriority===true) values.push(['autoCourtPriority',true],
-      ['categoryPriority',(t.scheduleWindow.categoryPriority || []).map(r=>[r.day,r.categories])]);
+      ['categoryPriority',(t.scheduleWindow.categoryPriority || []).map(r=>[r.day,r.categories])],
+      ['categoryAllocation',(t.scheduleWindow.categoryAllocation || []).map(r=>[r.day,r.mode])]);
     if(plan?.schedulePolicyVersion===1 && timingGroups(t).length)
       values.push(['categoryTimingGroups',timingGroups(t).map(r=>[r.day,r.align,r.categories])]);
     if(plan?.schedulePolicyVersion===1 && timingOrders(t).length)

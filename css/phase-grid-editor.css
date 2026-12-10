@@ -101,6 +101,8 @@
 .category-grid p { margin:0 0 12px; color:var(--text-muted); }
 .category-grid-auto-toggle { display:flex; align-items:center; gap:8px; width:max-content; max-width:100%; margin:8px 0; padding:8px 12px; border:1px solid var(--primary-color); border-radius:8px; color:var(--text-main); font-weight:700; cursor:pointer; }
 .category-grid-auto-toggle input { width:19px; height:19px; flex:none; }
+.category-grid-allocation { display:flex; align-items:center; gap:8px; margin:0 0 8px 54px; color:var(--text-main); font-size:.78rem; font-weight:700; }
+.category-grid-allocation select { max-width:230px; padding:6px; }
 .category-grid-palette { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
 .category-grid-source { min-height:42px; padding:8px 12px; border:1px solid var(--primary-color); border-radius:8px; background:var(--bg-dark); color:var(--text-main); cursor:grab; }
 .category-grid-days { display:flex; gap:12px; overflow-x:auto; padding-bottom:8px; }

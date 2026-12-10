@@ -149,6 +149,55 @@ if (require.main===module) {
   assert.deepEqual(groupsOf('Masc B- C+').filter(tile=>tile.startTime==='10:30').map(tile=>tile.court),[3,4],
     'a terceira categoria usa somente as duas quadras livres, ignorando reservas manuais antigas');
   G.assertPlan(automatic,automaticPlan.plan,[directDay],w);
+  const concentrated=directTournament(['Primeira','Segunda'],[[1,2,3,4],[5,6]]);
+  concentrated.scheduleWindow.autoCourtPriority=true;
+  concentrated.scheduleWindow.categoryPriority=[{day:directDay.day,categories:['Primeira','Segunda']}];
+  concentrated.scheduleWindow.categoryAllocation=[{day:directDay.day,mode:'compact'}];
+  const concentratedPlan=G.suggestProjected(concentrated,[directDay],w);
+  assert(!concentratedPlan.error,concentratedPlan.error);
+  assert.deepEqual(['Primeira','Segunda'].map(category=>concentratedPlan.tiles.filter(tile=>
+    tile.category===category && tile.kind==='groups' && tile.startTime==='09:00').length),[4,2],
+    'concentrar dá o máximo de quadras à primeira categoria e preenche a sobra com a segunda');
+  G.assertPlan(concentrated,concentratedPlan.plan,[directDay],w);
+  const balanced=structuredClone(concentrated);
+  balanced.scheduleWindow.categoryAllocation[0].mode='spread';
+  const balancedPlan=G.suggestProjected(balanced,[directDay],w);
+  assert(!balancedPlan.error,balancedPlan.error);
+  assert.deepEqual(['Primeira','Segunda'].map(category=>balancedPlan.tiles.filter(tile=>
+    tile.category===category && tile.kind==='groups' && tile.startTime==='09:00').length),[3,3],
+    'distribuir reparte igualmente as seis quadras entre categorias prontas');
+  G.assertPlan(balanced,balancedPlan.plan,[directDay],w);
+  assert.throws(()=>G.assertPlan(balanced,concentratedPlan.plan,[directDay],w),/desatualizada/,
+    'trocar a política exige nova proposta antes de gerar jogos');
+  const threeWay=directTournament(['Primeira','Segunda','Terceira'],[[1,2,3,4],[3,4,5,6],[1,2,5,6]]);
+  threeWay.scheduleWindow.autoCourtPriority=true;
+  threeWay.scheduleWindow.categoryPriority=[{day:directDay.day,categories:threeWay.combinedCategories}];
+  threeWay.scheduleWindow.categoryAllocation=[{day:directDay.day,mode:'spread'}];
+  const threeWayPlan=G.suggestProjected(threeWay,[directDay],w);
+  assert(!threeWayPlan.error,threeWayPlan.error);
+  assert.deepEqual(threeWay.combinedCategories.map(category=>threeWayPlan.tiles.filter(tile=>
+    tile.category===category && tile.kind==='groups' && tile.startTime==='09:00').length),[2,2,2],
+    'três categorias prontas dividem igualmente seis quadras');
+  G.assertPlan(threeWay,threeWayPlan.plan,[directDay],w);
+  const nextDay={day:'2026-12-20',startTime:'09:00',endTime:'19:00'};
+  const daily=directTournament(['Primeira','Segunda','Terceira'],[[1,2,3,4],[5,6],[1,2,3,4]]);
+  daily.scheduleWindow.days=[{...directDay,endTime:'10:25'},nextDay];
+  daily.scheduleWindow.categoryWindows=daily.combinedCategories.flatMap(category=>[
+    {category,day:directDay.day,startTime:'09:00',endTime:'10:25'},
+    {category,day:nextDay.day,startTime:'09:00',endTime:'19:00'}]);
+  daily.scheduleWindow.autoCourtPriority=true;
+  daily.scheduleWindow.categoryPriority=[
+    {day:directDay.day,categories:['Primeira','Segunda','Terceira']},
+    {day:nextDay.day,categories:['Terceira','Segunda','Primeira']}];
+  daily.scheduleWindow.categoryAllocation=[
+    {day:directDay.day,mode:'compact'},{day:nextDay.day,mode:'compact'}];
+  const dailyPlan=G.suggestProjected(daily,daily.scheduleWindow.days,w);
+  assert(!dailyPlan.error,dailyPlan.error);
+  assert.deepEqual(dailyPlan.tiles.filter(tile=>tile.day===nextDay.day && tile.startTime==='09:00' &&
+    tile.kind==='groups').map(tile=>[tile.category,tile.court]),[
+      ['Terceira',1],['Terceira',2],['Terceira',3],['Terceira',4],['Segunda',5],['Segunda',6]],
+    'a prioridade invertida no segundo dia distribui as primeiras seis quadras');
+  G.assertPlan(daily,dailyPlan.plan,daily.scheduleWindow.days,w);
   const femaleElimination=releasedPlan.tiles.filter(tile=>tile.category==='Fem B+ A' && tile.kind==='elimination');
   assert.equal(femaleElimination.length,4,'duas semifinais, final e terceiro lugar estão previstos');
   assert.equal(new Set(femaleElimination.map(tile=>tile.court)).size,2,

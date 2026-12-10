@@ -1,3 +1,8 @@
+## Próximo corte web — 10/dez/2026 (política diária de quadras)
+
+- A agenda automática guarda a ordem, o primeiro horário e a escolha diária entre concentrar quadras na categoria prioritária ou distribuí-las entre categorias prontas.
+- O motor da grade usa essa política na projeção e na geração de jogos. O servidor valida os campos novos e protege a agenda contra alteração após o sorteio.
+
 ## 2.7.161 — 10/dez/2026 (horário e quadras por grupo)
 
 - O editor da grade permite escolher o dia, o horário de início e as quadras de cada grupo. Categorias podem dividir o início do dia ou ocupar quadras que vagam mais tarde.

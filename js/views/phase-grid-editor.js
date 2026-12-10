@@ -500,6 +500,9 @@
     if(!Array.isArray(stored))return placed.sort(function(a,b){return categoryRow(state,a,day).startTime.localeCompare(categoryRow(state,b,day).startTime) || categories.indexOf(a)-categories.indexOf(b);});
     return stored.filter(function(category){return placed.includes(category);}).concat(placed.filter(function(category){return !stored.includes(category);}));
   }
+  function categoryAllocationForDay(state,day){
+    return state.categoryAllocationByDay?.[day] || (state.saved?.categoryAllocation || []).find(function(row){return row.day===day;})?.mode || 'compact';
+  }
   function configuredCourtLimit(category,courtCount) {
     var format=window._f2GetConfig?.();
     if(format?.classifAtiva!==false || format?.eliminatoria?.openReiRainha!==true)return courtCount;
@@ -629,14 +632,16 @@
     var palette=categories.map(function(category){return '<button type="button" class="category-grid-source" draggable="'+(!state.locked)+'" data-category="'+encodeURIComponent(category)+'" ondragstart="window._categoryGridDragStart(event)" ondragend="window._categoryGridDragEnd()" onclick="window._categoryGridAdd(this)"'+(state.locked?' disabled':'')+'>⠿ '+esc(category)+'</button>';}).join('');
     return '<section class="category-grid" aria-label="Grade de categorias por dia e horário"><h4>Grade de categorias</h4>'
       +'<label class="category-grid-auto-toggle"><input type="checkbox" onchange="window._categoryGridSetAutomatic(this)"'+(automaticCategoryCourts(state)?' checked':'')+(state.locked?' disabled':'')+'> Distribuir quadras automaticamente pela ordem das categorias</label>'
-      +'<p>'+(automaticCategoryCourts(state)?'Defina o horário mínimo e a prioridade de entrada. A grade dá as quadras livres à primeira categoria pronta, depois à seguinte, e recalcula cada fase.':'Arraste uma categoria para o dia e horário. O término é calculado pelos jogos e quadras. No pré-sorteio, confira esta mesma agenda antes de sortear.')+'</p>'
+      +'<p>'+(automaticCategoryCourts(state)?'Defina o horário mínimo, a ordem e como repartir as quadras em cada dia. Concentrar tenta terminar primeiro a categoria prioritária; distribuir mantém as categorias prontas jogando em paralelo. Quadras livres recebem jogos da próxima categoria.':'Arraste uma categoria para o dia e horário. O término é calculado pelos jogos e quadras. No pré-sorteio, confira esta mesma agenda antes de sortear.')+'</p>'
       +'<div class="category-grid-palette" aria-label="Categorias para alocar">'+palette+'</div>'
       +'<div id="category-grid-message" role="status">'+esc(capacityWarning)+'</div><div class="category-grid-days">'
       +days.map(function(day){
         var schedule=dayRow(state,day), start=model.minutes(schedule.startTime || '00:00'),end=model.minutes(schedule.endTime || '00:00');
         var span=Math.max(120,end-start),height=Math.max(220,span*categoryPixelsPerMinute), rows=categoryPriorityForDay(state,day,categories).map(function(category){return {category:category,row:categoryRow(state,category,day)};});
         var markers=[];for(var minute=0;minute<=span;minute+=60) markers.push('<div class="category-grid-hour" data-time="'+String(Math.floor((start+minute)/60)).padStart(2,'0')+':'+String((start+minute)%60).padStart(2,'0')+'" style="top:'+minute*categoryPixelsPerMinute+'px">'+String(Math.floor((start+minute)/60)).padStart(2,'0')+':'+String((start+minute)%60).padStart(2,'0')+'</div>');
+        var allocation=categoryAllocationForDay(state,day);
         return '<div class="category-grid-day"><h5>'+esc(day)+' · '+esc(schedule.startTime || '—')+'–'+esc(schedule.endTime || '—')+'</h5>'
+          +(automaticCategoryCourts(state)?'<label class="category-grid-allocation">Uso das quadras <select class="form-control" data-day="'+day+'" onchange="window._categoryGridSetAllocation(this)"'+(state.locked?' disabled':'')+'><option value="compact"'+(allocation==='compact'?' selected':'')+'>Concentrar categorias</option><option value="spread"'+(allocation==='spread'?' selected':'')+'>Distribuir entre categorias</option></select></label>':'')
           +(automaticCategoryCourts(state) && rows.length?'<div class="category-grid-priority" aria-label="Ordem de entrada das categorias">'+rows.map(function(item,index){return '<div class="category-grid-priority-item"><b>'+(index+1)+'. '+esc(item.category)+'</b><label>Desde <input type="time" value="'+esc(item.row.startTime)+'" data-category="'+encodeURIComponent(item.category)+'" data-day="'+day+'" onchange="window._categoryGridPriorityTime(this)"'+(state.locked?' disabled':'')+'></label>'+(state.locked?'':'<button type="button" onclick="window._categoryGridMovePriority(this,-1)" data-category="'+encodeURIComponent(item.category)+'" data-day="'+day+'" aria-label="Antecipar '+esc(item.category)+'"'+(index===0?' disabled':'')+'>↑</button><button type="button" onclick="window._categoryGridMovePriority(this,1)" data-category="'+encodeURIComponent(item.category)+'" data-day="'+day+'" aria-label="Adiar '+esc(item.category)+'"'+(index===rows.length-1?' disabled':'')+'>↓</button>')+'</div>';}).join('')+'</div>':'')
           +'<details class="category-grid-scheduled-panel" data-day="'+day+'"'+(state.cardsExpandedByDay?.[day]?' open':'')+'><summary onclick="window._categoryGridToggleCards(this.parentElement,!this.parentElement.open)">'+rows.length+' categoria'+(rows.length===1?'':'s')+' na grade · '+(state.cardsExpandedByDay?.[day]?'Ocultar ajustes':'Mostrar ajustes')+'</summary><div class="category-grid-scheduled">'+rows.map(function(item){
             var selected=categoryCourtSelection(state,item.category,day,previewTiles,courtCount);
@@ -712,6 +717,13 @@
     if(at<0 || next<0 || next>=order.length)return;
     order[at]=order[next];order[next]=category;
     state.categoryPriorityByDay=state.categoryPriorityByDay || {};state.categoryPriorityByDay[day]=order;
+    state.touched=true;window._categoryGridRefresh();
+  };
+  window._categoryGridSetAllocation=function(input){
+    var state=window._estimatedGameHoursState;
+    if(!state || state.locked || !automaticCategoryCourts(state) || !['compact','spread'].includes(input.value))return;
+    state.categoryAllocationByDay=state.categoryAllocationByDay || {};
+    state.categoryAllocationByDay[input.dataset.day]=input.value;
     state.touched=true;window._categoryGridRefresh();
   };
   window._categoryGridPriorityTime=function(input){
@@ -1089,6 +1101,7 @@
           categoryDistribution:(tournament.scheduleWindow.categoryDistribution || []).filter(function(row){return placedSet.has(row.category);}),
           categoryOpenings:(tournament.scheduleWindow.categoryOpenings || []).filter(function(row){return placedSet.has(row.category);}),
           categoryPriority:(tournament.scheduleWindow.categoryPriority || []).map(function(row){return {day:row.day,categories:row.categories.filter(function(category){return placedSet.has(category);})};}),
+          categoryAllocation:(tournament.scheduleWindow.categoryAllocation || []).filter(function(row){return days.some(function(day){return day.day===row.day;});}),
           categoryTimingGroups:[],categoryTimingOrders:[]
         });
         delete tournament.scheduleWindow.interleavedPlan;

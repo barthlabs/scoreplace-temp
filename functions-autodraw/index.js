@@ -6884,6 +6884,9 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
       const existingCategoryTimingOrders = (t.scheduleWindow && t.scheduleWindow.categoryTimingOrders) || [];
       const existingCategoryCourts = (t.scheduleWindow && t.scheduleWindow.categoryCourts) || [];
       const existingCategoryOpenings = (t.scheduleWindow && t.scheduleWindow.categoryOpenings) || [];
+      const existingAutoCourtPriority = t.scheduleWindow?.autoCourtPriority === true;
+      const existingCategoryPriority = t.scheduleWindow?.categoryPriority || [];
+      const existingCategoryAllocation = t.scheduleWindow?.categoryAllocation || [];
       const daysChanged = patch.scheduleWindow !== undefined &&
         patch.scheduleWindow.days !== undefined &&
         !_configAtiva.igual((t.scheduleWindow && t.scheduleWindow.days) || [], patch.scheduleWindow.days);
@@ -6916,7 +6919,10 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
             !_configAtiva.igual(existingCategoryTimingGroups,validatedWindow.categoryTimingGroups || []) ||
             !_configAtiva.igual(existingCategoryTimingOrders,validatedWindow.categoryTimingOrders || []) ||
             !_configAtiva.igual(existingCategoryCourts,validatedWindow.categoryCourts || []) ||
-            !_configAtiva.igual(existingCategoryOpenings,validatedWindow.categoryOpenings || [])))) {
+            !_configAtiva.igual(existingCategoryOpenings,validatedWindow.categoryOpenings || []) ||
+            existingAutoCourtPriority !== (validatedWindow.autoCourtPriority === true) ||
+            !_configAtiva.igual(existingCategoryPriority,validatedWindow.categoryPriority || []) ||
+            !_configAtiva.igual(existingCategoryAllocation,validatedWindow.categoryAllocation || [])))) {
           if (hasDraw && !fast8Prepared.futureOnly) throw new HttpsError('failed-precondition', 'A grade de jogos publicados não pode mudar depois do sorteio.');
           const effectiveTournament = Object.assign({}, t, patch,{scheduleWindow:validatedWindow});
           if (original?.groupAssignments?.length && !Object.hasOwn(proposed || {},'groupAssignments'))
@@ -6997,13 +7003,16 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
       const oldWindowForCompare = { days: (t.scheduleWindow && t.scheduleWindow.days) || [], categoryWindows: existingCategoryWindows,
         categoryDistribution:existingCategoryDistribution,categoryTimingGroups:existingCategoryTimingGroups,
         categoryTimingOrders:existingCategoryTimingOrders,categoryCourts:existingCategoryCourts,
-        categoryOpenings:existingCategoryOpenings };
+        categoryOpenings:existingCategoryOpenings,autoCourtPriority:existingAutoCourtPriority,
+        categoryPriority:existingCategoryPriority,categoryAllocation:existingCategoryAllocation };
       const newWindowForCompare = { days: (validatedWindow && validatedWindow.days) || [], categoryWindows: (validatedWindow && validatedWindow.categoryWindows) || [],
         categoryDistribution:(validatedWindow && validatedWindow.categoryDistribution) || [],
         categoryTimingGroups:(validatedWindow && validatedWindow.categoryTimingGroups) || [],
         categoryTimingOrders:(validatedWindow && validatedWindow.categoryTimingOrders) || [],
         categoryCourts:(validatedWindow && validatedWindow.categoryCourts) || [],
-        categoryOpenings:(validatedWindow && validatedWindow.categoryOpenings) || [] };
+        categoryOpenings:(validatedWindow && validatedWindow.categoryOpenings) || [],
+        autoCourtPriority:validatedWindow?.autoCourtPriority === true,
+        categoryPriority:validatedWindow?.categoryPriority || [],categoryAllocation:validatedWindow?.categoryAllocation || [] };
       if (hasDraw && patch.scheduleWindow !== undefined && !_configAtiva.igual(oldWindowForCompare, newWindowForCompare)) {
         throw new HttpsError('failed-precondition', 'Horários de jogos já publicados não podem mudar depois do sorteio.');
       }
@@ -7019,7 +7028,8 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
           _configAtiva.igual(oldWindowForCompare, newWindowForCompare);
         const knownPatch = Object.keys(patch.scheduleWindow).every((key) =>
           key === 'version' || key === 'days' || key === 'categoryWindows' || key === 'categoryDistribution' ||
-          key === 'categoryTimingGroups' || key === 'categoryTimingOrders' || key === 'categoryCourts' || key === 'categoryOpenings');
+          key === 'categoryTimingGroups' || key === 'categoryTimingOrders' || key === 'categoryCourts' || key === 'categoryOpenings' ||
+          key === 'autoCourtPriority' || key === 'categoryPriority' || key === 'categoryAllocation');
         const sameVersion = patch.scheduleWindow.version === undefined ||
           (existingSchedule && patch.scheduleWindow.version === existingSchedule.version) ||
           (existingSchedule && existingSchedule.version === undefined && patch.scheduleWindow.version === 1);
