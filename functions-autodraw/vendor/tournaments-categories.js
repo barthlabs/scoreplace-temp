@@ -1270,6 +1270,9 @@ window._buildDurationForecast = function(t) {
     if (d.teamsPerCategory) _summary.push(d.teamsPerCategory + (d.teamsPerCategory === 1 ? ' time' : ' times'));
     _summary.push(d.matches + (d.matches === 1 ? ' jogo' : ' jogos'));
     var partsLbl = _summary.join(' · ');
+    var stagesLbl = Array.isArray(d.phaseMatches) && d.phaseMatches.length > 1
+      ? d.phaseMatches.map(function(stage){ return stage.matches+' '+(stage.matches===1?'jogo':'jogos')+' '+stage.label; }).join(' + ')
+      : '';
     var rb = (typeof window._photoReadBox === 'function')
       ? window._photoReadBox()
       : { bg: 'rgba(0,0,0,0.5)', fg: '#f1f5f9', border: 'rgba(255,255,255,0.12)' };
@@ -1291,6 +1294,7 @@ window._buildDurationForecast = function(t) {
             '<span style="font-size:0.95rem;font-weight:800;color:' + rb.fg + ' !important;">' + _titleLbl + '</span>' +
           '</div>' +
           '<span style="font-size:0.72rem;font-weight:600;opacity:0.82;color:' + rb.fg + ' !important;">' + partsLbl + '</span>' +
+          (stagesLbl ? '<span style="font-size:0.68rem;font-weight:600;opacity:0.72;color:' + rb.fg + ' !important;">' + stagesLbl + '</span>' : '') +
         '</div>' +
         '<div style="margin-left:auto;display:flex;align-items:flex-end;gap:6px;flex-shrink:0;">' +
           _seg('dias', dd) + _colon + _seg('horas', hh) + _colon + _seg('min', mm) +

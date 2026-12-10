@@ -1556,7 +1556,11 @@
     var value;
     try {
       var projection=project(t,ctx), first=projection.phases[0];
-      if(first?.kind!=='classification' || first.classification?.structure!=='groups') return null;
+      // A previsão pública deve seguir todas as fases materializadas, inclusive
+      // torneios cuja primeira partida já pertence à eliminatória.
+      if(first?.kind!=='elimination' &&
+         (first?.kind!=='classification' ||
+          (first.classification?.structure!=='groups' && !first.reiRainha && !first.superEight))) return null;
       var days=t.scheduleWindow?.days?.length ? t.scheduleWindow.days : [{day:'2000-01-01',startTime:'00:00',endTime:'23:59'}];
       var effective=Object.assign({},t,{phases:projection.phases});
       var tiles,plan;
@@ -1574,11 +1578,19 @@
           spans.set(day,{lo:span?Math.min(span.lo,lo):lo,hi:span?Math.max(span.hi,hi):hi});
         }
       });
-      var rotation=first.classification?.partnerRotation==='groups' || !!first.superEight;
+      var rotation=first.classification?.partnerRotation==='groups' || !!first.reiRainha || !!first.superEight;
       var teamSize=rotation?1:Math.max(1,Number(t.teamSize)|| (t.fmt2.disputa==='dupla'?2:1));
+      var phaseMatches=projection.phases.map(function(phase,index){
+        return {label:phase.reiRainha?'Rei/Rainha':phase.kind==='elimination'?'Eliminatória':'Classificatória',
+          matches:projection.jobs.filter(job=>job.phaseIndex===index).reduce((n,job)=>n+job.games,0)};
+      }).filter(row=>row.matches>0);
       value={realCount:projection.people,unitCount:Math.floor(projection.people/teamSize),pairCount:teamSize===2?Math.floor(projection.people/2):0,rotation:rotation,
         matches:projection.jobs.reduce((n,job)=>n+job.games,0),minutes:Array.from(spans.values()).reduce((n,span)=>n+span.hi-span.lo,0),
-        categories:projection.capacities.length,format:'Fase de Grupos',timingVersion:plan.timingVersion || 1,
+        phaseMatches:phaseMatches,
+        categories:projection.capacities.length,
+        format:first.kind==='elimination' ? 'Eliminatórias Simples' :
+          first.reiRainha ? 'Rei/Rainha + Eliminatórias' : 'Fase de Grupos',
+        timingVersion:plan.timingVersion || 1,
         endAtLocal:Number.isFinite(lastEnd)?new Date(lastEnd*60000).toISOString().slice(0,16):null};
     }catch(error){value={error:error.message};}
     operationEstimates.set(t,{key:key,value:value});return value;

@@ -20,4 +20,51 @@ const publishedEnd=publishedTiles.reduce((last,tile)=>Math.max(last,Date.parse(t
 assert.equal(G.estimateOperation(published,w).endAtLocal,new Date(publishedEnd).toISOString().slice(0,16),'depois do sorteio usa o plano salvo');
 const draft={...t,scheduleWindow:{days:D,interleavedPlan:frozen.plan}};assert.equal(G.estimateOperation(draft,w).minutes,440,'proposta não sorteada adota política nova');
 const broken=structuredClone(t);broken.maxParticipantsByCategory['Categoria B']=3;assert(G.estimateOperation(broken,w).error,'não inventa47jogos se configuração inválida');
+// A ficha pública precisa contar as chaves independentes até a decisão do título,
+// inclusive o terceiro lugar, e usar a agenda de quadras em vez de uma chave
+// fictícia contendo todas as duplas de todas as categorias.
+const categories=['A','B','C','D','E','F','G'],sizes=[16,16,32,16,8,16,16];
+const format=w.FORMAT2.defaultConfig('Beach Tennis');
+Object.assign(format,{classifAtiva:false,disputa:'dupla',parceria:'fixa'});
+Object.assign(format.eliminatoria,{ativa:true,openReiRainha:false,reiRainhaCut:2,
+  politicaDaChave:'repescagem',terceiro:true,formacao:'performance',semeadura:'performance',linhas:1,dupla:false});
+const eventDays=[{day:'2026-12-19',startTime:'09:00',endTime:'19:00'},
+  {day:'2026-12-20',startTime:'09:00',endTime:'19:00'}];
+const event={fmt2:format,sport:'Beach Tennis',teamSize:2,combinedCategories:categories,
+  maxParticipantsByCategory:Object.fromEntries(categories.map((name,index)=>[name,sizes[index]])),
+  courtCount:6,gameDuration:25,callTime:5,warmupTime:5,setupScope:'first_round',
+  scheduleWindow:{days:eventDays}};
+const projected=G.project(event,w);
+assert.deepEqual(categories.map(name=>projected.jobs.filter(job=>job.category===name).reduce((sum,job)=>sum+job.games,0)),
+  [8,8,16,8,4,8,8],'sete chaves incluem final e terceiro lugar por categoria');
+const full=G.estimateOperation(event,w);
+assert.equal(full.matches,60);
+assert.equal(full.minutes,350,'6 quadras e etapas por categoria: 5h50, não 7h35 de uma chave única');
+assert.equal(full.endAtLocal,'2026-12-19T14:50');
+const opening=structuredClone(event);opening.fmt2.eliminatoria.openReiRainha=true;
+const openingProjection=G.project(opening,w);
+assert.deepEqual([0,1].map(index=>openingProjection.jobs.filter(job=>job.phaseIndex===index).reduce((sum,job)=>sum+job.games,0)),
+  [90,29],'Rei/Rainha: 30 grupos × 3 jogos; eliminatória inclui semifinais, finais e terceiros lugares');
+assert.deepEqual(categories.map(name=>[0,1].map(index=>openingProjection.jobs.filter(job=>job.category===name && job.phaseIndex===index)
+  .reduce((sum,job)=>sum+job.games,0))),
+  [[12,4],[12,4],[24,8],[12,4],[6,1],[12,4],[12,4]],
+  'quartetos de 8/16/32 pessoas geram 6/12/24 preliminares e toda a chave até a final');
+const openingForecast=G.estimateOperation(opening,w);
+assert.equal(openingForecast.matches,119);
+assert.deepEqual(openingForecast.phaseMatches,[{label:'Rei/Rainha',matches:90},{label:'Eliminatória',matches:29}]);
+assert.equal(openingForecast.minutes,600);
+assert.equal(openingForecast.pairCount,0,'rodízio não é rotulado como 60 duplas fixas');
+assert.equal(openingForecast.format,'Rei/Rainha + Eliminatórias');
+const bothPairs=structuredClone(opening);bothPairs.fmt2.eliminatoria.reiRainhaCut=4;
+const bothPairProjection=G.project(bothPairs,w);
+assert.deepEqual([0,1].map(index=>bothPairProjection.jobs.filter(job=>job.phaseIndex===index).reduce((sum,job)=>sum+job.games,0)),
+  [90,60],'quatro classificados por grupo preservam os 90 jogos de abertura e ampliam a chave');
+assert.equal(G.estimateOperation(bothPairs,w).matches,150);
+assert.deepEqual(G.estimateOperation(bothPairs,w).phaseMatches,[{label:'Rei/Rainha',matches:90},{label:'Eliminatória',matches:60}]);
+const browserWindow=require('./headless').window;
+browserWindow.ScoreplacePhaseGridPlan={estimateOperation:()=>openingForecast};
+const card=browserWindow._buildDurationForecast(opening);
+assert.match(card,/120 participantes · 119 jogos/);
+assert.match(card,/90 jogos Rei\/Rainha \+ 29 jogos Eliminatória/);
+assert.doesNotMatch(card,/60 duplas/,'rodízio não expõe pares fixos fictícios no cartão');
 console.log('✓ estimativa: 92 jogos, 7h20, preparo35/35, legado congelado7h10, memoização e zero mutações ('+elapsed.toFixed(1)+'ms inicial)');
