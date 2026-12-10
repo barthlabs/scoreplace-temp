@@ -1,3 +1,4 @@
+// 2.7.169 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // Próximo corte web — A organização define, em cada dia da agenda automática, a ordem e o primeiro horário das categorias e escolhe entre concentrar as quadras na primeira categoria pronta ou distribuí-las entre as categorias que já podem jogar. As categorias seguintes aproveitam quadras livres; a previsão e o salvamento preservam essa escolha.
 // 2.7.168 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.167 — Atualização consolidada de produção com as correções validadas desde a última publicação.
