@@ -10,7 +10,8 @@ const {chromium}=require('@playwright/test');
     await page.setContent('<style>:root{--bg-card:#205d88;--bg-dark:#164467;--border-color:#90b4ce;--primary-color:#e8f2ff;--text-main:white;--text-muted:#d8e8f4}</style>'+
       '<input id="tourn-court-count" value="6"><div id="grid"></div>');
     await page.addStyleTag({path:path.resolve(__dirname,'../css/phase-grid-editor.css')});
-    await page.evaluate(()=>{window.ScoreplacePhaseGridPlan={minutes(value){const [h,m]=value.split(':').map(Number);return h*60+m;}};});
+    await page.evaluate(()=>{window.ScoreplacePhaseGridPlan={minutes(value){const [h,m]=value.split(':').map(Number);return h*60+m;},
+      gameStarts(tile){const at=this.minutes(tile.startTime);return tile.games===3?[at,at+35,at+60]:[at];},groupLabel(tile){return String(tile.groupNumber);}};});
     await page.addScriptTag({path:path.resolve(__dirname,'../js/views/phase-grid-editor.js')});
     await page.evaluate(()=>{
       window._getCreateFormCategoryData=()=>({combinedCategories:['Feminino B','Feminino BC']});
@@ -28,9 +29,8 @@ const {chromium}=require('@playwright/test');
       window.renderGrid();
     });
     assert.equal(await page.locator('.category-grid-court-heads span').count(),6);
-    const initial=await page.evaluate(()=>{const lane=document.querySelector('.category-grid-lane').getBoundingClientRect();
-      const card=document.querySelector('.category-grid-position').getBoundingClientRect();return {lane:lane.width,card:card.width};});
-    assert(Math.abs(initial.card/initial.lane-4/6)<0.002,'cartão ocupa quatro colunas e deixa duas visivelmente livres');
+    assert.equal(await page.locator('.category-grid-lane .category-grid-game').count(),16,
+      'doze partidas de quatro grupos e quatro eliminatórias aparecem nas quadras');
     assert.equal(await page.locator('.category-grid-court-count input').getAttribute('max'),'4');
     await page.evaluate(()=>{window._phaseCallOrderState=null;window._categoryGridAdd({dataset:{category:encodeURIComponent('Feminino BC')}});window.renderGrid();});
     assert.deepEqual(await page.evaluate(()=>[window._estimatedGameHoursState.courtsByKey['Feminino B\0'+'2026-12-19'],
@@ -49,9 +49,13 @@ const {chromium}=require('@playwright/test');
       window.renderGrid();
     });
     assert.deepEqual(await page.evaluate(()=>window._estimatedGameHoursState.openingsByCategory['Feminino BC'].courts),[5,6]);
-    const masculine=await page.locator('.category-grid-card[data-category="Feminino%20BC"]').locator('..').boundingBox();
-    const laneAfter=await page.locator('.category-grid-lane').boundingBox();
-    assert(Math.abs((masculine.x-laneAfter.x)/laneAfter.width-4/6)<0.01,'cartão solto na quinta coluna aparece nas quadras 5 e 6');
+    await page.evaluate(()=>{
+      window._phaseCallOrderState={tiles:[5,6].map((court,index)=>({category:'Feminino BC',day:'2026-12-19',phaseIndex:0,
+        kind:'groups',groupNumber:index+1,startTime:'09:00',duration:85,games:3,court}))};window.renderGrid();
+    });
+    const masculine=await page.locator('.category-grid-game[data-category="Feminino%20BC"][data-court="5"]').first().boundingBox();
+    const laneAfter=await page.locator('.category-grid-lane').first().boundingBox();
+    assert(Math.abs((masculine.x-laneAfter.x)/laneAfter.width-4/6)<0.01,'jogo solto na quinta coluna aparece na quadra 5');
     console.log('✓ Chromium: seis colunas físicas, duas livres, limite de quatro e ajuste 3+3 → 4+2.');
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

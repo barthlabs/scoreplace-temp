@@ -467,9 +467,8 @@
       var last=Math.max.apply(null,own.map(function(tile){return model.minutes(tile.startTime)+Number(tile.duration || 0);}));
       var clock=function(minute){return String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');};
       var games=own.reduce(function(sum,tile){return sum+Number(tile.games || 1);},0);
-      var courts=new Set(own.map(function(tile){return tile.court;}).filter(Boolean)).size;
       var label=directMonarch && index===0?'Rei/Rainha':own[0].kind==='groups'?'Classificatória':'Eliminatória';
-      return label+' · '+games+' jogos · '+courts+' quadra'+(courts===1?'':'s')+' · '+clock(first)+'–'+clock(last);
+      return label+' · '+games+' jogos · '+clock(first)+'–'+clock(last);
     });
   }
   function categoryFinish(category,day,tiles) {
@@ -519,6 +518,24 @@
     var used=Array.from(new Set(own.map(function(tile){return Number(tile.court);}).filter(function(court){return court>=1 && court<=courtCount;}))).sort(function(a,b){return a-b;});
     return used.length ? used : Array.from({length:Math.max(1,Math.min(courtCount,categoryCourtLimit(category,day,tiles,courtCount)))},function(_,index){return index+1;});
   }
+  function categoryGameBlocks(tiles,day,start,courtCount,categories,tournament) {
+    return (tiles || []).filter(function(tile){return tile.day===day && tile.court>=1 && tile.court<=courtCount;}).flatMap(function(tile){
+      var starts=tile.kind==='groups' && tile.games===3 && model.gameStarts ? model.gameStarts(tile,tournament) : [model.minutes(tile.startTime)];
+      var end=model.minutes(tile.startTime)+Number(tile.duration || 0);
+      var group=tile.kind==='groups' ? ' · Grupo '+esc(tile.assignment?.label || model.groupLabel?.(tile) || tile.groupNumber) : '';
+      var stage=tile.kind==='groups' ? 'Rei/Rainha' : 'Eliminatória';
+      return starts.map(function(at,index){
+        var until=starts[index+1] ?? end,top=(at-start)*categoryPixelsPerMinute,blockHeight=Math.max(18,(until-at)*categoryPixelsPerMinute-2);
+        if(top+blockHeight<0)return '';
+        var game=starts.length>1 ? ' · Jogo '+(index+1)+'/3' : tile.games>1 ? ' · '+tile.games+' jogos' : '';
+        var title=tile.category+group+game+' · '+stage+' · '+clock(at)+'–'+clock(until);
+        return '<div class="category-grid-game" data-category="'+encodeURIComponent(tile.category)+'" data-court="'+tile.court+'"'+
+          ' title="'+esc(title)+'" aria-label="'+esc(title)+'" style="top:'+top+'px;left:'+((tile.court-1)*100/courtCount)+'%;width:'+(100/courtCount)+
+          '%;height:'+blockHeight+'px;--grid-hue:'+(190+(categories.indexOf(tile.category)%7)*37)+'">'+
+          '<strong>'+esc(tile.category)+group+game+'</strong><span>'+clock(at)+'–'+clock(until)+'</span></div>';
+      });
+    }).join('');
+  }
   function categoryCard(state, category, day, courtCount, days, previewTiles, selectedCourts) {
     var row=categoryRow(state,category,day), encoded=encodeURIComponent(category), key=category+'\u0000'+day;
     var preference=Object.prototype.hasOwnProperty.call(state.distributionByCategory || {},category)
@@ -528,11 +545,15 @@
     var orders=state.timingOrders || state.saved?.categoryTimingOrders || [];
     var predecessor=orders.find(function(item){return item.day===day && item.after===category && item.boundary==='after_end';})?.before || '';
     var predecessors=days.length ? (window._getCreateFormCategoryData?.().combinedCategories || []).filter(function(other){return other!==category && !!categoryRow(state,other,day);}) : [];
+    var groupTiles=previewTiles.filter(function(tile){return tile.category===category && tile.day===day && tile.kind==='groups';});
+    var firstPhase=groupTiles.length?Math.min.apply(null,groupTiles.map(function(tile){return tile.phaseIndex;})):null;
+    var openings=groupTiles.filter(function(tile){return tile.phaseIndex===firstPhase;}).sort(function(a,b){return a.startTime.localeCompare(b.startTime) || a.court-b.court;});
     return '<article class="category-grid-card" draggable="'+(!state.locked)+'" data-category="'+encoded+'" data-day="'+day+'" ondragstart="window._categoryGridDragStart(event)" ondragend="window._categoryGridDragEnd()" aria-label="'+esc(category)+' em '+day+'">'
       +'<div class="category-grid-card-head"><strong>⠿ '+esc(category)+'</strong>'
       +(state.locked?'':'<button type="button" class="cancel-x-btn category-grid-remove" title="Retirar deste dia" aria-label="Retirar '+esc(category)+' deste dia" onclick="window._categoryGridRemove(this)">×</button>')+'</div>'
       +'<small>'+estimate(category,day,previewTiles,row.startTime).map(esc).join('<br>')+'</small>'
-      +'<small>'+(openingFinish(state,category,day,previewTiles)!==null?'Abertura nas quadras ':'Quadras ')+selectedCourts.join(', ')+'</small>'
+      +(openings.length?'<small class="category-grid-group-summary">'+openings.map(function(tile){return esc(tile.startTime+' · Grupo '+(tile.assignment?.label || model.groupLabel?.(tile) || tile.groupNumber)+' na quadra '+tile.court);}).join('<br>')+'</small>':
+        '<small>Quadras '+selectedCourts.join(', ')+'</small>')
       +(state.locked?'':'<label class="category-grid-court-count">Quadras simultâneas <input type="range" min="1" max="'+Math.max(selectedCourts.length,categoryCourtLimit(category,day,previewTiles,courtCount))+'" value="'+selectedCourts.length+'" data-category="'+encoded+'" data-day="'+day+'" aria-label="Quadras simultâneas para '+esc(category)+'" onchange="window._categoryGridSetCourtCount(this)"><output>'+selectedCourts.length+'</output></label><button type="button" class="category-grid-resize" title="Arraste para ajustar as quadras" aria-label="Arraste para ajustar as quadras de '+esc(category)+'" onpointerdown="window._categoryGridResizeStart(event)">⋮</button>')
       +(state.locked?'':'<details class="category-grid-settings"><summary>Ajustar categoria</summary>')
       +'<div class="category-grid-card-fields"><label>Dia <select class="form-control" data-field="day" onchange="window._categoryGridMoveControl(this)"'+(state.locked?' disabled':'')+'>'
@@ -587,16 +608,15 @@
         var span=Math.max(120,end-start),height=Math.max(220,span*categoryPixelsPerMinute), rows=categories.flatMap(function(category){var row=categoryRow(state,category,day);return row?[{category:category,row:row}]:[];});
         var markers=[];for(var minute=0;minute<=span;minute+=60) markers.push('<div class="category-grid-hour" data-time="'+String(Math.floor((start+minute)/60)).padStart(2,'0')+':'+String((start+minute)%60).padStart(2,'0')+'" style="top:'+minute*categoryPixelsPerMinute+'px">'+String(Math.floor((start+minute)/60)).padStart(2,'0')+':'+String((start+minute)%60).padStart(2,'0')+'</div>');
         return '<div class="category-grid-day"><h5>'+esc(day)+' · '+esc(schedule.startTime || '—')+'–'+esc(schedule.endTime || '—')+'</h5>'
+          +'<div class="category-grid-scheduled">'+rows.map(function(item){
+            var selected=categoryCourtSelection(state,item.category,day,previewTiles,courtCount);
+            return '<div class="category-grid-position">'+categoryCard(state,item.category,day,courtCount,days,previewTiles,selected)+'</div>';
+          }).join('')+'</div>'
           +'<div class="category-grid-court-heads" style="--court-count:'+courtCount+'">'+Array.from({length:courtCount},function(_,index){return '<span>Quadra '+(index+1)+'</span>';}).join('')+'</div>'
           +'<div class="category-grid-lane" data-day="'+day+'" style="height:'+height+'px;--court-count:'+courtCount+'" ondragover="window._categoryGridDragOver(event)" ondragleave="window._categoryGridDragLeave(event)" ondrop="window._categoryGridDrop(event)">'
-          +'<div class="category-grid-snap-guide" hidden></div>'+markers.join('')+rows.map(function(item){
-            var selected=categoryCourtSelection(state,item.category,day,previewTiles,courtCount);
-            var first=Math.min.apply(null,selected),lastCourt=Math.max.apply(null,selected);
-            var top=Math.max(0,(model.minutes(item.row.startTime)-start)*categoryPixelsPerMinute),projected=previewTiles.filter(function(tile){return tile.category===item.category && tile.day===day;});
-            var last=openingFinish(state,item.category,day,projected) ?? categoryFinish(item.category,day,projected) ?? model.minutes(item.row.startTime);
-            var cardHeight=Math.max(96,(last-model.minutes(item.row.startTime))*categoryPixelsPerMinute);
-            return '<div class="category-grid-position" style="top:'+top+'px;left:'+((first-1)*100/courtCount)+'%;width:'+((lastCourt-first+1)*100/courtCount)+'%;height:'+cardHeight+'px">'
-              +categoryCard(state,item.category,day,courtCount,days,previewTiles,selected)+'</div>';}).join('')+'</div></div>';
+          +'<div class="category-grid-snap-guide" hidden></div>'+markers.join('')+
+          categoryGameBlocks(previewTiles,day,start,courtCount,categories,phaseState?.tournament ||
+            {gameDuration:Number((document.getElementById('tourn-game-duration') || {}).value)||25})+'</div></div>';
       }).join('')+'</div></section>';
   };
   function parallelCapacityError(state,days,categories,count) {
@@ -780,7 +800,7 @@
   window._categoryGridResizeStart=function(event) {
     if(window._estimatedGameHoursState?.locked)return;
     event.preventDefault();event.stopPropagation();
-    var position=event.currentTarget.closest('.category-grid-position'),lane=event.currentTarget.closest('.category-grid-lane');
+    var position=event.currentTarget.closest('.category-grid-position'),lane=event.currentTarget.closest('.category-grid-day')?.querySelector('.category-grid-lane');
     var input=position?.querySelector('.category-grid-court-count input');if(!lane || !input)return;
     var initial=Number(input.value),maximum=Number(input.max),courtWidth=lane.getBoundingClientRect().width/Number((document.getElementById('tourn-court-count') || {}).value || 1),startX=event.clientX;
     function move(pointer){var count=Math.max(1,Math.min(maximum,initial+Math.round((pointer.clientX-startX)/courtWidth)));
