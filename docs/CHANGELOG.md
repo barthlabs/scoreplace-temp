@@ -1,6 +1,7 @@
-## 2.7.160 — 10/dez/2026 (formação das duplas junto ao corte)
+## 2.7.160 — 10/dez/2026 (formação das duplas e sequência das categorias)
 
 - A escolha Performance/Equilíbrio fica logo abaixo de “Classificados por grupo” na abertura Rei/Rainha. Ela aparece para cortes pares acima de dois e desaparece quando só passam duas pessoas, que sempre formam a dupla por performance.
+- Na grade, a eliminatória de uma categoria pode começar assim que termina seu próprio Rei/Rainha. A fila não a posterga até terminar a abertura das demais categorias; categorias simultâneas continuam dividindo as quadras configuradas.
 
 ## 2.7.159 — 10/dez/2026 (abertura Rei/Rainha e clareza da edição)
 

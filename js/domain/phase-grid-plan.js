@@ -942,8 +942,12 @@
   }
   function arrange(jobs,days,courts,spread,allowOverflow) {
     var categories=Array.from(new Set(jobs.map(job=>job.category)));
-    var pending=jobs.slice().sort((a,b)=>a.phaseIndex-b.phaseIndex || a.wave-b.wave ||
-      categories.indexOf(a.category)-categories.indexOf(b.category) ||
+    // Em fases independentes por categoria, a eliminatória pronta precisa
+    // disputar a próxima quadra com as outras categorias. Priorizar a fase
+    // globalmente deixava todas as preliminares terminarem antes da primeira
+    // eliminatória, mesmo após o Rei/Rainha da própria categoria acabar.
+    var pending=jobs.slice().sort((a,b)=>categories.indexOf(a.category)-categories.indexOf(b.category) ||
+      a.phaseIndex-b.phaseIndex || a.wave-b.wave ||
       a.groupNumber-b.groupNumber || a.sequence-b.sequence);
     var anchors=[];
     for(var openingJob of jobs.filter(job=>Number.isFinite(job.openingAt))) {

@@ -55,6 +55,29 @@ assert.deepEqual(openingForecast.phaseMatches,[{label:'Rei/Rainha',matches:90},{
 assert.equal(openingForecast.minutes,600);
 assert.equal(openingForecast.pairCount,0,'rodízio não é rotulado como 60 duplas fixas');
 assert.equal(openingForecast.format,'Rei/Rainha + Eliminatórias');
+// Duas categorias iniciam juntas às 09:00 e dividem seis quadras (4 + 2).
+// A chave de uma categoria começa assim que seu próprio Rei/Rainha termina;
+// a preliminar da outra ainda pode estar em andamento.
+const parallel=structuredClone(opening);
+parallel.combinedCategories=categories.slice(0,2);
+parallel.maxParticipantsByCategory=Object.fromEntries(parallel.combinedCategories.map(name=>[name,16]));
+parallel.scheduleWindow={days:eventDays.slice(0,1),
+  categoryWindows:parallel.combinedCategories.map(category=>({category,day:'2026-12-19',startTime:'09:00',endTime:'19:00'})),
+  categoryCourts:[{category:parallel.combinedCategories[0],day:'2026-12-19',courts:[1,2,3,4]},
+    {category:parallel.combinedCategories[1],day:'2026-12-19',courts:[5,6]}]};
+const parallelPlan=G.suggestProjected(parallel,parallel.scheduleWindow.days,w);
+assert(!parallelPlan.error,parallelPlan.error);
+function phaseBounds(category,index){
+  const tiles=parallelPlan.tiles.filter(tile=>tile.category===category && tile.phaseIndex===index);
+  return [Math.min(...tiles.map(tile=>G.minutes(tile.startTime))),
+    Math.max(...tiles.map(tile=>G.minutes(tile.startTime)+tile.duration))];
+}
+assert.deepEqual(phaseBounds(categories[0],0),[540,625]);
+assert.deepEqual(phaseBounds(categories[0],1),[625,695],
+  'eliminatória inicia às 10:25, sem esperar o Rei/Rainha das outras categorias');
+assert.deepEqual(phaseBounds(categories[1],0),[540,710],
+  'a segunda categoria continua jogando em duas quadras');
+assert.deepEqual(phaseBounds(categories[1],1),[710,780]);
 const savedDraftShape=structuredClone(opening);
 savedDraftShape.fmt2.eliminatoria.reiRainhaCut=4;
 savedDraftShape.fmt2.eliminatoria.semeadura='grupos';
