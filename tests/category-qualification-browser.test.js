@@ -40,14 +40,16 @@ const {chromium}=require(root+'/node_modules/@playwright/test');
   await page.evaluate(code=>{
    window.checkActualSaveCapacity=new Function('categoryDataForCapacity','maxByCategoryVal','maxPartsVal',
     'const capacityRoot=document;const customCategoryCapacity=true;const capacityCategories=categoryDataForCapacity.combinedCategories;'+
-    'const allCapacityCategories=capacityCategories;const maxPerCategoryVal=16;'+
+    'const allCapacityCategories=capacityCategories;const maxPerCategoryVal=16;const editId="synthetic-root-smoke";'+
     'let alert=null;const showAlertDialog=(title,message)=>{alert={title,message};};'+
-    code+';return {maxPartsVal,maxByCategoryVal,alert};');
+    code+';return {maxPartsVal,maxByCategoryVal,alert,readinessIssue:_saveReadinessIssue};');
   },saveBlock);
   let savedCapacity=await page.evaluate(()=>checkActualSaveCapacity({combinedCategories:['Alpha','Beta']},{Alpha:16,Beta:32},48));
-  assert.deepEqual(savedCapacity,{maxPartsVal:48,maxByCategoryVal:{Alpha:16,Beta:32},alert:null},'Salvar lê os campos movidos junto aos sliders');
+  assert.deepEqual(savedCapacity,{maxPartsVal:48,maxByCategoryVal:{Alpha:16,Beta:32},alert:null,readinessIssue:null},'Salvar lê os campos movidos junto aos sliders');
   await page.locator('[data-slider-capacity] input[data-category="Alpha"]').fill('');
-  assert.equal(await page.evaluate(()=>checkActualSaveCapacity({combinedCategories:['Alpha','Beta']},{Alpha:16,Beta:32},48)),undefined,'campo vazio continua impedindo salvar');
+  assert.deepEqual(await page.evaluate(()=>checkActualSaveCapacity({combinedCategories:['Alpha','Beta']},{Alpha:16,Beta:32},48)),
+    {maxPartsVal:48,maxByCategoryVal:{Alpha:16,Beta:32},alert:null,readinessIssue:'format_incomplete'},
+    'campo vazio é guardado como configuração pendente, sem impedir Salvar');
   await page.locator('[data-slider-capacity] input[data-category="Alpha"]').fill('16');
   assert.match(await page.locator('#phase-estimate-ladder').innerText(),/Super Oito ativado/);
   assert.match(await page.locator('#phase-estimate-ladder').innerText(),/65 jogos/,'60 jogos de grupos e cinco eliminatórios com corte padrão dois');

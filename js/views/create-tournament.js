@@ -113,6 +113,7 @@ window._allowSelfDeactEl = function () {
 
 // Helper: o torneio já foi sorteado? (usado por checks de compat, ex.: monarch legado).
 window._tournamentHasDraw = function(t) {
+  if (!t) return false;
   return Number(t && t._nJogos || 0) > 0 ||
          Number(t && t._nPartes && t._nPartes.matches || 0) > 0 ||
          (Array.isArray(t.matches) && t.matches.length > 0) ||
