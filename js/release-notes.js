@@ -1,3 +1,4 @@
+// 2.7.156 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.155 — O editor organiza categorias numa grade de dias e horários com arrasto, concentração ou intercalação e término estimado pelos jogos e quadras. O pré-sorteio mostra a mesma alocação para conferência; alterações incompletas podem ser salvas para continuar depois. O botão de retirar categoria segue o padrão visual de cancelamento.
 // 2.7.154 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.153 — Atualização consolidada de produção com as correções validadas desde a última publicação.
