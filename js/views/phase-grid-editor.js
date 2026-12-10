@@ -1088,7 +1088,7 @@
       if (error) throw new Error(error);
       if (state.touched) {
         var plan = model.toPlan(state.plan, state.tiles);
-        plan.editorVersion = state.plan.editorVersion;
+        plan.editorVersion = state.plan.editorVersion || 2;
         var db = window.FirestoreDB;
         if (!db || typeof db._callFn !== 'function') throw new Error('Serviço de gravação indisponível.');
         var result = await db._callFn('updateTournamentConfiguration', {
@@ -1198,7 +1198,7 @@
     var error = model.validate(state.tiles, state.plan, daysOf(state));
     if (error) return { error:error };
     var result = model.toPlan(state.plan, state.tiles);
-    result.editorVersion = state.plan.editorVersion;
+    result.editorVersion = state.plan.editorVersion || 2;
     return result;
   };
 })();

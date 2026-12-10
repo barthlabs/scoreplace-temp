@@ -2,6 +2,7 @@
 
 - O editor da grade permite escolher o dia, o horário de início e as quadras de cada grupo. Categorias podem dividir o início do dia ou ocupar quadras que vagam mais tarde.
 - As escolhas de cada grupo são preservadas ao salvar e reabrir. A validação confere conflitos de quadra e horários antes de efetivar a grade; os horários do Ranking Social Paineiras permanecem para configuração no editor.
+- A revisão pré-sorteio conserva a versão das grades antigas e da nova grade ao gravar ajustes de quadra.
 
 ## 2.7.160 — 10/dez/2026 (formação das duplas e sequência das categorias)
 
