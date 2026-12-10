@@ -716,8 +716,8 @@
       "mode": "only"
     },
     "saveTournamentEditorDraft": {
-      "backendCommit": "45f552519676580bf3215fcaddb58244af40e818",
-      "deployedAt": "2026-12-09T19:25:21.505Z",
+      "backendCommit": "e62f61a1e365fa64a7a479c2aaca9e31c757ff1b",
+      "deployedAt": "2026-12-10T00:33:10.084Z",
       "result": "success",
       "mode": "only"
     }
