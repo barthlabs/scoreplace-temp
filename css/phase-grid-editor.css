@@ -112,10 +112,12 @@
 .category-grid-snap-guide[hidden] { display:none; }
 .category-grid-position { position:relative; z-index:1; flex:1 1 270px; min-width:230px; box-sizing:border-box; }
 .category-grid-card { height:100%; padding:8px; box-sizing:border-box; border:2px solid var(--primary-color); border-radius:8px; background:var(--bg-card); color:var(--text-main); cursor:grab; box-shadow:0 2px 8px rgba(0,0,0,.15); }
-.category-grid-game { position:absolute; z-index:1; box-sizing:border-box; display:flex; flex-direction:column; justify-content:center; gap:2px; overflow:hidden; padding:2px 5px; border:1px solid hsl(var(--grid-hue) 75% 68%); border-radius:5px; background:hsl(var(--grid-hue) 60% 28% / .94); color:#fff; font-size:.66rem; line-height:1.1; }
-.category-grid-game-elimination { border:2px solid #fbbf24; background:#704514; box-shadow:0 0 0 1px #1f2937,0 2px 6px rgba(0,0,0,.28); }
-.category-grid-game strong { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.category-grid-game span { white-space:nowrap; opacity:.9; }
+.category-grid-block { position:absolute; z-index:2; box-sizing:border-box; display:flex; flex-direction:column; justify-content:center; gap:3px; padding:6px 27px 6px 8px; border:2px solid hsl(var(--grid-hue) 75% 72%); border-radius:8px; background:hsl(var(--grid-hue) 58% 30%); color:#fff; cursor:grab; box-shadow:0 2px 6px rgba(0,0,0,.23); line-height:1.2; overflow:hidden; }
+.category-grid-block:active { cursor:grabbing; }
+.category-grid-block strong { display:block; font-size:.82rem; line-height:1.15; white-space:normal; overflow-wrap:anywhere; }
+.category-grid-block span { display:block; font-size:.68rem; line-height:1.15; white-space:normal; }
+.category-grid-block-elimination { background:hsl(var(--grid-hue) 51% 42%); border-color:hsl(var(--grid-hue) 87% 82%); }
+.category-grid-block-remove { position:absolute; top:4px; right:4px; width:20px; height:20px; padding:0; border:0; border-radius:50%; background:#c92332; color:#fff; font-size:17px; line-height:18px; cursor:pointer; }
 .category-grid-phases { display:grid; gap:4px; margin:6px 0; }
 .category-grid-phase { padding:4px 6px; border-left:3px solid hsl(200 80% 70%); border-radius:3px; background:rgba(255,255,255,.07); font-size:.72rem; line-height:1.35; }
 .category-grid-phase-elimination { border-left-color:#fbbf24; background:rgba(251,191,36,.16); font-weight:700; }

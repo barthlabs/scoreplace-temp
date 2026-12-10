@@ -71,7 +71,7 @@ window._phaseCallOrderState={tiles:[
   {category:'D',day:'2026-12-19',startTime:'09:00',duration:45,court:4}
 ]};
 html=window._categoryAllocationGridHtml({categories:['A','B','C','D'],days:['2026-12-19'],courtCount:6,state:parallelState});
-assert.match(html,/data-category="B" data-court="2"[^>]+style="top:168px;/,'jogo da categoria seguinte aparece depois do término na quadra projetada');
+assert.match(html,/data-category="B" data-day="2026-12-19" data-court="2"[^>]+style="top:168px;/,'bloco da categoria seguinte aparece depois do término na quadra projetada');
 window._phaseGridSuggest=()=>({tiles:[{category:'A',day:'2026-12-19',startTime:'09:00',duration:60,court:1},
   {category:'B',day:'2026-12-19',startTime:parallelState.categoryByKey['B\0'+'2026-12-19'].startTime,duration:30,court:2}]});
 window._categoryGridRefresh();
@@ -137,10 +137,11 @@ window._phaseCallOrderState={tiles:[1,2,3,4].map(groupNumber=>({category:'A',day
   kind:'elimination',startTime:index<2?'10:25':'11:00',duration:35,games:1,court:index%2+1,
   display:{stage:index<2?'Semifinal':index===2?'Final':'3º lugar'}})))};
 html=window._categoryAllocationGridHtml({categories:['A','B','C','D'],days:['2026-12-19'],courtCount:6,state:solo});
-assert.equal((html.match(/class="category-grid-game(?: category-grid-game-elimination)?" data-category="A"/g)||[]).length,16,'doze jogos de grupos e quatro eliminatórios ocupam a linha do tempo');
-assert.equal((html.match(/class="category-grid-game category-grid-game-elimination" data-category="A"/g)||[]).length,4,
-  'semifinais, final e terceiro lugar ficam destacados em duas quadras');
-assert.match(html,/Semifinal · A/);assert.match(html,/Final · A/);assert.match(html,/3º lugar · A/);
+assert.equal((html.match(/class="category-grid-block(?: category-grid-block-elimination)?" draggable="true" data-category="A"/g)||[]).length,3,
+  'os jogos aparecem em blocos de fase legíveis e inteiramente arrastáveis');
+assert.equal((html.match(/class="category-grid-block category-grid-block-elimination" draggable="true" data-category="A"/g)||[]).length,2,
+  'semifinais e decisões têm tonalidade diferente em duas quadras');
+assert.match(html,/A · Semifinal/);assert.match(html,/A · Final e 3º lugar/);
 assert.match(html,/category-grid-phase-elimination/,'o resumo distingue a eliminatória');
 assert.match(html,/09:00 · Grupo 1 na quadra 1/);
 assert.match(html,/type="range" min="1" max="4" value="4"/,'não oferece mais quadras que grupos simultâneos');
@@ -215,12 +216,12 @@ html=window._categoryAllocationGridHtml({categories:['A','B','C'],days:['2026-12
 assert.match(html,/09:00 · Grupo 1 na quadra 5/);
 assert.match(html,/10:25 · Grupo 3 na quadra 5/);
 assert.match(html,/12 jogos · 09:00–11:50/,'o resumo masculino cobre os quatro grupos até o fim dos jogos');
-assert.equal((html.match(/class="category-grid-game" data-category="B"/g)||[]).length,12,
-  'as doze partidas masculinas aparecem individualmente na linha do tempo');
-assert.match(html,/data-category="B" data-court="5"[^>]+style="top:0px;left:66\.66666666666667%/,
-  'primeiro jogo masculino aparece na quadra 5 sem esconder o feminino');
-assert.match(html,/data-category="B" data-court="5"[^>]+style="top:136px;left:66\.66666666666667%/,
-  'grupo masculino seguinte permanece na quadra 5 às 10:25');
+assert.equal((html.match(/class="category-grid-block" draggable="true" data-category="B"/g)||[]).length,2,
+  'os doze jogos masculinos aparecem em dois blocos, cada um com dois grupos');
+assert.match(html,/data-category="B" data-day="2026-12-19" data-court="5"[^>]+style="top:0px;left:66\.66666666666667%/,
+  'primeira onda masculina aparece nas quadras 5 e 6 sem esconder o feminino');
+assert.match(html,/data-category="B" data-day="2026-12-19" data-court="5"[^>]+style="top:136px;left:66\.66666666666667%/,
+  'segunda onda masculina permanece nas quadras 5 e 6 às 10:25');
 assert.doesNotMatch(html,/A quadra 1 foi atribuída/);
 const previewState={mode:'organizer',saved:{days:[{day:'2026-12-19',startTime:'09:00',endTime:'19:00'}],categoryWindows:[],categoryCourts:[]},
   valuesByDay:{},categoryByKey:{['A\0'+'2026-12-19']:{category:'A',day:'2026-12-19',startTime:'09:00',endTime:'19:00'}},
