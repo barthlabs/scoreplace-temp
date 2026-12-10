@@ -6240,7 +6240,7 @@ function renderBracket(container, tournamentId, isInline) {
       ${hasContent ? `<button class="btn btn-secondary btn-sm hover-lift" onclick="window._exportTournamentCSV('${_tIdSafe}')">📊 CSV</button>` : '<span></span>'}
       ${hasContent ? `<button class="btn btn-secondary btn-sm hover-lift no-print" onclick="window._tvMode('${_tIdSafe}')">📺 Modo TV</button>` : '<span></span>'}
       ${hasContent && isOrg && typeof window._downloadTournamentSumula === 'function' ? `<button class="btn btn-secondary btn-sm hover-lift no-print" onclick="window._downloadTournamentSumula('${_tIdSafe}', 'both')">📋 Súmulas</button>` : ''}
-      ${isOrg && !isTournamentFinished && !hasContent ? `<button class="btn btn-primary btn-sm hover-lift" style="grid-column:span 2;" onclick="if(window._handleSortearClick)window._handleSortearClick('${_tIdSafe}',false);else window.generateDrawFunction('${_tIdSafe}')">🎲 Realizar Sorteio</button>` : ''}
+      ${isOrg && !isTournamentFinished && !hasContent ? `<button class="btn btn-primary btn-sm hover-lift" style="grid-column:span 2;" onclick="if(window._handleSortearClick)window._handleSortearClick('${_tIdSafe}',false);else window.generateDrawFunction('${_tIdSafe}')">${t.fmt2?.eliminatoria?.openingGroupSource==='formed' || !t.fmt2?.eliminatoria?.openingGroupSource && (t.officialGroupsByCategory || t.camisOfficialGroups) ? 'Gerar jogos dos grupos' : '🎲 Realizar Sorteio'}</button>` : ''}
     </div>
     <style>
       @media (min-width: 768px) {
@@ -6624,8 +6624,8 @@ function renderBracket(container, tournamentId, isInline) {
         <div class="text-center text-muted" style="background:var(--sp-g-255-255-255-002,rgba(255,255,255,0.02));padding:3rem;border-radius:24px;border:1px dashed rgba(255,255,255,0.1);">
           <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:1rem;opacity:0.5;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
           <h3 style="color:var(--text-bright);margin-bottom:.5rem;">Nenhuma chave gerada ainda</h3>
-          <p style="max-width:400px;margin:0 auto 1.5rem;">As chaves aparecerão aqui após o organizador realizar o sorteio.</p>
-          ${isOrg ? `<button class="btn btn-success hover-lift" onclick="if(window._handleSortearClick)window._handleSortearClick('${String(t.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}',false);else window.generateDrawFunction('${String(t.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">🎲 Realizar Sorteio Agora</button>` : ''}
+          <p style="max-width:400px;margin:0 auto 1.5rem;">${t.fmt2?.eliminatoria?.openingGroupSource==='formed' || !t.fmt2?.eliminatoria?.openingGroupSource && (t.officialGroupsByCategory || t.camisOfficialGroups) ? 'Os jogos aparecerão após confirmar os grupos formados.' : 'As chaves aparecerão aqui após o organizador realizar o sorteio.'}</p>
+          ${isOrg ? `<button class="btn btn-success hover-lift" onclick="if(window._handleSortearClick)window._handleSortearClick('${String(t.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}',false);else window.generateDrawFunction('${String(t.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">${t.fmt2?.eliminatoria?.openingGroupSource==='formed' || !t.fmt2?.eliminatoria?.openingGroupSource && (t.officialGroupsByCategory || t.camisOfficialGroups) ? 'Gerar jogos dos grupos' : '🎲 Realizar Sorteio Agora'}</button>` : ''}
         </div>
       </div>`;
     return;

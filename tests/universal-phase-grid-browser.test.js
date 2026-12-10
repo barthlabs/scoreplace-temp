@@ -125,6 +125,7 @@ async function datedReview(browser,scripts) {
   await page.locator('#tourn-end-date').fill('2027-02-15');
   assert.equal(await page.evaluate(()=>{_renderEstimatedGameHours(true);return _readEstimatedGameHours().mode;}),'participants');
   assert.equal(await setDates(D[0].day),'organizer');
+  await page.evaluate(()=>{_estimatedGameHoursState.autoCourtPriority=false;_estimatedGameHoursState.touched=true;_renderEstimatedGameHours();});
   assert.equal(await page.getByText('Horário de cada categoria',{exact:true}).count(),0);
   await page.evaluate(()=>{
     window.previousCategoryReader=window._getCreateFormCategoryData;
@@ -200,6 +201,23 @@ async function datedReview(browser,scripts) {
     'categoria removida invalida a ordem sem apagá-la silenciosamente');
   await page.evaluate(()=>_removeCategoryTimingOrder(0));
   assert.equal(await page.evaluate(()=>_readEstimatedGameHours().mode),'organizer');
+  await page.evaluate(()=>{_getCreateFormCategoryData=()=>({combinedCategories:['Categoria A','Categoria B']});_renderEstimatedGameHours();});
+  await page.locator('.category-grid-source[data-category="Categoria%20B"]').click();
+  await page.locator('.category-grid-auto-toggle input').check();
+  assert.equal(await page.locator('.estimated-games-openings, .estimated-games-timing, .estimated-games-order').count(),0,
+    'o modo automático remove controles manuais incompatíveis');
+  assert.equal(await page.locator('.category-grid-priority-item').count(),2);
+  await page.getByRole('button',{name:'Antecipar Categoria B'}).click();
+  const priorityTime=page.locator('.category-grid-priority-item input[data-category="Categoria%20B"]');
+  await priorityTime.fill('10:30');
+  await priorityTime.dispatchEvent('change');
+  assert.deepEqual(await page.evaluate(()=>{
+    const live=_readEstimatedGameHours(),draft=_captureEstimatedGameHoursDraft();
+    return [live.autoCourtPriority,live.categoryPriority[0].categories,
+      live.categoryWindows.find(row=>row.category==='Categoria B').startTime,
+      live.categoryCourts,live.categoryOpenings,draft.autoCourtPriority,draft.categoryPriority[0].categories];
+  }),[true,['Categoria B','Categoria A'],'10:30',[],[],true,['Categoria B','Categoria A']],
+  'ordem e horário mínimo são persistidos no valor validado e no rascunho');
   assert.equal(await page.getByRole('button',{name:'Gerar proposta de grade'}).count(),1);
   assert.equal(await setDates(''),'participants');
   await page.evaluate(()=>_setEstimatedScheduleMode('participants'));

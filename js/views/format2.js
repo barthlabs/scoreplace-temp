@@ -889,6 +889,7 @@
     // chaves que foram definidos na fase classificatoria anterior". Agora vale nos dois casos
     // e a compilação é a MESMA (_parReiRainhaMaisElim); o que muda é só DE ONDE vem o pool.
     e.openReiRainha = (e.openReiRainha === true) && isDupla;
+    if (e.openingGroupSource !== 'formed' && e.openingGroupSource !== 'draw') delete e.openingGroupSource;
     e.reiRainhaCut = (parseInt(e.reiRainhaCut, 10) === 2) ? 2 : 4;
     // Com uma única dupla classificada por quarteto, ela é sempre 1º + 2º.
     // Equilíbrio (1º + 4º) só existe quando ambos os pares avançam.

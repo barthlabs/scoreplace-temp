@@ -135,6 +135,20 @@ if (require.main===module) {
     [['10:25',5],['10:25',6]],'os grupos masculinos seguintes permanecem nas duas quadras atribuídas à categoria');
   assert.equal(Math.max(...firstMasc.map(tile=>G.minutes(tile.startTime)+tile.duration)),710,
     'doze jogos Rei/Rainha em duas quadras terminam às 11:50');
+  const automatic=directTournament(['Fem B+ A','Masc C- D+','Masc B- C+'],[[1,2,3,4],[5,6],[3,4,5,6]]);
+  automatic.scheduleWindow.autoCourtPriority=true;
+  automatic.scheduleWindow.categoryPriority=[{day:directDay.day,categories:['Fem B+ A','Masc C- D+','Masc B- C+']}];
+  automatic.scheduleWindow.categoryWindows.find(row=>row.category==='Masc B- C+').startTime='10:30';
+  const automaticPlan=G.suggestProjected(automatic,[directDay],w);
+  assert(!automaticPlan.error,automaticPlan.error);
+  const groupsOf=category=>automaticPlan.tiles.filter(tile=>tile.category===category && tile.kind==='groups');
+  assert.deepEqual(groupsOf('Fem B+ A').map(tile=>tile.court),[1,2,3,4]);
+  assert.deepEqual(groupsOf('Masc C- D+').map(tile=>[tile.startTime,tile.court]),
+    [['09:00',5],['09:00',6],['10:25',5],['10:25',6]],
+    'a segunda categoria continua nas quadras liberadas sem buraco entre suas ondas');
+  assert.deepEqual(groupsOf('Masc B- C+').filter(tile=>tile.startTime==='10:30').map(tile=>tile.court),[3,4],
+    'a terceira categoria usa somente as duas quadras livres, ignorando reservas manuais antigas');
+  G.assertPlan(automatic,automaticPlan.plan,[directDay],w);
   const femaleElimination=releasedPlan.tiles.filter(tile=>tile.category==='Fem B+ A' && tile.kind==='elimination');
   assert.equal(femaleElimination.length,4,'duas semifinais, final e terceiro lugar estão previstos');
   assert.equal(new Set(femaleElimination.map(tile=>tile.court)).size,2,

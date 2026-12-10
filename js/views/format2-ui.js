@@ -220,6 +220,19 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
            '. Quatro pessoas e três jogos por pessoa formam Rei/Rainha; as duplas são definidas pela colocação no grupo.')
         : 'Ative para configurar uma rodada de grupos que forma as duplas antes da chave.') + '</div>';
     if (!on) return s;
+    var source=cfg.eliminatoria.openingGroupSource === 'formed' ||
+      (!cfg.eliminatoria.openingGroupSource && (S.t?.officialGroupsByCategory || S.t?.camisOfficialGroups)) ? 'formed' : 'draw';
+    var official=S.t?.officialGroupsByCategory || S.t?.camisOfficialGroups || {};
+    s += _sec('Origem dos grupos da abertura',
+      '<div role="group" aria-label="Origem dos grupos da abertura">' +
+      _pill(source==='draw',"window._f2OpeningGroupSource('draw')",'Sortear grupos') +
+      _pill(source==='formed',"window._f2OpeningGroupSource('formed')",'Usar grupos formados') + '</div>' +
+      '<p style="font-size:.76rem;color:var(--text-muted);margin:8px 0 0">' +
+      (source==='formed' ? 'Os participantes e os confrontos da rodada inicial seguem os grupos oficiais. A grade define somente horários e quadras; os classificados dependem dos resultados.' :
+        'Os grupos serão formados ao gerar os jogos.') + '</p>' +
+      (source==='formed' ? '<p style="font-size:.76rem;color:var(--text-muted);margin:5px 0 0">' +
+        (Object.keys(official).length ? Object.entries(official).map(function(entry){return _safe(entry[0])+': '+entry[1].length+' grupos';}).join(' · ') :
+          'Ainda não há grupos oficiais cadastrados para este torneio.') + '</p>' : ''));
     if (!temClassif && S.mode !== 'form') s += _sec('Desempate da rodada Rei/Rainha',
       _pill(cfg.tieResolution !== 'singles_then_draw', "window._f2TieResolution('draw_order')", '🎲 Ordem do sorteio original') +
       _pill(cfg.tieResolution === 'singles_then_draw', "window._f2TieResolution('singles_then_draw')", '🎾 Simples / triangular') +
@@ -3001,6 +3014,11 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
   window._f2ElimEndTime = function (v, el) { if (!S) return; S.cfg.eliminatoria.endTime = String(v || ''); _norm(); _rerenderSemAtrapalhar(el); };
   // v4.5.51: abrir a eliminatória com rodada Rei/Rainha (grupos de 4 formam as duplas).
   window._f2ElimOpenRR = function (checked) { if (!S) return; if (!checked) { S.cfg.eliminatoria.formationCategoryRules=null; S.cfg.eliminatoria.formationQualificationCategoryRules=null; } S.cfg.eliminatoria.openReiRainha = !!checked; _reconcileQualificationDestinations(); _norm(); _rerender(); };
+  window._f2OpeningGroupSource = function (source) {
+    if (!S || _hasDrawnGames() || !['draw','formed'].includes(source)) return;
+    S.cfg.eliminatoria.openingGroupSource=source;
+    _norm();_rerender();
+  };
   window._f2ElimName = function (value) { if (!S) return; S.cfg.eliminatoria.nome = String(value || '').slice(0, 40); };
   window._f2ElimRRCut = function (n) { if (!S) return; S.cfg.eliminatoria.reiRainhaCut = (parseInt(n, 10) === 2) ? 2 : 4; _norm(); _rerender(); };
   // Formação/pareamento e semeadura são escolhas independentes.
@@ -3062,6 +3080,8 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       if (!Array.isArray(cfg.eliminatoria.roundBounds) || !cfg.eliminatoria.roundBounds.length) cfg.eliminatoria.roundBounds = Array.isArray(last.roundBounds) ? last.roundBounds.slice() : [];
     }
     if (container && S?.mountEl===container) _stashExt();
+    if(!cfg.eliminatoria.openingGroupSource && (tournament?.officialGroupsByCategory || tournament?.camisOfficialGroups))
+      cfg.eliminatoria.openingGroupSource='formed';
     S = { mode: 'form', mountEl: container, sport: sport, cfg: cfg, t: tournament || null };
     _syncTeamSize();
     if (container) { container.innerHTML = _bodyControls(); _placeExt(); _mountElimRoundBounds(); _renderTieResolution(); }

@@ -6630,8 +6630,11 @@ window._generateReiRainhaRoundForPlayers = function _generateReiRainhaRoundForPl
 
   // Um elenco oficial informado pela organização vale para qualquer torneio
   // deste formato. O campo antigo continua legível nos torneios já publicados.
-  var officialGroupsByCategory = t.officialGroupsByCategory || t.camisOfficialGroups;
+  var openingSource=t.fmt2?.eliminatoria?.openingGroupSource;
+  var officialGroupsByCategory = openingSource==='draw' ? null : t.officialGroupsByCategory || t.camisOfficialGroups;
   var officialGroups = roundNum === 1 && officialGroupsByCategory && officialGroupsByCategory[category];
+  if (roundNum === 1 && openingSource==='formed' && !officialGroups)
+    throw new Error('Cadastre os grupos oficiais da categoria '+category+' antes de gerar os jogos.');
   if (officialGroups) {
     var officialField = t.officialGroupsByCategory ? 'officialGroupsByCategory' : 'camisOfficialGroups';
     if (!Array.isArray(officialGroups)) throw new Error('Grupos oficiais inválidos em ' + officialField +

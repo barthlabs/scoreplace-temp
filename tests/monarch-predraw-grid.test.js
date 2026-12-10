@@ -164,6 +164,13 @@ async function run() {
   tournament.scheduleWindow.interleavedPlan = plan;
   assert.equal(window._requiresMonarchPreDrawReview(tournament), false,
     'agenda escolhida pelos participantes não usa a revisão da grade');
+  tournament.scheduleWindow.mode='organizer';
+  tournament.fmt2={eliminatoria:{openingGroupSource:'formed'}};
+  assert.equal(window._openMonarchPreDrawReview('camis'),true);
+  assert.match(elements.get('phase-grid-overlay').innerHTML,/Confirmar grupos e gerar jogos/,
+    'grupos oficiais não são apresentados como sorteio');
+  assert.doesNotMatch(elements.get('phase-grid-overlay').innerHTML,/Salvar grade e sortear/);
+  window._closePhaseGridEditor();
   console.log('Pré-sorteio: grade real, ajuste de quadra, gravação antes do sorteio');
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

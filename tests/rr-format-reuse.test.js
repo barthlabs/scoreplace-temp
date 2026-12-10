@@ -34,4 +34,15 @@ const invalid = { ...t, rounds:[], matches:[], officialGroupsByCategory:{ ...off
 assert.throws(() => W._generateReiRainhaRoundForPlayers(invalid, 'Categoria A', 1, {ts:1,rnd:() => .5}),
   /officialGroupsByCategory do torneio cult-new-tournament.*divergem das inscrições/,
   'um elenco oficial divergente é bloqueado com a origem do erro');
+const formed={...t,rounds:[],matches:[],fmt2:{eliminatoria:{openingGroupSource:'formed'}}};
+W._generateReiRainhaRoundForPlayers(formed,'Categoria A',1,{ts:1,rnd:() => .5});
+assert.deepEqual(formed.rounds.flatMap(round=>round.monarchGroups || []).map(group=>Array.from(group.players || [])),official['Categoria A'],
+  'a escolha grupos formados preserva integrantes e ordem dos confrontos oficiais');
+assert.throws(()=>W._generateReiRainhaRoundForPlayers({...formed,rounds:[],matches:[],officialGroupsByCategory:{}},'Categoria A',1,{ts:1,rnd:() => .5}),
+  /Cadastre os grupos oficiais da categoria Categoria A/,
+  'grupos formados não caem silenciosamente em sorteio quando o elenco falta');
+const draw={...t,rounds:[],matches:[],fmt2:{eliminatoria:{openingGroupSource:'draw'}}};
+W._generateReiRainhaRoundForPlayers(draw,'Categoria A',1,{ts:1,rnd:() => .5});
+assert.notDeepEqual(draw.rounds.flatMap(round=>round.monarchGroups || []).map(group=>Array.from(group.players || [])),official['Categoria A'],
+  'sortear grupos ignora um elenco oficial antigo');
 console.log('✓ Rei/Rainha reutiliza grupos oficiais em torneio de 48 atletas e 2 categorias');

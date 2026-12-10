@@ -14,6 +14,8 @@ O [contrato transversal de tempo](contrato-tempo-agenda-torneio.md) reúne a esp
 
 ## Contrato implementado nesta etapa
 
+Na opção **Distribuição automática por prioridade**, a organização informa o dia, o primeiro horário e a ordem das categorias em cada dia. A grade usa `scheduleWindow.autoCourtPriority` e `categoryPriority`, ocupa quadras livres sem pedir a divisão manual e procura antecipar jogos da categoria prioritária, avançando para a seguinte conforme a capacidade disponível. As fases da própria categoria mantêm precedência; os grupos podem entrar em ondas quando faltam quadras. A opção manual continua disponível para configurações anteriores. Os horários citados no Ranking Social são critérios para o organizador montar no editor, não valores injetados no evento pelo código. O plano resultante precisa passar pela conferência antes de gerar jogos.
+
 | Decisão | Persistência e validação | Consumo e prova | Estado |
 | --- | --- | --- | --- |
 | Dias e horário geral | `scheduleWindow.days` e `mode`, validados em `functions-autodraw/category-window-core.js` | `js/views/create-tournament.js`; `tests/universal-phase-grid-browser.test.js` | Implementado para agenda do organizador. |

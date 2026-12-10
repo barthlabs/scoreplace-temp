@@ -2914,6 +2914,9 @@ function renderTournaments(container, tournamentId = null) {
         opts = opts || {};
         var t = window.AppStore.tournaments.find(function(x) { return String(x.id) === String(tId); });
         if (!t) return;
+        var formedOpening=t.fmt2?.eliminatoria?.openingGroupSource==='formed' ||
+            (!t.fmt2?.eliminatoria?.openingGroupSource && !!(t.officialGroupsByCategory || t.camisOfficialGroups));
+        if (formedOpening) { if (typeof startDraw === 'function') startDraw(); return; }
         // v2.8.4: Liga/Pontos Corridos NÃO tem chamada/presença — é multi-dia, normalmente
         // auto-draw, ninguém "presente". O sorteio é entre TODOS OS ATIVOS (ligaActive) e
         // quem não fecha grupo de 4 (Rei/Rainha) vai pra lista de espera (o motor de rodada
@@ -4121,8 +4124,11 @@ function renderTournaments(container, tournamentId = null) {
                 // quando user havia cancelado antes — sorteava com defaults silenciosos.
                 // User: 'quando coloquei para sortear depois de ter cancelado ele sorteou
                 // direto sem me perguntar novamente a formação dos grupos.'
-                sortearBtn = (t.status === 'closed' && !hasDraw) ? `<button class="btn btn-warning hover-lift${_glowGame}" onclick="event.stopPropagation(); window._drawBtnBusy&&window._drawBtnBusy(this,'${t.id}'); window._handleSortearClick('${t.id}', false)">🎲 Sortear</button>` : '';
-                sortearAberto = (t.status !== 'closed' && !hasDraw) ? `<button class="btn btn-warning hover-lift${_glowGame}" onclick="${sortearOnClick}">🎲 Sortear</button>` : '';
+                const formedOpening=t.fmt2?.eliminatoria?.openingGroupSource==='formed' ||
+                    (!t.fmt2?.eliminatoria?.openingGroupSource && !!(t.officialGroupsByCategory || t.camisOfficialGroups));
+                const firstAction=formedOpening ? 'Gerar jogos dos grupos' : '🎲 Sortear';
+                sortearBtn = (t.status === 'closed' && !hasDraw) ? `<button class="btn btn-warning hover-lift${_glowGame}" onclick="event.stopPropagation(); window._drawBtnBusy&&window._drawBtnBusy(this,'${t.id}'); window._handleSortearClick('${t.id}', false)">${firstAction}</button>` : '';
+                sortearAberto = (t.status !== 'closed' && !hasDraw) ? `<button class="btn btn-warning hover-lift${_glowGame}" onclick="${sortearOnClick}">${firstAction}</button>` : '';
             }
             // v4.1.14: Sorteio EM ANDAMENTO deste torneio → o botão fica cinza "Sorteando…"
             // mesmo se o detalhe re-renderizar (save async / onSnapshot) ANTES do painel de

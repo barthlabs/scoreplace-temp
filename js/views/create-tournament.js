@@ -309,11 +309,13 @@ window._renderEstimatedGameHours = function (datesChanged) {
   var scheduleText=function(key,fallback){var name='scheduleOrder.'+key,value=window._t?.(name);return value && value!==name ? value : fallback;};
   var courtCount=Number((document.getElementById('tourn-court-count') || {}).value || 0);
   var courtText=function(key,fallback){var name='scheduleCourts.'+key,value=window._t?.(name);return value && value!==name ? value : fallback;};
+  var automaticCourts=typeof window._categoryGridAutomaticCourts==='function' ? window._categoryGridAutomaticCourts(state) :
+    (Object.prototype.hasOwnProperty.call(state,'autoCourtPriority') ? state.autoCourtPriority===true : state.saved?.autoCourtPriority===true || !!state.isNew && !state.saved);
   if (categories.length && typeof window._categoryAllocationGridHtml === 'function') {
     mount.insertAdjacentHTML('beforeend', window._categoryAllocationGridHtml({categories:categories,days:days,courtCount:courtCount,state:state}));
   }
   var openingText=function(key,fallback){var name='scheduleOpening.'+key,value=window._t?.(name);return value && value!==name ? value : fallback;};
-  if(categories.length && courtCount>0 && courtCount<=128) mount.insertAdjacentHTML('beforeend',
+  if(!automaticCourts && categories.length && courtCount>0 && courtCount<=128) mount.insertAdjacentHTML('beforeend',
     '<section class="estimated-games-openings" aria-label="'+openingText('title','Reservas de abertura')+'">'
     +'<h4>'+openingText('title','Reservas de abertura')+'</h4><p>'+openingText('hint','Escolha as quadras e o horário das primeiras reservas. Nenhum jogo da categoria começa antes dessa abertura.')+'</p>'
     +categories.map(function(category){
@@ -331,7 +333,7 @@ window._renderEstimatedGameHours = function (datesChanged) {
   if (!state.timingGroups) state.timingGroups=(state.saved?.categoryTimingGroups || []).map(function(group){
     return {day:group.day,align:group.align,categories:group.categories.slice()};
   });
-  if(categories.length>1) mount.insertAdjacentHTML('beforeend','<section class="estimated-games-timing" aria-label="Alinhamento entre categorias">'
+  if(!automaticCourts && categories.length>1) mount.insertAdjacentHTML('beforeend','<section class="estimated-games-timing" aria-label="Alinhamento entre categorias">'
     +'<h4>Início e término juntos</h4><p>Escolha categorias do mesmo dia. A proposta só será válida se os primeiros jogos começarem ou os últimos terminarem no mesmo minuto.</p>'
     +state.timingGroups.map(function(group,index){return '<div class="estimated-games-timing-group" data-index="'+index+'">'
       +'<label>Dia <select class="form-control" data-field="day" onchange="window._setCategoryTimingGroup(this)"'+(state.locked?' disabled':'')+'>'
@@ -349,7 +351,7 @@ window._renderEstimatedGameHours = function (datesChanged) {
   if (!state.timingOrders) state.timingOrders=(state.saved?.categoryTimingOrders || []).map(function(row){
     return {day:row.day,before:row.before,after:row.after,boundary:row.boundary};
   });
-  if(categories.length>1) mount.insertAdjacentHTML('beforeend','<section class="estimated-games-order" aria-label="'+scheduleText('title','Ordem entre categorias')+'">'
+  if(!automaticCourts && categories.length>1) mount.insertAdjacentHTML('beforeend','<section class="estimated-games-order" aria-label="'+scheduleText('title','Ordem entre categorias')+'">'
     +'<h4>'+scheduleText('title','Ordem entre categorias')+'</h4><p>'+scheduleText('hint','Defina qual categoria começa ou termina antes de outra no mesmo dia.')+'</p>'
     +state.timingOrders.map(function(row,index){return '<div class="estimated-games-order-row" data-index="'+index+'">'
       +'<label>'+scheduleText('day','Dia')+' <select class="form-control" data-field="day" onchange="window._setCategoryTimingOrder(this)"'+(state.locked?' disabled':'')+'>'
@@ -526,6 +528,8 @@ window._readEstimatedGameHours = function () {
     return state.isNew || state.touched || !state.saved || !state.saved.mode
       ? { version:1, mode:'participants', days:[], categoryWindows:[], categoryDistribution:[], categoryTimingGroups:[], categoryTimingOrders:[], categoryCourts:[], categoryOpenings:[] } : null;
   }
+  var automatic=Object.prototype.hasOwnProperty.call(state,'autoCourtPriority') ? state.autoCourtPriority===true :
+    state.saved?.autoCourtPriority===true || !!state.isNew && !state.saved;
   var currentCats = (typeof window._getCreateFormCategoryData === 'function' && window._getCreateFormCategoryData().combinedCategories) || [];
   var oldWindows = state.saved && Array.isArray(state.saved.categoryWindows) ? state.saved.categoryWindows : [];
   if (oldWindows.some(function (item) { return item && currentCats.indexOf(item.category) < 0; })) state.touched = true;
@@ -566,6 +570,14 @@ window._readEstimatedGameHours = function () {
       ? state.categoryByKey[key] : savedCats.find(function (item) { return item && item.category === cat && item.day === day; });
     if (current) categoryWindows.push({ category:cat, day:day, startTime:current.startTime, endTime:current.endTime });
   }); });
+  var categoryPriority=days.map(function(day){
+    var placed=categoryWindows.filter(function(row){return row.day===day;});
+    var stored=state.categoryPriorityByDay?.[day] || (state.saved?.categoryPriority || []).find(function(row){return row.day===day;})?.categories;
+    var order=Array.isArray(stored) ? stored.filter(function(category){return placed.some(function(row){return row.category===category;});}) : [];
+    placed.slice().sort(function(a,b){return a.startTime.localeCompare(b.startTime) || cats.indexOf(a.category)-cats.indexOf(b.category);})
+      .forEach(function(row){if(!order.includes(row.category))order.push(row.category);});
+    return {day:day,categories:order};
+  });
   if (categoryWindows.some(function (item) {
     var global = result.find(function (day) { return day.day === item.day; });
     return !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.startTime || '') || !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.endTime || '') ||
@@ -582,35 +594,38 @@ window._readEstimatedGameHours = function () {
       state.courtsByKey[key] : oldCourts.find(function(row){return row.category===cat && row.day===day;})?.courts;
     return selected && selected.length ? [{category:cat,day:day,courts:selected.slice().sort(function(a,b){return a-b;})}] : [];
   });});
-  if(oldCourts.some(function(row){return !days.includes(row.day) || !cats.includes(row.category);}) ||
+  if(!automatic && (oldCourts.some(function(row){return !days.includes(row.day) || !cats.includes(row.category);}) ||
       categoryCourts.some(function(row){return row.courts.length>=courtCount || row.courts.some(function(court){return court<1 || court>courtCount;});}))
+    )
     return {error:'Revise as quadras permitidas para cada categoria e dia.'};
   var categoryOpenings=cats.flatMap(function(category){
     var row=Object.prototype.hasOwnProperty.call(state.openingsByCategory || {},category) ?
       state.openingsByCategory[category] : oldOpenings.find(function(item){return item.category===category;});
     return row ? [{category:category,day:row.day,startTime:row.startTime,courts:(Array.isArray(row.courts)?row.courts:[]).slice().sort(function(a,b){return a-b;})}] : [];
   });
-  if(oldOpenings.some(function(row){return !cats.includes(row.category);}) || categoryOpenings.length>64 ||
+  if(!automatic && (oldOpenings.some(function(row){return !cats.includes(row.category);}) || categoryOpenings.length>64 ||
       categoryOpenings.some(function(row){return !days.includes(row.day) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(row.startTime) ||
-        !row.courts.length || row.courts.length>8 || row.courts.some(function(court){return court<1 || court>courtCount;} );}))
+        !row.courts.length || row.courts.length>8 || row.courts.some(function(court){return court<1 || court>courtCount;} );})))
     return {error:'Revise as reservas de abertura das categorias.'};
   var categoryTimingGroups=(state.timingGroups || state.saved?.categoryTimingGroups || []).map(function(group){
     return {day:group.day,align:group.align,categories:group.categories.slice().sort()};
   });
-  if(categoryTimingGroups.some(function(group){return !days.includes(group.day) || group.categories.length<2 ||
+  if(!automatic && categoryTimingGroups.some(function(group){return !days.includes(group.day) || group.categories.length<2 ||
     group.categories.some(function(category){return !cats.includes(category);});}))
     return {error:'Revise o dia e as categorias das relações de início e término.'};
   var categoryTimingOrders=(state.timingOrders || oldTimingOrders).map(function(row){
     return {day:row.day,before:row.before,after:row.after,boundary:row.boundary};
   });
-  if(categoryTimingOrders.some(function(row){return !days.includes(row.day) || !cats.includes(row.before) ||
+  if(!automatic && categoryTimingOrders.some(function(row){return !days.includes(row.day) || !cats.includes(row.before) ||
     !cats.includes(row.after) || row.before===row.after || !['start','end','after_end'].includes(row.boundary);})) {
     var name='scheduleOrder.invalid',message=window._t?.(name);
     return {error:message && message!==name ? message : 'Revise o dia e as categorias das relações de ordem.'};
   }
   return { version:1, mode:'organizer', days:result, categoryWindows:categoryWindows,
-    categoryDistribution:categoryDistribution,categoryTimingGroups:categoryTimingGroups,
-    categoryTimingOrders:categoryTimingOrders,categoryCourts:categoryCourts,categoryOpenings:categoryOpenings };
+    autoCourtPriority:automatic,categoryPriority:categoryPriority,
+    categoryDistribution:automatic?[]:categoryDistribution,categoryTimingGroups:automatic?[]:categoryTimingGroups,
+    categoryTimingOrders:automatic?[]:categoryTimingOrders,categoryCourts:automatic?[]:categoryCourts,
+    categoryOpenings:automatic?[]:categoryOpenings };
 };
 
 // Rascunho: captura os controles como estão, inclusive uma agenda ainda incompleta.
@@ -635,6 +650,20 @@ window._captureEstimatedGameHoursDraft = function () {
   });
   draft.categoryWindows=Array.from(windows.values()).map(function(row){return {category:row.category,day:row.day,
     startTime:row.startTime || '',endTime:row.endTime || ''};});
+  draft.autoCourtPriority=Object.prototype.hasOwnProperty.call(state,'autoCourtPriority') ? state.autoCourtPriority===true :
+    draft.autoCourtPriority===true || !!state.isNew && !state.saved;
+  if(draft.autoCourtPriority){
+    draft.categoryPriority=days.map(function(day){
+      var rows=draft.categoryWindows.filter(function(row){return row.day===day;});
+      var stored=state.categoryPriorityByDay?.[day] || (draft.categoryPriority || []).find(function(row){return row.day===day;})?.categories || [];
+      var order=stored.filter(function(category){return rows.some(function(row){return row.category===category;});});
+      rows.slice().sort(function(a,b){return a.startTime.localeCompare(b.startTime);}).forEach(function(row){if(!order.includes(row.category))order.push(row.category);});
+      return {day:day,categories:order};
+    });
+    draft.categoryCourts=[];draft.categoryOpenings=[];draft.categoryDistribution=[];
+    draft.categoryTimingGroups=[];draft.categoryTimingOrders=[];delete draft.interleavedPlan;
+    return draft;
+  }
   var courts=new Map((draft.categoryCourts || []).map(function(row){return [row.category+'\u0000'+row.day,row];}));
   Object.keys(state.courtsByKey || {}).forEach(function(key){
     var value=state.courtsByKey[key];

@@ -15,6 +15,9 @@
 const { window, load, E } = require('./headless.js');
 load('format2.js');
 const F = window.FORMAT2;
+const assert = require('node:assert/strict');
+assert.equal(F.normalize({disputa:'dupla',classifAtiva:false,eliminatoria:{ativa:true,openReiRainha:true,openingGroupSource:'formed'}},'Beach Tennis').eliminatoria.openingGroupSource,'formed',
+  'a escolha de usar grupos formados persiste na configuração esportiva');
 
 let pass = 0, fail = 0;
 function ok(c, m) { if (c) pass++; else { fail++; console.error('  ✗', m); } }

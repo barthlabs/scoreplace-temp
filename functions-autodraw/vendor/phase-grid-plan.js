@@ -50,6 +50,7 @@
     return ranges.length ? ranges : [{day:'0000-00-00',startTime:'00:00',endTime:'00:00'}];
   }
   function categoryCourts(tournament) {
+    if(tournament?.scheduleWindow?.autoCourtPriority===true)return [];
     return (tournament?.scheduleWindow?.categoryCourts || []).slice().sort((a,b)=>
       a.category<b.category ? -1 : a.category>b.category ? 1 : a.day<b.day ? -1 : a.day>b.day ? 1 : 0);
   }
@@ -57,6 +58,7 @@
     return categoryCourts(tournament).find(row=>row.category===category && row.day===day)?.courts || null;
   }
   function categoryOpenings(tournament) {
+    if(tournament?.scheduleWindow?.autoCourtPriority===true)return [];
     return (tournament?.scheduleWindow?.categoryOpenings || []).slice().sort((a,b)=>
       a.category<b.category ? -1 : a.category>b.category ? 1 : a.day<b.day ? -1 : a.day>b.day ? 1 : 0);
   }
@@ -313,7 +315,7 @@
     }).map(function (tile) {
       if (plan.schema===2) {
         var position=Object.assign({},tile,{courts:[tile.court]});
-        ['id','court','duration','matchIds','windows','assignment','display','preferredAt','exactAt','timingLimits','allowedCourts','courtPools','openingAt','openingCourt','notBeforeOpeningAt'].forEach(k=>delete position[k]);
+        ['id','court','duration','matchIds','windows','assignment','display','preferredAt','exactAt','timingLimits','allowedCourts','courtPools','openingAt','openingCourt','notBeforeOpeningAt','schedulePriority'].forEach(k=>delete position[k]);
         return position;
       }
       var block = { kind:tile.kind, category:tile.category, day:tile.day || plan.day,
@@ -972,7 +974,10 @@
       tile.windows.some(row=>row.day===day && start>=minutes(row.startTime) && start+tile.duration<=minutes(row.endTime)));
   }
   function arrange(jobs,days,courts,spread,allowOverflow,finishPlacedCategories) {
-    var categories=Array.from(new Set(jobs.map(job=>job.category)));
+    var categories=Array.from(new Set(jobs.map(job=>job.category))).sort((a,b)=>{
+      var first=jobs.find(job=>job.category===a),second=jobs.find(job=>job.category===b);
+      return (first?.schedulePriority ?? Infinity)-(second?.schedulePriority ?? Infinity);
+    });
     // Em fases independentes por categoria, a eliminatória pronta precisa
     // disputar a próxima quadra com as outras categorias. Priorizar a fase
     // globalmente deixava todas as preliminares terminarem antes da primeira
@@ -1021,6 +1026,14 @@
       return anchors.some(tile=>tile.court===court && at<absoluteDay(tile.day)+minutes(tile.startTime)+tile.duration &&
         at+duration>absoluteDay(tile.day)+minutes(tile.startTime));
     }
+    function keepCourtAffinity(job,court,at,day,lanes){
+      if(!Number.isFinite(job.schedulePriority))return true;
+      var used=new Set(placed.filter(tile=>tile.category===job.category && tile.kind==='groups' &&
+        tile.phaseIndex===job.phaseIndex && tile.day===day).map(tile=>tile.court));
+      if(!used.size || used.has(court))return true;
+      return !Array.from(used).some(previous=>previous!==court && lanes[previous-1]<=at &&
+        courtAllowed(job,previous,day) && !reserved(previous,at,job.duration));
+    }
     for (var day of days) {
       var origin=Date.parse(day.day+'T00:00:00Z')/60000;
       var end=origin+minutes(day.endTime), start=origin+minutes(day.startTime);
@@ -1029,6 +1042,7 @@
         for (var court=0;court<courts && pending.length;court++) {
           if (lanes[court]>at) continue;
           var ready=pending.filter(job=>courtAllowed(job,court+1,day.day) && !reserved(court+1,at,job.duration) &&
+            keepCourtAffinity(job,court+1,at,day.day,lanes) &&
             windowAllows(job,day.day,at-origin) && at+job.duration<=end &&
             remaining.get(job)===0 && readyAt.get(job)<=at && waveStartFloor(job,placed)<=at &&
             !pending.some(other=>other!==job && issuedBefore(other,job)));
@@ -1323,15 +1337,28 @@
       var alternating=alternatingKeys(policy);
       var jobs=projection.jobs.map((job,i)=>{var tile=Object.assign({},job,{id:'p'+i,duration:v2Duration(job,Object.assign({},t,{phases:projection.phases}),plan,alternating)});delete tile.matchIds;return tile;});
       var configuredWindows=t.scheduleWindow?.categoryWindows || [];
-      var configuredCourts=categoryCourts(t);
-      var distribution=t.scheduleWindow?.categoryDistribution || [];
-      var aligned=timingGroups(t);
-      var ordered=timingOrders(t);
-      var openings=categoryOpenings(t);
+      var automatic=t.scheduleWindow?.autoCourtPriority===true;
+      var configuredCourts=automatic?[]:categoryCourts(t);
+      var distribution=automatic?[]:t.scheduleWindow?.categoryDistribution || [];
+      var aligned=automatic?[]:timingGroups(t);
+      var ordered=automatic?[]:timingOrders(t);
+      var openings=automatic?[]:categoryOpenings(t);
       var categorySlots=t.categorySchedule?.slots || [];
       plan.schedulePolicyVersion=1;
       jobs.forEach(job=>{job.windows=categoryWindowsFor(t,job.category,days);
         job.courtPools=configuredCourts.filter(row=>row.category===job.category);});
+      if(automatic){
+        var preferred=t.scheduleWindow?.categoryPriority || [];
+        var priority=new Map();
+        preferred.slice().sort((a,b)=>a.day.localeCompare(b.day)).forEach(row=>(row.categories || []).forEach(category=>{
+          if(!priority.has(category))priority.set(category,priority.size);
+        }));
+        (t.scheduleWindow?.categoryWindows || []).slice().sort((a,b)=>a.day.localeCompare(b.day) ||
+          a.startTime.localeCompare(b.startTime)).forEach(row=>{
+          if(!priority.has(row.category))priority.set(row.category,priority.size);
+        });
+        jobs.forEach(job=>{job.schedulePriority=priority.get(job.category) ?? priority.size;});
+      }
       for(var opening of openings) {
         var first=openingPositions(jobs,opening);
         if(first.length<opening.courts.length)
@@ -1358,7 +1385,7 @@
         sequence.forEach((job,i)=>{job.preferredAt=Math.max(first,Math.floor(first+(last-first-job.duration)*i/(sequence.length-1)));});
       }
       plan.inputSignature=signatureOf(t,projection,plan);
-      var saved=t.scheduleWindow?.interleavedPlan;
+      var saved=automatic?null:t.scheduleWindow?.interleavedPlan;
       if (saved && Object.hasOwn(saved,'groupAssignments')) {
         var assigned=applyAssignments(jobs,plan,days,saved.groupAssignments);
         if(assigned.error || !aligned.length && !ordered.length) return assigned;
@@ -1427,6 +1454,8 @@
     if(plan?.schedulePolicyVersion===1) values.push(['schedulePolicyVersion',1],
       ['categoryDistribution',(t.scheduleWindow?.categoryDistribution || []).map(r=>[r.category,r.mode])],
       ['categorySchedule',(t.categorySchedule?.slots || []).map(r=>[r.category,r.day,r.order])]);
+    if(t.scheduleWindow?.autoCourtPriority===true) values.push(['autoCourtPriority',true],
+      ['categoryPriority',(t.scheduleWindow.categoryPriority || []).map(r=>[r.day,r.categories])]);
     if(plan?.schedulePolicyVersion===1 && timingGroups(t).length)
       values.push(['categoryTimingGroups',timingGroups(t).map(r=>[r.day,r.align,r.categories])]);
     if(plan?.schedulePolicyVersion===1 && timingOrders(t).length)
