@@ -2,6 +2,8 @@
 
 - A escolha Performance/Equilíbrio fica logo abaixo de “Classificados por grupo” na abertura Rei/Rainha. Ela aparece para cortes pares acima de dois e desaparece quando só passam duas pessoas, que sempre formam a dupla por performance.
 - Na grade, a eliminatória de uma categoria pode começar assim que termina seu próprio Rei/Rainha. A fila não a posterga até terminar a abertura das demais categorias; categorias simultâneas continuam dividindo as quadras configuradas.
+- A grade mostra uma coluna por quadra. Quatro grupos usam no máximo quatro quadras simultâneas e deixam as demais visivelmente livres; a organização pode arrastar a lateral do cartão ou usar o controle de quadras para dividir o espaço em 4+2 ou 3+3 com outra categoria, inclusive quando ela começa depois, mas antes do término da primeira.
+- A prévia ocupa quadras apenas com categorias já colocadas na grade. Uma edição com categorias ainda sem posição é salva como configuração pendente; a conferência da grade completa acontece antes do sorteio.
 
 ## 2.7.159 — 10/dez/2026 (abertura Rei/Rainha e clareza da edição)
 

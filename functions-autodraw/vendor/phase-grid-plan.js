@@ -940,14 +940,14 @@
     return (!tile.requiredDay || tile.requiredDay===day) && (!tile.windows?.length ||
       tile.windows.some(row=>row.day===day && start>=minutes(row.startTime) && start+tile.duration<=minutes(row.endTime)));
   }
-  function arrange(jobs,days,courts,spread,allowOverflow) {
+  function arrange(jobs,days,courts,spread,allowOverflow,finishPlacedCategories) {
     var categories=Array.from(new Set(jobs.map(job=>job.category)));
     // Em fases independentes por categoria, a eliminatória pronta precisa
     // disputar a próxima quadra com as outras categorias. Priorizar a fase
     // globalmente deixava todas as preliminares terminarem antes da primeira
     // eliminatória, mesmo após o Rei/Rainha da própria categoria acabar.
-    var pending=jobs.slice().sort((a,b)=>categories.indexOf(a.category)-categories.indexOf(b.category) ||
-      a.phaseIndex-b.phaseIndex || a.wave-b.wave ||
+    var pending=jobs.slice().sort((a,b)=>(finishPlacedCategories ? categories.indexOf(a.category)-categories.indexOf(b.category) : 0) ||
+      a.phaseIndex-b.phaseIndex || a.wave-b.wave || categories.indexOf(a.category)-categories.indexOf(b.category) ||
       a.groupNumber-b.groupNumber || a.sequence-b.sequence);
     var anchors=[];
     for(var openingJob of jobs.filter(job=>Number.isFinite(job.openingAt))) {
@@ -1335,14 +1335,14 @@
           {error:'A distribuição das quadras não cumpre as relações entre categorias. Revise a grade.'} : assigned;
       }
       if(configuredWindows.length || configuredCourts.length || distribution.length || aligned.length || ordered.length || openings.length || categorySlots.length) {
-        var constrained=aligned.length ? arrangeAligned(jobs,days,courts,t) : arrange(jobs,days,courts,false,true);
+        var constrained=aligned.length ? arrangeAligned(jobs,days,courts,t) : arrange(jobs,days,courts,false,true,configuredWindows.length>0);
         if(constrained.error) return constrained;
         if(ordered.length) constrained=arrangeOrdered(jobs,days,courts,t,constrained);
         if(constrained.error) return constrained;
         var assessed=assessCapacity(constrained.tiles,plan,days,t);
         if(!assessed.feasible && spreadCategories.size && !aligned.length && !ordered.length && !openings.length) {
           jobs.forEach(job=>{delete job.preferredAt;});
-          var fallback=arrange(jobs,days,courts,false,true);
+          var fallback=arrange(jobs,days,courts,false,true,configuredWindows.length>0);
           if(!fallback.error && assessCapacity(fallback.tiles,plan,days,t).feasible) constrained=fallback;
         }
         if(openings.length) {

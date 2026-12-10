@@ -7597,7 +7597,11 @@ window._saveTournamentClickHandler = async function(event) {
         const estimatedGameHoursRead = window._readEstimatedGameHours();
         const phaseCallOrder = window._readPhaseCallOrder();
         const phaseGridPlanRead = typeof window._readPhaseGridPlan === 'function' ? window._readPhaseGridPlan() : null;
-        const scheduleIssue = estimatedGameHoursRead?.error || phaseGridPlanRead?.error || '';
+        const allocatedCategories=new Set((estimatedGameHoursRead?.categoryWindows || []).map(row => row.category));
+        const incompleteAllocation=estimatedGameHoursRead?.mode==='organizer' && allocatedCategories.size>0 &&
+          (window._getCreateFormCategoryData?.().combinedCategories || []).some(category => !allocatedCategories.has(category));
+        const scheduleIssue = estimatedGameHoursRead?.error || phaseGridPlanRead?.error ||
+          (incompleteAllocation ? 'Coloque todas as categorias na grade antes de sortear.' : '');
         const estimatedGameHours = estimatedGameHoursRead?.error ? null : estimatedGameHoursRead;
         const phaseGridPlan = phaseGridPlanRead?.error ? null : phaseGridPlanRead;
         const regOpenDateRaw = document.getElementById('tourn-reg-open-date').value || '';
@@ -8047,6 +8051,7 @@ window._saveTournamentClickHandler = async function(event) {
           if (_phaseName) tourData.phase1Name = _phaseName.value.trim();
           var _rawSchedule=typeof window._captureEstimatedGameHoursDraft==='function' ? window._captureEstimatedGameHoursDraft() : null;
           if (_rawSchedule) tourData.scheduleWindow=Object.assign({},tourData.scheduleWindow || {},_rawSchedule);
+          if(incompleteAllocation && tourData.scheduleWindow) delete tourData.scheduleWindow.interleavedPlan;
           if (tourData.scheduleWindow === undefined && _draftState.scheduleWindow) tourData.scheduleWindow = _draftState.scheduleWindow;
           ['name','sport','format','startDate','endDate','endTimeEstimated','roundBounds','maxParticipants','maxParticipantsPerCategory','maxParticipantsByCategory','waitlistCapacity','enrollmentLimitMode','venue','venueAddress','venueCity','venueState','venueCountry','courtCount','courtNames','courtOrder','callTime','warmupTime','gameDuration','categorySchedule','scheduleWindow','genderCategories','skillCategories','ageCategories','customCategories','combinedCategories','excludedCategories','groupFormation','teamCompetition','resultEntry','lateEnrollment','newMatchups','scoring','phase1Name','rankingPrimary','tiebreakers','tiebreakersExcluded','rigor','rigorRequire']
             .forEach(function(key) { if (tourData[key] !== undefined) _draftFields[key] = tourData[key]; });

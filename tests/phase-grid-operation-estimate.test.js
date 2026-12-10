@@ -67,6 +67,12 @@ parallel.scheduleWindow={days:eventDays.slice(0,1),
     {category:parallel.combinedCategories[1],day:'2026-12-19',courts:[5,6]}]};
 const parallelPlan=G.suggestProjected(parallel,parallel.scheduleWindow.days,w);
 assert(!parallelPlan.error,parallelPlan.error);
+const otherEvent=structuredClone(parallel);otherEvent.id='tour_outro';otherEvent.name='Outro evento';
+const otherPlan=G.suggestProjected(otherEvent,otherEvent.scheduleWindow.days,w);
+assert(!otherPlan.error,otherPlan.error);
+assert.deepEqual(otherPlan.tiles.map(tile=>[tile.category,tile.phaseIndex,tile.day,tile.startTime,tile.court]),
+  parallelPlan.tiles.map(tile=>[tile.category,tile.phaseIndex,tile.day,tile.startTime,tile.court]),
+  'a mesma configuração produz a mesma grade em outro torneio');
 function phaseBounds(category,index){
   const tiles=parallelPlan.tiles.filter(tile=>tile.category===category && tile.phaseIndex===index);
   return [Math.min(...tiles.map(tile=>G.minutes(tile.startTime))),
@@ -78,6 +84,17 @@ assert.deepEqual(phaseBounds(categories[0],1),[625,695],
 assert.deepEqual(phaseBounds(categories[1],0),[540,710],
   'a segunda categoria continua jogando em duas quadras');
 assert.deepEqual(phaseBounds(categories[1],1),[710,780]);
+const solo=structuredClone(opening);
+solo.combinedCategories=[categories[0]];
+solo.maxParticipantsByCategory={[categories[0]]:16};
+solo.scheduleWindow={days:eventDays.slice(0,1),categoryWindows:[{category:categories[0],day:'2026-12-19',startTime:'09:00',endTime:'19:00'}]};
+const soloPlan=G.suggestProjected(solo,solo.scheduleWindow.days,w);
+assert(!soloPlan.error,soloPlan.error);
+const soloOpening=soloPlan.tiles.filter(tile=>tile.phaseIndex===0);
+const soloElimination=soloPlan.tiles.filter(tile=>tile.phaseIndex===1);
+assert.deepEqual([...new Set(soloOpening.map(tile=>tile.court))],[1,2,3,4], 'quatro grupos usam quatro de seis quadras');
+assert.equal(Math.min(...soloElimination.map(tile=>G.minutes(tile.startTime))),625,
+  'com uma categoria só, a eliminatória começa às 10:25');
 const savedDraftShape=structuredClone(opening);
 savedDraftShape.fmt2.eliminatoria.reiRainhaCut=4;
 savedDraftShape.fmt2.eliminatoria.semeadura='grupos';

@@ -1046,6 +1046,7 @@ const SUITES = [
   'tests/camis-monarch-interleave.test.js',
   'tests/camis-interleaved-plan.test.js',
   'tests/universal-phase-grid-browser.test.js',
+  'tests/category-allocation-grid-browser.test.js',
   'tests/universal-phase-grid.test.js',
   'tests/phase-grid-plan.test.js',
   'tests/scheduled-elimination-preview.test.js',

@@ -55,7 +55,8 @@ assert.deepEqual([...new Set(previewCourts)].sort(),[1,2,3,4,5,6]);
 assert.match(html,/6 jogos · 2 quadras · 09:00–10:45/);
 assert.match(html,/6 jogos · 1 quadra · 09:00–12:30/);
 assert.doesNotMatch(html,/Término a calcular/);
-assert.equal((html.match(/style="top:0px;left:\d+%;width:25%;height:/g)||[]).length,4,'quatro categorias às 09:00 ficam lado a lado');
+assert.match(html,/Quadra 1<\/span>.*Quadra 6<\/span>/,'as seis quadras aparecem na grade');
+assert.equal((html.match(/class="category-grid-position" style="top:0px;left:[^"]+height:/g)||[]).length,4,'quatro categorias às 09:00 ficam lado a lado');
 window._phaseCallOrderState={tiles:[{category:'A',day:'2026-12-19',startTime:'09:00',duration:75,court:1}]};
 window._categoryGridAfterControl({value:'A',closest(){return {dataset:{category:encodeURIComponent('B'),day:'2026-12-19'}};}});
 assert.equal(parallelState.categoryByKey['B\0'+'2026-12-19'].startTime,'10:45');
@@ -68,7 +69,7 @@ window._phaseCallOrderState={tiles:[
   {category:'D',day:'2026-12-19',startTime:'09:00',duration:45,court:4}
 ]};
 html=window._categoryAllocationGridHtml({categories:['A','B','C','D'],days:['2026-12-19'],courtCount:6,state:parallelState});
-assert.match(html,/style="top:168px;left:0%;width:100%;height:/,'bloco depois do término ocupa toda a largura');
+assert.match(html,/style="top:168px;left:[^;]+;width:[^;]+;height:/,'categoria seguinte aparece depois do término, nas quadras da projeção');
 window._phaseGridSuggest=()=>({tiles:[{category:'A',day:'2026-12-19',startTime:'09:00',duration:60,court:1},
   {category:'B',day:'2026-12-19',startTime:parallelState.categoryByKey['B\0'+'2026-12-19'].startTime,duration:30,court:2}]});
 window._categoryGridRefresh();
@@ -119,4 +120,76 @@ assert.match(html,/data-field="afterCategory"[^>]*disabled/,'agenda já sorteada
 const historicalBefore=JSON.stringify(historical);
 drop(213.6,{closest(){return null;}},'B');
 assert.equal(JSON.stringify(historical),historicalBefore,'arrasto não altera agenda histórica bloqueada');
+const solo={mode:'organizer',saved:{days:[{day:'2026-12-19',startTime:'09:00',endTime:'19:00'}],categoryWindows:[],categoryCourts:[]},
+  valuesByDay:{},categoryByKey:{['A\0'+'2026-12-19']:{category:'A',day:'2026-12-19',startTime:'09:00',endTime:'19:00'}},
+  courtsByKey:{},globalStartBaseline:'09:00',globalEndBaseline:'19:00',locked:false};
+window._estimatedGameHoursState=solo;
+window._phaseCallOrderState={tiles:[1,2,3,4].map(groupNumber=>({category:'A',day:'2026-12-19',phaseIndex:0,kind:'groups',groupNumber,
+  startTime:'09:00',duration:85,games:3,court:groupNumber})).concat([1,2,3,4].map(court=>({category:'A',day:'2026-12-19',phaseIndex:1,
+  kind:'elimination',startTime:'10:25',duration:35,games:1,court})))};
+html=window._categoryAllocationGridHtml({categories:['A','B','C','D'],days:['2026-12-19'],courtCount:6,state:solo});
+assert.match(html,/left:0%;width:66\.66666666666667%;height:/,'quatro grupos ocupam quatro das seis colunas');
+assert.match(html,/Quadras 1, 2, 3, 4/);
+assert.match(html,/type="range" min="1" max="4" value="4"/,'não oferece mais quadras que grupos simultâneos');
+window._phaseCallOrderState=null;
+window._phaseGridSuggest=()=>({tiles:[]});
+window._estimatedGameDays=()=>['2026-12-19'];
+window._categoryGridAdd({dataset:{category:'B'}});
+assert.deepEqual(solo.courtsByKey['A\0'+'2026-12-19'],[1,2,3]);
+assert.deepEqual(solo.courtsByKey['B\0'+'2026-12-19'],[4,5,6]);
+window._categoryGridSetCourtCount({dataset:{category:'A',day:'2026-12-19'},value:'4'});
+assert.deepEqual(solo.courtsByKey['A\0'+'2026-12-19'],[1,2,3,4], 'organizador amplia a primeira categoria para quatro quadras');
+assert.deepEqual(solo.courtsByKey['B\0'+'2026-12-19'],[5,6], 'a segunda recebe as duas quadras restantes');
+const capacityState={mode:'organizer',saved:{days:[{day:'2026-12-19',startTime:'09:00',endTime:'19:00'}],categoryWindows:[],categoryCourts:[]},
+  valuesByDay:{},categoryByKey:{},courtsByKey:{},globalStartBaseline:'09:00',globalEndBaseline:'19:00',locked:false};
+window._estimatedGameHoursState=capacityState;
+window._f2GetConfig=()=>({classifAtiva:false,eliminatoria:{openReiRainha:true}});
+document.getElementById=id=>({
+  'tourn-court-count':{value:'6'},'tourn-custom-category-capacity':{checked:true},
+  'tourn-max-by-category':{value:JSON.stringify({A:8,B:16})}
+})[id] || null;
+window._categoryGridAdd({dataset:{category:'A'}});
+assert.deepEqual(capacityState.courtsByKey['A\0'+'2026-12-19'],[1,2], 'dois quartetos usam só duas quadras quando a categoria está sozinha');
+window._categoryGridAdd({dataset:{category:'B'}});
+assert.deepEqual(capacityState.courtsByKey['A\0'+'2026-12-19'],[1,2]);
+assert.deepEqual(capacityState.courtsByKey['B\0'+'2026-12-19'],[3,4,5,6], 'quatro quartetos recebem as outras quatro quadras');
+capacityState.categoryByKey['B\0'+'2026-12-19']=null;
+capacityState.courtsByKey={};capacityState.autoCourtsByKey={};
+document.getElementById=id=>({'tourn-court-count':{value:'6'},'tourn-custom-category-capacity':{checked:true},
+  'tourn-max-by-category':{value:JSON.stringify({A:32})}})[id] || null;
+window._categoryGridAdd({dataset:{category:'A'}});
+assert.equal(capacityState.courtsByKey['A\0'+'2026-12-19'],undefined,
+  'se os grupos podem usar todas as seis quadras, não persiste uma restrição redundante inválida');
+const overlap=JSON.parse(JSON.stringify(capacityState));
+overlap.categoryByKey['B\0'+'2026-12-19']={category:'B',day:'2026-12-19',startTime:'10:00',endTime:'19:00'};
+overlap.courtsByKey={};overlap.autoCourtsByKey={};
+window._estimatedGameHoursState=overlap;
+window._phaseCallOrderState={tiles:[{category:'A',day:'2026-12-19',startTime:'09:00',duration:150,court:1}]};
+window._categoryGridAdd({dataset:{category:'A'}});
+assert.deepEqual(overlap.courtsByKey['A\0'+'2026-12-19'],[1,2,3]);
+assert.deepEqual(overlap.courtsByKey['B\0'+'2026-12-19'],[4,5,6],
+  'início diferente ainda divide quadras enquanto a primeira categoria estiver em andamento');
+overlap.categoryByKey['B\0'+'2026-12-19'].startTime='12:00';
+window._categoryGridAdd({dataset:{category:'A'}});
+assert.equal(overlap.courtsByKey['B\0'+'2026-12-19'],undefined,
+  'categoria posterior ao término pode reutilizar as seis quadras');
+const previewState={mode:'organizer',saved:{days:[{day:'2026-12-19',startTime:'09:00',endTime:'19:00'}],categoryWindows:[],categoryCourts:[]},
+  valuesByDay:{},categoryByKey:{['A\0'+'2026-12-19']:{category:'A',day:'2026-12-19',startTime:'09:00',endTime:'19:00'}},
+  courtsByKey:{['A\0'+'2026-12-19']:[1,2,3,4]},globalStartBaseline:'09:00',globalEndBaseline:'19:00'};
+let projectedPreview;
+const previewWindow={ScoreplacePhaseGridPlan:{minutes:window.ScoreplacePhaseGridPlan.minutes,
+  suggestProjected(t,days,context,projection){projectedPreview={t,days,projection};return {plan:{},tiles:projection.jobs};}},
+  _estimatedGameHoursState:previewState,_estimatedGameDays:()=>['2026-12-19'],
+  _getCreateFormCategoryData:()=>({combinedCategories:['A','B']}),
+  _f2GetConfig:()=>({classifAtiva:false,eliminatoria:{openReiRainha:true}}),
+  _f2ProjectCurrentPhases:()=>({tournament:{},phases:[{}],jobs:[{category:'A',games:12},{category:'B',games:12}],capacities:[16,16]}),
+  _readEstimatedGameHours:()=>({mode:'organizer',days:[{day:'2026-12-19',startTime:'09:00',endTime:'19:00'}],
+    categoryWindows:[previewState.categoryByKey['A\0'+'2026-12-19']],categoryCourts:[{category:'A',day:'2026-12-19',courts:[1,2,3,4]}]})};
+const previewDocument={getElementById(id){return ({'tourn-court-count':{value:'6'},'tourn-max-per-category':{value:'16'},
+  'tourn-game-duration':{value:'25'},'tourn-call-time':{value:'5'},'tourn-warmup-time':{value:'5'}})[id] || null;},addEventListener(){}};
+vm.runInNewContext(source,{window:previewWindow,document:previewDocument,Date,Set,Array,Object,Number,String,Math,JSON,encodeURIComponent,decodeURIComponent});
+const onlyPlaced=previewWindow._phaseGridSuggest({previewOnly:true,quiet:true});
+assert.equal(onlyPlaced.tiles.length,1,'a prévia não ocupa quadras com uma categoria ainda fora da grade');
+assert.deepEqual(Array.from(projectedPreview.t.combinedCategories),['A']);
+assert.deepEqual(Array.from(projectedPreview.projection.capacities),[16]);
 console.log('Grade de categorias: dias, arrasto/controle, duração e dados preservados');
