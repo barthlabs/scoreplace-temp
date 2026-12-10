@@ -63,7 +63,8 @@ async function run() {
   const autoDays=[{day:D[0].day,startTime:'08:00',endTime:'22:00'}];
   const automatic={mode:'organizer',days:autoDays,autoCourtPriority:true,
     categoryWindows:categories.map(category=>({category,day:D[0].day,startTime:'08:00',endTime:'22:00'})),
-    categoryPriority:[{day:D[0].day,categories}],categoryAllocation:[{day:D[0].day,mode:'spread'}]};
+    categoryPriority:[{day:D[0].day,categories}],categoryAllocation:[],
+    categoryDistribution:categories.map((category,index)=>({category,mode:index?'compact':'spread'}))};
   const automaticPlan=G.suggestProjected({...stored,scheduleWindow:automatic},autoDays,w);
   assert(!automaticPlan.error,automaticPlan.error);
   const assignedAutomatic=G.applyAssignments(automaticPlan.tiles,automaticPlan.plan,autoDays,
@@ -73,10 +74,11 @@ async function run() {
   stored=await fresh();
   assert.deepEqual(stored.scheduleWindow.categoryPriority,automatic.categoryPriority);
   assert.deepEqual(stored.scheduleWindow.categoryAllocation,automatic.categoryAllocation);
+  assert.deepEqual(stored.scheduleWindow.categoryDistribution,automatic.categoryDistribution);
   await assert.rejects(invoke('updateTournamentConfiguration',{tournamentId:id,patch:{scheduleWindow:{...automatic,
     categoryAllocation:[{day:D[0].day,mode:'unknown'}],interleavedPlan:assignedAutomatic.plan}}}),{code:'invalid-argument'});
   await invoke('updateTournamentConfiguration',{tournamentId:id,patch:{scheduleWindow:{...window,
-    autoCourtPriority:false,categoryPriority:[],categoryAllocation:[],categoryWindows:[]}}});
+    autoCourtPriority:false,categoryPriority:[],categoryAllocation:[],categoryDistribution:[],categoryWindows:[]}}});
   stored=await fresh();
   const updatePlan=plan=>invoke('updateTournamentConfiguration',{tournamentId:id,patch:{scheduleWindow:{...window,interleavedPlan:plan}}});
   const outdated=structuredClone(original.plan);delete outdated.groupAssignments;

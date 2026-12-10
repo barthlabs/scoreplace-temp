@@ -1047,9 +1047,11 @@
             remaining.get(job)===0 && readyAt.get(job)<=at && waveStartFloor(job,placed)<=at &&
             !pending.some(other=>other!==job && issuedBefore(other,job)));
           if (!ready.length) continue;
-          var daily=allocationByDay?.get(day.day),distributing=daily?.mode==='spread';
+          var daily=allocationByDay?.get(day.day),distributing=false;
           if(daily){
             var dayCategories=daily.categories || categories,occupied=new Map();
+            var head=ready.slice().sort((a,b)=>dayCategories.indexOf(a.category)-dayCategories.indexOf(b.category))[0];
+            distributing=(daily.byCategory?.get(head.category) || daily.mode)==='spread';
             placed.forEach(tile=>{
               if(tile.day===day.day && absoluteDay(tile.day)+minutes(tile.startTime)<=at &&
                   absoluteDay(tile.day)+minutes(tile.startTime)+tile.duration>at)
@@ -1357,7 +1359,8 @@
         var mode=(t.scheduleWindow?.categoryAllocation || []).find(row=>row.day===day.day)?.mode || 'compact';
         var order=(t.scheduleWindow?.categoryPriority || []).find(row=>row.day===day.day)?.categories || [];
         var rest=projection.jobs.map(job=>job.category).filter(category=>!order.includes(category));
-        return [day.day,{mode:mode,categories:order.concat(Array.from(new Set(rest)))}];
+        var byCategory=new Map((t.scheduleWindow?.categoryDistribution || []).map(row=>[row.category,row.mode]));
+        return [day.day,{mode:mode,byCategory:byCategory,categories:order.concat(Array.from(new Set(rest)))}];
       })) : null;
       var configuredCourts=automatic?[]:categoryCourts(t);
       var distribution=automatic?[]:t.scheduleWindow?.categoryDistribution || [];

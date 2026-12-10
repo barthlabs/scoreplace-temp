@@ -169,6 +169,21 @@ if (require.main===module) {
   G.assertPlan(balanced,balancedPlan.plan,[directDay],w);
   assert.throws(()=>G.assertPlan(balanced,concentratedPlan.plan,[directDay],w),/desatualizada/,
     'trocar a política exige nova proposta antes de gerar jogos');
+  const perCategory=structuredClone(concentrated);
+  perCategory.scheduleWindow.categoryAllocation=[];
+  perCategory.scheduleWindow.categoryDistribution=[{category:'Primeira',mode:'spread'},
+    {category:'Segunda',mode:'compact'}];
+  const perCategoryPlan=G.suggestProjected(perCategory,[directDay],w);
+  assert(!perCategoryPlan.error,perCategoryPlan.error);
+  assert.deepEqual(['Primeira','Segunda'].map(category=>perCategoryPlan.tiles.filter(tile=>
+    tile.category===category && tile.kind==='groups' && tile.startTime==='09:00').length),[3,3],
+    'o toggle da primeira categoria distribui as quadras com a próxima');
+  perCategory.scheduleWindow.categoryDistribution[0].mode='compact';
+  const perCategoryCompact=G.suggestProjected(perCategory,[directDay],w);
+  assert(!perCategoryCompact.error,perCategoryCompact.error);
+  assert.deepEqual(['Primeira','Segunda'].map(category=>perCategoryCompact.tiles.filter(tile=>
+    tile.category===category && tile.kind==='groups' && tile.startTime==='09:00').length),[4,2],
+    'o toggle da primeira categoria concentra suas quadras mesmo se a próxima estiver pronta');
   const threeWay=directTournament(['Primeira','Segunda','Terceira'],[[1,2,3,4],[3,4,5,6],[1,2,5,6]]);
   threeWay.scheduleWindow.autoCourtPriority=true;
   threeWay.scheduleWindow.categoryPriority=[{day:directDay.day,categories:threeWay.combinedCategories}];

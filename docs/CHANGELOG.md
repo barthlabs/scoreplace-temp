@@ -1,4 +1,10 @@
-## Próximo corte web — 10/dez/2026 (política diária de quadras)
+## Próximo corte web — 10/dez/2026 (lista e grade da agenda automática)
+
+- Todas as categorias aparecem inicialmente na ordem de cadastro, distribuídas pelos dias escolhidos. Cada linha permite trocar dia, horário mínimo, prioridade e Concentrar/Distribuir.
+- A grade e a lista compartilham a mesma programação: arrastar uma categoria muda a linha correspondente; a escolha de quadras é calculada pelo app.
+- A política por categoria fica em `scheduleWindow.categoryDistribution`, com leitura compatível do seletor anterior por dia.
+
+## 2.7.169 — 10/dez/2026 (política diária de quadras)
 
 - A agenda automática guarda a ordem, o primeiro horário e a escolha diária entre concentrar quadras na categoria prioritária ou distribuí-las entre categorias prontas.
 - O motor da grade usa essa política na projeção e na geração de jogos. O servidor valida os campos novos e protege a agenda contra alteração após o sorteio.
