@@ -135,6 +135,10 @@ if (require.main===module) {
     [['10:25',5],['10:25',6]],'os grupos masculinos seguintes permanecem nas duas quadras atribuídas à categoria');
   assert.equal(Math.max(...firstMasc.map(tile=>G.minutes(tile.startTime)+tile.duration)),710,
     'doze jogos Rei/Rainha em duas quadras terminam às 11:50');
+  const femaleElimination=releasedPlan.tiles.filter(tile=>tile.category==='Fem B+ A' && tile.kind==='elimination');
+  assert.equal(femaleElimination.length,4,'duas semifinais, final e terceiro lugar estão previstos');
+  assert.equal(new Set(femaleElimination.map(tile=>tile.court)).size,2,
+    'a eliminatória de quatro grupos ocupa apenas duas quadras e libera as outras duas');
   G.assertPlan(released,releasedPlan.plan,[directDay],w);
   const timedProposal=G.suggestProjected(timedTournament,[directDay],w);
   assert(!timedProposal.error,timedProposal.error);

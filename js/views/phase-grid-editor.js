@@ -519,20 +519,22 @@
     return used.length ? used : Array.from({length:Math.max(1,Math.min(courtCount,categoryCourtLimit(category,day,tiles,courtCount)))},function(_,index){return index+1;});
   }
   function categoryGameBlocks(tiles,day,start,courtCount,categories,tournament) {
+    var eliminationNames=model.eliminationLabels?.(tiles) || {};
     return (tiles || []).filter(function(tile){return tile.day===day && tile.court>=1 && tile.court<=courtCount;}).flatMap(function(tile){
       var starts=tile.kind==='groups' && tile.games===3 && model.gameStarts ? model.gameStarts(tile,tournament) : [model.minutes(tile.startTime)];
       var end=model.minutes(tile.startTime)+Number(tile.duration || 0);
       var group=tile.kind==='groups' ? ' · Grupo '+esc(tile.assignment?.label || model.groupLabel?.(tile) || tile.groupNumber) : '';
-      var stage=tile.kind==='groups' ? 'Rei/Rainha' : 'Eliminatória';
+      var stage=tile.kind==='groups' ? 'Rei/Rainha' : tile.display?.stage || eliminationNames[tile.id] || 'Eliminatória';
       return starts.map(function(at,index){
         var until=starts[index+1] ?? end,top=(at-start)*categoryPixelsPerMinute,blockHeight=Math.max(18,(until-at)*categoryPixelsPerMinute-2);
         if(top+blockHeight<0)return '';
         var game=starts.length>1 ? ' · Jogo '+(index+1)+'/3' : tile.games>1 ? ' · '+tile.games+' jogos' : '';
         var title=tile.category+group+game+' · '+stage+' · '+clock(at)+'–'+clock(until);
-        return '<div class="category-grid-game" data-category="'+encodeURIComponent(tile.category)+'" data-court="'+tile.court+'"'+
+        var label=tile.kind==='groups' ? tile.category+group+game : stage+' · '+tile.category;
+        return '<div class="category-grid-game'+(tile.kind==='elimination'?' category-grid-game-elimination':'')+'" data-category="'+encodeURIComponent(tile.category)+'" data-court="'+tile.court+'"'+
           ' title="'+esc(title)+'" aria-label="'+esc(title)+'" style="top:'+top+'px;left:'+((tile.court-1)*100/courtCount)+'%;width:'+(100/courtCount)+
           '%;height:'+blockHeight+'px;--grid-hue:'+(190+(categories.indexOf(tile.category)%7)*37)+'">'+
-          '<strong>'+esc(tile.category)+group+game+'</strong><span>'+clock(at)+'–'+clock(until)+'</span></div>';
+          '<strong>'+esc(label)+'</strong><span>'+clock(at)+'–'+clock(until)+'</span></div>';
       });
     }).join('');
   }
@@ -551,7 +553,9 @@
     return '<article class="category-grid-card" draggable="'+(!state.locked)+'" data-category="'+encoded+'" data-day="'+day+'" ondragstart="window._categoryGridDragStart(event)" ondragend="window._categoryGridDragEnd()" aria-label="'+esc(category)+' em '+day+'">'
       +'<div class="category-grid-card-head"><strong>⠿ '+esc(category)+'</strong>'
       +(state.locked?'':'<button type="button" class="cancel-x-btn category-grid-remove" title="Retirar deste dia" aria-label="Retirar '+esc(category)+' deste dia" onclick="window._categoryGridRemove(this)">×</button>')+'</div>'
-      +'<small>'+estimate(category,day,previewTiles,row.startTime).map(esc).join('<br>')+'</small>'
+      +'<div class="category-grid-phases">'+estimate(category,day,previewTiles,row.startTime).map(function(line){
+        return '<div class="category-grid-phase'+(line.startsWith('Eliminatória')?' category-grid-phase-elimination':'')+'">'+esc(line)+'</div>';
+      }).join('')+'</div>'
       +(openings.length?'<small class="category-grid-group-summary">'+openings.map(function(tile){return esc(tile.startTime+' · Grupo '+(tile.assignment?.label || model.groupLabel?.(tile) || tile.groupNumber)+' na quadra '+tile.court);}).join('<br>')+'</small>':
         '<small>Quadras '+selectedCourts.join(', ')+'</small>')
       +(state.locked?'':'<label class="category-grid-court-count">Quadras simultâneas <input type="range" min="1" max="'+Math.max(selectedCourts.length,categoryCourtLimit(category,day,previewTiles,courtCount))+'" value="'+selectedCourts.length+'" data-category="'+encoded+'" data-day="'+day+'" aria-label="Quadras simultâneas para '+esc(category)+'" onchange="window._categoryGridSetCourtCount(this)"><output>'+selectedCourts.length+'</output></label><button type="button" class="category-grid-resize" title="Arraste para ajustar as quadras" aria-label="Arraste para ajustar as quadras de '+esc(category)+'" onpointerdown="window._categoryGridResizeStart(event)">⋮</button>')

@@ -113,8 +113,12 @@
 .category-grid-position { position:relative; z-index:1; flex:1 1 270px; min-width:230px; box-sizing:border-box; }
 .category-grid-card { height:100%; padding:8px; box-sizing:border-box; border:2px solid var(--primary-color); border-radius:8px; background:var(--bg-card); color:var(--text-main); cursor:grab; box-shadow:0 2px 8px rgba(0,0,0,.15); }
 .category-grid-game { position:absolute; z-index:1; box-sizing:border-box; display:flex; flex-direction:column; justify-content:center; gap:2px; overflow:hidden; padding:2px 5px; border:1px solid hsl(var(--grid-hue) 75% 68%); border-radius:5px; background:hsl(var(--grid-hue) 60% 28% / .94); color:#fff; font-size:.66rem; line-height:1.1; }
+.category-grid-game-elimination { border:2px solid #fbbf24; background:#704514; box-shadow:0 0 0 1px #1f2937,0 2px 6px rgba(0,0,0,.28); }
 .category-grid-game strong { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .category-grid-game span { white-space:nowrap; opacity:.9; }
+.category-grid-phases { display:grid; gap:4px; margin:6px 0; }
+.category-grid-phase { padding:4px 6px; border-left:3px solid hsl(200 80% 70%); border-radius:3px; background:rgba(255,255,255,.07); font-size:.72rem; line-height:1.35; }
+.category-grid-phase-elimination { border-left-color:#fbbf24; background:rgba(251,191,36,.16); font-weight:700; }
 .category-grid-card-head { display:flex; justify-content:space-between; gap:4px; }
 .category-grid-card strong { overflow-wrap:anywhere; }
 .category-grid-card small { display:block; margin:4px 0; color:var(--text-muted); }

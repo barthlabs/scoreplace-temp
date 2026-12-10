@@ -20,8 +20,9 @@ const {chromium}=require('@playwright/test');
         valuesByDay:{},categoryByKey:{['Feminino B\0'+'2026-12-19']:{category:'Feminino B',day:'2026-12-19',startTime:'09:00',endTime:'19:00'}},
         courtsByKey:{},globalStartBaseline:'09:00',globalEndBaseline:'19:00',locked:false};
       window._phaseCallOrderState={tiles:[1,2,3,4].map(groupNumber=>({category:'Feminino B',day:'2026-12-19',phaseIndex:0,
-        kind:'groups',groupNumber,startTime:'09:00',duration:85,games:3,court:groupNumber})).concat([1,2,3,4].map(court=>({category:'Feminino B',
-        day:'2026-12-19',phaseIndex:1,kind:'elimination',startTime:'10:25',duration:35,games:1,court})))};
+        kind:'groups',groupNumber,startTime:'09:00',duration:85,games:3,court:groupNumber})).concat([1,2,3,4].map((_,index)=>({category:'Feminino B',
+        day:'2026-12-19',phaseIndex:1,kind:'elimination',startTime:index<2?'10:25':'11:00',duration:35,games:1,court:index%2+1,
+        display:{stage:index<2?'Semifinal':index===2?'Final':'3º lugar'}})))};
       window._phaseGridSuggest=()=>({tiles:[]});
       window._renderEstimatedGameHours=()=>{};
       window.renderGrid=()=>{document.getElementById('grid').innerHTML=window._categoryAllocationGridHtml({categories:['Feminino B','Feminino BC'],
@@ -31,6 +32,11 @@ const {chromium}=require('@playwright/test');
     assert.equal(await page.locator('.category-grid-court-heads span').count(),6);
     assert.equal(await page.locator('.category-grid-lane .category-grid-game').count(),16,
       'doze partidas de quatro grupos e quatro eliminatórias aparecem nas quadras');
+    assert.equal(await page.locator('.category-grid-game-elimination').count(),4);
+    assert.deepEqual(await page.locator('.category-grid-game-elimination').evaluateAll(nodes=>
+      nodes.map(node=>Number(node.dataset.court)).sort()),[1,1,2,2],
+    'semifinais, final e terceiro lugar usam duas quadras; as outras ficam livres');
+    assert.match(await page.locator('.category-grid-phase-elimination').innerText(),/Eliminatória · 4 jogos/);
     assert.equal(await page.locator('.category-grid-court-count input').getAttribute('max'),'4');
     await page.evaluate(()=>{window._phaseCallOrderState=null;window._categoryGridAdd({dataset:{category:encodeURIComponent('Feminino BC')}});window.renderGrid();});
     assert.deepEqual(await page.evaluate(()=>[window._estimatedGameHoursState.courtsByKey['Feminino B\0'+'2026-12-19'],

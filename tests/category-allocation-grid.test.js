@@ -133,10 +133,15 @@ const solo={mode:'organizer',saved:{days:[{day:'2026-12-19',startTime:'09:00',en
   courtsByKey:{},globalStartBaseline:'09:00',globalEndBaseline:'19:00',locked:false};
 window._estimatedGameHoursState=solo;
 window._phaseCallOrderState={tiles:[1,2,3,4].map(groupNumber=>({category:'A',day:'2026-12-19',phaseIndex:0,kind:'groups',groupNumber,
-  startTime:'09:00',duration:85,games:3,court:groupNumber})).concat([1,2,3,4].map(court=>({category:'A',day:'2026-12-19',phaseIndex:1,
-  kind:'elimination',startTime:'10:25',duration:35,games:1,court})))};
+  startTime:'09:00',duration:85,games:3,court:groupNumber})).concat([1,2,3,4].map((_,index)=>({category:'A',day:'2026-12-19',phaseIndex:1,
+  kind:'elimination',startTime:index<2?'10:25':'11:00',duration:35,games:1,court:index%2+1,
+  display:{stage:index<2?'Semifinal':index===2?'Final':'3º lugar'}})))};
 html=window._categoryAllocationGridHtml({categories:['A','B','C','D'],days:['2026-12-19'],courtCount:6,state:solo});
-assert.equal((html.match(/class="category-grid-game" data-category="A"/g)||[]).length,16,'doze jogos de grupos e quatro eliminatórios ocupam a linha do tempo');
+assert.equal((html.match(/class="category-grid-game(?: category-grid-game-elimination)?" data-category="A"/g)||[]).length,16,'doze jogos de grupos e quatro eliminatórios ocupam a linha do tempo');
+assert.equal((html.match(/class="category-grid-game category-grid-game-elimination" data-category="A"/g)||[]).length,4,
+  'semifinais, final e terceiro lugar ficam destacados em duas quadras');
+assert.match(html,/Semifinal · A/);assert.match(html,/Final · A/);assert.match(html,/3º lugar · A/);
+assert.match(html,/category-grid-phase-elimination/,'o resumo distingue a eliminatória');
 assert.match(html,/09:00 · Grupo 1 na quadra 1/);
 assert.match(html,/type="range" min="1" max="4" value="4"/,'não oferece mais quadras que grupos simultâneos');
 window._phaseCallOrderState=null;
