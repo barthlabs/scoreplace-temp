@@ -1,3 +1,4 @@
+// 2.7.164 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.163 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.162 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.161 — A grade permite definir dia, horário e quadras para cada grupo de uma categoria. Grupos de categorias diferentes podem começar juntos em quadras separadas, e outros grupos entram quando houver espaço. O editor conserva essas escolhas ao salvar e reabrir, inclusive na revisão de grades antigas; a validação impede conflito de quadra e início fora do horário definido.
