@@ -6494,7 +6494,7 @@ exports.uploadTournamentImage = onCall({ timeoutSeconds: 60, memory: '512MiB' },
 
 const _EDITOR_DRAFT_FIELDS = new Set([
   'name','sport','format','startDate','endDate','endTimeEstimated','roundBounds',
-  'maxParticipants','maxParticipantsPerCategory','maxParticipantsByCategory','enrollmentLimitMode',
+  'maxParticipants','maxParticipantsPerCategory','maxParticipantsByCategory','waitlistCapacity','waitlistEnabled','enrollmentLimitMode',
   'venue','venueAddress','venueCity','venueState','venueCountry','courtCount','courtNames','courtOrder',
   'callTime','warmupTime','gameDuration','categorySchedule','scheduleWindow','genderCategories',
   'skillCategories','ageCategories','customCategories','combinedCategories','excludedCategories',

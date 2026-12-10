@@ -440,16 +440,16 @@
     return state.valuesByDay?.[day] || (state.saved?.days || []).find(function(row){return row.day===day;}) ||
       {startTime:state.globalStartBaseline || '',endTime:state.globalEndBaseline || ''};
   }
-  function estimate(category, day, previewTiles) {
+  function estimate(category, day, previewTiles, previewMessage) {
     var tiles=(previewTiles || []).filter(function(tile){return tile.category===category && tile.day===day;});
-    if (!tiles.length) return 'Término a calcular';
+    if (!tiles.length) return previewMessage || 'Configure as fases e vagas para estimar o término';
     var last=Math.max.apply(null,tiles.map(function(tile){return model.minutes(tile.startTime)+Number(tile.duration || 0);}));
     var hh=String(Math.floor(last/60)).padStart(2,'0'),mm=String(last%60).padStart(2,'0');
     var games=tiles.reduce(function(sum,tile){return sum+Number(tile.games || 1);},0);
     var courts=new Set(tiles.map(function(tile){return tile.court;}).filter(Boolean)).size;
     return games+' jogos · '+courts+' quadra'+(courts===1?'':'s')+' · até '+hh+':'+mm;
   }
-  function categoryCard(state, category, day, courtCount, days, previewTiles) {
+  function categoryCard(state, category, day, courtCount, days, previewTiles, previewMessage) {
     var row=categoryRow(state,category,day), encoded=encodeURIComponent(category), key=category+'\u0000'+day;
     var preference=Object.prototype.hasOwnProperty.call(state.distributionByCategory || {},category)
       ? state.distributionByCategory[category] : (state.saved?.categoryDistribution || []).find(function(item){return item.category===category;})?.mode || 'compact';
@@ -458,7 +458,7 @@
     return '<article class="category-grid-card" draggable="'+(!state.locked)+'" data-category="'+encoded+'" data-day="'+day+'" ondragstart="window._categoryGridDragStart(event)" aria-label="'+esc(category)+' em '+day+'">'
       +'<div class="category-grid-card-head"><strong>⠿ '+esc(category)+'</strong>'
       +(state.locked?'':'<button type="button" class="cancel-x-btn category-grid-remove" title="Retirar deste dia" aria-label="Retirar '+esc(category)+' deste dia" onclick="window._categoryGridRemove(this)">×</button>')+'</div>'
-      +'<small>'+estimate(category,day,previewTiles)+'</small>'
+      +'<small>'+esc(estimate(category,day,previewTiles,previewMessage))+'</small>'
       +(state.locked?'':'<details class="category-grid-settings"><summary>Ajustar categoria</summary>')
       +'<div class="category-grid-card-fields"><label>Dia <select class="form-control" data-field="day" onchange="window._categoryGridMoveControl(this)"'+(state.locked?' disabled':'')+'>'
       +days.map(function(value){return '<option value="'+value+'"'+(value===day?' selected':'')+'>'+value+'</option>';}).join('')+'</select></label>'
@@ -472,18 +472,33 @@
   }
   window._categoryAllocationGridHtml=function(options) {
     var state=options.state,days=options.days,categories=options.categories,courtCount=options.courtCount;
-    var previewTiles=window._phaseCallOrderState?.tiles || [];
+    var phaseState=window._phaseCallOrderState;
+    var editId=(document.getElementById('edit-tournament-id') || {}).value || '';
+    var sameTournament=!editId || !phaseState?.tournament?.id || String(phaseState.tournament.id)===String(editId);
+    var loadedCategories=phaseState?.tournament?.combinedCategories;
+    var sameCategories=!Array.isArray(loadedCategories) ||
+      (loadedCategories.length===categories.length && loadedCategories.every(function(category){return categories.includes(category);}));
+    var previewTiles=sameTournament && sameCategories ? phaseState?.tiles || [] : [];
     var previewMessage='';
-    var loadedCategories=window._phaseCallOrderState?.tournament?.combinedCategories;
-    if(!previewTiles.length && !state.locked && window._phaseGridSuggest &&
-        (!Array.isArray(loadedCategories) ||
-          (loadedCategories.length===categories.length && loadedCategories.every(function(category){return categories.includes(category);})))){
-      var previousTouched=state.touched;
-      var preview=window._phaseGridSuggest({quiet:true,previewOnly:true});
-      state.touched=previousTouched;
-      if(preview?.tiles)previewTiles=preview.tiles;
-      if(preview?.error)previewMessage=preview.error;
-    }
+    var drawn=phaseState?.locked || phaseState?.preDrawId || phaseState?.tournament?.sorteioDrawId ||
+      (typeof window._tournamentHasDraw==='function' && window._tournamentHasDraw(phaseState?.tournament));
+    if(!previewTiles.length && !state.locked && !drawn && sameTournament && sameCategories && window._phaseGridSuggest){
+      // O planejador lê o estado global. Executá-lo sobre uma cópia preserva a
+      // agenda real durante esta prévia síncrona, inclusive baselines e touched.
+      var original=window._estimatedGameHoursState;
+      try {
+        window._estimatedGameHoursState=JSON.parse(JSON.stringify(state));
+        balanceParallelCourts();
+        if(Object.keys(window._estimatedGameHoursState.autoCourtsByKey || {}).length)
+          window._estimatedGameHoursState.touched=true;
+        var preview=window._phaseGridSuggest({quiet:true,previewOnly:true});
+        if(preview?.tiles)previewTiles=preview.tiles;
+        if(preview?.error)previewMessage=preview.error;
+      } catch(error) {previewMessage=error.message || 'Não foi possível estimar os jogos.';}
+      finally {window._estimatedGameHoursState=original;}
+    } else if(!sameTournament || !sameCategories) previewMessage='Aguarde o carregamento das categorias deste torneio.';
+    else if(drawn && !previewTiles.length) previewMessage='Confira a grade publicada no pré-sorteio.';
+    if(!previewTiles.length && !previewMessage) previewMessage='Configure as fases e vagas para estimar o término.';
     var palette=categories.map(function(category){return '<button type="button" class="category-grid-source" draggable="'+(!state.locked)+'" data-category="'+encodeURIComponent(category)+'" ondragstart="window._categoryGridDragStart(event)" onclick="window._categoryGridAdd(this)"'+(state.locked?' disabled':'')+'>⠿ '+esc(category)+'</button>';}).join('');
     return '<section class="category-grid" aria-label="Grade de categorias por dia e horário"><h4>Grade de categorias</h4>'
       +'<p>Arraste uma categoria para o dia e horário. O término é calculado pelos jogos e quadras. No pré-sorteio, confira esta mesma agenda antes de sortear.</p>'
@@ -498,10 +513,10 @@
           +'<div class="category-grid-lane" data-day="'+day+'" style="height:'+height+'px" ondragover="event.preventDefault()" ondrop="window._categoryGridDrop(event)">'
           +markers.join('')+rows.map(function(item){var siblings=grouped[item.row.startTime],index=siblings.indexOf(item),width=100/siblings.length;
             var top=Math.max(0,(model.minutes(item.row.startTime)-start)*0.8),projected=previewTiles.filter(function(tile){return tile.category===item.category && tile.day===day;});
-            var last=projected.length?Math.max.apply(null,projected.map(function(tile){return model.minutes(tile.startTime)+Number(tile.duration || 0);})):model.minutes(item.row.startTime)+90;
+            var last=projected.length?Math.max.apply(null,projected.map(function(tile){return model.minutes(tile.startTime)+Number(tile.duration || 0);})):model.minutes(item.row.startTime);
             var cardHeight=Math.max(50,(last-model.minutes(item.row.startTime))*0.8);
             return '<div class="category-grid-position" style="top:'+top+'px;left:'+index*width+'%;width:'+width+'%;height:'+cardHeight+'px">'
-              +categoryCard(state,item.category,day,courtCount,days,previewTiles)+'</div>';}).join('')+'</div></div>';
+              +categoryCard(state,item.category,day,courtCount,days,previewTiles,previewMessage)+'</div>';}).join('')+'</div></div>';
       }).join('')+'</div></section>';
   };
   window._categoryGridDragStart=function(event){
@@ -564,7 +579,15 @@
   window._categoryGridAdd=function(button){var state=window._estimatedGameHoursState,days=window._estimatedGameDays?.() || [];if(!days.length)return;var row=dayRow(state,days[0]);putCategory(decodeURIComponent(button.dataset.category),'',days[0],row.startTime);};
   window._categoryGridRemove=function(button){var card=button.closest('.category-grid-card'),state=window._estimatedGameHoursState;if(!card || !state || state.locked)return;state.categoryByKey[decodeURIComponent(card.dataset.category)+'\u0000'+card.dataset.day]=null;state.touched=true;balanceParallelCourts();window._categoryGridRefresh();};
   window._categoryGridMoveControl=function(input){var card=input.closest('.category-grid-card');if(!card)return;var category=decodeURIComponent(card.dataset.category),day=card.dataset.day;putCategory(category,day,input.dataset.field==='day'?input.value:day,input.dataset.field==='startTime'?input.value:card.querySelector('input[data-field="startTime"]').value);};
+  window._categoryGridInvalidateTiles=function(){
+    var phase=window._phaseCallOrderState,editId=(document.getElementById('edit-tournament-id') || {}).value || '';
+    if(!phase || phase.locked || phase.preDrawId || phase.tournament?.sorteioDrawId ||
+        (typeof window._tournamentHasDraw==='function' && window._tournamentHasDraw(phase.tournament)) ||
+        (editId && phase.tournament?.id && String(phase.tournament.id)!==String(editId)))return;
+    phase.tiles=[];
+  };
   window._categoryGridRefresh=function(){
+    window._categoryGridInvalidateTiles();
     var result=window._phaseGridSuggest?.({quiet:true});
     window._renderEstimatedGameHours?.();
     var message=document.getElementById('category-grid-message');if(message)message.textContent=result?.error || '';
@@ -573,7 +596,7 @@
     options=options || {};
     var prior=window._phaseCallOrderState, failure=null;
     var message = document.getElementById('phase-grid-proposal-message');
-    function fail(value) { failure={error:value}; if (message) { message.hidden = false; message.textContent = value; } return failure; }
+    function fail(value) { failure={error:value}; if (message && !options.previewOnly) { message.hidden = false; message.textContent = value; } return failure; }
     var schedule = window._estimatedGameHoursState;
     if (!schedule || schedule.mode !== 'organizer') { return fail('Selecione jogos determinados pelo organizador.'); }
     var cfg = typeof window._f2GetConfig === 'function' ? window._f2GetConfig() : null;
@@ -700,6 +723,16 @@
     var plan = tournament && tournament.scheduleWindow && tournament.scheduleWindow.interleavedPlan;
     var days = tournament && tournament.scheduleWindow && tournament.scheduleWindow.days;
     if (!tournament || Number(tournament.currentPhaseIndex || 0)>0 || window._tournamentHasDraw?.(tournament)) return false;
+    if (tournament.editorDraftV1) {
+      var issues=tournament.editorDraftV1.issues || [];
+      var advice=issues.includes('group_cross_incomplete')
+        ? 'Para “Cruzar grupos”, ative a classificatória em duplas com rodízio, classifique por grupo e use uma chave simples com duplas pela colocação; ou escolha outro tipo de sorteio.'
+        : issues.includes('schedule_incomplete')
+          ? 'Revise datas, horários, quadras e sorteios automáticos na edição do torneio.'
+          : 'Revise as categorias, vagas e fases na edição do torneio.';
+      window.showAlertDialog?.('Conclua a configuração antes do sorteio',advice+' Depois salve e volte a esta grade.',null,{type:'warning'});
+      return false;
+    }
     var draft;
     if (!plan && datedOrganizer(tournament)) {
       draft=model.suggestProjected(tournament,days,window);
@@ -726,6 +759,10 @@
   window._phaseGridSaveAndDraw = async function () {
     var state = window._phaseCallOrderState;
     if (!state || !state.preDrawId || state.saving || state.preflightBusy || state.presetBusy) return;
+    if (state.tournament?.editorDraftV1) {
+      showError('Há alterações de configuração pendentes. Conclua os ajustes na edição do torneio e salve antes de sortear.');
+      return;
+    }
     if (state.assignmentDraft) {showError(tr('pending','Aplique ou cancele a distribuição antes de sortear.'));return;}
     if (state.plan.schedulePolicyVersion===1) {
       var capacity=model.assessCapacity(state.tiles,state.plan,daysOf(state),state.tournament);

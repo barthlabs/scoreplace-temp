@@ -612,6 +612,45 @@ window._readEstimatedGameHours = function () {
     categoryTimingOrders:categoryTimingOrders,categoryCourts:categoryCourts,categoryOpenings:categoryOpenings };
 };
 
+// Rascunho: captura os controles como estão, inclusive uma agenda ainda incompleta.
+// A validação de janelas e quadras continua pertencendo ao pré-sorteio.
+window._captureEstimatedGameHoursDraft = function () {
+  var state=window._estimatedGameHoursState;
+  if(!state || state.locked) return null;
+  var draft=JSON.parse(JSON.stringify(state.saved || {}));
+  draft.version=1;draft.mode=state.mode || draft.mode || 'participants';
+  if(draft.mode!=='organizer') return Object.assign(draft,{days:[],categoryWindows:[]});
+  var days=typeof window._estimatedGameDays==='function' ? window._estimatedGameDays() : [];
+  if(!days.length) days=(draft.days || []).map(function(row){return row.day;});
+  draft.days=days.map(function(day){
+    var old=(draft.days || []).find(function(row){return row.day===day;}) || {};
+    var current=state.valuesByDay?.[day] || {};
+    return Object.assign({},old,{day:day,startTime:current.startTime ?? old.startTime ?? state.globalStartBaseline ?? '',
+      endTime:current.endTime ?? old.endTime ?? state.globalEndBaseline ?? ''});
+  });
+  var windows=new Map((draft.categoryWindows || []).map(function(row){return [row.category+'\u0000'+row.day,row];}));
+  Object.keys(state.categoryByKey || {}).forEach(function(key){
+    var row=state.categoryByKey[key];if(row)windows.set(key,row);else windows.delete(key);
+  });
+  draft.categoryWindows=Array.from(windows.values()).map(function(row){return {category:row.category,day:row.day,
+    startTime:row.startTime || '',endTime:row.endTime || ''};});
+  var courts=new Map((draft.categoryCourts || []).map(function(row){return [row.category+'\u0000'+row.day,row];}));
+  Object.keys(state.courtsByKey || {}).forEach(function(key){
+    var value=state.courtsByKey[key];
+    if(Array.isArray(value) && value.length){var parts=key.split('\u0000');courts.set(key,{category:parts[0],day:parts[1],courts:value.slice()});}
+    else courts.delete(key);
+  });
+  draft.categoryCourts=Array.from(courts.values());
+  var distribution=new Map((draft.categoryDistribution || []).map(function(row){return [row.category,row];}));
+  Object.keys(state.distributionByCategory || {}).forEach(function(category){
+    var mode=state.distributionByCategory[category];if(mode)distribution.set(category,{category:category,mode:mode});else distribution.delete(category);
+  });
+  draft.categoryDistribution=Array.from(distribution.values());
+  draft.categoryTimingGroups=state.timingGroups || draft.categoryTimingGroups || [];
+  draft.categoryTimingOrders=state.timingOrders || draft.categoryTimingOrders || [];
+  return draft;
+};
+
 window._renderPhaseCallOrder = function () {
   if (typeof window._renderPhaseGridEditor === 'function') window._renderPhaseGridEditor();
 };
@@ -5756,6 +5795,18 @@ function setupCreateTournamentModal() {
   };
 
   window._recalcDuration = function () {
+    // A edição de tempo invalida apenas a prévia de horários da ficha aberta.
+    // Outras chamadas desta função (inscrições, fases e hidratação) não apagam tiles.
+    var _gridTimingIds=['tourn-start-date','tourn-start-time','tourn-end-date','tourn-end-time',
+      'tourn-game-duration','tourn-call-time','tourn-warmup-time','setup-first-round-only','tourn-court-count'];
+    var _gridTimingKey=(document.getElementById('edit-tournament-id') || {}).value || 'new';
+    var _gridTimingSignature=JSON.stringify(_gridTimingIds.map(function(id){
+      var el=document.getElementById(id);return el ? (el.type==='checkbox' ? !!el.checked : el.value) : null;
+    }));
+    var _priorGridTiming=window._categoryGridTimingSignature;
+    if(_priorGridTiming && _priorGridTiming.key===_gridTimingKey && _priorGridTiming.value!==_gridTimingSignature)
+      window._categoryGridInvalidateTiles?.();
+    window._categoryGridTimingSignature={key:_gridTimingKey,value:_gridTimingSignature};
     window._phaseGridRefreshDraft?.();
     if (window._renderGruposSuggestions) { try { window._renderGruposSuggestions(); } catch (e) {} }
     if (window._renderPhaseEstimate) { try { window._renderPhaseEstimate(); } catch (e) {} }
@@ -5763,6 +5814,14 @@ function setupCreateTournamentModal() {
      * mantido e apenas RE-VALIDADO na leitura (se sair da janela, o core devolve null e
      * a divisão volta a ser igual, sem estado inválido no meio). */
     try { window._rbFormRefresh(); } catch (e) {}
+    if(document.querySelector('#estimated-games-window-days .category-grid')){
+      clearTimeout(window._categoryGridPreviewTimer);
+      window._categoryGridPreviewTimer=setTimeout(function(){
+        var currentId=(document.getElementById('edit-tournament-id') || {}).value || 'new';
+        if(currentId===_gridTimingKey && document.querySelector('#estimated-games-window-days .category-grid'))
+          window._renderEstimatedGameHours?.();
+      },150);
+    }
     // v2.6.37: a escada de estimativa (_renderPhaseEstimate) é a ÚNICA estimativa.
     // O box de diagnóstico legado (capacidade/sugestões/"max feasible") mostrava
     // números absurdos derivados da janela de datas — desativado de vez.
@@ -6306,21 +6365,7 @@ function setupCreateTournamentModal() {
     };
     _titleEl.innerText = _t('create.editTournament');
     var draftBanner = document.getElementById('tournament-editor-draft-banner');
-    if (savedEditorDraft) {
-      if (!draftBanner) {
-        draftBanner = document.createElement('div');
-        draftBanner.id = 'tournament-editor-draft-banner';
-        draftBanner.className = 'tournament-editor-draft-banner';
-        _titleEl.insertAdjacentElement('afterend', draftBanner);
-      }
-      var _draftIssue = (savedEditorDraft.issues || [])[0];
-      var _draftAdvice = _draftIssue === 'group_cross_incomplete'
-        ? 'Para usar “Cruzar grupos”, ative a classificatória em duplas com rodízio, classifique por grupo e use eliminação simples com duplas pela colocação; ou altere o tipo de sorteio da eliminatória.'
-        : _draftIssue === 'schedule_incomplete'
-          ? 'Confira a data do primeiro sorteio, o intervalo entre rodadas e o fim da fase; escolha sorteio manual se preferir.'
-          : 'Confira as fases e suas regras antes de sortear.';
-      draftBanner.textContent = 'Rascunho salvo. ' + _draftAdvice + ' Você pode continuar editando e salvar novamente.';
-    } else if (draftBanner) draftBanner.remove();
+    if (draftBanner) draftBanner.remove();
     document.getElementById('edit-tournament-id').value = tId;
     document.getElementById('tourn-name').value = t.name || '';
     var testModeRow = document.getElementById('tourn-test-mode-row');
@@ -6723,8 +6768,9 @@ function setupCreateTournamentModal() {
     document.getElementById('tourn-court-count').value = t.courtCount || 1;
     var _waitlistToggle = document.getElementById('waitlist-enabled');
     var _waitlistSize = document.getElementById('waitlist-capacity');
-    if (_waitlistToggle) _waitlistToggle.checked = Number(t.waitlistCapacity) > 0;
-    if (_waitlistSize && Number(t.waitlistCapacity) > 0) _waitlistSize.value = t.waitlistCapacity;
+    if (_waitlistToggle) _waitlistToggle.checked = t.waitlistEnabled === undefined
+      ? Number(t.waitlistCapacity) > 0 : !!t.waitlistEnabled;
+    if (_waitlistSize && t.waitlistCapacity !== undefined && t.waitlistCapacity !== null) _waitlistSize.value = t.waitlistCapacity;
     if (typeof window._syncWaitlistConfig === 'function') window._syncWaitlistConfig();
     document.getElementById('tourn-court-names').value = t.courtNames ? t.courtNames.join(', ') : '';
     document.getElementById('tourn-call-time').value = t.callTime != null ? t.callTime : 5;
@@ -7598,9 +7644,10 @@ window._saveTournamentClickHandler = async function(event) {
             return input.value !== '' && Number.isSafeInteger(value) && value >= 0 &&
               (excluded ? value === 0 : value > 0 && maxByCategoryVal[category] === value);
           }));
+        var _saveReadinessIssue = null;
         if (allCapacityCategories.length && !capacityCategories.length) {
-          showAlertDialog('Vagas por categoria', 'Reative ao menos uma categoria com um número inteiro maior que zero antes de salvar.', null, { type: 'warning' });
-          return;
+          if (editId) _saveReadinessIssue = 'format_incomplete';
+          else { showAlertDialog('Vagas por categoria', 'Reative ao menos uma categoria com um número inteiro maior que zero antes de salvar.', null, { type: 'warning' }); return; }
         }
         if (capacityCategories.length) {
           const validGeneral = Number.isSafeInteger(maxPerCategoryVal) && maxPerCategoryVal > 0;
@@ -7616,8 +7663,8 @@ window._saveTournamentClickHandler = async function(event) {
             capacityCategories.every(function(c) { return capacityGuard.categories.indexOf(c) >= 0; });
           if (customCategoryCapacity && validMap) maxPartsVal = expectedCapacity;
           if (!validMap || (!customCategoryCapacity && !validGeneral) || (!preservedLegacyTotal && expectedCapacity !== maxPartsVal)) {
-            showAlertDialog('Vagas por categoria', 'Defina números inteiros positivos para todas as categorias. O total deve ser a soma exata das vagas.', null, { type: 'warning' });
-            return;
+            if (editId) _saveReadinessIssue = 'format_incomplete';
+            else { showAlertDialog('Vagas por categoria', 'Defina números inteiros positivos para todas as categorias. O total deve ser a soma exata das vagas.', null, { type: 'warning' }); return; }
           }
         }
         const autoCloseVal = document.getElementById('tourn-auto-close').checked;
@@ -7629,8 +7676,8 @@ window._saveTournamentClickHandler = async function(event) {
         const waitlistEnabled = !isDrawMode && !!((document.getElementById('waitlist-enabled') || {}).checked);
         const waitlistCapacityVal = waitlistEnabled ? Number((document.getElementById('waitlist-capacity') || {}).value) : 0;
         if (waitlistEnabled && (!Number.isSafeInteger(waitlistCapacityVal) || waitlistCapacityVal < 1 || waitlistCapacityVal > 999 || !maxPartsVal)) {
-          showAlertDialog('Lista de espera', 'Defina as vagas do torneio e um tamanho válido para a lista de espera.', null, { type:'warning' });
-          return;
+          if (editId) _saveReadinessIssue = 'format_incomplete';
+          else { showAlertDialog('Lista de espera', 'Defina as vagas do torneio e um tamanho válido para a lista de espera.', null, { type:'warning' }); return; }
         }
         var _reRaw = document.getElementById('select-result-entry').value || 'organizer';
         var resultEntryVal;
@@ -7685,8 +7732,8 @@ window._saveTournamentClickHandler = async function(event) {
         // Validação de datas
         if (startDateRaw && endDateRaw) {
           if (!window._isTournamentDateRangeValid(startDateRaw, startTimeRaw, endDateRaw, endTimeRaw)) {
-            showAlertDialog(window._t('create.datesInvalid'), window._t('create.datesInvalidMsg'), null, { type: 'warning' });
-            return;
+            if (editId) _saveReadinessIssue = 'schedule_incomplete';
+            else { showAlertDialog(window._t('create.datesInvalid'), window._t('create.datesInvalidMsg'), null, { type: 'warning' }); return; }
           }
         }
         // v2.1.21: Liga tem inscrições sempre abertas (temporada contínua) — o
@@ -7696,13 +7743,13 @@ window._saveTournamentClickHandler = async function(event) {
           const _regD = new Date(regDateVal);
           const _startD2 = new Date(startDateVal);
           if (_regD >= _startD2) {
-            showAlertDialog(window._t('create.deadlineInvalid'), window._t('create.deadlineInvalidMsg'), null, { type: 'warning' });
-            return;
+            if (editId) _saveReadinessIssue = 'schedule_incomplete';
+            else { showAlertDialog(window._t('create.deadlineInvalid'), window._t('create.deadlineInvalidMsg'), null, { type: 'warning' }); return; }
           }
         }
         if (regOpenDateRaw && regDateRaw && new Date(regOpenDateVal) >= new Date(regDateVal)) {
-          showAlertDialog('Janela de inscrições inválida', 'A abertura deve ocorrer antes do fechamento das inscrições.', null, { type: 'warning' });
-          return;
+          if (editId) _saveReadinessIssue = 'schedule_incomplete';
+          else { showAlertDialog('Janela de inscrições inválida', 'A abertura deve ocorrer antes do fechamento das inscrições.', null, { type: 'warning' }); return; }
         }
 
         const tourData = {
@@ -7986,19 +8033,29 @@ window._saveTournamentClickHandler = async function(event) {
         // presente aqui. GSM, categorias, datas, W.O. e lançamento continuam do form (top-level).
         // SEM FALLBACK (decisão do dono): se a config não puder ser lida/compilada, ABORTA o
         // save (loud) — nada é gravado. É a garantia de que só o NOVO dirige.
-        var _f2cfg = (typeof window._f2GetConfig === 'function') ? window._f2GetConfig() : null;
-        if (!_f2cfg || !window.FORMAT2 || typeof window.FORMAT2.compileToPhases !== 'function') {
+        var _f2cfg = null;
+        try { _f2cfg = (typeof window._f2GetConfig === 'function') ? window._f2GetConfig() : null; } catch (_) {}
+        var _formatReadinessIssue = !_f2cfg || !window.FORMAT2 || typeof window.FORMAT2.compileToPhases !== 'function';
+        if (_formatReadinessIssue && !editId) {
           if (typeof showNotification === 'function') showNotification('Formato não pôde ser lido', 'O configurador de formato não carregou. Recarregue a página — nada foi salvo.', 'error');
           if (window._warn) window._warn('[save] format2 indisponível (_f2GetConfig/FORMAT2 nulo) — save ABORTADO (sem fallback)');
           return;
         }
+        if (!_f2cfg) _f2cfg=window._tournamentEditDraftState?.loadedDraft?.fmt2 || editingTournament?.fmt2 || {};
         async function _saveIncompleteEditorDraft(issue, hint) {
           if (!editId || typeof window._callCF !== 'function') {
             showAlertDialog('Configuração pendente', window._safeHtml(hint), null, {type:'warning'});
             return;
           }
           var _draftState = window._tournamentEditDraftState;
-          if (!_draftState || _draftState.tournamentId !== String(editId)) throw new Error('A ficha aberta não corresponde ao torneio. Reabra a edição antes de salvar.');
+          if (!_draftState || _draftState.tournamentId !== String(editId)) {
+            var _freshDraftTour=window._editingTournament;
+            if (!_freshDraftTour || String(_freshDraftTour.id)!==String(editId))
+              throw new Error('A ficha aberta não corresponde ao torneio. Reabra a edição antes de salvar.');
+            var _knownDraft=_freshDraftTour.editorDraftV1 || null;
+            _draftState=window._tournamentEditDraftState={tournamentId:String(editId),
+              revision:_knownDraft?.revision || null,loadedDraft:_knownDraft,scheduleWindow:_freshDraftTour.scheduleWindow || null};
+          }
           // O servidor substitui fields por inteiro. Começar pelo rascunho lido
           // preserva campos cuja seção ainda não foi montada nesta visita.
           var _draftFields = Object.assign({}, _draftState.loadedDraft && _draftState.loadedDraft.fields || {});
@@ -8006,9 +8063,15 @@ window._saveTournamentClickHandler = async function(event) {
           Object.assign(tourData, _catNow);
           var _phaseName = document.getElementById('phase1-name');
           if (_phaseName) tourData.phase1Name = _phaseName.value.trim();
+          var _rawSchedule=typeof window._captureEstimatedGameHoursDraft==='function' ? window._captureEstimatedGameHoursDraft() : null;
+          if (_rawSchedule) tourData.scheduleWindow=Object.assign({},tourData.scheduleWindow || {},_rawSchedule);
           if (tourData.scheduleWindow === undefined && _draftState.scheduleWindow) tourData.scheduleWindow = _draftState.scheduleWindow;
-          ['name','sport','format','startDate','endDate','endTimeEstimated','roundBounds','maxParticipants','maxParticipantsPerCategory','maxParticipantsByCategory','enrollmentLimitMode','venue','venueAddress','venueCity','venueState','venueCountry','courtCount','courtNames','courtOrder','callTime','warmupTime','gameDuration','categorySchedule','scheduleWindow','genderCategories','skillCategories','ageCategories','customCategories','combinedCategories','excludedCategories','groupFormation','teamCompetition','resultEntry','lateEnrollment','newMatchups','scoring','phase1Name','rankingPrimary','tiebreakers','tiebreakersExcluded','rigor','rigorRequire']
+          ['name','sport','format','startDate','endDate','endTimeEstimated','roundBounds','maxParticipants','maxParticipantsPerCategory','maxParticipantsByCategory','waitlistCapacity','enrollmentLimitMode','venue','venueAddress','venueCity','venueState','venueCountry','courtCount','courtNames','courtOrder','callTime','warmupTime','gameDuration','categorySchedule','scheduleWindow','genderCategories','skillCategories','ageCategories','customCategories','combinedCategories','excludedCategories','groupFormation','teamCompetition','resultEntry','lateEnrollment','newMatchups','scoring','phase1Name','rankingPrimary','tiebreakers','tiebreakersExcluded','rigor','rigorRequire']
             .forEach(function(key) { if (tourData[key] !== undefined) _draftFields[key] = tourData[key]; });
+          _draftFields.waitlistEnabled=!!((document.getElementById('waitlist-enabled') || {}).checked);
+          var _rawWaitlist=(document.getElementById('waitlist-capacity') || {}).value || '';
+          if (_draftFields.waitlistEnabled && (!_rawWaitlist || !Number.isSafeInteger(Number(_rawWaitlist)) ||
+              Number(_rawWaitlist)<1 || Number(_rawWaitlist)>999)) _draftFields.waitlistCapacity=_rawWaitlist;
           var _saved = await window._callCF('saveTournamentEditorDraft', {
             tournamentId:String(editId), sandbox:false, action:'save',
             expectedRevision:_draftState.revision,
@@ -8022,7 +8085,10 @@ window._saveTournamentClickHandler = async function(event) {
           if (_oldDraftTour) _oldDraftTour.editorDraftV1 = _saved.data.draft;
           if (window._editingTournament && String(window._editingTournament.id) === String(editId)) window._editingTournament.editorDraftV1 = _saved.data.draft;
           if (window.AppStore._saveToCache) window.AppStore._saveToCache();
-          showAlertDialog('Rascunho salvo', window._safeHtml(hint + ' Suas alterações foram guardadas; configure isso antes do sorteio.'), null, {type:'warning'});
+          if (typeof showNotification === 'function') showNotification('Alterações salvas', '', 'success');
+        }
+        if (_formatReadinessIssue || _saveReadinessIssue) {
+          await _saveIncompleteEditorDraft(_saveReadinessIssue || 'format_incomplete', ''); return;
         }
         if (scheduleIssue) {
           await _saveIncompleteEditorDraft('schedule_incomplete', scheduleIssue); return;

@@ -28,6 +28,9 @@ if (start >= 0 && end > start) {
   ok(result.days[0].categoryFlow === 'rounds', 'preserva decisões do planejamento do sorteio');
   context.window._setEstimatedGameHour({ dataset:{ day:'2026-10-23', kind:'endTime' }, value:'07:00' });
   ok(!!context.window._readEstimatedGameHours().error, 'rejeita janela com fim antes do início');
+  const incompleteDraft = context.window._captureEstimatedGameHoursDraft();
+  ok(incompleteDraft.days[1].startTime === '08:00' && incompleteDraft.days[1].endTime === '07:00',
+    'Salvar conserva a janela incompleta para corrigir depois, sem validar antes do sorteio');
   context.window._estimatedGameHoursState.locked = true;
   ok(context.window._readEstimatedGameHours() === null, 'não reescreve agenda depois do sorteio');
   nodes['tourn-start-date'].value = '2026-11-13';

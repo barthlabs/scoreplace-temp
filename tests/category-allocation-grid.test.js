@@ -31,4 +31,31 @@ assert.ok(refreshed>=2);
 ['B','C','D'].forEach(category=>window._categoryGridAdd({dataset:{category:encodeURIComponent(category)}}));
 const assigned=['B','C','D'].map(category=>state.courtsByKey[category+'\0'+'2026-12-19']);
 assert.ok(assigned.every(courts=>courts && courts.length>=1));
+const parallelState={mode:'organizer',saved:{days:[{day:'2026-12-19',startTime:'09:00',endTime:'20:00'}],categoryWindows:[],categoryCourts:[]},
+  valuesByDay:{},categoryByKey:{},courtsByKey:{},distributionByCategory:{},globalStartBaseline:'09:00',globalEndBaseline:'20:00',locked:false};
+for(const category of ['A','B','C','D']) parallelState.categoryByKey[category+'\0'+'2026-12-19']={category,day:'2026-12-19',startTime:'09:00',endTime:'20:00'};
+window._estimatedGameHoursState=parallelState;
+window._phaseCallOrderState=null;
+let previewCourts=[];
+window._phaseGridSuggest=()=>{
+  const tiles=[];
+  for(const category of ['A','B','C','D']){
+    const courts=window._estimatedGameHoursState.courtsByKey[category+'\0'+'2026-12-19'] || [];
+    previewCourts.push(...courts);
+    for(const court of courts) tiles.push({category,day:'2026-12-19',startTime:'09:00',duration:35*Math.ceil(6/courts.length),games:Math.ceil(6/courts.length),court});
+  }
+  return {tiles};
+};
+const before=JSON.stringify(parallelState);
+html=window._categoryAllocationGridHtml({categories:['A','B','C','D'],days:['2026-12-19'],courtCount:6,state:parallelState});
+assert.equal(JSON.stringify(parallelState),before,'prévia não altera a agenda salva');
+assert.deepEqual([...new Set(previewCourts)].sort(),[1,2,3,4,5,6]);
+assert.match(html,/6 jogos · 2 quadras · até 10:45/);
+assert.match(html,/6 jogos · 1 quadra · até 12:30/);
+assert.doesNotMatch(html,/Término a calcular/);
+let drawWarning;
+window._findTournamentById=()=>({id:'tour-draft',currentPhaseIndex:0,editorDraftV1:{issues:['group_cross_incomplete']}});
+window.showAlertDialog=(...args)=>{drawWarning=args;};
+assert.equal(window._openMonarchPreDrawReview('tour-draft'),false);
+assert.match(drawWarning[1],/classificatória em duplas com rodízio/);
 console.log('Grade de categorias: dias, arrasto/controle, duração e dados preservados');

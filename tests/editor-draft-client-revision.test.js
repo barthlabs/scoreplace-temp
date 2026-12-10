@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '../js/views/create-tournament.js'), 'utf8');
 const start = source.indexOf('async function _saveIncompleteEditorDraft(issue, hint) {');
-const end = source.indexOf('\n        if (scheduleIssue) {', start);
+const end = source.indexOf('\n        if (_formatReadinessIssue || _saveReadinessIssue) {', start);
 assert.ok(start > 0 && end > start, 'localiza o save usado no editor');
 const helper = source.slice(start, end);
 const loadedFields = {
@@ -32,13 +32,14 @@ const window = {
 };
 const document = {getElementById:() => null};
 const alerts = [];
+const notifications = [];
 const tourData = {name:'Depois'}; // _readEstimatedGameHours() não produziu scheduleWindow
-const save = new Function('window','document','showAlertDialog','editId','tourData','_f2cfg',
-  helper + '\nreturn _saveIncompleteEditorDraft;')(window, document, (...args) => alerts.push(args),
+const save = new Function('window','document','showAlertDialog','showNotification','editId','tourData','_f2cfg',
+  helper + '\nreturn _saveIncompleteEditorDraft;')(window, document, (...args) => alerts.push(args),(...args)=>notifications.push(args),
   'tour-test', tourData, {classifAtiva:false});
 (async () => {
-  const newTournamentSave = new Function('window','document','showAlertDialog','editId','tourData','_f2cfg',
-    helper + '\nreturn _saveIncompleteEditorDraft;')(window,document,(...args)=>alerts.push(args),null,tourData,{classifAtiva:false});
+  const newTournamentSave = new Function('window','document','showAlertDialog','showNotification','editId','tourData','_f2cfg',
+    helper + '\nreturn _saveIncompleteEditorDraft;')(window,document,(...args)=>alerts.push(args),(...args)=>notifications.push(args),null,tourData,{classifAtiva:false});
   await newTournamentSave('schedule_incomplete','Defina o horário inicial');
   assert.equal(calls.length,0,'torneio novo incompleto não grava documento');
   await save('group_cross_incomplete','Ajuste os grupos');
@@ -49,7 +50,8 @@ const save = new Function('window','document','showAlertDialog','editId','tourDa
   assert.deepEqual(calls[1].fields.scheduleWindow.categoryCourts, loadedFields.scheduleWindow.categoryCourts);
   assert.deepEqual(calls[1].fields.scheduleWindow.categoryOpenings, loadedFields.scheduleWindow.categoryOpenings);
   assert.equal(calls[1].fields.name, 'Depois');
-  assert.equal(alerts.length, 3);
+  assert.equal(alerts.length, 1);
+  assert.deepEqual(notifications.map(item=>item[0]),['Alterações salvas','Alterações salvas']);
   assert.match(source, /_clearEditorDraftRevision\s*=\s*_promoteDraftState\.revision/);
   await assert.rejects(() => window._callCF('saveTournamentEditorDraft',
     {expectedRevision:null, fields:{}, fmt2:{}}), /ABORTED/);

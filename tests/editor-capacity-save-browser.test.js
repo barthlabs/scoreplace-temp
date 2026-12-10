@@ -16,7 +16,7 @@ const root=path.resolve(__dirname,'..');
    window._tourCoverSrc=()=>'';
    window.AppStore={tournaments:[],currentUser:{uid:'synthetic-org'},users:[],venues:[],customSports:[],_invitedTournamentIds:[]};
    window._isUserOrgOrCoHost=(t,user)=>!!(t&&user&&t.creatorUid===user.uid);
-   window.alerts=[];window.saves=[];window.showNotification=()=>{};
+   window.alerts=[];window.saves=[];window.draftSaves=[];window.notifications=[];window.showNotification=(...args)=>notifications.push(args);
   });
   for(const file of ['ui','domain/standings','domain/team-competition','domain/phase-grid-plan','domain/regulation-upload-policy'])
    await page.addScriptTag({path:path.join(root,'js/'+file+'.js')});
@@ -26,6 +26,8 @@ const root=path.resolve(__dirname,'..');
    await page.addScriptTag({path:path.join(root,'js/views/'+file+'.js')});
   await page.evaluate(()=>{
    window.showAlertDialog=(...args)=>alerts.push(args);
+   window.showNotification=(...args)=>notifications.push(args);
+   window._callCF=async(name,payload)=>{draftSaves.push({name,payload});return {data:{draft:{revision:'browser-rev-'+draftSaves.length,fields:payload.fields,fmt2:payload.fmt2,issues:payload.issues}}};};
    window._readTournamentBrandingPatch=()=>({});
    AppStore.addTournament=async value=>{saves.push(value);return value.id||'synthetic-new';};
    window.makeFixture=(id,names,sizes)=>{
@@ -67,7 +69,7 @@ const root=path.resolve(__dirname,'..');
   const active=()=>page.locator('#view-container .modal');
   const field=id=>active().locator('#'+id);
   async function save(){
-   await page.evaluate(()=>{alerts.length=0;saves.length=0;});
+   await page.evaluate(()=>{alerts.length=0;saves.length=0;draftSaves.length=0;notifications.length=0;});
    const pending=await active().locator('#btn-save-tournament').evaluate(button=>{
     if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
     button.click();
@@ -77,7 +79,7 @@ const root=path.resolve(__dirname,'..');
     const button=document.querySelector('#view-container .modal #btn-save-tournament');
     return !!button&&!button.disabled;
    },null,{timeout:5000});
-   return page.evaluate(()=>({alerts,saves}));
+   return page.evaluate(()=>({alerts,saves,draftSaves,notifications}));
   }
   await page.evaluate(async()=>{setupCreateTournamentModal();_f2MountInEditForm();const loaded=await new Promise(resolve=>_ensureTournamentLoaded('synthetic-a',resolve,true));openEditTournamentModal('synthetic-a',true,loaded);_f2MountInEditForm();});
   assert.equal(await page.locator('#category-capacity-section').count(),1,'opening an edit from a pre-mounted creation configurator keeps capacity fields');
@@ -142,15 +144,16 @@ const root=path.resolve(__dirname,'..');
    for(const value of ['', '-1', '1.5']){
     await first.fill(value);
     result=await save();
-    assert.equal(result.saves.length,0,'invalid active input remains blocked beside valid hidden copy');
-    assert.equal(result.alerts[0]?.[0],'Vagas por categoria');
+    assert.equal(result.saves.length,0,'invalid active input does not alter active configuration');
+    assert.equal(result.draftSaves.length,1,'incomplete capacities are saved for later correction: '+JSON.stringify(result));
+    assert.equal(result.alerts.length,0,'save does not interrupt with a readiness warning');
    }
    await first.fill('16');
    await page.evaluate(()=>{const root=_createTournamentEditorRoot();root.querySelector('#tourn-max-by-category').value=JSON.stringify({'Alpha · B':17,'Beta · C':32});});
-   result=await save();assert.equal(result.saves.length,0,'map/input inconsistency remains blocked');
+   result=await save();assert.equal(result.saves.length,0);assert.equal(result.draftSaves.length,1,'map/input inconsistency is kept in the draft');
    await page.evaluate(()=>{const root=_createTournamentEditorRoot();root.querySelector('#tourn-max-by-category').value=JSON.stringify({'Alpha · B':16,'Beta · C':32});root.querySelector('#tourn-excluded-categories').value=JSON.stringify(['Beta · C']);});
-   result=await save();assert.equal(result.saves.length,0,'an excluded category with nonzero active input is rejected');
-   await page.evaluate(()=>{_createTournamentEditorRoot().querySelector('#tourn-excluded-categories').value='[]';document.querySelector('#stale-editor').remove();});
+   result=await save();assert.equal(result.saves.length,0);assert.equal(result.draftSaves.length,1,'excluded category inconsistency is kept in the draft');
+   await page.evaluate(()=>{_createTournamentEditorRoot().querySelector('#tourn-excluded-categories').value='[]';document.querySelector('#stale-editor').remove();delete _findTournamentById('synthetic-a').editorDraftV1;});
   }
   await open('synthetic-b');
   assert.equal(await field('tourn-name').inputValue(),'synthetic-b');
@@ -239,6 +242,6 @@ const root=path.resolve(__dirname,'..');
   await page.evaluate(()=>{const callback=window._delayedButtonCallback;window._delayedButtonCallback=null;callback(window._serverFixtures['synthetic-a']);});
   assert.equal(await page.evaluate(()=>location.hash),await page.evaluate(()=>window._hashAfterLeavingEdit),'button response does not navigate back after leaving during load');
   await page.evaluate(()=>{window._ensureTournamentLoaded=window._savedTournamentLoader;});
-  console.log('✓ real editor (pre-mounted creation → edit): seven total games saves once with 16/32 capacities; repeated route and A→B→A/new preserve lifecycle; hidden copies ignored by estimate/save; invalid active capacities rejected.');
+  console.log('✓ real editor: valid capacities save normally; incomplete capacities are kept in the draft without blocking the button');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
