@@ -23,7 +23,8 @@ const {scenario,D}=require('./universal-phase-grid.test');
       await page.evaluate(({t,D})=>{
         document.querySelector('#tourn-max-by-category').value=JSON.stringify(t.maxParticipantsByCategory);
         _phaseCallOrderState={tournament:t,tiles:[],locked:false};
-        _estimatedGameHoursState={mode:'organizer',valuesByDay:{},saved:{days:D}};
+        _estimatedGameHoursState={mode:'organizer',valuesByDay:{},categoryByKey:Object.fromEntries(t.combinedCategories.map(category=>
+          [category+'\0'+D[0].day,{category,day:D[0].day,startTime:D[0].startTime,endTime:D[0].endTime}])),saved:{days:D}};
         _estimatedGameDays=()=>D.map(d=>d.day);
         _f2GetConfig=()=>t.fmt2;
         _getCreateFormCategoryData=()=>({combinedCategories:t.combinedCategories});

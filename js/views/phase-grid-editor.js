@@ -547,7 +547,7 @@
           ' style="top:'+top+'px;left:'+((first.court-1)*100/courtCount)+'%;width:'+width+'%;height:'+Math.max(38,(until-at)*categoryPixelsPerMinute-3)+
           'px;--grid-hue:'+(190+(categories.indexOf(first.category)%7)*37)+'">'+
           '<strong>'+esc(first.category)+'</strong><span>'+esc(detail)+'</span>'+
-          (state.locked?'':'<button type="button" class="category-grid-block-remove" draggable="false" title="Retirar '+esc(first.category)+' deste dia" aria-label="Retirar '+esc(first.category)+' deste dia" onclick="event.stopPropagation();window._categoryGridRemove(this)">×</button>')+'</div>';
+          (state.locked?'':'<button type="button" class="cancel-x-btn category-grid-block-remove" draggable="false" title="Retirar '+esc(first.category)+' deste dia" aria-label="Retirar '+esc(first.category)+' deste dia" onclick="event.stopPropagation();window._categoryGridRemove(this)">×</button>')+'</div>';
       });
     }).join('');
   }
@@ -889,7 +889,7 @@
   };
   window._categoryGridRefresh=function(){
     window._categoryGridInvalidateTiles();
-    var result=window._phaseGridSuggest?.({quiet:true});
+    var result=window._phaseGridSuggest?.({quiet:true,categoryGrid:true});
     var state=window._estimatedGameHoursState,orders=(state?.timingOrders || state?.saved?.categoryTimingOrders || []).filter(function(row){return row.boundary==='after_end';});
     for(var pass=0;pass<6 && result?.tiles && orders.length;pass++){
       var changed=false;
@@ -901,7 +901,7 @@
         changed=true;
       });
       if(!changed)break;
-      state.touched=true;balanceParallelCourts();window._categoryGridInvalidateTiles();result=window._phaseGridSuggest?.({quiet:true});
+      state.touched=true;balanceParallelCourts();window._categoryGridInvalidateTiles();result=window._phaseGridSuggest?.({quiet:true,categoryGrid:true});
     }
     window._renderEstimatedGameHours?.();
     var message=document.getElementById('category-grid-message');
@@ -959,7 +959,7 @@
       var placedCategories=categoryNames.filter(function(name){
         return days.some(function(day){return categoryRow(schedule,name,day.day);});
       });
-      if(!placedCategories.length){
+      if(!placedCategories.length && (options.previewOnly || options.categoryGrid)){
         if(options.previewOnly)return {plan:null,tiles:[]};
         schedule.touched=true;
         window._phaseCallOrderState={tournament:tournament,plan:null,day:days[0],tiles:[],activeDay:days[0]?.day,

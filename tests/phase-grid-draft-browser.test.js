@@ -13,7 +13,9 @@ const root=process.env.SP_ARTIFACT_ROOT || path.resolve(__dirname,'..');
  await page.evaluate(({t,D})=>{
   for(const [id,value] of Object.entries({'tourn-court-count':6,'tourn-game-duration':30,'tourn-call-time':5,'tourn-warmup-time':5,'tourn-max-by-category':JSON.stringify(t.maxParticipantsByCategory),'tourn-max-participants':48,'select-sport':t.sport}))document.getElementById(id).value=value;
   window.t=t;window._phaseCallOrderState={tournament:t,tiles:[],locked:false};
-  window._estimatedGameHoursState={mode:'organizer',valuesByDay:{},saved:{days:D}};window._estimatedGameDays=()=>D.map(d=>d.day);
+  window._estimatedGameHoursState={mode:'organizer',valuesByDay:{},categoryByKey:Object.fromEntries(t.combinedCategories.map(category=>
+    [category+'\0'+D[0].day,{category,day:D[0].day,startTime:D[0].startTime,endTime:D[0].endTime}])),saved:{days:D}};
+  window._estimatedGameDays=()=>D.map(d=>d.day);
   window._f2GetConfig=()=>t.fmt2;window._getCreateFormCategoryData=()=>({combinedCategories:t.combinedCategories});
   window._renderPhaseGridEditor();window._phaseGridSuggest();
  },{t,D});

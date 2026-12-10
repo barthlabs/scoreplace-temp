@@ -117,7 +117,7 @@
 .category-grid-block strong { display:block; font-size:.82rem; line-height:1.15; white-space:normal; overflow-wrap:anywhere; }
 .category-grid-block span { display:block; font-size:.68rem; line-height:1.15; white-space:normal; }
 .category-grid-block-elimination { background:hsl(var(--grid-hue) 51% 42%); border-color:hsl(var(--grid-hue) 87% 82%); }
-.category-grid-block-remove { position:absolute; top:4px; right:4px; width:20px; height:20px; padding:0; border:0; border-radius:50%; background:#c92332; color:#fff; font-size:17px; line-height:18px; cursor:pointer; }
+.category-grid-block-remove { --cx-size:20px; position:absolute; top:4px; right:4px; }
 .category-grid-phases { display:grid; gap:4px; margin:6px 0; }
 .category-grid-phase { padding:4px 6px; border-left:3px solid hsl(200 80% 70%); border-radius:3px; background:rgba(255,255,255,.07); font-size:.72rem; line-height:1.35; }
 .category-grid-phase-elimination { border-left-color:#fbbf24; background:rgba(251,191,36,.16); font-weight:700; }
