@@ -52,11 +52,21 @@
     var btn=(action,name)=>'<button type="button" class="btn btn-secondary" onclick="window._phaseGridAssignments(\''+
       action+'\')">'+esc(name)+'</button>';
     if (!state.assignmentDraft) return btn('open',tr('distribute','Distribuir grupos nas quadras'));
+    var days=daysOf(state);
     var rows=state.assignmentDraft.map(function (r,i) {
+      var own=state.tiles.filter(tile=>tile.kind==='groups' && tile.phaseIndex===r.phaseIndex &&
+        tile.category===r.category && tile.groupNumber===r.groupNumber);
+      var first=own.length?own.reduce((best,tile)=>!best || tile.day+'T'+tile.startTime<best.day+'T'+best.startTime?tile:best,null):null;
+      var finish=own.length?Math.max(...own.map(tile=>model.minutes(tile.startTime)+tile.duration)):0;
       return '<fieldset data-assignment="'+i+'"><legend>'+esc(tr('phase','Fase')+' '+(r.phaseIndex+1)+' · '+
-        r.category+' · '+tr('group','Grupo')+' '+r.groupNumber)+'</legend><label>'+esc(tr('name','Nome do grupo'))+
+        r.category+' · '+tr('group','Grupo')+' '+r.groupNumber)+'</legend><p class="phase-grid-assignment-preview">'+
+        (first?'Projeção: '+esc(first.day)+' · '+esc(first.startTime)+'–'+esc(model.clock(finish)):'Sem projeção')+'</p><label>'+esc(tr('name','Nome do grupo'))+
         ' <input type="text" data-field="label" value="'+esc(r.label)+'"></label><label>'+esc(tr('entry','Entrada'))+
-        ' <input type="number" data-field="entry" min="1" max="400" value="'+esc(r.entry)+'"></label><div>'+
+        ' <input type="number" data-field="entry" min="1" max="400" value="'+esc(r.entry)+'"></label>'+
+        '<label>Dia <select data-field="day">'+days.map(day=>'<option value="'+esc(day.day)+'"'+
+          ((r.day || first?.day || state.activeDay)===day.day?' selected':'')+'>'+esc(day.day)+'</option>').join('')+'</select></label>'+
+        '<label>Início do grupo <input type="time" data-field="startTime" value="'+esc(r.startTime || '')+'"></label>'+
+        '<small>Deixe a hora vazia para entrar quando a quadra estiver livre.</small><div>'+
         Array.from({length:state.plan.courts},function (_,c) {
           var label=state.tournament.courtNames?.[c] || tr('court','Quadra')+' '+(c+1);
           return '<button type="button" class="phase-grid-day" data-assignment-court="'+(c+1)+'" aria-pressed="'+
@@ -91,6 +101,11 @@
     if (!rule || state.locked || state.saving) return;
     if (event.type==='input' && el.dataset.field==='label') rule.label=el.value;
     if (event.type==='input' && el.dataset.field==='entry') rule.entry=Number(el.value);
+    if ((event.type==='input' || event.type==='change') && el.dataset.field==='startTime') {
+      if(el.value) {rule.day=row.querySelector('[data-field="day"]')?.value || state.activeDay;rule.startTime=el.value;}
+      else {delete rule.day;delete rule.startTime;}
+    }
+    if(event.type==='change' && el.dataset.field==='day' && rule.startTime) rule.day=el.value;
     if (event.type==='click' && el.dataset.assignmentCourt) {
       var court=Number(el.dataset.assignmentCourt), active=rule.courts.includes(court);
       rule.courts=active?rule.courts.filter(c=>c!==court):rule.courts.concat(court);
@@ -99,6 +114,7 @@
   }
   document.addEventListener('click',editAssignment);
   document.addEventListener('input',editAssignment);
+  document.addEventListener('change',editAssignment);
   function timeMarks(tiles, tournament, start, last) {
     var blocks = new Set([start]);
     var games = new Set();
@@ -1072,7 +1088,7 @@
       if (error) throw new Error(error);
       if (state.touched) {
         var plan = model.toPlan(state.plan, state.tiles);
-        plan.editorVersion = 2;
+        plan.editorVersion = state.plan.editorVersion;
         var db = window.FirestoreDB;
         if (!db || typeof db._callFn !== 'function') throw new Error('Serviço de gravação indisponível.');
         var result = await db._callFn('updateTournamentConfiguration', {
@@ -1182,7 +1198,7 @@
     var error = model.validate(state.tiles, state.plan, daysOf(state));
     if (error) return { error:error };
     var result = model.toPlan(state.plan, state.tiles);
-    result.editorVersion = 2;
+    result.editorVersion = state.plan.editorVersion;
     return result;
   };
 })();

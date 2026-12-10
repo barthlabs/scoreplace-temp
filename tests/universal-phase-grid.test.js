@@ -117,6 +117,34 @@ if (require.main===module) {
       Math.max(...directOne.tiles.map(tile=>G.minutes(tile.startTime)+tile.duration)),
       'ao dividir 6 quadras em 3 por categoria, o término é recalculado');
   }
+  const timedTournament=directTournament(['A','B'],[[1,2,3,4],[5,6]]);
+  const timedProposal=G.suggestProjected(timedTournament,[directDay],w);
+  assert(!timedProposal.error,timedProposal.error);
+  const timedRows=G.suggestedAssignments(timedProposal.tiles,6,timedTournament).map(row=>({
+    ...row,
+    entry:row.category==='B' && row.groupNumber>2 ? 2 : 1,
+    courts:[row.category==='A' ? row.groupNumber : row.groupNumber<=2 ? row.groupNumber+4 : row.groupNumber+2],
+    day:directDay.day,
+    startTime:row.category==='B' && row.groupNumber>2 ? '10:30' : '09:00'
+  }));
+  const timed=G.applyAssignments(timedProposal.tiles,timedProposal.plan,[directDay],timedRows);
+  assert(!timed.error,timed.error);
+  assert.equal(timed.plan.editorVersion,3);
+  G.assertPlan(timedTournament,timed.plan,[directDay],w);
+  assert.deepEqual(timed.tiles.filter(tile=>tile.kind==='groups').map(tile=>[tile.category,tile.groupNumber,tile.startTime,tile.court]),[
+    ['A',1,'09:00',1],['A',2,'09:00',2],['A',3,'09:00',3],['A',4,'09:00',4],
+    ['B',1,'09:00',5],['B',2,'09:00',6],['B',3,'10:30',5],['B',4,'10:30',6]
+  ]);
+  const timedReopened=G.suggestProjected({...timedTournament,scheduleWindow:{...timedTournament.scheduleWindow,
+    interleavedPlan:timed.plan}},[directDay],w);
+  assert(!timedReopened.error,timedReopened.error);
+  assert.deepEqual(timedReopened.plan,timed.plan,'salvar e reabrir conserva a escolha de cada grupo');
+  const shiftedGroup=structuredClone(timed.plan);
+  shiftedGroup.blocks.find(block=>block.category==='A' && block.kind==='groups' && block.groupNumber===1).startTime='09:05';
+  assert.throws(()=>G.assertPlan(timedTournament,shiftedGroup,[directDay],w),/grupo|horário|quadra|abertura/);
+  const collided=structuredClone(timedRows);
+  collided.find(row=>row.category==='B' && row.groupNumber===1).courts=[1];
+  assert.match(G.applyAssignments(timedProposal.tiles,timedProposal.plan,[directDay],collided).error,/quadra 1/);
   const fixed=scenario(['Times'],[16],[4],[3],null,'fixa');
   fixed.fmt2.rodadas={modo:'todos',turnos:'ida'};
   fixed.fmt2.teamCompetition={enabled:true,teamCount:8,teamNames:Array.from({length:8},(_,i)=>'Time '+i),

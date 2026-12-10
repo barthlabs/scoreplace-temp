@@ -71,11 +71,13 @@
 .phase-grid-controls:has(.phase-grid-assignments) { max-height:48%; overflow:auto; }
 .phase-grid-assignments { flex:1 1 100%; }
 .phase-grid-assignment-rows { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr)); gap:8px; }
-.phase-grid-assignment-rows fieldset { min-width:0; margin:0; padding:6px; border:1px solid var(--border-color); border-radius:6px; }
-.phase-grid-assignment-rows label { display:inline-flex; gap:4px; align-items:center; margin:3px; }
-.phase-grid-assignment-rows input { max-width:10em; padding:5px; background:var(--bg-card); color:var(--text-main); border:1px solid var(--border-color); }
+.phase-grid-assignment-rows fieldset { min-width:0; margin:0; padding:10px; border:1px solid var(--border-color); border-radius:8px; }
+.phase-grid-assignment-rows label { display:flex; gap:5px; align-items:center; justify-content:space-between; margin:7px 0; }
+.phase-grid-assignment-rows input,.phase-grid-assignment-rows select { max-width:11em; padding:5px; background:var(--bg-card); color:var(--text-main); border:1px solid var(--border-color); border-radius:5px; }
 .phase-grid-assignment-rows input[type=number] { width:4em; }
 .phase-grid-assignment-rows button[aria-pressed=true] { background:var(--primary-color); color:var(--bg-dark); font-weight:700; }
+.phase-grid-assignment-preview { margin:4px 0 8px; color:var(--text-muted); font-size:.8rem; }
+.phase-grid-assignment-rows small { display:block; margin:4px 0 8px; color:var(--text-muted); }
 
 /* Um grupo ocupa as duas quadras; suas reservas continuam editáveis individualmente. */
 .phase-grid-body { position:relative; }

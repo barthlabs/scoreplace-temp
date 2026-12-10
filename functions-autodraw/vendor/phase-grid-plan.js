@@ -818,12 +818,14 @@
       Array.from(label).length>48 ? '' : label;
   }
 
-  function validatedAssignments(tiles,rows,courts) {
+  function validatedAssignments(tiles,rows,courts,editorVersion,days) {
     if (!Array.isArray(rows) || rows.length>400) throw new Error('Distribuição de grupos inválida.');
     if (!rows.length) return [];
     var groups=sportGroups(tiles), names=new Set(), reservations=new Set(), entries=new Map();
     var normalized=rows.map(function (row) {
-      if (!row || Object.keys(row).sort().join(',')!=='category,courts,entry,groupNumber,label,phaseIndex' ||
+      var keys=row && Object.keys(row).sort().join(',');
+      var timed=keys==='category,courts,day,entry,groupNumber,label,phaseIndex,startTime';
+      if (!row || (keys!=='category,courts,entry,groupNumber,label,phaseIndex' && !(editorVersion>=3 && timed)) ||
           !groups.delete(groupKey(row))) throw new Error('Confira a fase, a categoria e o grupo de cada distribuição.');
       var name=canonicalGroupLabel(row.label);
       var nameKey=JSON.stringify([row.phaseIndex,row.category,name.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')]);
@@ -834,10 +836,16 @@
         throw new Error('Escolha uma entrada e pelo menos uma quadra para cada grupo.');
       if (!entries.has(row.phaseIndex)) entries.set(row.phaseIndex,new Set());
       entries.get(row.phaseIndex).add(row.entry);
+      if(timed) {
+        var range=(days || []).find(day=>day.day===row.day);
+        if(!range || !Number.isFinite(minutes(row.startTime)) || minutes(row.startTime)<minutes(range.startTime) ||
+            minutes(row.startTime)>=minutes(range.endTime))
+          throw new Error('Escolha para o grupo '+name+' um dia e horário dentro da janela de jogos.');
+      }
       for (var court of row.courts) {
-        var key=JSON.stringify([row.phaseIndex,row.entry,court]);
+        var key=JSON.stringify(timed?[row.day,row.startTime,court]:[row.phaseIndex,row.entry,court]);
         if (!Number.isSafeInteger(court) || court<1 || court>courts || reservations.has(key))
-          throw new Error('Cada quadra deve pertencer a um único grupo na mesma entrada.');
+          throw new Error('A quadra '+court+' foi atribuída a mais de um grupo no mesmo horário ou entrada.');
         reservations.add(key);
       }
       return Object.assign({},row,{label:name,courts:row.courts.slice().sort((a,b)=>a-b)});
@@ -877,18 +885,39 @@
       }
       return [groupKey(row),value];
     }));
+    var firstWaves=new Map(),openingIndices=new Map();
+    for(var tile of tiles) if(tile.kind==='groups') {
+      var group=groupKey(tile),wave=firstWaves.get(group);
+      if(wave===undefined || Number(tile.wave)<wave) firstWaves.set(group,Number(tile.wave));
+    }
     return tiles.map(function (tile) {
       var copy=Object.assign({},tile);
       delete copy.assignment;
-      if (copy.kind==='groups' && assignments.has(groupKey(copy))) copy.assignment=assignments.get(groupKey(copy));
+      if (copy.kind==='groups' && assignments.has(groupKey(copy))) {
+        var key=groupKey(copy),assignment=assignments.get(key);
+        copy.assignment=assignment;
+        if(assignment.day && assignment.startTime) {
+          var openingAt=absoluteDay(assignment.day)+minutes(assignment.startTime);
+          copy.notBeforeOpeningAt=openingAt;
+          if(Number(copy.wave)===firstWaves.get(key)) {
+            var index=openingIndices.get(key) || 0;
+            openingIndices.set(key,index+1);
+            if(index<assignment.courts.length) {
+              copy.openingAt=openingAt;
+              copy.openingCourt=assignment.courts[index];
+            }
+          }
+        }
+      }
       return copy;
     });
   }
 
   function applyAssignments(tiles,plan,days,rows) {
     try {
-      var assignments=validatedAssignments(tiles,rows,plan.courts);
-      var nextPlan=Object.assign({},plan,{groupAssignments:assignments});
+      var version=rows.some(row=>row?.day || row?.startTime) ? 3 : Number(plan.editorVersion || 2);
+      var assignments=validatedAssignments(tiles,rows,plan.courts,version,days);
+      var nextPlan=Object.assign({},plan,{editorVersion:version,groupAssignments:assignments});
       var result=arrange(bindAssignments(tiles,assignments,plan.alternatingCategories),days,plan.courts,false,plan.allowOverflow===true);
       if (result.error) return result;
       var error=validateReservations(result.tiles,nextPlan,days);
@@ -901,6 +930,8 @@
     if (a.assignment && b.assignment) {
       if(a.assignment.alternating || b.assignment.alternating)
         return !!(a.assignment.alternating && b.assignment.alternating && groupKey(a)===groupKey(b) && a.round<b.round);
+      if(a.assignment.day && a.assignment.startTime && b.assignment.day && b.assignment.startTime &&
+          groupKey(a)!==groupKey(b)) return false;
       if (a.assignment.entry!==b.assignment.entry) return a.assignment.entry<b.assignment.entry;
       if (a.groupNumber!==b.groupNumber || a.category!==b.category) return false;
     }
@@ -1372,7 +1403,9 @@
       keys.add(key);
       var start=Date.parse(tile.day+'T00:00:00Z')/60000+at,end=start+tile.duration;
       for(var other of placed) {
-        if (tile.court===other.tile.court && start<other.end && end>other.start) return 'Dois jogos ocupam a mesma quadra.';
+        if (tile.court===other.tile.court && start<other.end && end>other.start) return 'Conflito na quadra '+tile.court+': '+other.tile.category+
+          (other.tile.groupNumber?' grupo '+other.tile.groupNumber:'')+' às '+other.tile.startTime+' conflita com '+tile.category+
+          (tile.groupNumber?' grupo '+tile.groupNumber:'')+' às '+tile.startTime+'.';
         if (precedes(other.tile,tile) && other.end>start || precedes(tile,other.tile) && end>other.start)
           return 'Uma partida começa antes de terminar a fase ou rodada que a precede.';
         if(issuedBefore(other.tile,tile) && other.start>start || issuedBefore(tile,other.tile) && start>other.start)
@@ -1415,7 +1448,7 @@
     function reject(msg) {throw new Error(msg);}
     function closed(o,keys) {return o && typeof o==='object' && !Array.isArray(o) && Object.keys(o).every(k=>keys.includes(k));}
     if (!closed(plan,['schema','editorVersion','timingVersion','day','days','courts','totalGames','capacities','inputSignature','blocks','groupAssignments','allowOverflow','categoryPlacement','alternatingCategories','schedulePolicyVersion']) ||
-        plan.schema!==2 || plan.editorVersion!==2 || (Object.hasOwn(plan,'timingVersion') && plan.timingVersion!==2 && plan.timingVersion!==3) || (Object.hasOwn(plan,'schedulePolicyVersion') && plan.schedulePolicyVersion!==1) || (Object.hasOwn(plan,'allowOverflow') && plan.allowOverflow!==true) || (Object.hasOwn(plan,'categoryPlacement') && plan.categoryPlacement!=='grid') || !Array.isArray(plan.blocks) || !plan.blocks.length || plan.blocks.length>400 ||
+        plan.schema!==2 || ![2,3].includes(plan.editorVersion) || (Object.hasOwn(plan,'timingVersion') && plan.timingVersion!==2 && plan.timingVersion!==3) || (Object.hasOwn(plan,'schedulePolicyVersion') && plan.schedulePolicyVersion!==1) || (Object.hasOwn(plan,'allowOverflow') && plan.allowOverflow!==true) || (Object.hasOwn(plan,'categoryPlacement') && plan.categoryPlacement!=='grid') || !Array.isArray(plan.blocks) || !plan.blocks.length || plan.blocks.length>400 ||
         !Number.isSafeInteger(plan.courts) || Number(t.courtCount)!==plan.courts || Number(plan.courts)<1 ||
         !Array.isArray(days) || !days.length || plan.day!==days[0].day || !Array.isArray(plan.days) || plan.days.length!==days.length ||
         !plan.days.every((d,i)=>closed(d,['day','startTime','endTime']) && ['day','startTime','endTime'].every(k=>d[k]===days[i][k])) ||
@@ -1436,7 +1469,7 @@
         JSON.stringify(plan.capacities)!==JSON.stringify(projected.capacities) || plan.inputSignature!==signatureOf(t,projected,plan))
       reject('A grade está desatualizada para as regras e o elenco desta edição. Gere a proposta novamente.');
     if (Object.hasOwn(plan,'groupAssignments')) {
-      var assignments=validatedAssignments(projected.jobs,plan.groupAssignments,plan.courts);
+      var assignments=validatedAssignments(projected.jobs,plan.groupAssignments,plan.courts,plan.editorVersion,days);
       if (assignments.some((row,i)=>row.label!==plan.groupAssignments[i].label)) reject('Confira os nomes dos grupos na distribuição.');
     }
     for (var block of plan.blocks) {

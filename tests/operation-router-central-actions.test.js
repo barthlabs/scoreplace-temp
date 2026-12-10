@@ -57,7 +57,8 @@ function harness({ noConfig = false, centralError = false, receipt = false, prob
     loadTournamentById: async () => ({ id: 'tour_test' }),
     _centralCallableUrl: name => `https://us-central1-scoreplace-app.cloudfunctions.net/${name}`
   };
-  if (interleaved) ctx._findTournamentById = () => ({ scheduleWindow:{ interleavedPlan:{ editorVersion:2 } } });
+  if (interleaved) ctx._findTournamentById = () => ({ scheduleWindow:{ interleavedPlan:{ schema:2,
+    editorVersion:interleaved===true?2:interleaved } } });
   vm.createContext(ctx); vm.runInContext(source, ctx);
   return { router: ctx.ScoreplaceOperationRouter, calls, store,
     setReceipt: v => { currentReceipt = v; }, setCentralError: v => { failCentral = v; },
@@ -93,6 +94,10 @@ function harness({ noConfig = false, centralError = false, receipt = false, prob
   await camis.router.call('assignMatchCourt', { tournamentId:'tour_test', matchId:'m2', court:'Quadra 1' }, headers);
   assert(camis.calls.every(c => c.endpoint.includes('us-central1-scoreplace-app.cloudfunctions.net/')),
     'placar e chamada da grade intercalada usam a callable corrigida sem depender da malha antiga');
+  const timedGrid = harness({ noConfig:true, interleaved:3 });
+  await timedGrid.router.call('assignMatchCourt', { tournamentId:'tour_test', matchId:'m5', court:'Quadra 2' }, headers);
+  assert(timedGrid.calls.every(c => c.endpoint.includes('us-central1-scoreplace-app.cloudfunctions.net/')),
+    'grade com horário por grupo conserva a rota operacional central');
   assert.equal(camis.store.get('sp-operation-pending-v2'), '{}');
   const camisUncertain = harness({ noConfig:true, interleaved:true, centralError:true });
   await assert.rejects(camisUncertain.router.call('applyMatchResult',

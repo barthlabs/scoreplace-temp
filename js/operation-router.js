@@ -330,7 +330,7 @@
     var tournament = typeof window._findTournamentById === 'function' && window._findTournamentById(tId);
     var interleaved = tournament && tournament.scheduleWindow && tournament.scheduleWindow.interleavedPlan;
     if ((name === 'applyMatchResult' || name === 'assignMatchCourt') &&
-        interleaved && interleaved.editorVersion === 2) {
+        interleaved && interleaved.schema === 2) {
       progress(true);
       try {
         var centralAnswer;
