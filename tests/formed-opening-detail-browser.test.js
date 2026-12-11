@@ -33,19 +33,36 @@ const {chromium} = require('@playwright/test');
       const first = sections[0].querySelector('.sp-formed-group-tile');
       const names = [...first.querySelectorAll('tbody tr td:nth-child(2)')].map(el => el.textContent);
       const metrics = [...first.querySelectorAll('tbody tr:first-child td')].map(el => el.textContent);
+      const saldoHead = first.querySelector('th.sp-standing-saldo-games');
+      const saldoLayout = {break:!!saldoHead.querySelector('br'),title:saldoHead.title,width:saldoHead.getBoundingClientRect().width};
+      const initialStatus = first.querySelector('.sp-operations-standing-tile-head small');
+      const note = first.querySelector('.sp-formed-group-notes');
+      const noteText = first.textContent.includes('Critérios adicionais');
       const incomplete = sections[1].querySelector('.sp-formed-group-tile');
+      const defaultStandings = window._computeMonarchStandings;
+      window._computeMonarchStandings = group => defaultStandings(group).map((row,index) =>
+        index===0 ? {...row,gamesWon:6,gamesLost:4,played:1,wins:1,winRate:1} : row);
+      const scored = document.createElement('div');
+      scored.innerHTML = window._renderFormedOpeningGroupsHtml(t);
+      const scoredPercent = scored.querySelector('.sp-formed-group-tile tbody tr td:nth-child(5)').textContent;
+      window._computeMonarchStandings = defaultStandings;
+      const live = document.createElement('div');
+      live.innerHTML = window._bracketStandingTileHtml(t,{category:'Fem A',label:'Grupo 1',players:['Ana','Bea'],matches:[]});
+      const liveStatus = live.querySelector('.sp-operations-standing-tile-head small')?.textContent;
+      const livePercent = live.querySelector('tbody tr td:nth-child(5)')?.textContent;
       t.rankingPrimary='wins';t.tiebreakers=['aproveitamento','saldo_games'];
       view.innerHTML=window._renderFormedOpeningGroupsHtml(t);
       const revisedHeadings=[...view.querySelector('.sp-formed-group-tile').querySelectorAll('th')].map(el=>el.textContent);
+      const revisedAproveitamento=view.querySelector('.sp-formed-group-tile tbody tr td:nth-child(6)')?.textContent;
       delete t.officialGroupNamesByCategory;
       view.innerHTML=window._renderFormedOpeningGroupsHtml(t);
       const fallbackTitle=view.querySelector('.sp-formed-group-tile strong').textContent;
       const legacy = {camisOfficialGroups:{'Fem A':[['Um','Dois','Três','Quatro']]}};
-      return {before,after,titles,counts,names,metrics,revisedHeadings,fallbackTitle,
+      return {before,after,titles,counts,names,metrics,revisedHeadings,revisedAproveitamento,fallbackTitle,
         headings:[...first.querySelectorAll('th')].map(el => el.textContent),
         groupTitle:first.querySelector('strong').textContent,
         secondGroupTitle:sections[0].querySelectorAll('.sp-formed-group-tile strong')[1].textContent,
-        note:first.querySelector('.sp-formed-group-notes')?.textContent,
+        saldoLayout,initialStatus:!!initialStatus,note:!!note,noteText,scoredPercent,liveStatus,livePercent,
         ungrouped:sections[0].querySelector('.sp-formed-ungrouped')?.textContent,
         xss:!!view.querySelector('#xss'),
         placeholder:sections[0].textContent.includes('<img id="xss">'),
@@ -59,13 +76,22 @@ const {chromium} = require('@playwright/test');
     assert.deepEqual(result.counts,[2,1]);
     assert.match(result.titles[0],/Fem A/);
     assert.deepEqual(result.names,['Ana','Bea','Cris','Duda']);
-    assert.deepEqual(result.headings,['#','Atleta','V','D','Pontos','Saldo games']);
+    assert.deepEqual(result.headings,['#','Atleta','V','D','%','Pontos','Saldo games']);
     assert.equal(result.groupTitle,'Grupo 1');
     assert.equal(result.secondGroupTitle,'Chave Azul');
     assert.equal(result.fallbackTitle,'Grupo A');
-    assert.deepEqual(result.revisedHeadings,['#','Atleta','V','D','%','Saldo games']);
-    assert.deepEqual(result.metrics.slice(2),['0','0','0','0']);
-    assert.match(result.note,/Confronto direto/);
+    assert.deepEqual(result.revisedHeadings,['#','Atleta','V','D','%','Aprov.','Saldo games']);
+    assert.deepEqual(result.metrics.slice(2),['0','0','—','0','0']);
+    assert.equal(result.scoredPercent,'60%');
+    assert.equal(result.revisedAproveitamento,'—');
+    assert.equal(result.saldoLayout.break,true);
+    assert.equal(result.saldoLayout.title,'Saldo games');
+    assert.ok(result.saldoLayout.width <= 60,'saldo de games cabe em coluna compacta');
+    assert.equal(result.initialStatus,false);
+    assert.equal(result.note,false);
+    assert.equal(result.noteText,false);
+    assert.equal(result.liveStatus,'0/0 rodadas');
+    assert.equal(result.livePercent,'—');
     assert.match(result.ungrouped,/Sem grupo · 1/);
     assert.match(result.ungrouped,/Nina/);
     assert.doesNotMatch(result.ungrouped,/Ana/);

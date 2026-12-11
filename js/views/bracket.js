@@ -2053,7 +2053,7 @@ function _bracketStandingTileHtml(t, group, options) {
     vitorias:['V',function(row){return row.wins;}],
     pontos:['Pontos',function(row){return row.points != null ? row.points : (row.wins || 0)*3;}],
     saldo_games:['Saldo games',function(row){return (row.gamesWon || 0)-(row.gamesLost || 0);}],
-    aproveitamento:['%',function(row){return Math.round(100*(Number(row.winRate)||0))+'%';}],
+    aproveitamento:['Aprov.',function(row){return Number(row.played)>0 ? Math.round(100*(Number(row.winRate)||0))+'%' : null;}],
     pontos_avancados:['PA',function(row){return row.points;}],
     saldo_pontos:['Saldo pontos',function(row){return (row.pointsFor || 0)-(row.pointsAgainst || 0);}],
     saldo_sets:['Saldo sets',function(row){return (row.setsWon || 0)-(row.setsLost || 0);}],
@@ -2072,21 +2072,21 @@ function _bracketStandingTileHtml(t, group, options) {
   var configured=Array.isArray(t.tiebreakers) ? t.tiebreakers : ['saldo_games','aproveitamento'];
   var ordered=[primary].concat(configured).filter(function(key,index,all){return all.indexOf(key)===index;});
   var numeric=ordered.filter(function(key){return key!=='vitorias' && metric[key] && (key!=='pontos_avancados' || !!t.advancedScoring?.enabled);});
-  var nonNumeric = {confronto_direto:'Confronto direto',sorteio:'Sorteio de desempate',antiguidade:'Antiguidade',juventude:'Juventude'};
-  var notes = ordered.filter(function(key){return !metric[key];}).map(function(key){return nonNumeric[key] || ('Critério não exibido: '+key);});
+  var metricTitle = function(key){return key==='saldo_games' ? 'Saldo games' : key==='aproveitamento' ? 'Aproveitamento: vitórias ÷ jogos disputados' : metric[key][0];};
   return '<article class="sp-operations-standing-tile'+(initial?' sp-formed-group-tile':'')+'" aria-label="'+safe(group.category+' · '+label)+'">'+
-    '<div class="sp-operations-standing-tile-head"><strong>'+safe(initial?label:group.category+' · '+label)+'</strong><small>'+
-    (initial?'Ordem inicial · jogos pendentes':completed+'/'+rounds.size+' rodadas')+'</small></div>'+
+    '<div class="sp-operations-standing-tile-head"><strong>'+safe(initial?label:group.category+' · '+label)+'</strong>'+
+    (initial?'':'<small>'+completed+'/'+rounds.size+' rodadas</small>')+'</div>'+
     '<div class="sp-formed-group-table-scroll"><table><thead><tr><th title="'+(initial?'Lugar atribuído no grupo':'Posição na classificação')+'">#</th><th>Atleta</th>'+
-    '<th title="Vitórias">V</th><th title="Derrotas">D</th>'+
-    numeric.map(function(key){return '<th title="'+safe(metric[key][0])+'">'+safe(metric[key][0])+'</th>';}).join('')+
+    '<th title="Vitórias">V</th><th title="Derrotas">D</th><th title="Games ganhos ÷ games disputados">%</th>'+
+    numeric.map(function(key){return '<th'+(key==='saldo_games'?' class="sp-standing-saldo-games"':'')+' title="'+safe(metricTitle(key))+'">'+(key==='saldo_games'?'Saldo <br>games':safe(metric[key][0]))+'</th>';}).join('')+
     '</tr></thead><tbody>'+rows.map(function(row,index) {
+      var won=Number(row.gamesWon)||0, lost=Number(row.gamesLost)||0, total=won+lost;
       return '<tr><td>'+(index+1)+'º</td><td title="'+safe(row.name||'')+'">'+safe(row.name||'')+'</td>'+
         '<td class="sp-standing-victories">'+(row._empty?'—':Number(row.wins)||0)+'</td>'+
         '<td class="sp-standing-defeats">'+(row._empty?'—':Number(row.losses)||0)+'</td>'+
-        numeric.map(function(key){var value=row._empty ? null : metric[key][1](row);return '<td title="'+safe(metric[key][0])+'">'+safe(value==null?'—':value)+'</td>';}).join('')+'</tr>';
-    }).join('')+'</tbody></table></div>'+
-    (notes.length?'<p class="sp-formed-group-notes">Critérios adicionais: '+notes.map(safe).join(', ')+'</p>':'')+'</article>';
+        '<td title="Games ganhos ÷ games disputados">'+(row._empty||total<=0?'—':Math.round(100*won/total)+'%')+'</td>'+
+        numeric.map(function(key){var value=row._empty ? null : metric[key][1](row);return '<td'+(key==='saldo_games'?' class="sp-standing-saldo-games"':'')+' title="'+safe(metricTitle(key))+'">'+safe(value==null?'—':value)+'</td>';}).join('')+'</tr>';
+    }).join('')+'</tbody></table></div></article>';
 }
 window._renderFormedOpeningGroupsHtml = function(t) {
   if (!window._hasFormedOpening(t)) return '';
