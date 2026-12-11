@@ -99,6 +99,8 @@ async function datedReview(browser,scripts) {
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.setContent('<input id="tourn-start-date" type="date"><input id="tourn-end-date" type="date"><input id="tourn-start-time" value="09:00"><input id="tourn-end-time" value="20:00"><input id="tourn-court-count" value="2">'+
+    '<input id="tourn-game-duration" value="15"><input id="tourn-call-time" value="2"><input id="tourn-warmup-time" value="3"><input type="checkbox" checked id="setup-first-round-only">'+
+    '<input type="checkbox" checked id="tourn-custom-category-capacity"><input id="tourn-max-by-category"><input id="tourn-max-participants"><input id="select-sport" value="Beach Tennis">'+
     '<div id="estimated-games-window-section"><div id="estimated-games-window-days"></div></div>'+
     '<section id="phase-call-order-editor"></section>');
   const load=file=>page.addScriptTag({path:path.resolve(__dirname,'../js/'+file+'.js')});
@@ -114,6 +116,11 @@ async function datedReview(browser,scripts) {
   assert.equal(await page.evaluate(()=>window.firstReview===window._requiresMonarchPreDrawReview),true);
   assert.equal(await page.evaluate(()=>_requiresMonarchPreDrawReview({scheduleWindow:{mode:'participants',days:[]}})),false);
   assert.equal(await page.evaluate(()=>window.legacyCalls),1);
+  assert.deepEqual(await page.evaluate((days)=>[
+    _categoryAgendaAutoOnEdit({mode:'organizer',autoCourtPriority:false,days},false),
+    _categoryAgendaAutoOnEdit({mode:'organizer',autoCourtPriority:false,days},true),
+    _categoryAgendaAutoOnEdit({mode:'participants',days:[]},false)
+  ],D),[true,false,false], 'um torneio antigo abre a agenda automática sem converter a configuração bloqueada');
 
   async function setDates(value) {
     await page.locator('#tourn-start-date').fill(value);
@@ -125,6 +132,39 @@ async function datedReview(browser,scripts) {
   await page.locator('#tourn-end-date').fill('2027-02-15');
   assert.equal(await page.evaluate(()=>{_renderEstimatedGameHours(true);return _readEstimatedGameHours().mode;}),'participants');
   assert.equal(await setDates(D[0].day),'organizer');
+  await page.evaluate(({days,t})=>{
+    document.querySelector('#tourn-court-count').value='6';
+    document.querySelector('#tourn-max-by-category').value=JSON.stringify(t.maxParticipantsByCategory);
+    window.previousCategoryReader=window._getCreateFormCategoryData;
+    window.previousPhaseState=window._phaseCallOrderState;
+    window._getCreateFormCategoryData=()=>({combinedCategories:t.combinedCategories});
+    window._phaseCallOrderState={tournament:t,tiles:[],locked:false};
+    window._f2GetConfig=()=>t.fmt2;
+    window._estimatedGameHoursState.saved={mode:'organizer',days,autoCourtPriority:false,categoryWindows:[]};
+    window._estimatedGameHoursState.categoryByKey={};
+    window._estimatedGameHoursState.autoCourtPriority=_categoryAgendaAutoOnEdit(_estimatedGameHoursState.saved,false);
+    _renderEstimatedGameHours();
+  },{days:D,t:scenario(['Categoria A','Categoria B'],[16,16],[4,4],[3,3],[2,2])});
+  assert.equal(await page.locator('.category-grid-priority-item').count(),2,
+    'edição legada sem alocação preenche a pilha de categorias');
+  assert.equal(await page.locator('.category-grid-palette, .category-grid-scheduled-panel').count(),0,
+    'a edição legada deixa de oferecer paleta e alocação manual');
+  assert(await page.locator('.category-grid-block').count()>0,
+    'a pilha automática preenche a grade de horários');
+  assert.match(await page.locator('.category-grid-priority-item').first().innerText(),/Previsto \d\d:\d\d–\d\d:\d\d/,
+    'a pilha mostra os horários calculados a partir dos jogos');
+  await page.locator('.category-grid-category-mode input[data-category="Categoria%20B"]').check();
+  assert.equal(await page.evaluate(()=>_phaseCallOrderState.tournament.scheduleWindow.categoryDistribution
+    .find(row=>row.category==='Categoria B')?.mode),'spread',
+    'o toggle chega à prévia de jogos e quadras');
+  await page.evaluate(()=>{
+    document.querySelector('#tourn-court-count').value='2';
+    window._getCreateFormCategoryData=window.previousCategoryReader;
+    window._phaseCallOrderState=window.previousPhaseState;
+    window._estimatedGameHoursState.saved=null;
+    window._estimatedGameHoursState.categoryByKey={};
+    window._estimatedGameHoursState.autoSeededCategories={};
+  });
   await page.evaluate(()=>{_estimatedGameHoursState.autoCourtPriority=false;_estimatedGameHoursState.touched=true;_renderEstimatedGameHours();});
   assert.equal(await page.getByText('Horário de cada categoria',{exact:true}).count(),0);
   await page.evaluate(()=>{
@@ -232,6 +272,17 @@ async function datedReview(browser,scripts) {
   assert.equal(await page.locator('.category-grid-priority-item[data-category="Categoria%20A"][data-day="2026-12-02"]').count(),1,
     'arrastar na grade atualiza o dia na lista');
   await page.evaluate(()=>{
+    const lane=document.querySelector('.category-grid-lane[data-day="2026-12-02"]');
+    const y=lane.getBoundingClientRect().top+8;
+    window._categoryGridDrop({preventDefault(){},currentTarget:lane,clientY:y,
+      target:{closest(selector){return selector==='.category-grid-block' ? {
+        dataset:{category:'Categoria%20C'},getBoundingClientRect(){return {top:y+10,height:20};}
+      }:null;}},dataTransfer:{getData(){return JSON.stringify({category:'Categoria A',day:'2026-12-02'});}}});
+  });
+  assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryPriority[1].categories),
+    ['Categoria A','Categoria C','Categoria B'],
+    'soltar um bloco sobre outro muda a posição na pilha');
+  await page.evaluate(()=>{
     const target=document.querySelector('.category-grid-priority-item[data-category="Categoria%20C"]');
     window._categoryGridPriorityDrop({preventDefault(){},currentTarget:target,
       dataTransfer:{getData(){return JSON.stringify({category:'Categoria B',day:'2026-12-02'});}}});
@@ -244,7 +295,7 @@ async function datedReview(browser,scripts) {
       live.categoryDistribution.find(row=>row.category==='Categoria B').mode,
       draft.categoryDistribution.find(row=>row.category==='Categoria B').mode,
       live.categoryAllocation,draft.categoryAllocation];
-  }),[true,['Categoria B','Categoria C','Categoria A'],'10:30',[],[],true,'spread','spread',[],[]],
+  }),[true,['Categoria A','Categoria B','Categoria C'],'10:30',[],[],true,'spread','spread',[],[]],
   'dia, ordem, horário mínimo e distribuição por categoria são persistidos no valor validado e no rascunho');
   assert.equal(await page.getByRole('button',{name:'Gerar proposta de grade'}).count(),1);
   assert.equal(await setDates(''),'participants');

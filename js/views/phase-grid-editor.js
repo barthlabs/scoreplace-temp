@@ -623,7 +623,8 @@
     var loadedCategories=phaseState?.tournament?.combinedCategories;
     var sameCategories=!Array.isArray(loadedCategories) ||
       (loadedCategories.length===categories.length && loadedCategories.every(function(category){return categories.includes(category);}));
-    var previewTiles=sameTournament && sameCategories ? (phaseState?.tiles || []).filter(function(tile){return placed.has(tile.category);}) : [];
+    var staleAutomaticPreview=automaticCategoryCourts(state) && phaseState?.tournament?.scheduleWindow?.autoCourtPriority!==true;
+    var previewTiles=sameTournament && sameCategories && !staleAutomaticPreview ? (phaseState?.tiles || []).filter(function(tile){return placed.has(tile.category);}) : [];
     var previewMessage='';
     var drawn=phaseState?.locked || phaseState?.preDrawId || phaseState?.tournament?.sorteioDrawId ||
       (typeof window._tournamentHasDraw==='function' && window._tournamentHasDraw(phaseState?.tournament));
@@ -653,10 +654,15 @@
       +'<div id="category-grid-message" role="status">'+esc(capacityWarning)+'</div><div class="category-grid-days">'
       +days.map(function(day){
         var schedule=dayRow(state,day), start=model.minutes(schedule.startTime || '00:00'),end=model.minutes(schedule.endTime || '00:00');
-        var span=Math.max(120,end-start),height=Math.max(220,span*categoryPixelsPerMinute), rows=categoryPriorityForDay(state,day,categories).map(function(category){return {category:category,row:categoryRow(state,category,day)};});
+        var span=Math.max(120,end-start),height=Math.max(220,span*categoryPixelsPerMinute), rows=categoryPriorityForDay(state,day,categories).map(function(category){
+          var tiles=previewTiles.filter(function(tile){return tile.category===category && tile.day===day;});
+          var first=tiles.length?Math.min.apply(null,tiles.map(function(tile){return model.minutes(tile.startTime);})) : null;
+          var last=tiles.length?Math.max.apply(null,tiles.map(function(tile){return model.minutes(tile.startTime)+tile.duration;})) : null;
+          return {category:category,row:categoryRow(state,category,day),prediction:first===null?'':clock(first)+'–'+clock(last)};
+        });
         var markers=[];for(var minute=0;minute<=span;minute+=60) markers.push('<div class="category-grid-hour" data-time="'+String(Math.floor((start+minute)/60)).padStart(2,'0')+':'+String((start+minute)%60).padStart(2,'0')+'" style="top:'+minute*categoryPixelsPerMinute+'px">'+String(Math.floor((start+minute)/60)).padStart(2,'0')+':'+String((start+minute)%60).padStart(2,'0')+'</div>');
         return '<div class="category-grid-day"><h5>'+esc(day)+' · '+esc(schedule.startTime || '—')+'–'+esc(schedule.endTime || '—')+'</h5>'
-          +(automatic && rows.length?'<div class="category-grid-priority" aria-label="Ordem das categorias">'+rows.map(function(item,index){var mode=categoryMode(state,item.category,day),encoded=encodeURIComponent(item.category);return '<div class="category-grid-priority-item" data-category="'+encoded+'" data-day="'+day+'" ondragover="event.preventDefault()" ondrop="window._categoryGridPriorityDrop(event)"><span class="category-grid-priority-name"><span draggable="'+(!state.locked)+'" ondragstart="window._categoryGridDragStart(event)" ondragend="window._categoryGridDragEnd()" aria-hidden="true">⠿</span> '+(index+1)+'. '+esc(item.category)+'</span><label>Dia <select class="form-control" data-category="'+encoded+'" data-day="'+day+'" onchange="window._categoryGridPriorityDay(this)"'+(state.locked?' disabled':'')+'>'+days.map(function(value){return '<option value="'+value+'"'+(value===day?' selected':'')+'>'+value+'</option>';}).join('')+'</select></label><label>Desde <input type="time" value="'+esc(item.row.startTime)+'" data-category="'+encoded+'" data-day="'+day+'" onchange="window._categoryGridPriorityTime(this)"'+(state.locked?' disabled':'')+'></label><label class="category-grid-category-mode">Concentrar <span class="toggle-switch toggle-sm"><input type="checkbox" role="switch" data-category="'+encoded+'" data-day="'+day+'" onchange="window._categoryGridSetCategoryMode(this)" aria-label="Distribuir '+esc(item.category)+'"'+(mode==='spread'?' checked':'')+(state.locked?' disabled':'')+'><span class="toggle-slider"></span></span> Distribuir</label>'+(state.locked?'':'<button type="button" onclick="window._categoryGridMovePriority(this,-1)" data-category="'+encoded+'" data-day="'+day+'" aria-label="Antecipar '+esc(item.category)+'"'+(index===0?' disabled':'')+'>↑</button><button type="button" onclick="window._categoryGridMovePriority(this,1)" data-category="'+encoded+'" data-day="'+day+'" aria-label="Adiar '+esc(item.category)+'"'+(index===rows.length-1?' disabled':'')+'>↓</button>')+'</div>';}).join('')+'</div>':'')
+          +(automatic && rows.length?'<div class="category-grid-priority" aria-label="Ordem das categorias">'+rows.map(function(item,index){var mode=categoryMode(state,item.category,day),encoded=encodeURIComponent(item.category);return '<div class="category-grid-priority-item" data-category="'+encoded+'" data-day="'+day+'" ondragover="event.preventDefault()" ondrop="window._categoryGridPriorityDrop(event)"><span class="category-grid-priority-name"><span draggable="'+(!state.locked)+'" ondragstart="window._categoryGridDragStart(event)" ondragend="window._categoryGridDragEnd()" aria-hidden="true">⠿</span> '+(index+1)+'. '+esc(item.category)+'</span><label>Dia <select class="form-control" data-category="'+encoded+'" data-day="'+day+'" onchange="window._categoryGridPriorityDay(this)"'+(state.locked?' disabled':'')+'>'+days.map(function(value){return '<option value="'+value+'"'+(value===day?' selected':'')+'>'+value+'</option>';}).join('')+'</select></label><label>Desde <input type="time" value="'+esc(item.row.startTime)+'" data-category="'+encoded+'" data-day="'+day+'" onchange="window._categoryGridPriorityTime(this)"'+(state.locked?' disabled':'')+'></label>'+(item.prediction?'<span class="category-grid-prediction">Previsto '+esc(item.prediction)+'</span>':'')+'<label class="category-grid-category-mode">Concentrar <span class="toggle-switch toggle-sm"><input type="checkbox" role="switch" data-category="'+encoded+'" data-day="'+day+'" onchange="window._categoryGridSetCategoryMode(this)" aria-label="Distribuir '+esc(item.category)+'"'+(mode==='spread'?' checked':'')+(state.locked?' disabled':'')+'><span class="toggle-slider"></span></span> Distribuir</label>'+(state.locked?'':'<button type="button" onclick="window._categoryGridMovePriority(this,-1)" data-category="'+encoded+'" data-day="'+day+'" aria-label="Antecipar '+esc(item.category)+'"'+(index===0?' disabled':'')+'>↑</button><button type="button" onclick="window._categoryGridMovePriority(this,1)" data-category="'+encoded+'" data-day="'+day+'" aria-label="Adiar '+esc(item.category)+'"'+(index===rows.length-1?' disabled':'')+'>↓</button>')+'</div>';}).join('')+'</div>':'')
           +(automatic?'':'<details class="category-grid-scheduled-panel" data-day="'+day+'"'+(state.cardsExpandedByDay?.[day]?' open':'')+'><summary onclick="window._categoryGridToggleCards(this.parentElement,!this.parentElement.open)">'+rows.length+' categoria'+(rows.length===1?'':'s')+' na grade · '+(state.cardsExpandedByDay?.[day]?'Ocultar ajustes':'Mostrar ajustes')+'</summary><div class="category-grid-scheduled">'+rows.map(function(item){
             var selected=categoryCourtSelection(state,item.category,day,previewTiles,courtCount);
             return '<div class="category-grid-position">'+categoryCard(state,item.category,day,courtCount,days,previewTiles,selected)+'</div>';
@@ -833,7 +839,7 @@
   };
   window._categoryGridDragLeave=function(event){if(event.currentTarget.contains?.(event.relatedTarget))return;
     var guide=event.currentTarget.querySelector?.('.category-grid-snap-guide');if(guide)guide.hidden=true;};
-  function putCategory(category,fromDay,toDay,startTime,keepOrder) {
+  function putCategory(category,fromDay,toDay,startTime,keepOrder,relative) {
     var state=window._estimatedGameHoursState;if(!state || state.locked || !toDay || !/^\d{2}:\d{2}$/.test(startTime))return;
     state.courtsByKey=state.courtsByKey || {};
     var target=dayRow(state,toDay),key=category+'\u0000'+toDay;
@@ -854,7 +860,8 @@
       state.categoryPriorityByDay=state.categoryPriorityByDay || {};
       if(fromDay && fromDay!==toDay)state.categoryPriorityByDay[fromDay]=categoryPriorityForDay(state,fromDay,names).filter(function(name){return name!==category;});
       var current=categoryPriorityForDay(state,toDay,names).filter(function(name){return name!==category;});
-      var at=current.findIndex(function(name){return categoryRow(state,name,toDay).startTime>startTime;});
+      var at=relative && current.includes(relative.category) ? current.indexOf(relative.category)+(relative.after?1:0) :
+        current.findIndex(function(name){return categoryRow(state,name,toDay).startTime>startTime;});
       current.splice(at<0?current.length:at,0,category);
       state.categoryPriorityByDay[toDay]=current;
     }
@@ -979,7 +986,11 @@
     var state=window._estimatedGameHoursState,row=dayRow(state,lane.dataset.day),snap=categoryGridSnap(event,lane,source);
     if(snap.minute>=model.minutes(row.endTime || '00:00'))return;
     if(automaticCategoryCourts(state)){
-      window._categoryGridDragEnd();putCategory(source.category,source.day,lane.dataset.day,clock(snap.minute));return;
+      var targetBlock=event.target.closest?.('.category-grid-block');
+      var targetCategory=targetBlock && decodeURIComponent(targetBlock.dataset.category);
+      var relative=targetCategory && targetCategory!==source.category ?
+        {category:targetCategory,after:event.clientY>=targetBlock.getBoundingClientRect().top+targetBlock.getBoundingClientRect().height/2} : null;
+      window._categoryGridDragEnd();putCategory(source.category,source.day,lane.dataset.day,clock(snap.minute),false,relative);return;
     }
     var nextOrders=null;
     if(snap.kind==='after'){
@@ -1106,7 +1117,7 @@
       if(automaticCategoryCourts(schedule)){
         tournament.scheduleWindow.autoCourtPriority=true;
         tournament.scheduleWindow.categoryCourts=[];tournament.scheduleWindow.categoryOpenings=[];
-        tournament.scheduleWindow.categoryDistribution=[];tournament.scheduleWindow.categoryTimingGroups=[];
+        tournament.scheduleWindow.categoryTimingGroups=[];
         tournament.scheduleWindow.categoryTimingOrders=[];
         delete tournament.scheduleWindow.interleavedPlan;
       }

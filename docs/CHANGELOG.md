@@ -1,4 +1,9 @@
-## Próximo corte web — 10/dez/2026 (lista e grade da agenda automática)
+## Próximo corte web — 10/dez/2026 (edição de agenda legada na pilha automática)
+
+- Torneios não sorteados com agenda manual antiga abrem a edição na pilha automática, com todas as categorias e quadras preenchidas sem salvamento implícito.
+- A lista mostra o horário previsto calculado para cada categoria; o modo Concentrar/Distribuir agora chega à prévia, e soltar um bloco sobre outro muda também a prioridade da pilha.
+
+## 2.7.170 — 10/dez/2026 (lista e grade da agenda automática)
 
 - Todas as categorias aparecem inicialmente na ordem de cadastro, distribuídas pelos dias escolhidos. Cada linha permite trocar dia, horário mínimo, prioridade e Concentrar/Distribuir.
 - A grade e a lista compartilham a mesma programação: arrastar uma categoria muda a linha correspondente; a escolha de quadras é calculada pelo app.

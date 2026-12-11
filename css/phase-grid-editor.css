@@ -111,6 +111,7 @@
 .category-grid-automatic .category-grid-priority-name [draggable] { cursor:grab; margin-right:4px; }
 .category-grid-automatic .category-grid-priority-item label { display:flex; align-items:center; gap:5px; margin:0; }
 .category-grid-automatic .category-grid-priority-item select,.category-grid-automatic .category-grid-priority-item input[type=time] { max-width:145px; }
+.category-grid-automatic .category-grid-prediction { color:var(--text-muted); white-space:nowrap; font-size:.72rem; }
 .category-grid-automatic .category-grid-category-mode { white-space:nowrap; }
 .category-grid-automatic .category-grid-court-heads,.category-grid-automatic .category-grid-lane { min-width:980px; }
 .category-grid-automatic .category-grid-day { overflow-x:auto; }

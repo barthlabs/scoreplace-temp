@@ -240,6 +240,10 @@ window._setEstimatedScheduleMode = function (mode) {
   window._renderEstimatedGameHours();
 };
 
+window._categoryAgendaAutoOnEdit = function (schedule, locked) {
+  return locked ? schedule?.autoCourtPriority===true : !schedule || schedule.mode!=='participants';
+};
+
 window._renderEstimatedGameHours = function (datesChanged) {
   var mount = document.getElementById('estimated-games-window-days');
   if (!mount) return;
@@ -6522,10 +6526,12 @@ function setupCreateTournamentModal() {
     document.getElementById('tourn-end-date').value = endD;
     document.getElementById('tourn-end-time').value = (t.endTimeEstimated === true ||
       (t.superEight === true && !Object.prototype.hasOwnProperty.call(t, 'endTimeEstimated') && endT === '23:59')) ? '' : endT;
+    var scheduleLocked=typeof window._tournamentHasDraw === 'function' && window._tournamentHasDraw(t);
     window._estimatedGameHoursState = {
       saved:t.scheduleWindow || null, valuesByDay:{}, categoryByKey:{}, distributionByCategory:{}, touched:false,
       globalStartBaseline:startT || '', globalEndBaseline:(t.endTimeEstimated === true ? '23:59' : endT) || '23:59',
-      locked:typeof window._tournamentHasDraw === 'function' && window._tournamentHasDraw(t),
+      locked:scheduleLocked,
+      autoCourtPriority:window._categoryAgendaAutoOnEdit(t.scheduleWindow,scheduleLocked),
       isNew:false
     };
     window._phaseCallOrderState = {
