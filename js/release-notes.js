@@ -1,3 +1,4 @@
+// 2.7.177 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.176 — A ficha de grupos formados mostra categorias com quartetos Rei/Rainha em cards de classificação e inscritos ainda sem grupo, preservando a ordem inicial até gerar jogos. A escolha de sorteio conserva os cards individuais.
 // 2.7.175 — O editor abre a montagem manual dos grupos oficiais: inscritos podem ser movidos entre os quartetos, a composição é salva por categoria e conferida com o elenco canônico antes dos jogos. O modal respeita o zoom e usa a folha de estilos já carregada; seu teste participa da suíte obrigatória.
 // 2.7.174 — A grade automática permite limitar as quadras simultâneas de uma categoria no bloco Rei/Rainha e antecipar seu início por arrasto. O planejador preserva esse teto ao distribuir jogos e ao salvar a agenda, sem acrescentar controles aos cards das pilhas por data.
