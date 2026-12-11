@@ -17,8 +17,10 @@ const {chromium} = require('@playwright/test');
         ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
       window._computeMonarchStandings = group => group.players.map(name =>
         ({name,wins:0,losses:0,gamesWon:0,gamesLost:0,played:0}));
+      window._computeStandings = () => [{name:'Ana'}];
       const t = {id:'test-formed',combinedCategories:['Fem A','Masc B'],
         fmt2:{eliminatoria:{openingGroupSource:'formed'}},
+        participants:[{name:'Nina',category:'Fem A'},{name:'Ana',category:'Fem A'}],
         officialGroupsByCategory:{'Fem A':[['Ana','Bea','Cris','Duda'],['Eva','Fabi','Gabi','<img id="xss">']],
           'Masc B':[['Ivo','João','Kai']]},tiebreakers:['saldo_games','confronto_direto']};
       const before = JSON.stringify(t);
@@ -36,6 +38,7 @@ const {chromium} = require('@playwright/test');
       return {before,after,titles,counts,names,metrics,
         headings:[...first.querySelectorAll('th')].map(el => el.textContent),
         note:first.querySelector('.sp-formed-group-notes')?.textContent,
+        ungrouped:sections[0].querySelector('.sp-formed-ungrouped')?.textContent,
         xss:!!view.querySelector('#xss'),
         placeholder:sections[0].textContent.includes('<img id="xss">'),
         empty:incomplete.querySelectorAll('tbody tr').length,
@@ -51,6 +54,9 @@ const {chromium} = require('@playwright/test');
     assert.deepEqual(result.headings.slice(0,6),['#','Atleta','V','D','Saldo','%']);
     assert.deepEqual(result.metrics.slice(2,6),['0','0','0','0%']);
     assert.match(result.note,/Confronto direto/);
+    assert.match(result.ungrouped,/Sem grupo · 1/);
+    assert.match(result.ungrouped,/Nina/);
+    assert.doesNotMatch(result.ungrouped,/Ana/);
     assert.equal(result.xss,false);
     assert.equal(result.placeholder,true);
     assert.equal(result.empty,4);

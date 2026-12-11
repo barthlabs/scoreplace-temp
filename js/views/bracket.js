@@ -2095,15 +2095,33 @@ window._renderFormedOpeningGroupsHtml = function(t) {
   var safe = window._safeHtml || function(value){return String(value);};
   var official = window._officialOpeningGroups(t) || {};
   var categories = Array.from(new Set((Array.isArray(t.combinedCategories)?t.combinedCategories:[]).concat(Object.keys(official))));
+  var normalize = function(value){return String(value||'').trim().normalize('NFKC').toLocaleLowerCase('pt-BR');};
   return '<section class="sp-formed-opening" data-formed-opening="1" aria-label="Grupos da rodada preliminar Rei/Rainha">'+
     '<h3>Grupos da rodada preliminar · Rei/Rainha</h3>'+
     (categories.length?categories.map(function(category){
       var groups = Array.isArray(official[category]) ? official[category] : [];
+      var standingsRoster = typeof window._computeStandings === 'function'
+        ? (window._computeStandings(t,category)||[]).map(function(row){return String(row.name||'').trim();}).filter(Boolean)
+        : [];
+      var registeredRoster = (Array.isArray(t.participants)?t.participants:[]).filter(function(person){
+        if (!person || typeof person !== 'object') return false;
+        var labels = person.categories || [person.category || person.categoryId];
+        return (Array.isArray(labels)?labels:[labels]).some(function(label){
+          var display = typeof window._displayTournamentCategory === 'function' ? window._displayTournamentCategory(t,label) : label;
+          return normalize(display) === normalize(category);
+        });
+      }).map(function(person){return String(person.displayName||person.name||'').trim();}).filter(Boolean);
+      var roster = standingsRoster.concat(registeredRoster);
+      var assigned = new Set(groups.flat().filter(Boolean).map(normalize));
+      var ungrouped = Array.from(new Map(roster.filter(function(name){return !assigned.has(normalize(name));})
+        .map(function(name){return [normalize(name),name];})).values());
       return '<section class="sp-formed-category" aria-label="'+safe(category)+'"><h4>'+safe(category)+
         '<span>'+groups.length+' '+(groups.length===1?'grupo':'grupos')+'</span></h4>'+
         (groups.length?'<div class="sp-formed-category-groups">'+groups.map(function(names,index){
           return _bracketStandingTileHtml(t,{category:category,label:'Grupo '+window._groupLetter(index),players:Array.isArray(names)?names:[],matches:[]},{initial:true});
-        }).join('')+'</div>':'<p>Grupos ainda não definidos nesta categoria.</p>')+'</section>';
+        }).join('')+'</div>':'<p>Grupos ainda não definidos nesta categoria.</p>')+
+        (ungrouped.length?'<div class="sp-formed-ungrouped"><strong>Sem grupo · '+ungrouped.length+'</strong><ul>'+
+          ungrouped.map(function(name){return '<li>'+safe(name)+'</li>';}).join('')+'</ul></div>':'')+'</section>';
     }).join(''):'<p>Os grupos ainda não foram definidos.</p>')+'</section>';
 };
 

@@ -1,6 +1,6 @@
 ## 2.7.176 — 11/dez/2026 (quartetos oficiais na ficha)
 
-- Torneios com abertura Rei/Rainha por grupos formados mostram, na ficha antes dos jogos, um box por categoria/gênero com os quartetos oficiais. Cada card apresenta a ordem inicial, V, D, saldo de games e aproveitamento; após gerar jogos, a classificação real segue no chaveamento.
+- Torneios com abertura Rei/Rainha por grupos formados mostram, na ficha antes dos jogos, um box por categoria/gênero com os quartetos oficiais e os inscritos ainda sem grupo. Cada card apresenta a ordem inicial, V, D, saldo de games e aproveitamento; após gerar jogos, a classificação real segue no chaveamento.
 - A escolha explícita de sorteio mantém a apresentação comum dos inscritos. Torneios antigos com grupos oficiais e sem escolha registrada continuam mostrando seus quartetos.
 
 ## 2.7.175 — 11/dez/2026 (montagem manual dos grupos)
