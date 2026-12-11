@@ -153,6 +153,25 @@ async function datedReview(browser,scripts) {
     'a pilha automática preenche a grade de horários');
   assert.match(await page.locator('.category-grid-priority-item').first().innerText(),/Previsto \d\d:\d\d–\d\d:\d\d/,
     'a pilha mostra os horários calculados a partir dos jogos');
+  await page.evaluate(()=>{
+    document.documentElement.lang='pt-BR';
+    const state=window._estimatedGameHoursState;
+    state.saved={...state.saved,categoryDistribution:[
+      {category:'Categoria A',mode:'spread'},{category:'Categoria B',mode:'spread'}]};
+    state.distributionByCategory={'Categoria A':'compact','Categoria B':'compact'};
+    state.touched=false;
+    window._phaseCallOrderState.tournament.scheduleWindow=state.saved;
+    window._phaseCallOrderState.tiles=[];
+    _renderEstimatedGameHours();
+  });
+  assert.deepEqual(await page.evaluate(()=>{
+    const plan=window._phaseGridSuggest({quiet:true,previewOnly:true});
+    return [plan?.error,...['Categoria A','Categoria B'].map(category=>(plan.tiles || []).filter(tile=>
+      tile.category===category && tile.kind==='groups' && tile.startTime==='08:00').length)];
+  }),[undefined,4,2],'a prévia usa os toggles concentrados exibidos, mesmo com política antiga salva');
+  assert.equal(await page.locator('.category-grid-priority-item select').first().locator('option:checked').innerText(),
+    '01/12/2026','a data visível segue o idioma da interface');
+  assert.equal(await page.locator('.category-grid-category-mode input:checked').count(),0);
   await page.locator('.category-grid-category-mode input[data-category="Categoria%20B"]').check();
   assert.equal(await page.evaluate(()=>_phaseCallOrderState.tournament.scheduleWindow.categoryDistribution
     .find(row=>row.category==='Categoria B')?.mode),'spread',
