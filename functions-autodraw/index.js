@@ -6322,7 +6322,7 @@ const _CAMPOS_CONFIG_TORNEIO = new Set([
   'politicaDaChave',
   'phase1Name','rankingPrimary','tiebreakers','tiebreakersExcluded','advancedScoring','tvLayout','tvScreens','tvActiveScreen','tvRotation','genderCategories',
   'skillCategories','ageCategories','customCategories','combinedCategories','excludedCategories','rigor','rigorRequire',
-  'fmt2','phases'
+  'fmt2','phases','officialGroupsByCategory'
 ]);
 /* ⛔ `roundBounds` NÃO É ESTRUTURA — É CALENDÁRIO. Relato do dono (12/set/2026, Confra com a
  * Fase 2 rodando): _"não consigo salvar alterações nas datas"_, e a recusa — depois de passar a
@@ -6590,6 +6590,19 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
       patch[key] = raw[key].map(label => label.trim());
     } else patch[key] = _clonaConfigDeclarativa(raw[key], 0, [key]);
   });
+  if (Object.hasOwn(patch,'officialGroupsByCategory')) {
+    const groups=patch.officialGroupsByCategory;
+    if (!groups || typeof groups!=='object' || Array.isArray(groups) || Object.keys(groups).length>128 ||
+        Object.entries(groups).some(([category,rows])=>
+          !category || category.length>160 || !Array.isArray(rows) || rows.length>128 ||
+          rows.some(row=>!Array.isArray(row) || row.length!==4 ||
+            row.some(name=>typeof name!=='string' || !name.trim() || name.length>160 || /[\x00-\x1f\x7f]/.test(name)))))
+      throw new HttpsError('invalid-argument','Grupos formados inválidos. Cada grupo precisa de quatro inscritos.');
+    Object.values(groups).forEach(rows=>{
+      const names=rows.flat().map(name=>name.trim().normalize('NFKC').toLocaleLowerCase('pt-BR'));
+      if (new Set(names).size!==names.length) throw new HttpsError('invalid-argument','Um inscrito aparece em dois grupos da mesma categoria.');
+    });
+  }
   if (patch.teamCompetition && Object.hasOwn(patch.teamCompetition, 'rankingDecisionVersion')) {
     const decision = patch.teamCompetition;
     if (decision.rankingDecisionVersion !== 1 || decision.enabled !== true ||
@@ -6843,6 +6856,22 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
       patch.categoryDefinitions = categoryChange.definitions;
     }
     const hasDraw = hasDrawnBracket(t);
+    if (hasDraw && Object.hasOwn(patch,'officialGroupsByCategory') &&
+        !_configAtiva.igual(t.officialGroupsByCategory || t.camisOfficialGroups || {},patch.officialGroupsByCategory))
+      throw new HttpsError('failed-precondition','Os grupos ficam fixados após gerar os jogos.');
+    if (!hasDraw && Object.hasOwn(patch,'officialGroupsByCategory')) {
+      const previous=t.officialGroupsByCategory || t.camisOfficialGroups || {};
+      const identity=name=>String(name||'').trim().normalize('NFKC').toLocaleLowerCase('pt-BR');
+      for (const [category,groups] of Object.entries(patch.officialGroupsByCategory)) {
+        if (_configAtiva.igual(previous[category],groups)) continue;
+        const available=drawWindow._computeStandings(t,category).map(row=>identity(row.name));
+        const planned=groups.flat().map(identity);
+        if (!available.length || planned.length!==available.length ||
+            new Set(available).size!==available.length || new Set(planned).size!==planned.length ||
+            planned.some(name=>!available.includes(name)))
+          throw new HttpsError('failed-precondition','Os grupos de '+category+' devem conter exatamente os inscritos confirmados dessa categoria. Confira também os placeholders.');
+      }
+    }
     if (hasDraw) {
       const lockedStandings = ['advancedScoring', 'rankingPrimary', 'tiebreakers', 'tiebreakersExcluded'];
       const changedStandings = lockedStandings.filter(key =>

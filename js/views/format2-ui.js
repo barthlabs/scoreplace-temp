@@ -123,6 +123,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     });
   }
   window._f2RefreshScoring=function(){if(S) _rerender();};
+  window._f2OfficialGroupsUpdated=function(groups){if(S&&S.t){S.t.officialGroupsByCategory=groups;_rerender();}};
   window._f2StashExtSections = _stashExt;
   window._f2PlaceExtSections = _placeExt; // pra chamar de fora após o mount
 
@@ -232,7 +233,9 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
         'Os grupos serão formados ao gerar os jogos.') + '</p>' +
       (source==='formed' ? '<p style="font-size:.76rem;color:var(--text-muted);margin:5px 0 0">' +
         (Object.keys(official).length ? Object.entries(official).map(function(entry){return _safe(entry[0])+': '+entry[1].length+' grupos';}).join(' · ') :
-          'Ainda não há grupos oficiais cadastrados para este torneio.') + '</p>' : ''));
+          'Ainda não há grupos oficiais cadastrados para este torneio.') + '</p>' +
+        (S.t && S.t.id ? '<button type="button" class="btn btn-secondary btn-sm" onclick="window._openOfficialGroupsEditor()" style="margin-top:9px">Montar e revisar grupos</button>' :
+          '<p style="font-size:.76rem;color:var(--text-muted)">Salve o torneio para montar os grupos com os inscritos.</p>') : ''));
     if (!temClassif && S.mode !== 'form') s += _sec('Desempate da rodada Rei/Rainha',
       _pill(cfg.tieResolution !== 'singles_then_draw', "window._f2TieResolution('draw_order')", '🎲 Ordem do sorteio original') +
       _pill(cfg.tieResolution === 'singles_then_draw', "window._f2TieResolution('singles_then_draw')", '🎾 Simples / triangular') +

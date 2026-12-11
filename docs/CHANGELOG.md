@@ -1,3 +1,7 @@
+## 2.7.175 — 11/dez/2026 (montagem manual dos grupos)
+
+- O editor de torneio abre “Montar e revisar grupos” quando a abertura usa grupos formados. O organizador vê os grupos oficiais por categoria, move inscritos com arrastar e soltar ou seleção, e salva somente grupos completos. O servidor confere a composição com as inscrições e impede alterações após gerar jogos.
+
 ## Próximo corte web — 10/dez/2026 (edição de agenda legada na pilha automática)
 
 - Torneios não sorteados com agenda manual antiga abrem a edição na pilha automática, com todas as categorias e quadras preenchidas sem salvamento implícito.
