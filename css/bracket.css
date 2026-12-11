@@ -253,8 +253,13 @@ mark[data-bracket-search-highlight] { background:rgba(34,197,94,.25);color:#86ef
 .sp-formed-group-tile table { width:100%;min-width:0;table-layout:fixed;font-size:.75rem; }
 .sp-formed-group-tile th:nth-child(2),.sp-formed-group-tile td:nth-child(2) { min-width:0; }
 .sp-formed-group-tile th:nth-child(n+3),.sp-formed-group-tile td:nth-child(n+3) { min-width:0;width:34px; }
+.sp-formed-group-tile th:last-child,.sp-formed-group-tile td:last-child { width:38px; }
 .sp-operations-standing-tile th.sp-standing-saldo-games,.sp-operations-standing-tile td.sp-standing-saldo-games { width:48px;min-width:48px; }
 .sp-operations-standing-tile th.sp-standing-saldo-games { padding-left:1px;padding-right:1px;font-size:.6rem;white-space:normal;line-height:1.1;overflow-wrap:normal; }
+.sp-formed-athlete-edit { display:block;max-width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer; }
+.sp-formed-athlete-edit:hover,.sp-formed-athlete-edit:focus-visible { color:var(--sp-c-38bdf8,#38bdf8);text-decoration:underline; }
+.sp-formed-provisional-qualified { box-shadow:inset 4px 0 var(--sp-c-22c55e,#22c55e);background:rgba(34,197,94,.14); }
+.sp-formed-provisional-qualified td:first-child { padding-left:7px; }
 .sp-formed-ungrouped { margin-top:12px;padding:10px 12px;border:1px dashed var(--border-color);border-radius:9px;color:var(--text-main); }
 .sp-formed-ungrouped strong { font-size:.8rem;color:var(--text-bright); }
 .sp-formed-ungrouped ul { display:flex;flex-wrap:wrap;gap:6px 16px;margin:7px 0 0;padding-left:18px;font-size:.78rem; }

@@ -101,6 +101,12 @@ function montarSandbox() {
     fs.writeFileSync(path.join(SB, 'functions-autodraw', 'vendor', n), conteudo);
     fs.writeFileSync(path.join(SB, 'functions', 'vendor', n), conteudo);
   }
+  for (const n of listaNomeada('CORE_OFICIAL_FROM_FUNCTIONS')) {
+    const conteudo='// core oficial stub de '+n+'\n';
+    fs.writeFileSync(path.join(SB,'functions',n),conteudo);
+    fs.writeFileSync(path.join(SB,'functions-autodraw','vendor',n),conteudo);
+    fs.writeFileSync(path.join(SB,'functions','vendor',n),conteudo);
+  }
   return nomes;
 }
 function listaNomeada(nome) {

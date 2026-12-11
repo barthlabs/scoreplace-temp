@@ -519,4 +519,34 @@ bottomFlow = tie.resolvePhaseTies(bottom, 0, pools, next, () => cmp,
   1, false, () => 3, '2026-11-11T10:02:00Z', autoOpts);
 assert.equal(bottom.phaseTieDecisions['0'][bottomId].matches.length, 2, 'uma vaga entre três encerra após duas simples');
 assert.equal(bottomFlow.status, 'ready');
+const refereePersisted = { fmt2:{tieResolution:'referee_draw'},
+  tiebreakers:['saldo_games','sorteio'], tiebreakersExcluded:[] };
+const refereeView = tie.canonicalTieFallbackView(refereePersisted);
+assert.deepStrictEqual(refereeView.tiebreakers, ['saldo_games']);
+assert.deepStrictEqual(refereeView.tiebreakersExcluded, ['sorteio']);
+assert.deepStrictEqual(refereePersisted.tiebreakers, ['saldo_games','sorteio'],
+  'a regra persistida não é reescrita pelo comparador');
+const referee = { fmt2:{tieResolution:'referee_draw'} };
+const refereeRows = ['A','B','C','D'].map((name, index) =>
+  ({uid:name,name,wins:index<2?3:1,gameDiff:index<2?5:0}));
+const refereeCompare = (a,b) => b.wins-a.wins || b.gameDiff-a.gameDiff;
+const refereePools = [{id:'group-1',rows:refereeRows}];
+const refereeNext = {source:{mapping:[{dest:'title',rankFrom:1,rankTo:1}]}};
+const noExtraNumber = () => { throw Error('sorteio presencial não numera jogo extra'); };
+let refereeFlow = tie.resolvePhaseTies(referee, 0, refereePools, refereeNext,
+  () => refereeCompare, null, 1, true, noExtraNumber, '2026-12-11T10:00:00Z');
+assert.equal(refereeFlow.status,'choice');
+assert.deepStrictEqual(refereeFlow.tie.players.map(player=>player.name), ['A','B']);
+assert.throws(() => tie.resolvePhaseTies(referee, 0, refereePools, refereeNext,
+  () => refereeCompare, {type:'draw',decisionId:refereeFlow.tie.decisionId,orderedKeys:['uid:B']},
+  1, true, noExtraNumber, '2026-12-11T10:01:00Z'), /ordem do desempate inválida/);
+refereeFlow = tie.resolvePhaseTies(referee, 0, refereePools, refereeNext,
+  () => refereeCompare, {type:'draw',decisionId:refereeFlow.tie.decisionId,orderedKeys:['uid:B','uid:A']},
+  1, true, noExtraNumber, '2026-12-11T10:02:00Z');
+assert.equal(refereeFlow.status,'ready');
+assert.deepStrictEqual(refereeFlow.orderedPools[0].rows.slice(0,2).map(row=>row.name),['B','A']);
+assert.equal(referee.phaseTieDecisions['0']['group-1:0:1'].reason,'referee-in-person-draw');
+assert.equal(referee.phaseTieDecisions['0']['group-1:0:1'].matches.length,0);
+assert.equal(tie.archivePoolDecisions(referee,0,'group-1','2026-12-11T10:03:00Z'),true,
+  'placar corrigido arquiva a decisão presencial completa');
 console.log('phase-tie-core: ok');

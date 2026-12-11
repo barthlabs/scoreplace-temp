@@ -682,23 +682,14 @@ function _ensureMistoGenderProfiles(t, uidsNeeded) {
     }).catch(function() { window[key] = false; });
 }
 
-// Build HTML showing category participant counts
-window._buildCategoryCountHtml = function(t) {
-    // Resumos leves não carregam o elenco completo para calcular cada categoria.
-    // Mostram a contagem certificada pelo servidor, sem produzir falsos zeros.
-    if (t && t._resumo === true) {
-        if (t.requiresFullRead === true || t.competitorsCountVersion !== 2 ||
-            typeof t.categoryCount !== 'number' || !isFinite(t.categoryCount)) return '';
-        var summaryCategoryCount = t.categoryCount;
-        return '<div class="tournament-category-count" style="margin-top:0.45rem;font-size:0.78rem;color:var(--text-muted);">🏷️ ' +
-            summaryCategoryCount + ' ' + (summaryCategoryCount === 1 ? 'categoria' : 'categorias') + '</div>';
-    }
+// Shared source for the category card and the tournament configuration summary.
+// Null means the roster is unavailable or its category labels are intentionally hidden.
+window._getTournamentCategoryCounts = function(t) {
+    if (!t || t._resumo === true || !t.participants ||
+        !window._showTournamentCategoryLabels(t)) return null;
     var cats = window._getTournamentCategories(t);
-    if (!window._showTournamentCategoryLabels(t)) return '';
     var sorted = window._sortCategoriesBySkillOrder(cats, t.skillCategories);
-    var parts = t.participants ? (Array.isArray(t.participants) ? t.participants : Object.values(t.participants)) : [];
-
-    // Count per category
+    var parts = Array.isArray(t.participants) ? t.participants : Object.values(t.participants);
     var counts = {};
     sorted.forEach(function(c) { counts[c] = 0; });
     parts.forEach(function(p) {
@@ -712,6 +703,25 @@ window._buildCategoryCountHtml = function(t) {
             if (counts.hasOwnProperty(pc)) counts[pc] += peopleInEntry;
         });
     });
+    return { sorted: sorted, parts: parts, counts: counts };
+};
+
+// Build HTML showing category participant counts
+window._buildCategoryCountHtml = function(t) {
+    // Resumos leves não carregam o elenco completo para calcular cada categoria.
+    // Mostram a contagem certificada pelo servidor, sem produzir falsos zeros.
+    if (t && t._resumo === true) {
+        if (t.requiresFullRead === true || t.competitorsCountVersion !== 2 ||
+            typeof t.categoryCount !== 'number' || !isFinite(t.categoryCount)) return '';
+        var summaryCategoryCount = t.categoryCount;
+        return '<div class="tournament-category-count" style="margin-top:0.45rem;font-size:0.78rem;color:var(--text-muted);">🏷️ ' +
+            summaryCategoryCount + ' ' + (summaryCategoryCount === 1 ? 'categoria' : 'categorias') + '</div>';
+    }
+    var categoryCounts = window._getTournamentCategoryCounts(t);
+    if (!categoryCounts) return '';
+    var sorted = categoryCounts.sorted;
+    var parts = categoryCounts.parts;
+    var counts = categoryCounts.counts;
 
     // v1.6.81: tag de gênero MISTO só sobrevive se disser a verdade (ver regra acima).
     // Antes de decidir, garante os perfis (gênero mora no perfil, resolvido por uid).

@@ -217,4 +217,19 @@ assert.equal(mixedAwards.titles.find(award => award.titleName === 'Segundo').win
 assert(mixedAwards.titles.some(award => award.sourceMatchId === 'final-other-category'));
 engine.phaseGames = originalPhaseGames;
 delete engine.rotationRankingPools;
+const refereeFinal = tournament();
+refereeFinal.fmt2.tieResolution = 'referee_draw';
+refereeFinal.rankingPrimary = 'wins';
+refereeFinal.tiebreakers = ['saldo_games','sorteio'];
+let refereeFinalFlow = resolveTie(refereeFinal,null,now);
+assert.equal(refereeFinalFlow.status,'choice',
+  'empate final com sorteio presencial pede decisão, não encerra automaticamente');
+assert.equal(refereeFinalFlow.tie.firstExtraGameNumber,null,
+  'sorteio presencial não cria partida extra');
+assert.throws(() => resolveTie(refereeFinal,{type:'draw',decisionId:refereeFinalFlow.tie.decisionId,
+  orderedKeys:['uid:A']},now),{code:'failed-precondition'});
+refereeFinalFlow = resolveTie(refereeFinal,{type:'draw',decisionId:refereeFinalFlow.tie.decisionId,
+  orderedKeys:['uid:B','uid:A']},now);
+assert.equal(refereeFinalFlow.status,'ready');
+assert.deepEqual(refereeFinalFlow.orderedPools[0].rows.map(row=>row.name),['B','A']);
 console.log('✓ encerramento: empate, simples, placar e título sem confirmação extra');

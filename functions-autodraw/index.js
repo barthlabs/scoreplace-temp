@@ -6579,6 +6579,8 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
   if (!tId || !raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new HttpsError('invalid-argument', 'Configuração inválida.');
   }
+  if (Object.hasOwn(raw,'camisOfficialGroups'))
+    throw new HttpsError('failed-precondition','O espelho dos grupos oficiais é mantido pelo servidor. Recarregue a ficha.');
   const keys = Object.keys(raw).filter(key => key !== 'regulationUploadPolicy');
   if (!keys.length || keys.length > _CAMPOS_CONFIG_TORNEIO.size) {
     throw new HttpsError('invalid-argument', 'Nenhuma configuração válida foi informada.');
@@ -6619,11 +6621,11 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
     if (!groups || typeof groups!=='object' || Array.isArray(groups) || Object.keys(groups).length>128 ||
         Object.entries(groups).some(([category,rows])=>
           !category || category.length>160 || !Array.isArray(rows) || rows.length>128 ||
-          rows.some(row=>!Array.isArray(row) || row.length!==4 ||
-            row.some(name=>typeof name!=='string' || !name.trim() || name.length>160 || /[\x00-\x1f\x7f]/.test(name)))))
+          rows.some(row=>!row || Array.isArray(row) || !Array.isArray(row.players) || row.players.length!==4 ||
+            row.players.some(name=>typeof name!=='string' || !name.trim() || name.length>160 || /[\x00-\x1f\x7f]/.test(name)))))
       throw new HttpsError('invalid-argument','Grupos formados inválidos. Cada grupo precisa de quatro inscritos.');
     Object.values(groups).forEach(rows=>{
-      const names=rows.flat().map(name=>name.trim().normalize('NFKC').toLocaleLowerCase('pt-BR'));
+      const names=rows.flatMap(row=>row.players).map(name=>name.trim().normalize('NFKC').toLocaleLowerCase('pt-BR'));
       if (new Set(names).size!==names.length) throw new HttpsError('invalid-argument','Um inscrito aparece em dois grupos da mesma categoria.');
     });
   }
@@ -6682,6 +6684,12 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
     const t = await _leTorneio(tx, ref, tId);
     if (!t) throw new HttpsError('not-found', 'Torneio não encontrado.');
     if (!_isTournamentAdmin(t, uid)) throw _drawFail('permission-denied', 'Só a organização atualiza a configuração.', { tId, uid });
+    if (patch.fmt2 && Object.hasOwn(patch.fmt2, 'tieResolution') &&
+        patch.fmt2.tieResolution !== (t.fmt2 && t.fmt2.tieResolution || 'draw_order')) {
+      if (typeof data.expectedTieResolution !== 'string' ||
+          data.expectedTieResolution !== (t.fmt2 && t.fmt2.tieResolution || 'draw_order'))
+        throw new HttpsError('failed-precondition', 'A regra de desempate mudou. Recarregue o editor antes de salvar.');
+    }
     if (data.clearEditorDraftRevision !== undefined &&
         (typeof data.clearEditorDraftRevision !== 'string' ||
           t.editorDraftV1?.revision !== data.clearEditorDraftRevision))
@@ -6692,6 +6700,17 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
     const fast8Prepared=require('./fast8-configuration-core').prepare(t,fast8Input,drawWindow,HttpsError,hasDrawnBracket(t));
     Object.keys(patch).forEach(key=>delete patch[key]);
     Object.assign(patch,fast8Prepared.patch);
+    if (patch.fmt2 && patch.fmt2.tieResolution === 'referee_draw') {
+      const cfg = patch.fmt2;
+      const individual = cfg.disputa === 'individual' ||
+        ['rei_rainha','sorteio_rodada','super_eight','rotation_groups_8','rotation_groups'].includes(cfg.parceria);
+      const opening = !!(cfg.eliminatoria && cfg.eliminatoria.openReiRainha);
+      const teams = !!((cfg.teamCompetition && cfg.teamCompetition.enabled) ||
+        (patch.teamCompetition && patch.teamCompetition.enabled) ||
+        (t.teamCompetition && t.teamCompetition.enabled));
+      if (teams || (!individual && !opening))
+        throw new HttpsError('failed-precondition', 'O sorteio presencial exige classificação individual ou abertura Rei/Rainha, sem competição por equipes.');
+    }
     const turningTestOn = t.testModeEnabled !== true && patch.testModeEnabled === true;
     const turningTestOff = t.testModeEnabled === true && patch.testModeEnabled === false;
     const hasPreserveDrawPatch = Object.prototype.hasOwnProperty.call(patch, 'preserveDrawOnTestReset');
@@ -6902,15 +6921,29 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
         throw new HttpsError('invalid-argument','Os nomes não correspondem aos grupos formados.');
     }
     if (!hasDraw && Object.hasOwn(patch,'officialGroupsByCategory')) {
-      const previous=t.officialGroupsByCategory || t.camisOfficialGroups || {};
+      const official=require('./vendor/official-groups-core');
+      const patched=patch.officialGroupsByCategory;
+      if (!patched || typeof patched!=='object' || Array.isArray(patched) ||
+          official.hasLegacyGroups(patched) ||
+          Object.values(patched).some(groups=>!Array.isArray(groups) || groups.some(group=>
+            !group || typeof group!=='object' || !Array.isArray(group.players) || group.players.length!==4)))
+        throw new HttpsError('invalid-argument','Os grupos oficiais devem conter quatro vagas no formato atual.');
+      if(official.hasLegacyGroups(t.officialGroupsByCategory)||official.hasLegacyGroups(t.camisOfficialGroups))
+        throw new HttpsError('failed-precondition','Grupos históricos são somente leitura até a migração autorizada.');
+      let previous;
+      try { previous=official.current(t); }
+      catch (error) {
+        throw new HttpsError('failed-precondition','Os mapas de grupos oficiais divergem ou são inválidos. Revise o torneio antes de editar.');
+      }
       const identity=name=>String(name||'').trim().normalize('NFKC').toLocaleLowerCase('pt-BR');
       for (const [category,groups] of Object.entries(patch.officialGroupsByCategory)) {
-        if (_configAtiva.igual(previous[category],groups)) continue;
+        const planned=groups.map(group=>group.players);
+        if (_configAtiva.igual(previous[category],planned)) continue;
         const available=drawWindow._computeStandings(t,category).map(row=>identity(row.name));
-        const planned=groups.flat().map(identity);
-        if (!available.length || planned.length!==available.length ||
-            new Set(available).size!==available.length || new Set(planned).size!==planned.length ||
-            planned.some(name=>!available.includes(name)))
+        const plannedNames=planned.flat().map(identity);
+        if (!available.length || plannedNames.length!==available.length ||
+            new Set(available).size!==available.length || new Set(plannedNames).size!==plannedNames.length ||
+            plannedNames.some(name=>!available.includes(name)))
           throw new HttpsError('failed-precondition','Os grupos de '+category+' devem conter exatamente os inscritos confirmados dessa categoria. Confira também os placeholders.');
       }
     }
@@ -7776,7 +7809,7 @@ function _buildPhaseTieRuntime(t, current, sourceGroups, currentCfg, phaseEngine
 // O mesmo motor de desempate usado no avanço roda quando o último placar do
 // quarteto é confirmado. Nenhum horário ou quadra é reservado no sorteio.
 function _refreshAutomaticPhaseTies(t, matchId, nowIso) {
-  if (!t || !t.fmt2 || !['singles_then_draw', 'singles_draw_two'].includes(t.fmt2.tieResolution) ||
+  if (!t || !t.fmt2 || !['singles_then_draw', 'singles_draw_two', 'referee_draw'].includes(t.fmt2.tieResolution) ||
       !Array.isArray(t.phases)) return;
   const sourceMatch = t.phaseBracketPlanVersion === 1 && drawWindow &&
     typeof drawWindow._findMatch === 'function' ? drawWindow._findMatch(t, matchId) : null;
@@ -7871,7 +7904,7 @@ function _refreshAutomaticPhaseTies(t, matchId, nowIso) {
       return;
     }
     _phaseTieCore.resolvePhaseTies(t, current, pools, runtime.nextCfg,
-      runtime.compareForPool, null, 1, false, runtime.numberForPool, nowIso,
+      runtime.compareForPool, null, 1, false, tieRule === 'referee_draw' ? null : runtime.numberForPool, nowIso,
       { autoPlay: tieRule === 'singles_then_draw', retainOtherDecisions: !overall,
         randomInt: max => randomInt(0, max) });
     delete t.phaseTieAutoError;
@@ -7966,11 +7999,11 @@ function _materializeInterleavedReadyCategories(t, tId, nowIso) {
     // A planilha oficial já fixou as duplas desta categoria. Uma simples
     // automática da classificação não pode voltar a bloquear suas oitavas.
     const tieRule = t.fmt2 && t.fmt2.tieResolution;
-    const useConfiguredTie = ['draw_order', 'singles_then_draw', 'singles_draw_two'].includes(tieRule);
+    const useConfiguredTie = ['draw_order', 'singles_then_draw', 'singles_draw_two', 'referee_draw'].includes(tieRule);
     const flow = officialBracket || (rotation && !useConfiguredTie)
       ? { status:'ready', orderedPools:pools.map(pool => ({ id:pool.id, rows:standings(pool.group) })) }
       : _phaseTieCore.resolvePhaseTies(t, 0, pools, tieRuntime.nextCfg,
-        tieRuntime.compareForPool, null, 1, !!rotation && tieRule === 'draw_order', tieRuntime.numberForPool, nowIso,
+        tieRuntime.compareForPool, null, 1, !!rotation && tieRule === 'draw_order', tieRule === 'referee_draw' ? null : tieRuntime.numberForPool, nowIso,
         { autoPlay:!rotation || tieRule === 'singles_then_draw', retainOtherDecisions:true });
     if (flow.status !== 'ready') continue;
     const byPool = new Map(flow.orderedPools.map(pool => [pool.id, pool.rows]));
@@ -8116,10 +8149,15 @@ exports.advanceTournamentPhase = onCall({ invoker: 'public' }, async (request) =
     let phaseTieOrder = null;
     const tieRule = t.fmt2 && t.fmt2.tieResolution;
     const tieRuleEnabled = !!(currentCfg && currentCfg.kind === 'classification') &&
-      (tieRule === 'singles_then_draw' || tieRule === 'singles_draw_two' || tieRule === 'draw_order');
+      (tieRule === 'singles_then_draw' || tieRule === 'singles_draw_two' || tieRule === 'draw_order' || tieRule === 'referee_draw');
     if (request.data && request.data.tieAction && (!tieRuleEnabled || tieRule === 'draw_order')) {
       throw new HttpsError('failed-precondition', 'Este torneio não prevê partidas extras de desempate.');
     }
+    if (tieRule === 'referee_draw' && request.data && request.data.tieAction &&
+        (request.data.tieAction.type !== 'draw' ||
+         !String(request.data.tieAction.decisionId || '') ||
+         !Array.isArray(request.data.tieAction.orderedKeys)))
+      throw new HttpsError('failed-precondition', 'Informe a ordem completa sorteada pelo árbitro.');
     if (tieRuleEnabled) {
       const { nextCfg, overall, pools, numberForPool, compareForPool } = _buildPhaseTieRuntime(
         t, current, sourceGroups, currentCfg, phaseEngine, calculateStandings, tbOpts, tieRule);
@@ -9004,7 +9042,7 @@ function _resolveFinalClassificationTie(t, action, nowIso, releasedMatches) {
   const customized = t.phases && t.phases[0] && t.phases[0].classification?.rotationCategoryRules;
   const rankingPools = customized ? drawWindow._phasesEngine.rotationRankingPools(t) : [];
   if (!phase || (!rankingPools.length && phase.kind !== 'classification') || current !== t.phases.length - 1 ||
-      !['draw_order', 'singles_then_draw', 'singles_draw_two'].includes(rule)) {
+      !['draw_order', 'singles_then_draw', 'singles_draw_two', 'referee_draw'].includes(rule)) {
     if (action) throw new HttpsError('failed-precondition', 'Este torneio não prevê desempate extra no encerramento.');
     return { status: 'ready', changed: phase && phase.kind === 'classification' &&
       current === t.phases.length - 1 ? archiveObsoleteFinalTies() : false };
@@ -9050,7 +9088,9 @@ function _resolveFinalClassificationTie(t, action, nowIso, releasedMatches) {
     row && !row.fixedPair && !row.p1Uid &&
     !(Array.isArray(row.participants) && row.participants.length > 1) &&
     !String(row.uid || '').startsWith('pair:')));
-  const useDrawOrder = rule === 'draw_order' || !individualRows;
+  const useDrawOrder = rule === 'draw_order' || (rule !== 'referee_draw' && !individualRows);
+  if (rule === 'referee_draw' && !individualRows)
+    throw new HttpsError('failed-precondition', 'O sorteio presencial exige classificação individual.');
   if (action && useDrawOrder) {
     throw new HttpsError('failed-precondition', 'Esta classificação usa a ordem do sorteio original.');
   }
@@ -9090,7 +9130,7 @@ function _resolveFinalClassificationTie(t, action, nowIso, releasedMatches) {
     return compare;
   };
   let numberedGames = [];
-  if (!useDrawOrder) {
+  if (!useDrawOrder && rule !== 'referee_draw') {
     if (typeof drawWindow._assignGlobalGameNumbers !== 'function') {
       throw new HttpsError('failed-precondition', 'Numeração dos jogos indisponível para o desempate.');
     }
@@ -9166,7 +9206,7 @@ function _resolveFinalClassificationTie(t, action, nowIso, releasedMatches) {
   try {
     return _phaseTieCore.resolvePhaseTies(t, current, pools, next, compareForPool,
       action || null, Number((phase.scoring || t.scoring || {}).setsToWin) || 1,
-      useDrawOrder, !useDrawOrder ? numberForPool : null, nowIso,
+      useDrawOrder, !useDrawOrder && rule !== 'referee_draw' ? numberForPool : null, nowIso,
       { randomInt: max => randomInt(0, max) });
   } catch (error) {
     throw new HttpsError('failed-precondition', 'Desempate do título não aplicado: ' + String(error.message || error));

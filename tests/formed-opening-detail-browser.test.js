@@ -44,21 +44,33 @@ const {chromium} = require('@playwright/test');
         index===0 ? {...row,gamesWon:6,gamesLost:4,played:1,wins:1,winRate:1} : row);
       const scored = document.createElement('div');
       scored.innerHTML = window._renderFormedOpeningGroupsHtml(t);
-      const scoredPercent = scored.querySelector('.sp-formed-group-tile tbody tr td:nth-child(5)').textContent;
+      const scoredPercent = scored.querySelector('.sp-formed-group-tile tbody tr td:last-child').textContent;
+      window._computeMonarchStandings = defaultStandings;
+      const partial = {...t,rounds:[{round:1,category:'Fem A',monarchGroups:[{
+        category:'Fem A',name:'Grupo 1',players:['Ana','Bea','Cris','Duda'],
+        matches:[{id:'game-1',round:1,category:'Fem A',monarchGroup:0,team1:['Ana','Bea'],team2:['Cris','Duda'],winner:'Bea',scoreP1:6,scoreP2:4}]
+      }]}]};
+      window._computeMonarchStandings = group => group.matches.length ?
+        ['Bea','Ana','Cris','Duda'].map((name,index)=>({name,wins:index<2?1:0,losses:index<2?0:1,
+          gamesWon:index<2?6:4,gamesLost:index<2?4:6,played:1})) : defaultStandings(group);
+      const partialView=document.createElement('div');partialView.innerHTML=window._renderFormedOpeningGroupsHtml(partial);
+      const partialRows=[...partialView.querySelector('.sp-formed-group-tile').querySelectorAll('tbody tr')];
+      const partialNames=partialRows.map(row=>row.querySelector('td:nth-child(2)').textContent);
+      const partialGreen=partialRows.map(row=>row.classList.contains('sp-formed-provisional-qualified'));
       window._computeMonarchStandings = defaultStandings;
       const live = document.createElement('div');
       live.innerHTML = window._bracketStandingTileHtml(t,{category:'Fem A',label:'Grupo 1',players:['Ana','Bea'],matches:[]});
       const liveStatus = live.querySelector('.sp-operations-standing-tile-head small')?.textContent;
-      const livePercent = live.querySelector('tbody tr td:nth-child(5)')?.textContent;
+      const livePercent = live.querySelector('tbody tr td:last-child')?.textContent;
       t.rankingPrimary='wins';t.tiebreakers=['aproveitamento','saldo_games'];
       view.innerHTML=window._renderFormedOpeningGroupsHtml(t);
       const revisedHeadings=[...view.querySelector('.sp-formed-group-tile').querySelectorAll('th')].map(el=>el.textContent);
-      const revisedAproveitamento=view.querySelector('.sp-formed-group-tile tbody tr td:nth-child(6)')?.textContent;
+      const revisedAproveitamento=view.querySelector('.sp-formed-group-tile tbody tr td:nth-child(5)')?.textContent;
       delete t.officialGroupNamesByCategory;
       view.innerHTML=window._renderFormedOpeningGroupsHtml(t);
       const fallbackTitle=view.querySelector('.sp-formed-group-tile strong').textContent;
       const legacy = {camisOfficialGroups:{'Fem A':[['Um','Dois','Três','Quatro']]}};
-      return {before,after,titles,counts,names,metrics,revisedHeadings,revisedAproveitamento,fallbackTitle,
+      return {before,after,titles,counts,names,metrics,revisedHeadings,revisedAproveitamento,fallbackTitle,partialNames,partialGreen,
         headings:[...first.querySelectorAll('th')].map(el => el.textContent),
         groupTitle:first.querySelector('strong').textContent,
         secondGroupTitle:sections[0].querySelectorAll('.sp-formed-group-tile strong')[1].textContent,
@@ -76,13 +88,15 @@ const {chromium} = require('@playwright/test');
     assert.deepEqual(result.counts,[2,1]);
     assert.match(result.titles[0],/Fem A/);
     assert.deepEqual(result.names,['Ana','Bea','Cris','Duda']);
-    assert.deepEqual(result.headings,['#','Atleta','V','D','%','Pontos','Saldo games']);
+    assert.deepEqual(result.headings,['#','Atleta','V','D','Pontos','Saldo games','%']);
     assert.equal(result.groupTitle,'Grupo 1');
     assert.equal(result.secondGroupTitle,'Chave Azul');
     assert.equal(result.fallbackTitle,'Grupo A');
-    assert.deepEqual(result.revisedHeadings,['#','Atleta','V','D','%','Aprov.','Saldo games']);
-    assert.deepEqual(result.metrics.slice(2),['0','0','—','0','0']);
+    assert.deepEqual(result.revisedHeadings,['#','Atleta','V','D','Aprov.','Saldo games','%']);
+    assert.deepEqual(result.metrics.slice(2),['0','0','0','0','0%']);
     assert.equal(result.scoredPercent,'60%');
+    assert.deepEqual(result.partialNames,['Bea','Ana','Cris','Duda']);
+    assert.deepEqual(result.partialGreen,[true,true,false,false]);
     assert.equal(result.revisedAproveitamento,'—');
     assert.equal(result.saldoLayout.break,true);
     assert.equal(result.saldoLayout.title,'Saldo games');
@@ -91,14 +105,14 @@ const {chromium} = require('@playwright/test');
     assert.equal(result.note,false);
     assert.equal(result.noteText,false);
     assert.equal(result.liveStatus,'0/0 rodadas');
-    assert.equal(result.livePercent,'—');
+    assert.equal(result.livePercent,'0%');
     assert.match(result.ungrouped,/Sem grupo · 1/);
     assert.match(result.ungrouped,/Nina/);
     assert.doesNotMatch(result.ungrouped,/Ana/);
     assert.equal(result.xss,false);
     assert.equal(result.placeholder,true);
     assert.equal(result.empty,4);
-    assert.equal(result.last,'A definir');
+    assert.equal(result.last,'Placeholder 04');
     assert.equal(result.formed,true);
     assert.equal(result.legacy,true);
     assert.equal(result.draw,false);

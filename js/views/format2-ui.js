@@ -123,7 +123,8 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     });
   }
   window._f2RefreshScoring=function(){if(S) _rerender();};
-  window._f2OfficialGroupsUpdated=function(groups){if(S&&S.t){S.t.officialGroupsByCategory=groups;_rerender();}};
+  window._f2OfficialGroupsUpdated=function(tournament){if(S&&S.t&&tournament&&String(S.t.id)===String(tournament.id)){
+    S.t=tournament;_rerender();}};
   window._f2StashExtSections = _stashExt;
   window._f2PlaceExtSections = _placeExt; // pra chamar de fora após o mount
 
@@ -237,7 +238,8 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
         (S.t && S.t.id ? '<button type="button" class="btn btn-secondary btn-sm" onclick="window._openOfficialGroupsEditor()" style="margin-top:9px">Montar e revisar grupos</button>' :
           '<p style="font-size:.76rem;color:var(--text-muted)">Salve o torneio para montar os grupos com os inscritos.</p>') : ''));
     if (!temClassif && S.mode !== 'form') s += _sec('Desempate da rodada Rei/Rainha',
-      _pill(cfg.tieResolution !== 'singles_then_draw', "window._f2TieResolution('draw_order')", '🎲 Ordem do sorteio original') +
+      _pill(cfg.tieResolution === 'draw_order', "window._f2TieResolution('draw_order')", '🎲 Ordem do sorteio original') +
+      _pill(cfg.tieResolution === 'referee_draw', "window._f2TieResolution('referee_draw')", '👨‍⚖️ Sorteio presencial pelo árbitro') +
       _pill(cfg.tieResolution === 'singles_then_draw', "window._f2TieResolution('singles_then_draw')", '🎾 Simples / triangular') +
       (cfg.tieResolution === 'singles_then_draw' ? _tieSinglesControls(cfg) : ''));
     return s;
@@ -262,7 +264,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     var section = document.getElementById('tiebreaker-section');
     if (section) section.style.display = (cfg.classifAtiva || directReiRainha) ? '' : 'none';
     var primary = document.getElementById('ranking-primary-choice');
-    if (primary) primary.style.display = cfg.classifAtiva ? '' : 'none';
+    if (primary) primary.style.display = (cfg.classifAtiva || directReiRainha) ? '' : 'none';
     if (!(cfg.classifAtiva && individual) && !directReiRainha) {
       el.innerHTML = '';
       return;
@@ -277,7 +279,9 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       '<div class="sp-tie-mode-choices" role="group" aria-label="Como desempatar a classificação">' +
       _pill(singles, "window._f2TieResolution('singles_then_draw')", 'Simples / triangular direto') +
       _pill(drawTwo, "window._f2TieResolution('singles_draw_two')", 'Aplicar critérios; depois simples') +
-      _pill(!singles && !drawTwo, "window._f2TieResolution('draw_order')", 'Critérios de desempate') + '</div>' +
+      _pill(cfg.tieResolution === 'referee_draw', "window._f2TieResolution('referee_draw')", 'Critérios; depois sorteio presencial') +
+      _pill(cfg.tieResolution === 'draw_order', "window._f2TieResolution('draw_order')", 'Critérios; depois ordem original') + '</div>' +
+      (cfg.tieResolution === 'referee_draw' ? '<p style="margin:6px 0 2px;font-size:.76rem;color:var(--text-muted);">Se os critérios continuarem empatados, o árbitro sorteia na presença dos atletas. A organização registra aqui a ordem sorteada; o sistema não sorteia essa decisão.</p>' : '') +
       (singles ? '<p style="margin:6px 0 2px;font-size:.76rem;color:var(--text-muted);">Esta opção vai direto à simples após o critério principal e não usa a lista de critérios secundários. Para dois, joga-se uma simples; para três, uma triangular.</p>' + _tieSinglesControls(cfg) : '') +
       (drawTwo ? '<p style="margin:6px 0 2px;font-size:.76rem;color:var(--text-muted);">Depois do critério principal, o sistema aplica os critérios secundários acima, na ordem exibida. Só se o empate continuar: duas pessoas jogam uma simples; com três ou mais, sorteia duas para a simples. Se outra posição relevante continuar empatada, sorteia novamente entre as restantes. Pontos e vantagem da simples são configuráveis abaixo.</p>' + _tieSinglesControls(cfg) : '') +
       '</section>';
@@ -1834,6 +1838,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     if (S.mode !== 'form' && cfg._scoreBy === 'individual' && !(tc && tc.enabled)) classifSchedule += _sec('Empate após os critérios de desempate',
       '<div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:8px;">Quando atletas empatados seguiriam para destinos diferentes:</div>' +
       _pill(cfg.tieResolution === 'draw_order', "window._f2TieResolution('draw_order')", '🎲 Ordem do sorteio original') +
+      _pill(cfg.tieResolution === 'referee_draw', "window._f2TieResolution('referee_draw')", '👨‍⚖️ Sorteio presencial pelo árbitro') +
       _pill(cfg.tieResolution === 'singles_then_draw', "window._f2TieResolution('singles_then_draw')", '🎾 Simples / triangular') +
       _pill(cfg.tieResolution === 'singles_draw_two', "window._f2TieResolution('singles_draw_two')", '🎾 Sortear 2 e jogar simples') +
       '<div style="font-size:0.72rem;color:var(--text-muted);margin-top:6px;line-height:1.45;">' +
@@ -1841,7 +1846,9 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
         ? 'A regra prevê 1 simples para 2 empatados ou 3 simples em triangular para 3. Na hora do avanço, a organização pode dispensar os jogos por falta de tempo; nesse caso vale a ordem do sorteio original, sem novo sorteio.'
         : cfg.tieResolution === 'singles_draw_two'
           ? 'Com 3 ou mais empatados, sorteiam-se 2 para a simples; se houver outra posição relevante, o sorteio e a simples se repetem entre os restantes.'
-        : 'Após os critérios estatísticos, vale a ordem definida no sorteio original. Nenhuma nova partida é criada.') + '</div>' +
+        : cfg.tieResolution === 'referee_draw'
+          ? 'Se o empate continuar, o árbitro sorteia na presença dos jogadores e a organização registra a ordem sorteada.'
+          : 'Após os critérios estatísticos, vale a ordem definida no sorteio original. Nenhuma nova partida é criada.') + '</div>' +
       (['singles_then_draw', 'singles_draw_two'].includes(cfg.tieResolution)
         ? _tieSinglesControls(cfg)
         : ''));
@@ -2240,7 +2247,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     _norm(); _rerender();
   };
   window._f2TieResolution = function (v) {
-    if (!S || !['draw_order', 'singles_then_draw', 'singles_draw_two'].includes(v)) return;
+    if (!S || !['draw_order', 'singles_then_draw', 'singles_draw_two', 'referee_draw'].includes(v)) return;
     S.cfg.tieResolution = v;
     if (v === 'singles_draw_two') {
       if (!(Number(S.cfg.tieSinglesPoints) >= 1)) S.cfg.tieSinglesPoints = 7;

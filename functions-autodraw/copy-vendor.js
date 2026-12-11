@@ -174,6 +174,17 @@ for (const f of CORE_TO_AUTODRAW) {
   console.log(`[copy-vendor] vendor/${f} (core compartilhado de functions/)`);
 }
 
+// Núcleos dos grupos oficiais: a mesma fonte viaja às duas codebases.
+const CORE_OFICIAL_FROM_FUNCTIONS = ['official-groups-core.js', 'has-drawn-bracket.js'];
+for (const f of CORE_OFICIAL_FROM_FUNCTIONS) {
+  const src = path.resolve(__dirname, '..', 'functions', f);
+  if (!fs.existsSync(src)) { console.error(`[copy-vendor] FONTE AUSENTE: ${src}`); process.exit(1); }
+  for (const out of [OUT_DIR, OUT_FN]) {
+    fs.copyFileSync(src, path.join(out, f));
+    console.log(`[copy-vendor] ${path.relative(path.resolve(__dirname, '..'), out)}/${f}`);
+  }
+}
+
 // A chave do controle regional usa exatamente a mesma regra de fuso nas duas codebases.
 const OPERATION_DAY_FILES = ['agenda-core.js', 'operation-day.js'];
 for (const f of OPERATION_DAY_FILES) {

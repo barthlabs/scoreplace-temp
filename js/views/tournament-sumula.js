@@ -256,7 +256,8 @@
       }); } catch (e) { tiebreakGroups = []; }
     }
     var groupStandings = Object.entries(t.officialGroupsByCategory || t.camisOfficialGroups || {}).flatMap(function (entry) {
-      return (Array.isArray(entry[1]) ? entry[1] : []).map(function (names, index) {
+      return (Array.isArray(entry[1]) ? entry[1] : []).map(function (group, index) {
+        var names=Array.isArray(group)?group:group&&group.players;
         return { category:entry[0], name:'Grupo ' + (index + 1),
           athletes:Array.isArray(names) ? names.map(text).filter(Boolean) : [] };
       }).filter(function (group) { return group.athletes.length === 4; });

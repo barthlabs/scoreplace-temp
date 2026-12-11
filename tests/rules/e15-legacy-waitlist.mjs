@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 const port=Number(process.env.SP_E15_PORT);
 if(!port)throw new Error('SP_E15_PORT obrigatório');
 const rules=fs.readFileSync('firestore.rules','utf8');
-assert(rules.includes("&& igual('waitlist')"),'waitlist precisa estar em elencoIntacto');
-assert(rules.includes("&& igual('standbyParticipants')"),'standby precisa estar em elencoIntacto');
+const intacto=rules.match(/function elencoIntacto\(\)\s*\{([\s\S]*?)\}/)?.[1] || '';
+assert(intacto.includes("'waitlist'"),'waitlist precisa estar em elencoIntacto');
+assert(intacto.includes("'standbyParticipants'"),'standby precisa estar em elencoIntacto');
 const env=await initializeTestEnvironment({projectId:'demo-scoreplace',
   firestore:{host:'127.0.0.1',port,rules}});
 try{

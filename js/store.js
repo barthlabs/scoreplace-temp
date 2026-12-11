@@ -15215,6 +15215,7 @@ window.AppStore = {
         if (!Object.keys(_editPatch).length) return { data: { ok: true, changed: false, tournament: tourData } };
         if (typeof window._callCF !== 'function') throw new Error('Função de atualização indisponível.');
         return window._callCF('updateTournamentConfiguration', { tournamentId: String(id), sandbox: String(id).startsWith('sb_'), patch: _editPatch,
+          ...(_editPatch.fmt2 && _editPatch.fmt2.tieResolution ? { expectedTieResolution:tourData.fmt2 && tourData.fmt2.tieResolution || 'draw_order' } : {}),
           ...(_clearEditorDraftRevision ? { clearEditorDraftRevision:_clearEditorDraftRevision } : {}) }, 'Entre na sua conta para atualizar o torneio.');
       }).then(function (out) {
         var fresh = out && out.data && out.data.tournament;

@@ -8,7 +8,7 @@ function key(row) {
 }
 
 function canonicalizeTieFallback(config) {
-  if (!config || !config.fmt2 || !['draw_order', 'singles_then_draw', 'singles_draw_two'].includes(config.fmt2.tieResolution)) return config;
+  if (!config || !config.fmt2 || !['draw_order', 'singles_then_draw', 'singles_draw_two', 'referee_draw'].includes(config.fmt2.tieResolution)) return config;
   if (config.fmt2.tieResolution === 'singles_then_draw') {
     const extra = Array.isArray(config.tiebreakers) ? config.tiebreakers : [];
     const excluded = Array.isArray(config.tiebreakersExcluded) ? config.tiebreakersExcluded : [];
@@ -20,7 +20,7 @@ function canonicalizeTieFallback(config) {
   // decisão final depois dos critérios esportivos. Acrescentar `sorteio` à
   // lista faria o comparador desfazer o empate pela ordem original antes de
   // `resolvePhaseTies` ter a chance de criar a partida.
-  if (config.fmt2.tieResolution === 'singles_draw_two') {
+  if (config.fmt2.tieResolution === 'singles_draw_two' || config.fmt2.tieResolution === 'referee_draw') {
     const active = Array.isArray(config.tiebreakers) ? config.tiebreakers : [];
     const excluded = Array.isArray(config.tiebreakersExcluded) ? config.tiebreakersExcluded : [];
     config.tiebreakers = active.filter(item => item !== 'sorteio');
@@ -94,10 +94,11 @@ function drawPosition(row, originalOrder) {
   return name == null ? null : name;
 }
 
-function rankInitialRows(rows, compare, originalOrder) {
+function rankInitialRows(rows, compare, originalOrder, useOriginalOrder = true) {
   return rows.map((row, index) => ({ row, index })).sort((a, b) => {
     const merit = compare(a.row, b.row);
     if (merit) return merit;
+    if (!useOriginalOrder) return a.index - b.index;
     const ia = drawPosition(a.row, originalOrder), ib = drawPosition(b.row, originalOrder);
     if (ia != null && ib != null && ia !== ib) return ia - ib;
     if (ia != null && ib == null) return -1;
@@ -275,7 +276,8 @@ function archivePoolDecisions(t, phaseIndex, poolId, nowIso) {
     // Uma decisão publicada continua válida se o placar base for reaberto e,
     // depois da correção, a fronteira permanecer igual. Decisões ainda não
     // confirmadas deixam de estar operáveis enquanto o grupo está incompleto.
-    if (book[decisionId] && book[decisionId].status === 'complete') return;
+    if (book[decisionId] && book[decisionId].status === 'complete' &&
+        book[decisionId].tieMode !== 'referee_draw') return;
     if (!Array.isArray(t.history)) t.history = [];
     t.history.push({ date: String(nowIso || new Date().toISOString()),
       message: 'Decisão de desempate arquivada após reabertura de jogo da fase ' + (Number(phaseIndex) + 1),
@@ -291,9 +293,10 @@ function archivePoolDecisions(t, phaseIndex, poolId, nowIso) {
 function resolvePhaseTies(t, phaseIndex, pools, nextPhase, compareForPool, action, setsToWin, autoDraw, numberForPool, nowIso, options) {
   const opts = options || {};
   const tieRule = t.fmt2 && t.fmt2.tieResolution;
+  const refereeDraw = tieRule === 'referee_draw';
   const automaticDrawTwo = tieRule === 'singles_draw_two';
   const automaticSingles = (opts.autoPlay === true && tieRule === 'singles_then_draw') || automaticDrawTwo;
-  const automaticDraw = autoDraw && (!t.fmt2 || t.fmt2.tieResolution !== 'singles_then_draw');
+  const automaticDraw = !refereeDraw && autoDraw && (!t.fmt2 || t.fmt2.tieResolution !== 'singles_then_draw');
   const book = t.phaseTieDecisions || {};
   const phaseBook = book[String(phaseIndex)] || {};
   let changed = false, usedAction = false;
@@ -301,16 +304,16 @@ function resolvePhaseTies(t, phaseIndex, pools, nextPhase, compareForPool, actio
   const orderedPools = [];
   for (const pool of pools) {
     const compare = compareForPool(pool);
-    let rows = rankInitialRows(pool.rows, compare, compare.originalOrder);
+    let rows = rankInitialRows(pool.rows, compare, compare.originalOrder, !refereeDraw);
     const ties = allBoundaryTies(rows, boundariesFor(pool.nextPhase || nextPhase, rows.length), compare);
     for (const tie of ties) {
-      if (tie.players.some(player => drawPosition(player, compare.originalOrder) == null)) {
+      if (!refereeDraw && tie.players.some(player => drawPosition(player, compare.originalOrder) == null)) {
         throw new Error('ordem do sorteio original ausente para atleta empatado');
       }
       const decisionId = pool.id + ':' + tie.from + ':' + tie.to;
       activeDecisionIds.add(decisionId);
-      const baseNumber = !autoDraw && numberForPool ? numberForPool(pool) : null;
-      if (!autoDraw && numberForPool && (!Number.isInteger(baseNumber) || baseNumber <= 0)) {
+      const baseNumber = !refereeDraw && !autoDraw && numberForPool ? numberForPool(pool) : null;
+      if (!refereeDraw && !autoDraw && numberForPool && (!Number.isInteger(baseNumber) || baseNumber <= 0)) {
         throw new Error('número canônico do último jogo do grupo indisponível');
       }
       const activeSuffixes = Object.values(phaseBook).filter(item => item && item.baseGameNumber === baseNumber)
@@ -351,6 +354,9 @@ function resolvePhaseTies(t, phaseIndex, pools, nextPhase, compareForPool, actio
         }
         if (action) usedAction = true;
         if (type !== 'play' && type !== 'draw') throw new Error('escolha de desempate inválida');
+        if (refereeDraw && (type !== 'draw' || !action || !Array.isArray(action.orderedKeys)))
+          throw new Error('informe a ordem completa do sorteio presencial');
+        if (refereeDraw) applyOrder(rows, tie, action.orderedKeys);
         if (type === 'play' && !(automaticDrawTwo ? keys.length >= 2 : [2, 3].includes(keys.length))) throw new Error('simples disponível só para dois ou três atletas');
         const selectedPair = type === 'play' && automaticDrawTwo ? drawTwo(tie.players, opts.randomInt) : null;
         const tieIdPrefix = 'tie-' + phaseIndex + '-' + decisionId.replace(/[^a-zA-Z0-9_-]/g, '-');
@@ -362,12 +368,13 @@ function resolvePhaseTies(t, phaseIndex, pools, nextPhase, compareForPool, actio
           category:pool.group && pool.group.category || null, cutRank: tie.cut,
           createdAt: String(nowIso || new Date().toISOString()),
           qualifierSlots: tie.cut - tie.from,
-          tieMode: type === 'play' && automaticDrawTwo ? 'draw_two_then_repeat'
+          tieMode: refereeDraw ? 'referee_draw' : type === 'play' && automaticDrawTwo ? 'draw_two_then_repeat'
             : type === 'play' && keys.length === 3 ? 'three_player_playoff' : null,
           baseGameNumber: baseNumber,
           originalOrder: keys.slice(), choice: type,
           status: type === 'draw' ? 'complete' : 'pending',
-          order: type === 'draw' ? keys.slice() : null,
+          order: type === 'draw' ? (refereeDraw ? action.orderedKeys.slice() : keys.slice()) : null,
+          confirmedAt: refereeDraw ? String(nowIso || new Date().toISOString()) : null,
           matches: initialMatches,
           drawnPair: selectedPair ? selectedPair.map(player => player.key) : null,
           setsToWin: 1,
@@ -375,7 +382,7 @@ function resolvePhaseTies(t, phaseIndex, pools, nextPhase, compareForPool, actio
             Number(t.fmt2 && t.fmt2.tieSinglesPoints) >= 1 && Number(t.fmt2 && t.fmt2.tieSinglesPoints) <= 99
             ? Number(t.fmt2.tieSinglesPoints) : 5,
           pointMargin: t.fmt2 && t.fmt2.tieSinglesMargin === 2 ? 2 : 1,
-          reason: type === 'draw' ? (automaticDraw ? 'rule-original-draw-order' : 'organizer-used-original-draw-order')
+          reason: type === 'draw' ? (refereeDraw ? 'referee-in-person-draw' : automaticDraw ? 'rule-original-draw-order' : 'organizer-used-original-draw-order')
             : automaticSingles && !action ? 'rule-automatic-singles' : 'organizer-chose-singles' };
         phaseBook[decisionId] = decision;
         if (decision.matches.length && Number.isInteger(baseNumber) && baseNumber > 0) {
@@ -387,6 +394,8 @@ function resolvePhaseTies(t, phaseIndex, pools, nextPhase, compareForPool, actio
       // Um retry da mesma intenção não cria outro jogo nem confirma duas vezes.
       if (action && action.decisionId === decisionId && !usedAction &&
           ((action.type === 'play' && decision.choice === 'play') ||
+           (refereeDraw && action.type === 'draw' && decision.choice === 'draw' &&
+             JSON.stringify(action.orderedKeys) === JSON.stringify(decision.order)) ||
            (action.type === 'confirm' && decision.status === 'complete'))) {
         usedAction = true;
       }

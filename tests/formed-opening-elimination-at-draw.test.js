@@ -51,6 +51,9 @@ assert.equal(elimination[0].p2GroupSourceMembers, 2);
 assert.deepEqual([elimination[0].p1GroupSource, elimination[0].p2GroupSource], ['A','B']);
 assert.equal(elimination[0].courtCalledAt, undefined);
 assert.equal(t.currentPhaseIndex || 0, 0, 'jogos futuros não ficam operacionais');
+assert.equal(W._phasesEngine.pendingMatches(t).length, groupMatches,
+  'jogos eliminatórios futuros não entram nas pendências da rodada preliminar');
+assert.equal(W._phasesEngine.phaseComplete(t), false);
 const id = elimination[0].id;
 assert.equal(op.install(t), true);
 assert.equal(t.matches.filter(m => m.id === id).length, 1, 'sorteio repetido não duplica ID');
@@ -64,6 +67,8 @@ const groupA = t.matches.filter(m => m.phaseIndex === 0 && m.groupName === 'Grup
 groupA.forEach((m, i) => Object.assign(m, {
   scoreP1:6, scoreP2:i, winner:m.p1, winnerUids:m.team1Uids
 }));
+assert.equal(W._phasesEngine.pendingMatches(t).length, groupMatches - groupA.length,
+  'a pendência acompanha somente os jogos preliminares ainda sem resultado');
 op.reconcile(t, before, {});
 const filled = t.matches.find(m => m.id === id);
 assert.notEqual(filled.p1, 'TBD', 'classificação preenche a vaga já gravada');

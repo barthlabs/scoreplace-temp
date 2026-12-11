@@ -2027,16 +2027,20 @@ function _bracketStandingTileHtml(t, group, options) {
   var safe = window._safeHtml || function(value) { return String(value); };
   var initial = !!options.initial;
   var matches = Array.isArray(group.matches) ? group.matches : [];
+  var hasResult = matches.some(function(match) {
+    return match && !match.isBye && !match.isSitOut &&
+      (match.winner || match.winnerId || match.resultAt || match.finishedAt);
+  });
   var computed = typeof window._computeMonarchStandings === 'function'
     ? window._computeMonarchStandings({ players:group.players || [], playersUids:group.playersUids || [],
         playersSlotIds:group.playersSlotIds || [], matches:matches, classifCongelada:group.classifCongelada }, t, group.category) || []
     : [];
   var rows = computed;
-  if (initial) {
+  if (initial && !hasResult) {
     var byName = new Map(computed.map(function(row) { return [String(row.name || '').normalize('NFKC').toLocaleLowerCase('pt-BR'), row]; }));
     rows = Array.from({length:4}, function(_, index) {
       var name = String((group.players || [])[index] || '').trim();
-      return name ? Object.assign({name:name}, byName.get(name.normalize('NFKC').toLocaleLowerCase('pt-BR')) || {}, {name:name}) : {name:'A definir', _empty:true};
+      return name ? Object.assign({name:name}, byName.get(name.normalize('NFKC').toLocaleLowerCase('pt-BR')) || {}, {name:name,_sourceIndex:index}) : {name:'Placeholder '+String(index+1).padStart(2,'0'), _empty:true,_sourceIndex:index};
     });
   }
   var rounds = new Map();
@@ -2072,20 +2076,31 @@ function _bracketStandingTileHtml(t, group, options) {
   var configured=Array.isArray(t.tiebreakers) ? t.tiebreakers : ['saldo_games','aproveitamento'];
   var ordered=[primary].concat(configured).filter(function(key,index,all){return all.indexOf(key)===index;});
   var numeric=ordered.filter(function(key){return key!=='vitorias' && metric[key] && (key!=='pontos_avancados' || !!t.advancedScoring?.enabled);});
+  if (initial && numeric.includes('saldo_games')) numeric=numeric.filter(function(key){return key!=='saldo_games';}).concat('saldo_games');
   var metricTitle = function(key){return key==='saldo_games' ? 'Saldo games' : key==='aproveitamento' ? 'Aproveitamento: vitórias ÷ jogos disputados' : metric[key][0];};
+  var displayName=function(name){return String(name||'').replace(/^A definir\s*(\d+)$/i,function(_,n){return 'Placeholder '+String(n).padStart(2,'0');});};
+  var editName=function(row){
+    var name=String(row.name||'').trim(), slot=Number.isInteger(row._sourceIndex)?row._sourceIndex:(group.players||[]).findIndex(function(value){return String(value||'').trim()===name;});
+    var label=displayName(name);
+    if (!initial || !t?.id || !options.canEdit || slot<0) return safe(label);
+    var identity=(options.identities||[])[slot];
+    if (identity?.ambiguous) return safe(label);
+    return '<button type="button" class="sp-formed-athlete-edit" data-formed-athlete-edit="1" data-tournament="'+safe(t.id)+'" data-category="'+safe(group.category)+'" data-group="'+Number(options.groupIndex||0)+'" data-slot="'+slot+'" data-name="'+safe(name)+'" data-uid="'+safe(identity?.uid||'')+'" data-manual-id="'+safe(identity?.manualId||'')+'" title="Substituir '+safe(label)+'">'+safe(label)+'</button>';
+  };
   return '<article class="sp-operations-standing-tile'+(initial?' sp-formed-group-tile':'')+'" aria-label="'+safe(group.category+' · '+label)+'">'+
     '<div class="sp-operations-standing-tile-head"><strong>'+safe(initial?label:group.category+' · '+label)+'</strong>'+
     (initial?'':'<small>'+completed+'/'+rounds.size+' rodadas</small>')+'</div>'+
     '<div class="sp-formed-group-table-scroll"><table><thead><tr><th title="'+(initial?'Lugar atribuído no grupo':'Posição na classificação')+'">#</th><th>Atleta</th>'+
-    '<th title="Vitórias">V</th><th title="Derrotas">D</th><th title="Games ganhos ÷ games disputados">%</th>'+
+    '<th title="Vitórias">V</th><th title="Derrotas">D</th>'+
     numeric.map(function(key){return '<th'+(key==='saldo_games'?' class="sp-standing-saldo-games"':'')+' title="'+safe(metricTitle(key))+'">'+(key==='saldo_games'?'Saldo <br>games':safe(metric[key][0]))+'</th>';}).join('')+
+    '<th title="Games ganhos ÷ games disputados">%</th>'+
     '</tr></thead><tbody>'+rows.map(function(row,index) {
       var won=Number(row.gamesWon)||0, lost=Number(row.gamesLost)||0, total=won+lost;
-      return '<tr><td>'+(index+1)+'º</td><td title="'+safe(row.name||'')+'">'+safe(row.name||'')+'</td>'+
+      return '<tr'+(initial&&hasResult&&index<2?' class="sp-formed-provisional-qualified"':'')+'><td>'+(index+1)+'º</td><td title="'+safe(row.name||'')+'">'+editName(row)+'</td>'+
         '<td class="sp-standing-victories">'+(row._empty?'—':Number(row.wins)||0)+'</td>'+
         '<td class="sp-standing-defeats">'+(row._empty?'—':Number(row.losses)||0)+'</td>'+
-        '<td title="Games ganhos ÷ games disputados">'+(row._empty||total<=0?'—':Math.round(100*won/total)+'%')+'</td>'+
-        numeric.map(function(key){var value=row._empty ? null : metric[key][1](row);return '<td'+(key==='saldo_games'?' class="sp-standing-saldo-games"':'')+' title="'+safe(metricTitle(key))+'">'+safe(value==null?'—':value)+'</td>';}).join('')+'</tr>';
+        numeric.map(function(key){var value=row._empty ? null : metric[key][1](row);return '<td'+(key==='saldo_games'?' class="sp-standing-saldo-games"':'')+' title="'+safe(metricTitle(key))+'">'+safe(value==null?'—':value)+'</td>';}).join('')+
+        '<td title="Games ganhos ÷ games disputados">'+(total<=0?'0%':Math.round(100*won/total)+'%')+'</td></tr>';
     }).join('')+'</tbody></table></div></article>';
 }
 window._renderFormedOpeningGroupsHtml = function(t) {
@@ -2110,18 +2125,59 @@ window._renderFormedOpeningGroupsHtml = function(t) {
         });
       }).map(function(person){return String(person.displayName||person.name||'').trim();}).filter(Boolean);
       var roster = standingsRoster.concat(registeredRoster);
+      var identities = function(names,liveGroup){return (Array.isArray(names)?names:[]).map(function(name,index){
+        var matches=(Array.isArray(t.participants)?t.participants:[]).filter(function(person){
+          if (!person || typeof person!=='object') return false;
+          var labels=person.categories || [person.category || person.categoryId];
+          return String(person.displayName||person.name||'').trim()===String(name||'').trim() &&
+            (Array.isArray(labels)?labels:[labels]).some(function(label){
+              var display=typeof window._displayTournamentCategory==='function' ? window._displayTournamentCategory(t,label) : label;
+              return normalize(display)===normalize(category);
+            });
+        });
+        if(matches.length>1)return {ambiguous:true};
+        if(matches.length===1)return {uid:matches[0].uid||'',manualId:matches[0].manualParticipantId||''};
+        var uid=String(liveGroup?.playersUids?.[index]||'');
+        var slot=String(liveGroup?.playersSlotIds?.[index]||'');
+        return {uid:uid||(/^(?:uid:)(.+)$/.exec(slot)||[])[1]||'',
+          manualId:(/^(?:manual:)(.+)$/.exec(slot)||[])[1]||''};
+      });};
       var assigned = new Set(groups.flat().filter(Boolean).map(normalize));
       var ungrouped = Array.from(new Map(roster.filter(function(name){return !assigned.has(normalize(name));})
         .map(function(name){return [normalize(name),name];})).values());
       return '<section class="sp-formed-category" aria-label="'+safe(category)+'"><h4>'+safe(category)+
         '<span>'+groups.length+' '+(groups.length===1?'grupo':'grupos')+'</span></h4>'+
         (groups.length?'<div class="sp-formed-category-groups">'+groups.map(function(names,index){
-          return _bracketStandingTileHtml(t,{category:category,label:t.officialGroupNamesByCategory?.[category]?.[index] || 'Grupo '+window._groupLetter(index),players:Array.isArray(names)?names:[],matches:[]},{initial:true});
+          var players=Array.isArray(names)?names:[], label=t.officialGroupNamesByCategory?.[category]?.[index] || 'Grupo '+window._groupLetter(index);
+          var live=null, round=null, roundIndex=-1, liveIndex=-1;
+          (Array.isArray(t.rounds)?t.rounds:[]).some(function(r,ri){
+            if (!r || Number(r.round||1)!==1 || !Array.isArray(r.monarchGroups)) return false;
+            var candidates=r.monarchGroups.map(function(g,gi){return {group:g,index:gi};}).filter(function(item){return normalize(item.group?.category||r.category)===normalize(category);});
+            var found=candidates.find(function(item){return String(item.group?.name||'')===label;}) || candidates[index];
+            if (!found) return false;
+            live=found.group;round=r;roundIndex=ri;liveIndex=found.index;return true;
+          });
+          var matches=live && typeof window._jogosDoGrupo==='function' ? window._jogosDoGrupo(t,round,roundIndex,live,liveIndex) : [];
+          return _bracketStandingTileHtml(t,{category:category,label:label,players:players,
+            playersUids:live?.playersUids||[],playersSlotIds:live?.playersSlotIds||[],matches:matches,
+            classifCongelada:live?.classifCongelada},{initial:true,groupIndex:index,identities:identities(players,live),
+            canEdit:typeof window._souOrganizador==='function' && window._souOrganizador(t)});
         }).join('')+'</div>':'<p>Grupos ainda não definidos nesta categoria.</p>')+
         (ungrouped.length?'<div class="sp-formed-ungrouped"><strong>Sem grupo · '+ungrouped.length+'</strong><ul>'+
           ungrouped.map(function(name){return '<li>'+safe(name)+'</li>';}).join('')+'</ul></div>':'')+'</section>';
     }).join(''):'<p>Os grupos ainda não foram definidos.</p>')+'</section>';
 };
+
+if (typeof document!=='undefined' && !window._formedAthleteClickInstalled) {
+  window._formedAthleteClickInstalled=true;
+  document.addEventListener('click',function(event){
+    var button=event.target.closest?.('[data-formed-athlete-edit]');
+    if(!button)return;
+    var d=button.dataset;
+    if(d.uid||d.manualId) window._openTournamentAthleteEditor?.(d.tournament,d.uid||'',d.manualId||'',d.category,d.name);
+    else window._openOfficialGroupVacancyEditor?.(d.tournament,d.category,Number(d.group),Number(d.slot),d.name);
+  });
+}
 
 function _bracketOperationsAllStandingsHtml(t, matches) {
   if (typeof window._super8StandingsGroups !== 'function' ||

@@ -4769,9 +4769,9 @@ function renderTournaments(container, tournamentId = null) {
             <div class="sp-tournament-weather">
             ${(typeof window._weatherSlotHtml === 'function') ? window._weatherSlotHtml(t, 'lg') : ''}
             </div>
-            <div class="sp-tournament-config-overview">
+            <div class="sp-tournament-config-overview${tournamentId ? ' mt-2' : ''}">
               ${(typeof window._buildTournamentConfigBox === 'function')
-                ? window._buildTournamentConfigBox(t, { bg: _pReadBg || '', open: !!tournamentId })
+                ? window._buildTournamentConfigBox(t, { bg: _pReadBg || '', open: !!tournamentId, detail: !!tournamentId })
                 : ''}
             </div>
 

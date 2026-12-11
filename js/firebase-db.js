@@ -1508,6 +1508,10 @@ window.FirestoreDB = {
     delete cleanData.coHosts;
     delete cleanData.adminUids;
     delete cleanData.editorDraftV1;
+    // Os grupos oficiais pertencem às callables; um snapshot antigo não os regrava.
+    delete cleanData.officialGroupsByCategory;
+    delete cleanData.camisOfficialGroups;
+    delete cleanData.officialGroupNamesByCategory;
     await this._tRef(docId).set(cleanData, { merge: true });
     /* SANDBOX DIVIDIDO: e as partes logo atrás — lendo o que está lá pra escrever só o
      * DELTA (diff canônico), nunca a coleção inteira de novo. Num torneio real esta linha
@@ -1721,6 +1725,11 @@ window.FirestoreDB = {
       var _adminUidsFresh = _hasAdminUidsFresh ? JSON.parse(JSON.stringify(data.adminUids)) : undefined;
       var _hasEditorDraftFresh = Object.prototype.hasOwnProperty.call(data, 'editorDraftV1');
       var _editorDraftFresh = _hasEditorDraftFresh ? JSON.parse(JSON.stringify(data.editorDraftV1)) : undefined;
+      var _officialFields=['officialGroupsByCategory','camisOfficialGroups','officialGroupNamesByCategory'];
+      var _officialFresh={};
+      _officialFields.forEach(function(field){
+        if(Object.prototype.hasOwnProperty.call(data,field))_officialFresh[field]=JSON.parse(JSON.stringify(data[field]));
+      });
       // Capturar antes do mutator: um objeto da UI não é prova do certificado.
       var _phaseCertificateFromServer = Object.prototype.hasOwnProperty.call(data, '_phaseReadCertificate')
         ? JSON.parse(JSON.stringify(data._phaseReadCertificate)) : undefined;
@@ -1915,6 +1924,11 @@ window.FirestoreDB = {
       else { delete clean.adminUids; delete _persist.adminUids; }
       if (_hasEditorDraftFresh) { clean.editorDraftV1 = _editorDraftFresh; _persist.editorDraftV1 = _editorDraftFresh; }
       else { delete clean.editorDraftV1; delete _persist.editorDraftV1; }
+      _officialFields.forEach(function(field){
+        if(Object.prototype.hasOwnProperty.call(_officialFresh,field)){
+          clean[field]=_officialFresh[field];_persist[field]=_officialFresh[field];
+        } else {delete clean[field];delete _persist[field];}
+      });
       transaction.set(ref, _persist); // set (sem merge) DENTRO da txn = clobber-free
       // Devolve o estado autoritativo HIDRATADO (group.matches como refs) pro caller
       // sincronizar o AppStore sem depender de um render pra reconstruir os grupos.

@@ -3688,6 +3688,8 @@
   function _phaseTiePanel(tId, out, context) {
     var old = document.getElementById('phase-tie-panel'); if (old) old.remove();
     var tie = out.tie || {}, decision = out.decision || null;
+    var tieTournament = window._findTournamentById && window._findTournamentById(tId);
+    var refereeDraw = tieTournament && tieTournament.fmt2 && tieTournament.fmt2.tieResolution === 'referee_draw';
     var safe = window._safeHtml || function (value) { return String(value == null ? '' : value)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;'); };
@@ -3702,7 +3704,17 @@
     var body = '<p style="font-size:.88rem;line-height:1.5;">Os critérios de desempate terminaram empatados na posição que define ' +
       (finalTitle ? 'o título' : 'o destino') + ' de <b>' + names + '</b>.</p>';
     if (out.reason === 'tie-choice-required') {
-      body += '<p style="font-size:.82rem;line-height:1.5;">O regulamento prevê ' +
+      if (refereeDraw) {
+        body += '<p style="font-size:.82rem;line-height:1.5;">O árbitro realiza o sorteio na presença dos atletas. Registre a ordem completa sorteada, começando pelo primeiro colocado entre os empatados.</p>' +
+          (tie.players || []).map(function (_, rank) {
+            return '<label style="display:block;margin:9px 0;font-size:.82rem;">' + (rank + 1) + 'º no sorteio' +
+              '<select class="form-control" data-tie-order-index="' + rank + '" style="margin-top:4px;">' +
+              '<option value="">Escolha o atleta</option>' +
+              (tie.players || []).map(function (player) { return '<option value="' + safe(player.key) + '">' + safe(player.name) + '</option>'; }).join('') +
+              '</select></label>';
+          }).join('') +
+          '<button type="button" id="phase-tie-draw" class="btn btn-primary" style="margin-top:12px;">Registrar sorteio do árbitro</button>';
+      } else body += '<p style="font-size:.82rem;line-height:1.5;">O regulamento prevê ' +
         (tie.players && tie.players.length === 3 ? 'duas simples, com uma terceira se a segunda vaga ainda depender de confronto' :
          tie.players && tie.players.length === 2 ? 'uma partida extra de simples' : 'a ordem do sorteio original') +
         '. Se faltar tempo, a organização pode dispensar os jogos e aplicar a ordem do sorteio original, sem sortear novamente.' +
@@ -3749,7 +3761,16 @@
     var play = overlay.querySelector('#phase-tie-play');
     if (play) play.onclick = function () { _phaseTieRequest(tId, context, { type: 'play', decisionId: tie.decisionId }); };
     var draw = overlay.querySelector('#phase-tie-draw');
-    if (draw) draw.onclick = function () { _phaseTieRequest(tId, context, { type: 'draw', decisionId: tie.decisionId }); };
+    if (draw) draw.onclick = function () {
+      if (!refereeDraw) return _phaseTieRequest(tId, context, { type: 'draw', decisionId: tie.decisionId });
+      var selected = Array.prototype.map.call(overlay.querySelectorAll('[data-tie-order-index]'), function (field) { return field.value; });
+      if (selected.length !== (tie.players || []).length || selected.some(function (key) { return !key; }) ||
+          new Set(selected).size !== selected.length) {
+        if (window._showToast) window._showToast('Escolha cada atleta uma vez, na ordem sorteada.', 'error');
+        return;
+      }
+      _phaseTieRequest(tId, context, { type:'draw', decisionId:tie.decisionId, orderedKeys:selected });
+    };
     var confirm = overlay.querySelector('#phase-tie-confirm');
     if (confirm) confirm.onclick = function () { _phaseTieRequest(tId, context, { type: 'confirm', decisionId: tie.decisionId }); };
     Array.prototype.forEach.call(overlay.querySelectorAll('[data-tie-court]'), function (select) {

@@ -760,8 +760,9 @@
     // Pontuação individual quando singles OU parceria rotativa.
     out._scoreBy = (!isDupla || out.parceria === 'rei_rainha' || out.parceria === 'sorteio_rodada' || out.parceria === 'super_eight' || isGroupRotation(out.parceria))
       ? 'individual' : 'dupla';
-    if ((out._scoreBy !== 'individual' && !(out.eliminatoria && out.eliminatoria.openReiRainha)) ||
-        (out.classifAtiva !== false && out.teamCompetition && out.teamCompetition.enabled)) {
+    if (out.tieResolution !== 'referee_draw' &&
+        ((out._scoreBy !== 'individual' && !(out.eliminatoria && out.eliminatoria.openReiRainha)) ||
+        (out.classifAtiva !== false && out.teamCompetition && out.teamCompetition.enabled))) {
       out.tieResolution = 'draw_order';
     }
 
@@ -803,7 +804,7 @@
     out.rodadas._intervalAuto = (out.rodadas._intervalAuto !== false); // sugere intervalo até o user editar
 
     out.classificados = Math.max(1, parseInt(out.classificados, 10) || 2);
-      out.tieResolution = ['singles_then_draw', 'singles_draw_two'].includes(out.tieResolution) ? out.tieResolution : 'draw_order';
+      out.tieResolution = ['singles_then_draw', 'singles_draw_two', 'referee_draw'].includes(out.tieResolution) ? out.tieResolution : 'draw_order';
     out.tieSinglesPoints = Math.max(1, Math.min(99, parseInt(out.tieSinglesPoints, 10) || 5));
     out.tieSinglesMargin = Number(out.tieSinglesMargin) === 2 ? 2 : 1;
     // Escopo da classificação: por grupo × geral. Com 1 grupo é sempre geral (não há grupos).

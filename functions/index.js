@@ -4804,6 +4804,13 @@ async function _applyUniversalParticipantSlot(tx,ref,raw,state,checked,edit,part
         if(['matches','rounds','phaseRounds','rodadas','thirdPlaceMatch'].includes(field)) changedFuture(raw[field],patched);
       }
     }
+    if (context.replaceOfficialGroupSlot === true) {
+      const official=require('./vendor/official-groups-core');
+      const map=official.current(raw);
+      if (Array.isArray(map[category])) {
+        Object.assign(rootPatch,official.replacement(raw,category,context.expectedName,edit.newName).patch);
+      }
+    }
     if(state.hasPublishedDraw && !futureIds.size) throw new Error('Não há jogo atual ou futuro para esta substituição.');
     const patchedItem=slots.patchTree(mirrorItem,change);
     const newId=_tSplitFn.chaveDoInscrito(patchedItem);
@@ -4835,6 +4842,154 @@ async function _applyUniversalParticipantSlot(tx,ref,raw,state,checked,edit,part
     return {ok:true,participantsCount:next.participants.length,liveMatchIds,pointsPolicy:context.pointsPolicy};
   }catch(error){if(error instanceof HttpsError) throw error;throw new HttpsError('failed-precondition',error.message);}
 }
+
+exports.saveOfficialTournamentGroupCategory = onCall(
+  { region:'us-central1', memory:'256MiB', timeoutSeconds:60, cors:APP_ORIGINS },
+  async (request) => {
+    const uid=request.auth?.uid;
+    if(!uid)throw new HttpsError('unauthenticated','login necessário');
+    const data=request.data||{},id=String(data.tournamentId||'').trim(),category=String(data.category||'').trim();
+    if(!id || id.includes('/') || !category || category.length>160 || !Array.isArray(data.groups) ||
+       !Array.isArray(data.names) || !Array.isArray(data.expectedGroups) || !Array.isArray(data.expectedNames)) {
+      throw new HttpsError('invalid-argument','Categoria ou grupos inválidos.');
+    }
+    const db=admin.firestore(),ref=db.collection(id.startsWith('sb_')?'sandboxes':'tournaments').doc(id);
+    return db.runTransaction(async tx=>{
+      const snap=await tx.get(ref);
+      if(!snap.exists)throw new HttpsError('not-found','torneio não existe');
+      const t=snap.data()||{};
+      if(id.startsWith('sb_'))await _sandboxAutorizado(db,snap,uid,sourceRef=>tx.get(sourceRef));
+      else if(t.isSandbox===true || !_isTournamentOrgCaller(t,uid))throw new HttpsError('permission-denied','somente a organização pode editar grupos');
+      if(require('./vendor/has-drawn-bracket')(t) || t.drawCompleted || t._canonicalDraw || Number(t._nJogos||0)>0 || Number(t._nPartes?.matches||0)>0) {
+        throw new HttpsError('failed-precondition','Os grupos ficam fixados após gerar os jogos.');
+      }
+      let patch;
+      try { patch=require('./vendor/official-groups-core').saveCategory(t,category,data.expectedGroups,data.expectedNames,data.groups,data.names); }
+      catch(error){throw new HttpsError('failed-precondition',error.message);}
+      tx.update(ref,{...patch,updatedAt:_FV.serverTimestamp()});
+      return {ok:true,tournament:{...t,...patch}};
+    });
+  }
+);
+
+exports.fillOfficialGroupSlot = onCall(
+  { region:'us-central1', memory:'512MiB', timeoutSeconds:60, cors:APP_ORIGINS },
+  async (request) => {
+    const callerUid=request.auth?.uid;
+    if(!callerUid)throw new HttpsError('unauthenticated','login necessário');
+    const data=request.data||{},id=String(data.tournamentId||'').trim(),category=String(data.category||'').trim(),
+      expectedName=String(data.expectedName||'').trim(),newName=String(data.newName||'').trim(),targetUid=String(data.targetUid||'').trim();
+    if(!id || id.includes('/') || !category || !expectedName || !Number.isInteger(data.groupIndex) ||
+      !Number.isInteger(data.slotIndex) || data.groupIndex<0 || data.slotIndex<0 || data.slotIndex>3 ||
+      (!!newName===!!targetUid) || (newName && (newName.length<2 || newName.length>120 || /[<>\x00-\x1f]/.test(newName))) ||
+      targetUid.includes('/') || targetUid.length>128) {
+      throw new HttpsError('invalid-argument','Vaga ou identidade inválida.');
+    }
+    const db=admin.firestore(),sandbox=id.startsWith('sb_'),ref=db.collection(sandbox?'sandboxes':'tournaments').doc(id),
+      slots=require('./vendor/participant-slot-core'),official=require('./vendor/official-groups-core');
+    return db.runTransaction(async tx=>{
+      const snap=await tx.get(ref);
+      if(!snap.exists)throw new HttpsError('not-found','torneio não existe');
+      const raw=snap.data()||{};
+      if(sandbox)await _sandboxAutorizado(db,snap,callerUid,sourceRef=>tx.get(sourceRef));
+      else if(raw.isSandbox===true || !_isTournamentOrgCaller(raw,callerUid))throw new HttpsError('permission-denied','somente a organização pode substituir vagas');
+      if(raw.status==='finished')throw new HttpsError('failed-precondition','torneio encerrado');
+      const definition=(raw.categoryDefinitions||[]).find(item=>String(item.label||'')===category || String(item.id||'')===category);
+      const categoryId=String(definition?.id||category);
+      let destinationName=newName;
+      if(targetUid){
+        const profileSnap=await tx.get(db.collection('usersPublic').doc(targetUid));
+        const profile=profileSnap.exists?profileSnap.data()||{}:{};
+        if(!profileSnap.exists || profile.mergedInto || !String(profile.displayName||'').trim())
+          throw new HttpsError('failed-precondition','Conta sem perfil público válido.');
+        destinationName=String(profile.displayName).trim();
+      }
+      let placed;
+      try { placed=official.replacement(raw,category,expectedName,destinationName,
+        {groupIndex:data.groupIndex,slotIndex:data.slotIndex}); }
+      catch(error){throw new HttpsError('failed-precondition',error.message);}
+      const logicalId=sandbox?String(raw.sandboxOf||''):id;
+      const checked=await _loadCanonicalRosterForMutation(tx,ref,raw,sandbox?logicalId:'');
+      const existing=checked.registrations.filter(item=>item.status==='confirmed' && item.categoryId===categoryId &&
+        item.participantKind==='manual' && String(item.manualDisplayName||'').trim()===expectedName);
+      if(existing.length)throw new HttpsError('failed-precondition','A vaga já possui inscrição canônica. Atualize a página para editar pelo cadastro.');
+      const manualId=targetUid?'':'org-'+crypto.randomUUID(),identity=targetUid?{uid:targetUid}:{manualParticipantId:manualId},
+        participantKey=targetUid?'uid:'+targetUid:'manual:'+manualId,
+        registrationId=require('./registration-core').registrationId(participantKey,categoryId);
+      if(checked.registrations.some(item=>item.registrationId===registrationId && item.status!=='withdrawn'))
+        throw new HttpsError('failed-precondition','A pessoa já está inscrita nesta categoria.');
+      const participant={name:destinationName,displayName:destinationName,category,
+        ...(targetUid?{uid:targetUid}:{manualParticipantId:manualId})};
+      const existingParticipants=(Array.isArray(raw.participants)?raw.participants:[]).filter(item=>
+        item && String(item.displayName||item.name||'').trim()===expectedName &&
+        String(item.category||item.categoryId||'')===category);
+      if(existingParticipants.length>1 || existingParticipants.some(item=>item.uid||item.manualParticipantId))
+        throw new HttpsError('failed-precondition','Inscrição da vaga ambígua; atualize o elenco.');
+      const nextParticipants=(Array.isArray(raw.participants)?raw.participants:[]).map(item=>
+        existingParticipants[0]===item?participant:item);
+      if(!existingParticipants.length)nextParticipants.push(participant);
+      const from={manualParticipantId:'official-vacancy:'+category+':'+data.groupIndex+':'+data.slotIndex};
+      const change={from,to:identity,newName:destinationName,oldName:expectedName,category,
+        categoryId,allowManualNameFallback:true};
+      const matchSnap=await tx.get(ref.collection(_tSplitFn.colecaoDaParte('matches')).limit(401));
+      const groupSnap=await tx.get(ref.collection(_tSplitFn.colecaoDaParte('grupos')).limit(401));
+      const mirrorSnap=await tx.get(ref.collection(_tSplitFn.colecaoDaParte('participants')).limit(401));
+      if(matchSnap.size>400 || groupSnap.size>400 || mirrorSnap.size>400)
+        throw new HttpsError('resource-exhausted','Torneio excede o limite seguro para esta troca.');
+      const writes=[];
+      function affectedGame(game){
+        if(!game || typeof game!=='object')return false;
+        if(game.category && String(game.category)!==category && String(game.categoryId||'')!==categoryId)return false;
+        return ['team1','team2'].some(key=>Array.isArray(game[key])&&game[key].includes(expectedName)) ||
+          ['p1','p2','p1Name','p2Name'].some(key=>game[key]===expectedName);
+      }
+      function assertNoActiveGame(value){
+        if(Array.isArray(value)){value.forEach(assertNoActiveGame);return;}
+        if(!value || typeof value!=='object')return;
+        const game=value.jogo||value;
+        if(affectedGame(game) && (slots.finished(game)||slots.scored(game)||game.startedAt||game.courtCalledAt))
+          throw new HttpsError('failed-precondition','Há jogo iniciado ou concluído com esta vaga; revise o resultado antes da troca.');
+        if(game!==value)return;
+        for(const key of ['matches','rounds','phaseRounds','rodadas'])if(value[key])assertNoActiveGame(value[key]);
+      }
+      function patchDoc(doc,isMatch){
+        const before=doc.data()||{},game=before.jogo||before;
+        if(isMatch)assertNoActiveGame(game);
+        let after;
+        try{after=slots.patchTree(before,change);}catch(error){throw new HttpsError('failed-precondition',error.message);}
+        if(JSON.stringify(before)!==JSON.stringify(after))writes.push({ref:doc.ref,value:after});
+      }
+      matchSnap.docs.forEach(doc=>patchDoc(doc,true));groupSnap.docs.forEach(doc=>patchDoc(doc,false));
+      for(const field of ['matches','rounds','phaseRounds','rodadas'])if(raw[field])assertNoActiveGame(raw[field]);
+      const rootPatch={...placed.patch,participants:nextParticipants};
+      for(const field of ['matches','groups','rounds','phaseRounds','rodadas']){
+        if(!raw[field])continue;
+        try{rootPatch[field]=slots.patchTree(raw[field],change);}catch(error){throw new HttpsError('failed-precondition',error.message);}
+      }
+      const mirrorMatches=mirrorSnap.docs.filter(doc=>{
+        const item=doc.data()?.item||doc.data()||{};
+        return String(item.displayName||item.name||'').trim()===expectedName &&
+          String(item.category||item.categoryId||'')===category;
+      });
+      if(mirrorMatches.length>1 || mirrorMatches.some(doc=>{
+        const item=doc.data()?.item||doc.data()||{};return !!(item.uid||item.manualParticipantId);
+      }))throw new HttpsError('failed-precondition','Espelho da vaga ambíguo.');
+      const mirrorId=_tSplitFn.chaveDoInscrito(participant);
+      if(!mirrorId)throw new HttpsError('failed-precondition','Identidade do espelho inválida.');
+      const newReg={registrationId,tournamentId:logicalId,categoryId,originCategoryId:categoryId,
+        participantKey,participantKind:targetUid?'account':'manual',participantUid:targetUid||null,
+        manualParticipantId:manualId||null,status:'confirmed',validationState:'approved',fixedPairId:null,
+        ...(!targetUid?{manualDisplayName:destinationName}:{})};
+      const creates=[newReg];
+      slots.assertBudget(writes.length+creates.length+mirrorMatches.length+4,[{...raw,...rootPatch},participant]);
+      _writeCanonicalRosterChanges(tx,ref,raw,checked.registrations,{updates:[],creates},rootPatch,sandbox?logicalId:'');
+      writes.forEach(row=>tx.set(row.ref,row.value));
+      mirrorMatches.forEach(doc=>tx.delete(doc.ref));
+      tx.create(ref.collection(_tSplitFn.colecaoDaParte('participants')).doc(mirrorId),participant);
+      return {ok:true,groupIndex:data.groupIndex,slotIndex:data.slotIndex};
+    });
+  }
+);
 
 exports.editCanonicalTournamentSlot = onCall(
   { region: 'us-central1', memory: '512MiB', timeoutSeconds: 60, cors: APP_ORIGINS },
@@ -4934,7 +5089,7 @@ exports.editCanonicalTournamentSlot = onCall(
       const mirrorSnap = await tx.get(mirrorCol);
       const mirrorDocuments = mirrorSnap.docs.map((doc) => ({ ref: doc.ref, data: doc.data() || {} }));
       if(universalSlot) return _applyUniversalParticipantSlot(tx,ref,slotRoot,state,checked,edit,mirrorDocuments,
-        {callerUid,logicalId,sandbox,categoryId,expectedName,pointsPolicy:data.pointsPolicy,recordRosterHistory});
+        {callerUid,logicalId,sandbox,categoryId,expectedName,pointsPolicy:data.pointsPolicy,recordRosterHistory,replaceOfficialGroupSlot:true});
       let match;
       try { match = _editCanonicalSlot.findLegacyMirror(mirrorDocuments, edit); }
       catch (error) { throw new HttpsError('failed-precondition', error.message); }

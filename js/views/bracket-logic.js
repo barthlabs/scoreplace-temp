@@ -5,7 +5,13 @@ var _t = window._t || function(k) { return k; };
 // anteriores à escolha conservam a leitura dos quartetos oficiais existentes.
 window._officialOpeningGroups = function(t) {
   if (!t || t.fmt2?.eliminatoria?.openingGroupSource === 'draw') return null;
-  return t.officialGroupsByCategory || t.camisOfficialGroups || null;
+  var raw=t.officialGroupsByCategory || t.camisOfficialGroups;
+  if (!raw) return null;
+  return Object.fromEntries(Object.entries(raw).map(function(entry){
+    return [entry[0],(entry[1]||[]).map(function(group){
+      return Array.isArray(group) ? group.slice() : Array.isArray(group?.players) ? group.players.slice() : [];
+    })];
+  }));
 };
 window._hasFormedOpening = function(t) {
   if (!t) return false;
@@ -1346,7 +1352,7 @@ function _computeStandings(t, category) {
   const tieResolution = t.fmt2 && t.fmt2.tieResolution;
   const tiebreakers = Array.isArray(t.tiebreakers)
     ? (tieResolution === 'singles_then_draw' ? []
-      : tieResolution === 'singles_draw_two'
+      : tieResolution === 'singles_draw_two' || tieResolution === 'referee_draw'
         ? t.tiebreakers.filter(function (key) { return key !== 'sorteio'; })
         : t.tiebreakers)
     : defaultTb;

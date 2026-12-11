@@ -29,7 +29,7 @@ const root=process.env.SP_ARTIFACT_ROOT || path.resolve(__dirname,'..');
   assert.match(await page.locator('#custom-input-dialog').innerText(),/Digite o nome do atleta\./);
   assert.equal(await page.locator('#input-dialog-value').getAttribute('placeholder'),'Nome do atleta');
   assert.equal(await page.locator('#input-dialog-value').getAttribute('aria-label'),'Nome do atleta');
-  assert(!/\b(?:UID|ID)\b/.test(await page.locator('#custom-input-dialog').innerText()));
+  assert.match(await page.locator('#custom-input-dialog').innerText(),/UID da conta/);
  }
  const uid='B'.repeat(28),target='A'.repeat(28);
  for(const [source,value,name,policy] of [
@@ -78,10 +78,15 @@ const root=process.env.SP_ARTIFACT_ROOT || path.resolve(__dirname,'..');
  await page.locator('#athlete-points').selectOption('rename');var manualCount=await page.evaluate(()=>calls.length);await page.locator('#input-ok-btn').click();
  await page.waitForFunction(n=>calls.length===n+1,manualCount);assert.equal((await page.evaluate(()=>calls.at(-1))).name,'renameTournamentParticipant','nome igual ao de conta não vincula sem seleção');
  await page.locator('#custom-input-dialog').waitFor({state:'detached'});
+ await open(uid);await page.locator('#athlete-target-uid').fill(target);
+ await page.locator('#athlete-points').selectOption('inherit');
+ const pastedUidCount=await page.evaluate(()=>calls.length);
+ await page.locator('#input-ok-btn').click();await page.waitForFunction(n=>calls.length===n+1,pastedUidCount);
+ assert.equal((await page.evaluate(()=>calls.at(-1))).data.targetUid,target,'UID colado escolhe a conta verificada');
+ await page.locator('#custom-input-dialog').waitFor({state:'detached'});
  await open();await page.locator('#input-dialog-value').fill('Conta selecionada');await page.locator('.sp-athlete-account-option').click();await page.locator('#athlete-points').selectOption('reset');
  await page.evaluate(()=>accountAvailable=false);await page.locator('#input-ok-btn').click();
  assert.match(await page.locator('#athlete-edit-error').innerText(),/conta selecionada não está disponível/);
- assert(!/\b(?:UID|ID)\b/.test(await page.locator('#athlete-edit-error').innerText()));
  assert.equal(await page.locator('#athlete-points').inputValue(),'','conta indisponível invalida seleção e política');
  const before=await page.evaluate(()=>calls.length);await page.locator('#input-ok-btn').click();assert.equal(await page.evaluate(()=>calls.length),before,'uma falha de conta não vira troca manual silenciosa');await page.locator('#input-cancel-btn').click();assert.equal(await page.evaluate(()=>calls.length),before);await page.evaluate(()=>accountAvailable=true);
  // Homônimos sem contexto não podem produzir uma seleção automática ou botões indistinguíveis.

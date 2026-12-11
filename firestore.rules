@@ -538,13 +538,9 @@ service cloud.firestore {
        * ⛔ E sem escape de reset: `ehResetOk()` não compara campo de elenco nenhum, então usá-lo
        * como escape reabriria a rota exatamente pelo reset. O reset tem porta própria. */
       function elencoIntacto() {
-        return igual('participants')
-          && igual('standbyParticipants')
-          && igual('waitlist')
-          && igual('monarchWaitlist')
-          && igual('memberUids')
-          && igual('playerUids')
-          && igual('teamOrigins');
+        return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'participants', 'standbyParticipants', 'waitlist', 'monarchWaitlist',
+          'memberUids', 'playerUids', 'teamOrigins']);
       }
 
       /* Depois da materialização, `registrations` é a fonte de verdade do
@@ -795,6 +791,8 @@ service cloud.firestore {
               'isPublic', 'membersOnly', 'organizerOnly', 'memberUids', 'refereeUids'])))
         && (resource.data.get('fmt2', {}).get('eliminatoria', {}).get('semeadura', '') != 'grupos'
           || (igual('fmt2') && igual('phases')))
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'officialGroupsByCategory', 'camisOfficialGroups', 'officialGroupNamesByCategory'])
         && rehearsalClientUnlocked()
         && rehearsalPrivacyIntact()
         && (

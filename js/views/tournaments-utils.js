@@ -3594,12 +3594,68 @@ window._initTournamentVenueMap = async function(el) {
 // substituindo a antiga linha "Formato · Inscrição · Acesso".
 //   opts.bg    → fundo de legibilidade (sobre foto do local)
 //   opts.open  → abre o <details> por padrão (detalhe = true, dashboard = false)
+function _formedOpeningConfigSummary(t, opts) {
+    if (!opts || opts.detail !== true || !t || t._resumo === true || !t.participants ||
+        !window.FORMAT2 || typeof window.FORMAT2.normalize !== 'function' ||
+        typeof window.FORMAT2.qualificationForCategory !== 'function' ||
+        typeof window._getTournamentCategoryCounts !== 'function' ||
+        typeof window._getTournamentCategories !== 'function' ||
+        !Array.isArray(t.phases) || t.phases.length !== 2) return null;
+    var phase = t.phases[1];
+    var categories = phase && phase.officialGroupBracketOrder;
+    if (!phase || phase.kind !== 'elimination' || !Array.isArray(categories) || !categories.length ||
+        !phase.elimination || phase.elimination.bracketType !== 'single' ||
+        phase.fixedPairs !== true || phase.pairingStrategy !== 'top') return null;
+    var cfg = window.FORMAT2.normalize(t.fmt2, t.sport);
+    var opening = cfg && cfg.eliminatoria || {};
+    if (!cfg || cfg.classifAtiva !== false || opening.openReiRainha !== true ||
+        opening.openingGroupSource !== 'formed' ||
+        (cfg.teamCompetition && (cfg.teamCompetition.enabled ||
+            cfg.teamCompetition.schedule && cfg.teamCompetition.schedule.enabled))) return null;
+    var currentCategories = window._getTournamentCategories(t);
+    var formationRules = opening.formationCategoryRules;
+    var cutRules = opening.formationQualificationCategoryRules;
+    if (!Array.isArray(currentCategories) || !Array.isArray(formationRules) ||
+        !Array.isArray(cutRules) || currentCategories.length !== categories.length ||
+        formationRules.length !== categories.length || cutRules.length !== categories.length ||
+        new Set(categories).size !== categories.length ||
+        currentCategories.some(function (category) { return categories.indexOf(category) < 0; })) return null;
+    var groupSize = null;
+    for (var i = 0; i < categories.length; i++) {
+        var category = categories[i];
+        var formation = formationRules.find(function (rule) { return rule && rule.category === category; });
+        var cut = cutRules.find(function (rule) { return rule && rule.category === category; });
+        var size = Number(formation && formation.groupFormation && formation.groupFormation.value);
+        if (!formation || !formation.groupFormation || formation.groupFormation.mode !== 'size' ||
+            !Number.isInteger(size) || size < 2 || groupSize !== null && size !== groupSize ||
+            !cut || Number(cut.perGroup) !== 2) return null;
+        groupSize = size;
+        var resolved = window.FORMAT2.qualificationForCategory(phase, category);
+        var source = resolved && resolved.source;
+        var mapping = source && source.mapping;
+        if (resolved === phase || resolved.gruposClassified !== 2 || !source ||
+            source.qualifyTopN !== 2 || source.perGroupQuota !== 2 ||
+            Object.prototype.hasOwnProperty.call(source, 'qualificationCategoryRules') ||
+            source.scope !== 'per_group' || !Array.isArray(mapping) || mapping.length !== 1 ||
+            mapping[0].dest !== 'main' || Number(mapping[0].rankFrom) !== 1 ||
+            Number(mapping[0].rankTo) !== 2) return null;
+    }
+    var labelsVisible = typeof window._showTournamentCategoryLabels === 'function' &&
+        window._showTournamentCategoryLabels(t);
+    var categoryCounts = labelsVisible ? window._getTournamentCategoryCounts(t) : null;
+    if (labelsVisible && (!categoryCounts || categoryCounts.sorted.some(function (category) {
+        return !Number.isInteger(categoryCounts.counts[category]) || categoryCounts.counts[category] < 1;
+    }))) return null;
+    return { groupSize: groupSize, qualified: 2, categoryCounts: categoryCounts };
+}
+
 window._buildTournamentConfigBox = function (t, opts) {
     if (!t) return '';
     opts = opts || {};
     var esc = window._safeHtml || function (s) { return s == null ? '' : String(s); };
     var isLiga = window._isLigaFormat(t);
     var fmt = (window._formatDisplayName ? window._formatDisplayName(t.format) : t.format) || '—';
+    var formedSummary = _formedOpeningConfigSummary(t, opts);
 
     // ── helpers de formatação ──
     function fmtDrawMode() {
@@ -3747,7 +3803,7 @@ window._buildTournamentConfigBox = function (t, opts) {
         if (t.playoffEnabled === true) add('Fase final (playoffs)', 'Sim');
         add('Agendamento do 1º sorteio', fmtSchedule());
         add('Periodicidade do sorteio', fmtPeriodicity());
-    } else if (fmt === 'Grupos + Eliminatórias' || fmt === 'Grupos') {
+    } else if (!formedSummary && (fmt === 'Grupos + Eliminatórias' || fmt === 'Grupos')) {
         if (t.gruposCount) add('Número de grupos', String(t.gruposCount));
         if (t.gruposClassified) add('Classificados por grupo', String(t.gruposClassified));
     } else if (fmt === 'Suíço') {
@@ -3768,7 +3824,13 @@ window._buildTournamentConfigBox = function (t, opts) {
             add('Inscrições após início', 'Fechadas após o sorteio');
         }
     }
-    add('Categorias', fmtCategories());
+    var categoryCountLabels = formedSummary && formedSummary.categoryCounts &&
+        formedSummary.categoryCounts.sorted.map(function (category) {
+            var dn = window._displayCategoryName || function (name) { return name; };
+            var count = formedSummary.categoryCounts.counts[category];
+            return esc(dn(category)) + ' (' + count + ' ' + (count === 1 ? 'inscrito' : 'inscritos') + ')';
+        }).join(', ');
+    add('Categorias', formedSummary ? categoryCountLabels : fmtCategories());
     add('Critérios de desempate', fmtTiebreakers());
 
     // v2.6.43: read box (opts.bg) theme-aware — texto/borda acompanham o tema
@@ -3792,11 +3854,17 @@ window._buildTournamentConfigBox = function (t, opts) {
         var _pfU = []; _pf.forEach(function (x) { if (_pfU[_pfU.length - 1] !== x) _pfU.push(x); });
         if (_pfU.length) _titleFmt = _pfU.join(' / ');
     }
-    var summary = esc(_titleFmt);
+    var summary = formedSummary ? 'Eliminatórias simples' : esc(_titleFmt);
     // v4.x: RESUMO colapsado com as DEFINIÇÕES do torneio (dá pra entender sem expandir):
     // tipo de jogo, modo de sorteio (se especial), nº de rodadas + periodicidade (Liga) /
     // grupos / suíço, vagas, categorias, e formato de partida (se não for placar simples).
     var _digest = [];
+    if (formedSummary) {
+        _digest.push('Precedidas de rodada preliminar Rei/Rainha em grupos de ' +
+            formedSummary.groupSize + ' atletas; os ' + formedSummary.qualified +
+            ' melhores de cada grupo avançam');
+        if (categoryCountLabels) _digest.push(categoryCountLabels);
+    } else {
     _digest.push(fmtGameType().replace(' — 2 categorias', ' (2 cat.)'));
     var _dmS = fmtDrawMode();
     if (_dmS && _dmS !== 'Sorteio aleatório') _digest.push(_dmS);
@@ -3817,6 +3885,7 @@ window._buildTournamentConfigBox = function (t, opts) {
     if (_catD && _catD !== 'Sem categorias') _digest.push(_catD);
     var _scD = fmtScoring();
     if (_scD && _scD !== 'Placar simples') _digest.push(_scD);
+    }
     var digestLine = _digest.join(' · ');
 
     // v2.6.29: hardening contra overflow lateral. Como esta caixa é um flex item

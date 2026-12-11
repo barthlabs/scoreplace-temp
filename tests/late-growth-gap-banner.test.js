@@ -23,7 +23,7 @@
 // A pill da porta do tardio mostra apenas o estado útil, e segue travada no fim do arquivo.
 // Ver [[project_pow2_growth_frozen_prefix]] / [[project_new_matchups_independent]].
 const { window: W, sandbox, load, E } = require('./headless');
-sandbox.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], body: {} };
+sandbox.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener: () => {}, body: {} };
 sandbox.AppStore = { tournaments: [], logAction: () => {}, sync: () => {} };
 const _ss = {};
 sandbox.sessionStorage = { getItem: k => (k in _ss ? _ss[k] : null), setItem: (k, v) => { _ss[k] = String(v); }, removeItem: k => { delete _ss[k]; } };

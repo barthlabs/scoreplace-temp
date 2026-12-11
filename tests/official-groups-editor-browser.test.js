@@ -11,10 +11,15 @@ const {chromium}=require('@playwright/test');
     await page.evaluate(()=>{
       const names=Array.from({length:8},(_,i)=>'Atleta '+(i+1));
       const t={id:'event-1',combinedCategories:['Fem A'],participants:names.map(name=>({name,category:'Fem A'})),
-        officialGroupsByCategory:{'Fem A':[names.slice(0,4),names.slice(4)]}};
-      window.AppStore={tournaments:[t],addTournament:async patch=>{
-        Object.assign(t,patch);window.savedPatch=patch;return t.id;
-      }};
+        officialGroupsByCategory:{'Fem A':[ {players:names.slice(0,4)}, {players:names.slice(4)} ]}};
+      window.AppStore={tournaments:[t],addTournament:async()=>{throw Error('A escrita direta não pode ser usada.');}};
+      window._callCF=async (name,payload)=>{
+        window.savedPatch={name,payload};
+        const fresh={...window.AppStore.tournaments[0],
+          officialGroupsByCategory:{...window.AppStore.tournaments[0].officialGroupsByCategory,[payload.category]:payload.groups.map(players=>({players}))},
+          officialGroupNamesByCategory:{...window.AppStore.tournaments[0].officialGroupNamesByCategory,[payload.category]:payload.names}};
+        return {data:{ok:true,tournament:fresh}};
+      };
       window._getTournamentCategories=t=>t.combinedCategories;
       window._computeStandings=(t,category)=>t.participants.filter(p=>p.category===category).map(p=>({name:p.name}));
     });
@@ -26,8 +31,9 @@ const {chromium}=require('@playwright/test');
     await dialog.getByRole('button',{name:'Atleta 1'}).click();
     await dialog.getByRole('button',{name:'Atleta 5'}).click();
     await dialog.getByRole('button',{name:'Salvar grupos desta categoria'}).click();
-    const saved=await page.evaluate(()=>window.savedPatch.officialGroupsByCategory['Fem A']);
-    assert.deepEqual(await page.evaluate(()=>window.savedPatch.officialGroupNamesByCategory['Fem A']),['Grupo Azul','Grupo 2']);
+    const saved=await page.evaluate(()=>window.savedPatch.payload.groups);
+    assert.equal(await page.evaluate(()=>window.savedPatch.name),'saveOfficialTournamentGroupCategory');
+    assert.deepEqual(await page.evaluate(()=>window.savedPatch.payload.names),['Grupo Azul','Grupo 2']);
     assert.equal(saved[0][0],'Atleta 5');
     assert.equal(saved[1][0],'Atleta 1');
     await page.evaluate(()=>window._openOfficialGroupsEditor());

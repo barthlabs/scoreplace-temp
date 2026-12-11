@@ -54,6 +54,9 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const SUITES = [
+  'tests/configurar-criterios-torneio.test.js',
+  'tests/criteria-signature-update-emulator.test.js',
+  'tests/formed-opening-config-summary.test.js',
   'tests/editor-draft-client-revision.test.js',
   'tests/ancora-entrada-jogo.test.js',
   'tests/entrada-ultimo-jogo.test.js',
@@ -979,6 +982,7 @@ const SUITES = [
   'tests/phase-inactive-include.test.js',
   'tests/phase-promote-line.test.js',
   'tests/phase-tie-core.test.js',
+  'tests/format2-referee-roundtrip.test.js',
   'tests/automatic-phase-tie-after-score.test.js',
   'tests/final-classification-tie-flow.test.js',
   'tests/phase-pending-irrelevant.test.js',
@@ -1057,6 +1061,9 @@ const SUITES = [
   'tests/formed-opening-elimination-at-draw.test.js',
   'tests/rr-format-reuse.test.js',
   'tests/official-groups-editor-browser.test.js',
+  'tests/official-groups-core.test.js',
+  'tests/official-groups-rules.test.js',
+  'tests/official-group-slot-emulator.test.js',
   'tests/formed-opening-detail-browser.test.js',
   'tests/camis-large-monarch-visibility.test.js',
   'tests/propor-datas-organizador-ve-todos-os-grupos.test.js',
@@ -2618,6 +2625,9 @@ const PRENDEM_PORTA = [
   'tests/fusao-e-volta-no-emulador.test.js',
   'tests/celular-do-casal-no-emulador.test.js',
   'tests/manual-claim-link-emulator.test.js', // mesmas portas 8093/9092 e Functions 5011
+  'tests/placeholder-category-batch-emulator.test.js', // partilha o hub do Firebase CLI
+  'tests/criteria-signature-update-emulator.test.js', // Firestore real emulado e hub compartilhado
+  'tests/official-group-slot-emulator.test.js', // mesmas portas 8093/9092 e Functions 5011
 ];
 const EXCLUSIVAS = new Set(MEXEM_NO_REPO.concat(PRENDEM_PORTA));
 
