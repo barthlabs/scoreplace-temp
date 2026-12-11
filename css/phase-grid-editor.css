@@ -105,14 +105,12 @@
 .category-grid-allocation select { max-width:230px; padding:6px; }
 .category-grid-automatic .category-grid-days { display:block; overflow-x:visible; }
 .category-grid-automatic .category-grid-day { min-width:0; margin-bottom:22px; }
-.category-grid-automatic .category-grid-priority { display:grid; gap:6px; margin:0 0 12px; overflow:visible; }
-.category-grid-automatic .category-grid-priority-item { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; min-width:0; padding:8px 10px; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-dark); }
-.category-grid-automatic .category-grid-priority-name { flex:1 1 170px; min-width:0; font-weight:700; overflow-wrap:anywhere; }
-.category-grid-automatic .category-grid-priority-name [draggable] { cursor:grab; margin-right:4px; }
-.category-grid-automatic .category-grid-priority-item label { display:flex; align-items:center; gap:5px; margin:0; }
-.category-grid-automatic .category-grid-priority-item select,.category-grid-automatic .category-grid-priority-item input[type=time] { max-width:145px; }
-.category-grid-automatic .category-grid-priority-item select { width:145px; min-width:145px; }
-.category-grid-automatic .category-grid-prediction { color:var(--text-muted); white-space:nowrap; font-size:.72rem; }
+.category-grid-automatic .category-grid-priority { display:grid; gap:6px; width:min(100%,520px); margin:0 0 16px; padding:0; overflow:visible; }
+.category-grid-automatic .category-grid-priority-item { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; min-height:44px; padding:7px 10px; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-dark); cursor:grab; }
+.category-grid-automatic .category-grid-priority-item:active { cursor:grabbing; }
+.category-grid-automatic .category-grid-priority-item:focus-visible { outline:2px solid var(--primary-color); outline-offset:2px; }
+.category-grid-automatic .category-grid-priority-item strong { flex:1; min-width:0; overflow-wrap:anywhere; }
+.category-grid-automatic .category-grid-priority-item label { display:flex; align-items:center; gap:5px; margin:0; cursor:pointer; }
 .category-grid-automatic .category-grid-category-mode { white-space:nowrap; }
 .category-grid-automatic .category-grid-court-heads,.category-grid-automatic .category-grid-lane { min-width:980px; }
 .category-grid-automatic .category-grid-day { overflow-x:auto; }

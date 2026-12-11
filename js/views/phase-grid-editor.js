@@ -512,12 +512,43 @@
       (state.saved?.categoryDistribution || []).find(function(row){return row.category===category;})?.mode ||
       (state.saved?.categoryAllocation || []).find(function(row){return row.day===day;})?.mode || 'compact';
   }
+  function categoryStackOrder(state,days,categories){
+    var order=[];
+    days.forEach(function(day){categoryPriorityForDay(state,day,categories).forEach(function(category){
+      if(!order.includes(category))order.push(category);
+    });});
+    return order.concat(categories.filter(function(category){return !order.includes(category);}));
+  }
+  function categorySeedDays(state,days,categories){
+    if(days.length<2 || categories.length<2)return categories.map(function(){return days[0];});
+    var byCategory={};try{byCategory=JSON.parse((document.getElementById('tourn-max-by-category') || {}).value || '{}');}catch(error){}
+    var common=Number((document.getElementById('tourn-max-per-category') || {}).value);
+    var saved=window._phaseCallOrderState?.tournament?.maxParticipantsByCategory || {};
+    var weights=categories.map(function(category){return Math.max(1,Number(byCategory[category]) || Number(saved[category]) || common || 1);});
+    var result=[],begin=0;
+    for(var dayIndex=0;dayIndex<days.length;dayIndex++){
+      if(begin>=categories.length)break;
+      var left=days.length-dayIndex,limit=categories.length-(left-1);
+      if(dayIndex===days.length-1){while(begin<categories.length){result.push(days[dayIndex]);begin++;}break;}
+      var total=weights.slice(begin).reduce(function(sum,weight){return sum+weight;},0);
+      var available=days.slice(dayIndex).map(function(day){var row=dayRow(state,day);return Math.max(1,model.minutes(row.endTime)-model.minutes(row.startTime));});
+      var target=total*available[0]/available.reduce(function(sum,span){return sum+span;},0),cut=begin+1;
+      for(var candidate=begin+1;candidate<=limit;candidate++){
+        var current=weights.slice(begin,candidate).reduce(function(sum,weight){return sum+weight;},0);
+        var best=weights.slice(begin,cut).reduce(function(sum,weight){return sum+weight;},0);
+        if(Math.abs(current-target)<Math.abs(best-target))cut=candidate;
+      }
+      while(begin<cut){result.push(days[dayIndex]);begin++;}
+    }
+    return result;
+  }
   function seedAutomaticCategories(state,days,categories){
     if(!automaticCategoryCourts(state) || state.locked || !days.length || !categories.length)return;
     state.autoSeededCategories=state.autoSeededCategories || {};
+    var seedDays=categorySeedDays(state,days,categories);
     categories.forEach(function(category,index){
       if(state.autoSeededCategories[category] || days.some(function(day){return categoryRow(state,category,day);}))return;
-      var day=days[Math.floor(index*days.length/categories.length)],schedule=dayRow(state,day);
+      var day=seedDays[index],schedule=dayRow(state,day);
       state.categoryByKey=state.categoryByKey || {};
       state.categoryByKey[category+'\u0000'+day]={category:category,day:day,
         startTime:schedule.startTime || state.globalStartBaseline || '09:00',
@@ -620,6 +651,22 @@
           +(!selected || selected.includes(court)?' checked':'')+(state.locked?' disabled':'')+'> Quadra '+court+'</label>';}).join('')+'</details>':'')
       +(state.locked?'':'</details>')+'</article>';
   }
+  function categoryStackHtml(state,days,categories){
+    return '<div class="category-grid-priority" aria-label="Ordem das categorias">'+
+      categoryStackOrder(state,days,categories).map(function(category,index){
+        var day=days.find(function(value){return !!categoryRow(state,category,value);}) || days[0];
+        var mode=categoryMode(state,category,day),encoded=encodeURIComponent(category);
+        return '<div class="category-grid-priority-item" data-category="'+encoded+'" data-day="'+day+'"'+
+          ' draggable="'+(!state.locked)+'" tabindex="'+(state.locked?'-1':'0')+'"'+
+          ' ondragstart="window._categoryGridDragStart(event)" ondragend="window._categoryGridDragEnd()"'+
+          ' ondragover="event.preventDefault()" ondrop="window._categoryGridPriorityDrop(event)"'+
+          ' onkeydown="window._categoryGridPriorityKey(event)"><strong>'+esc(category)+'</strong>'+
+          '<label class="category-grid-category-mode">Concentrar <span class="toggle-switch toggle-sm">'+
+          '<input type="checkbox" role="switch" data-category="'+encoded+'" data-day="'+day+'"'+
+          ' onchange="window._categoryGridSetCategoryMode(this)" aria-label="Distribuir '+esc(category)+'"'+
+          (mode==='spread'?' checked':'')+(state.locked?' disabled':'')+'><span class="toggle-slider"></span></span> Distribuir</label></div>';
+      }).join('')+'</div>';
+  }
   window._categoryAllocationGridHtml=function(options) {
     var state=options.state,days=options.days,categories=options.categories,courtCount=options.courtCount;
     seedAutomaticCategories(state,days,categories);
@@ -656,9 +703,10 @@
     var palette=categories.map(function(category){return '<button type="button" class="category-grid-source" draggable="'+(!state.locked)+'" data-category="'+encodeURIComponent(category)+'" ondragstart="window._categoryGridDragStart(event)" ondragend="window._categoryGridDragEnd()" onclick="window._categoryGridAdd(this)"'+(state.locked?' disabled':'')+'>⠿ '+esc(category)+'</button>';}).join('');
     var automatic=automaticCategoryCourts(state);
     return '<section class="category-grid'+(automatic?' category-grid-automatic':'')+'" aria-label="Grade de categorias por dia e horário"><h4>Grade de categorias</h4>'
-      +'<p>'+(automatic?'As categorias começam na ordem cadastrada. Ajuste dia, ordem e início na lista ou arraste os blocos na grade. Distribuir divide as quadras com as próximas categorias prontas; concentrar prioriza terminar esta categoria.':'Arraste uma categoria para o dia e horário. O término é calculado pelos jogos e quadras. No pré-sorteio, confira esta mesma agenda antes de sortear.')+'</p>'
+      +(automatic?'':'<p>Arraste uma categoria para o dia e horário. O término é calculado pelos jogos e quadras. No pré-sorteio, confira esta mesma agenda antes de sortear.</p>')
       +(automatic?'':'<div class="category-grid-palette" aria-label="Categorias para alocar">'+palette+'</div>')
-      +'<div id="category-grid-message" role="status">'+esc(capacityWarning)+'</div><div class="category-grid-days">'
+      +'<div id="category-grid-message" role="status">'+esc(capacityWarning)+'</div>'
+      +(automatic?categoryStackHtml(state,days,categories):'')+'<div class="category-grid-days">'
       +days.map(function(day){
         var schedule=dayRow(state,day), start=model.minutes(schedule.startTime || '00:00'),end=model.minutes(schedule.endTime || '00:00');
         var span=Math.max(120,end-start),height=Math.max(220,span*categoryPixelsPerMinute), rows=categoryPriorityForDay(state,day,categories).map(function(category){
@@ -669,7 +717,6 @@
         });
         var markers=[];for(var minute=0;minute<=span;minute+=60) markers.push('<div class="category-grid-hour" data-time="'+String(Math.floor((start+minute)/60)).padStart(2,'0')+':'+String((start+minute)%60).padStart(2,'0')+'" style="top:'+minute*categoryPixelsPerMinute+'px">'+String(Math.floor((start+minute)/60)).padStart(2,'0')+':'+String((start+minute)%60).padStart(2,'0')+'</div>');
         return '<div class="category-grid-day"><h5>'+esc(formatCategoryDay(day))+' · '+esc(schedule.startTime || '—')+'–'+esc(schedule.endTime || '—')+'</h5>'
-          +(automatic && rows.length?'<div class="category-grid-priority" aria-label="Ordem das categorias">'+rows.map(function(item,index){var mode=categoryMode(state,item.category,day),encoded=encodeURIComponent(item.category);return '<div class="category-grid-priority-item" data-category="'+encoded+'" data-day="'+day+'" ondragover="event.preventDefault()" ondrop="window._categoryGridPriorityDrop(event)"><span class="category-grid-priority-name"><span draggable="'+(!state.locked)+'" ondragstart="window._categoryGridDragStart(event)" ondragend="window._categoryGridDragEnd()" aria-hidden="true">⠿</span> '+(index+1)+'. '+esc(item.category)+'</span><label>Dia <select class="form-control" data-category="'+encoded+'" data-day="'+day+'" onchange="window._categoryGridPriorityDay(this)"'+(state.locked?' disabled':'')+'>'+days.map(function(value){return '<option value="'+value+'"'+(value===day?' selected':'')+'>'+esc(formatCategoryDay(value))+'</option>';}).join('')+'</select></label><label>Desde <input type="time" value="'+esc(item.row.startTime)+'" data-category="'+encoded+'" data-day="'+day+'" onchange="window._categoryGridPriorityTime(this)"'+(state.locked?' disabled':'')+'></label>'+(item.prediction?'<span class="category-grid-prediction">Previsto '+esc(item.prediction)+'</span>':'')+'<label class="category-grid-category-mode">Concentrar <span class="toggle-switch toggle-sm"><input type="checkbox" role="switch" data-category="'+encoded+'" data-day="'+day+'" onchange="window._categoryGridSetCategoryMode(this)" aria-label="Distribuir '+esc(item.category)+'"'+(mode==='spread'?' checked':'')+(state.locked?' disabled':'')+'><span class="toggle-slider"></span></span> Distribuir</label>'+(state.locked?'':'<button type="button" onclick="window._categoryGridMovePriority(this,-1)" data-category="'+encoded+'" data-day="'+day+'" aria-label="Antecipar '+esc(item.category)+'"'+(index===0?' disabled':'')+'>↑</button><button type="button" onclick="window._categoryGridMovePriority(this,1)" data-category="'+encoded+'" data-day="'+day+'" aria-label="Adiar '+esc(item.category)+'"'+(index===rows.length-1?' disabled':'')+'>↓</button>')+'</div>';}).join('')+'</div>':'')
           +(automatic?'':'<details class="category-grid-scheduled-panel" data-day="'+day+'"'+(state.cardsExpandedByDay?.[day]?' open':'')+'><summary onclick="window._categoryGridToggleCards(this.parentElement,!this.parentElement.open)">'+rows.length+' categoria'+(rows.length===1?'':'s')+' na grade · '+(state.cardsExpandedByDay?.[day]?'Ocultar ajustes':'Mostrar ajustes')+'</summary><div class="category-grid-scheduled">'+rows.map(function(item){
             var selected=categoryCourtSelection(state,item.category,day,previewTiles,courtCount);
             return '<div class="category-grid-position">'+categoryCard(state,item.category,day,courtCount,days,previewTiles,selected)+'</div>';
@@ -737,14 +784,44 @@
     });
     window._categoryGridRefresh();
   };
+  function applyCategoryStackOrder(order){
+    var state=window._estimatedGameHoursState,days=window._estimatedGameDays?.() || [];
+    if(!state || state.locked || !automaticCategoryCourts(state) || !days.length)return;
+    var categories=window._getCreateFormCategoryData?.().combinedCategories || [];
+    var counts=days.map(function(day){return categoryPriorityForDay(state,day,categories).length;});
+    var previous=new Map(order.map(function(category){
+      var day=days.find(function(value){return !!categoryRow(state,category,value);});
+      return [category,{day:day,row:day?categoryRow(state,category,day):null}];
+    }));
+    state.categoryByKey=state.categoryByKey || {};
+    state.categoryPriorityByDay=state.categoryPriorityByDay || {};
+    var cursor=0;
+    days.forEach(function(day,index){
+      var assigned=order.slice(cursor,cursor+counts[index]);cursor+=counts[index];
+      state.categoryPriorityByDay[day]=assigned;
+      assigned.forEach(function(category){
+        var old=previous.get(category),range=dayRow(state,day);
+        if(old?.day && old.day!==day)state.categoryByKey[category+'\u0000'+old.day]=null;
+        state.categoryByKey[category+'\u0000'+day]={category:category,day:day,
+          startTime:old?.day===day ? old.row.startTime : range.startTime,
+          endTime:range.endTime};
+      });
+    });
+    state.touched=true;window._categoryGridRefresh();
+  }
   window._categoryGridMovePriority=function(button,step){
-    var state=window._estimatedGameHoursState;if(!state || state.locked || !automaticCategoryCourts(state))return;
-    var day=button.dataset.day,category=decodeURIComponent(button.dataset.category),categories=window._getCreateFormCategoryData?.().combinedCategories || [];
-    var order=categoryPriorityForDay(state,day,categories),at=order.indexOf(category),next=at+step;
+    var state=window._estimatedGameHoursState,days=window._estimatedGameDays?.() || [];
+    if(!state || state.locked || !automaticCategoryCourts(state))return;
+    var categories=window._getCreateFormCategoryData?.().combinedCategories || [];
+    var order=categoryStackOrder(state,days,categories),category=decodeURIComponent(button.dataset.category);
+    var at=order.indexOf(category),next=at+step;
     if(at<0 || next<0 || next>=order.length)return;
     order[at]=order[next];order[next]=category;
-    state.categoryPriorityByDay=state.categoryPriorityByDay || {};state.categoryPriorityByDay[day]=order;
-    state.touched=true;window._categoryGridRefresh();
+    applyCategoryStackOrder(order);
+  };
+  window._categoryGridPriorityKey=function(event){
+    if(event.target!==event.currentTarget || !['ArrowUp','ArrowDown'].includes(event.key))return;
+    event.preventDefault();window._categoryGridMovePriority(event.currentTarget,event.key==='ArrowUp'?-1:1);
   };
   window._categoryGridSetCategoryMode=function(input){
     var state=window._estimatedGameHoursState;
@@ -763,14 +840,12 @@
     var target=event.currentTarget,state=window._estimatedGameHoursState,source;
     if(!state || state.locked || !automaticCategoryCourts(state))return;
     try{source=JSON.parse(event.dataTransfer.getData('text/plain'));}catch(error){return;}
-    var targetCategory=decodeURIComponent(target.dataset.category),day=target.dataset.day;
+    var targetCategory=decodeURIComponent(target.dataset.category);
     if(!source?.category || source.category===targetCategory)return;
-    if(source.day!==day)putCategory(source.category,source.day,day,categoryRow(state,targetCategory,day)?.startTime || dayRow(state,day).startTime);
     var categories=window._getCreateFormCategoryData?.().combinedCategories || [];
-    var order=categoryPriorityForDay(state,day,categories).filter(function(category){return category!==source.category;});
+    var order=categoryStackOrder(state,window._estimatedGameDays?.() || [],categories).filter(function(category){return category!==source.category;});
     order.splice(order.indexOf(targetCategory),0,source.category);
-    state.categoryPriorityByDay=state.categoryPriorityByDay || {};state.categoryPriorityByDay[day]=order;
-    state.touched=true;window._categoryGridDragEnd();window._categoryGridRefresh();
+    window._categoryGridDragEnd();applyCategoryStackOrder(order);
   };
   window._categoryGridPriorityTime=function(input){
     var category=decodeURIComponent(input.dataset.category),day=input.dataset.day;

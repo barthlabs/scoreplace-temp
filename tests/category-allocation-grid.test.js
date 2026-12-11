@@ -242,4 +242,23 @@ const onlyPlaced=previewWindow._phaseGridSuggest({previewOnly:true,quiet:true});
 assert.equal(onlyPlaced.tiles.length,1,'a prévia não ocupa quadras com uma categoria ainda fora da grade');
 assert.deepEqual(Array.from(projectedPreview.t.combinedCategories),['A']);
 assert.deepEqual(Array.from(projectedPreview.projection.capacities),[16]);
+const balancedCategories=['Fem BA','Fem BC','Fem CD','Fem D','Masc BA','Masc BC','Masc CD'];
+const balancedState={mode:'organizer',autoCourtPriority:true,saved:{days:[
+  {day:'2026-12-19',startTime:'09:00',endTime:'19:00'},
+  {day:'2026-12-20',startTime:'09:00',endTime:'19:00'}],categoryWindows:[]},
+  categoryByKey:{},distributionByCategory:{},globalStartBaseline:'09:00',globalEndBaseline:'19:00'};
+const balancedWindow={ScoreplacePhaseGridPlan:window.ScoreplacePhaseGridPlan,
+  _getCreateFormCategoryData:()=>({combinedCategories:balancedCategories})};
+const balancedDocument={documentElement:{lang:'pt-BR'},addEventListener(){},getElementById(id){return id==='tourn-max-by-category'?
+  {value:JSON.stringify(Object.fromEntries(balancedCategories.map((name,index)=>[name,[16,16,32,16,8,16,16][index]])))}:null;}};
+vm.runInNewContext(source,{window:balancedWindow,document:balancedDocument,Date,Set,Array,Object,Number,String,Math,JSON,encodeURIComponent,decodeURIComponent,Intl});
+const balancedHtml=balancedWindow._categoryAllocationGridHtml({categories:balancedCategories,days:['2026-12-19','2026-12-20'],courtCount:6,state:balancedState});
+assert.equal((balancedHtml.match(/class="category-grid-priority"/g)||[]).length,1,'pilha única para todos os dias');
+assert.equal((balancedHtml.match(/class="category-grid-priority-item"/g)||[]).length,7);
+assert.doesNotMatch(balancedHtml,/category-grid-priority-item[^>]*>[^<]*<[^>]*>.*?Previsto/);
+assert.equal((balancedHtml.match(/class="category-grid-day"/g)||[]).length,2,'as duas grades ficam abaixo da pilha');
+assert.deepEqual(balancedCategories.map(name=>['2026-12-19','2026-12-20'].find(day=>
+  !!balancedState.categoryByKey[name+'\0'+day])),
+  ['2026-12-19','2026-12-19','2026-12-19','2026-12-20','2026-12-20','2026-12-20','2026-12-20'],
+  'a primeira divisão usa carga estimada, mantendo a ordem e equilibrando os dias');
 console.log('Grade de categorias: dias, arrasto/controle, duração e dados preservados');
