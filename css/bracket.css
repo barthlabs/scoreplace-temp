@@ -250,11 +250,11 @@ mark[data-bracket-search-highlight] { background:rgba(34,197,94,.25);color:#86ef
 .sp-formed-group-tile { width:auto;max-width:100%;min-width:0;min-height:0; }
 .sp-formed-group-tile .sp-operations-standing-tile-head { flex-wrap:wrap; }
 .sp-formed-group-table-scroll { max-width:100%;overflow-x:auto; }
-.sp-formed-group-tile table { width:100%;min-width:350px;table-layout:auto;font-size:.75rem; }
-.sp-formed-group-tile th:nth-child(2),.sp-formed-group-tile td:nth-child(2) { min-width:130px; }
-.sp-formed-group-tile th:nth-child(n+3),.sp-formed-group-tile td:nth-child(n+3) { min-width:38px;width:auto; }
-.sp-operations-standing-tile th.sp-standing-saldo-games,.sp-operations-standing-tile td.sp-standing-saldo-games { width:44px;min-width:44px; }
-.sp-operations-standing-tile th.sp-standing-saldo-games { white-space:normal;line-height:1.1; }
+.sp-formed-group-tile table { width:100%;min-width:0;table-layout:fixed;font-size:.75rem; }
+.sp-formed-group-tile th:nth-child(2),.sp-formed-group-tile td:nth-child(2) { min-width:0; }
+.sp-formed-group-tile th:nth-child(n+3),.sp-formed-group-tile td:nth-child(n+3) { min-width:0;width:34px; }
+.sp-operations-standing-tile th.sp-standing-saldo-games,.sp-operations-standing-tile td.sp-standing-saldo-games { width:48px;min-width:48px; }
+.sp-operations-standing-tile th.sp-standing-saldo-games { padding-left:1px;padding-right:1px;font-size:.6rem;white-space:normal;line-height:1.1;overflow-wrap:normal; }
 .sp-formed-ungrouped { margin-top:12px;padding:10px 12px;border:1px dashed var(--border-color);border-radius:9px;color:var(--text-main); }
 .sp-formed-ungrouped strong { font-size:.8rem;color:var(--text-bright); }
 .sp-formed-ungrouped ul { display:flex;flex-wrap:wrap;gap:6px 16px;margin:7px 0 0;padding-left:18px;font-size:.78rem; }
