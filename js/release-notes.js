@@ -1,3 +1,4 @@
+// Próximo corte web — Grupos oficiais Rei/Rainha podem ter atletas e placeholders substituídos sem refazer o sorteio. O organizador escolhe vitórias como critério principal, saldo de games para desempate e, se ainda houver empate, registra a ordem sorteada presencialmente pelo árbitro. A escolha de simples ou triangular continua configurável para outros torneios. Jogos eliminatórios de grupos formados nascem como cards reais com vagas ainda indefinidas.
 // 2.7.180 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.179 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.178 — Atualização consolidada de produção com as correções validadas desde a última publicação.
@@ -2049,6 +2050,7 @@ window._RELEASE_NOTES_HTML = (function () {
     '<div style="margin-bottom:1rem;padding:14px 16px;">' +
       '<div style="font-weight:800;margin-bottom:8px;">v2.7 — Configuração de torneios</div>' +
       '<p>O organizador pode configurar a abertura da eliminatória com grupos Rei/Rainha, com ou sem uma classificatória anterior. Em Inscritos e vagas, “Preencher as vagas” completa as reservas até o limite de cada categoria ou até o total do torneio.</p>' +
+      '<p>Nos grupos oficiais, a organização pode substituir atletas e placeholders. Vitórias, saldo de games e a resolução de empate por sorteio presencial do árbitro são escolhas do torneio; quando necessário, a organização registra a ordem sorteada. A eliminatória de grupos já formados mostra os jogos com vagas pendentes desde o sorteio inicial.</p>' +
       '<p>A agenda ganhou controles de horários, quadras e distribuição por categoria, além de avisos de capacidade. A grade começa vazia e mostra somente as categorias colocadas pelo organizador, em blocos coloridos por categoria e fase; o bloco inteiro pode ser arrastado e o X retira a categoria. Os ajustes das categorias ficam recolhidos por padrão, e o arraste junto às bordas rola a grade para alcançar outros horários e quadras. A classificação por times, os títulos por posição, o envio do regulamento e os resultados recentes da TV passaram a usar escolhas explícitas do torneio.</p>' +
       '<p>A edição e a criação compartilham a configuração do torneio; a tabela fixa de rodízio e a previsão de término também usam regras configuráveis. As novas escolhas não dependem do nome do evento.</p>' +
     '</div>' +
