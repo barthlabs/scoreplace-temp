@@ -1,3 +1,4 @@
+// 2.7.171 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // Próximo corte web — Ao editar uma agenda anterior, as categorias passam a aparecer empilhadas por dia e a preencher a grade automaticamente. A lista mostra o horário previsto; o interruptor Concentrar/Distribuir recalcula os jogos, e mover um bloco na grade atualiza a ordem da lista.
 // 2.7.170 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.169 — Atualização consolidada de produção com as correções validadas desde a última publicação.
