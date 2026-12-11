@@ -152,6 +152,7 @@ async function datedReview(browser,scripts) {
   assert(await page.locator('.category-grid-block').count()>0,
     'a pilha automática preenche a grade de horários');
   assert.equal(await page.locator('.category-grid-priority').count(),1,'há uma única pilha antes dos dias');
+  assert.equal(await page.locator('.category-grid-day-stack').count(),1,'a pilha tem um box para a data');
   assert.equal(await page.locator('.category-grid-priority-item select, .category-grid-priority-item input[type=time], .category-grid-priority-item button').count(),0,
     'cada ficha contém só o nome e o toggle');
   assert.match(await page.locator('.category-grid-day h5').first().innerText(),/12\/01\/2026/,
@@ -280,22 +281,22 @@ async function datedReview(browser,scripts) {
   assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryPriority.map(row=>row.categories)),
     [['Categoria A'],['Categoria B','Categoria C']],
     'a lista começa na ordem de cadastro e distribui as categorias pelos dias');
-  assert.equal(await page.locator('.category-grid-priority').count(),1,'uma pilha única serve aos dois dias');
+  assert.equal(await page.locator('.category-grid-day-stack').count(),2,'cada data tem seu box de categorias');
   assert.equal(await page.locator('.category-grid-priority-item select, .category-grid-priority-item input[type=time], .category-grid-priority-item button').count(),0,
     'a pilha omite dia, horário, previsão e botões');
   assert.equal(await page.locator('.category-grid-day h5').count(),2,'as duas grades aparecem abaixo da pilha');
   await page.locator('.category-grid-category-mode input[data-category="Categoria%20B"]').check();
-  await page.locator('.category-grid-priority-item[data-category="Categoria%20B"]').focus();
+  await page.locator('.category-grid-priority-item[data-category="Categoria%20C"]').focus();
   await page.keyboard.press('ArrowUp');
   assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryPriority.map(row=>row.categories)),
-    [['Categoria B'],['Categoria A','Categoria C']],
+    [['Categoria A'],['Categoria C','Categoria B']],
     'reordenar a pilha atualiza a ordem usada pela grade');
   await page.evaluate(()=>{
     const lane=document.querySelector('.category-grid-lane[data-day="2026-12-02"]');
     window._categoryGridDrop({preventDefault(){},currentTarget:lane,target:lane,clientY:lane.getBoundingClientRect().top+8,
-      dataTransfer:{getData(){return JSON.stringify({category:'Categoria B',day:'2026-12-01'});}}});
+      dataTransfer:{getData(){return JSON.stringify({category:'Categoria A',day:'2026-12-01'});}}});
   });
-  assert.equal(await page.locator('.category-grid-priority-item[data-category="Categoria%20B"][data-day="2026-12-02"]').count(),1,
+  assert.equal(await page.locator('.category-grid-priority-item[data-category="Categoria%20A"][data-day="2026-12-02"]').count(),1,
     'arrastar na grade atualiza o dia na pilha');
   await page.evaluate(()=>{
     const target=document.querySelector('.category-grid-priority-item[data-category="Categoria%20C"]');
@@ -303,8 +304,16 @@ async function datedReview(browser,scripts) {
       dataTransfer:{getData(){return JSON.stringify({category:'Categoria B',day:'2026-12-02'});}}});
   });
   assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryPriority.map(row=>row.categories)),
-    [[],['Categoria A','Categoria B','Categoria C']],
-    'soltar na pilha altera a ordem global e preserva a contagem por dia');
+    [[],['Categoria B','Categoria C','Categoria A']],
+    'soltar na pilha altera a ordem dentro do box da data');
+  await page.evaluate(()=>{
+    const box=document.querySelector('.category-grid-day-stack[data-day="2026-12-01"]');
+    window._categoryGridPriorityDayDrop({preventDefault(){},currentTarget:box,target:box,
+      dataTransfer:{getData(){return JSON.stringify({category:'Categoria C',day:'2026-12-02'});}}});
+  });
+  assert.deepEqual(await page.evaluate(()=>_readEstimatedGameHours().categoryPriority.map(row=>row.categories)),
+    [['Categoria C'],['Categoria B','Categoria A']],
+    'arrastar um card para o box de outra data muda seu dia na grade');
   assert.deepEqual(await page.evaluate(()=>{
     const live=_readEstimatedGameHours(),draft=_captureEstimatedGameHoursDraft();
     return [live.autoCourtPriority,live.categoryCourts,live.categoryOpenings,draft.autoCourtPriority,

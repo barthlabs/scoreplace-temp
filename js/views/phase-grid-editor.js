@@ -512,13 +512,6 @@
       (state.saved?.categoryDistribution || []).find(function(row){return row.category===category;})?.mode ||
       (state.saved?.categoryAllocation || []).find(function(row){return row.day===day;})?.mode || 'compact';
   }
-  function categoryStackOrder(state,days,categories){
-    var order=[];
-    days.forEach(function(day){categoryPriorityForDay(state,day,categories).forEach(function(category){
-      if(!order.includes(category))order.push(category);
-    });});
-    return order.concat(categories.filter(function(category){return !order.includes(category);}));
-  }
   function categorySeedDays(state,days,categories){
     if(days.length<2 || categories.length<2)return categories.map(function(){return days[0];});
     var byCategory={};try{byCategory=JSON.parse((document.getElementById('tourn-max-by-category') || {}).value || '{}');}catch(error){}
@@ -652,9 +645,9 @@
       +(state.locked?'':'</details>')+'</article>';
   }
   function categoryStackHtml(state,days,categories){
-    return '<div class="category-grid-priority" aria-label="Ordem das categorias">'+
-      categoryStackOrder(state,days,categories).map(function(category,index){
-        var day=days.find(function(value){return !!categoryRow(state,category,value);}) || days[0];
+    return '<div class="category-grid-priority" aria-label="Categorias por data">'+days.map(function(day){
+      return '<section class="category-grid-day-stack" data-day="'+day+'" ondragover="event.preventDefault()" ondrop="window._categoryGridPriorityDayDrop(event)"><h5>'+esc(formatCategoryDay(day))+'</h5>'+
+        categoryPriorityForDay(state,day,categories).map(function(category){
         var mode=categoryMode(state,category,day),encoded=encodeURIComponent(category);
         return '<div class="category-grid-priority-item" data-category="'+encoded+'" data-day="'+day+'"'+
           ' draggable="'+(!state.locked)+'" tabindex="'+(state.locked?'-1':'0')+'"'+
@@ -665,7 +658,8 @@
           '<input type="checkbox" role="switch" data-category="'+encoded+'" data-day="'+day+'"'+
           ' onchange="window._categoryGridSetCategoryMode(this)" aria-label="Distribuir '+esc(category)+'"'+
           (mode==='spread'?' checked':'')+(state.locked?' disabled':'')+'><span class="toggle-slider"></span></span> Distribuir</label></div>';
-      }).join('')+'</div>';
+      }).join('')+'</section>';
+    }).join('')+'</div>';
   }
   window._categoryAllocationGridHtml=function(options) {
     var state=options.state,days=options.days,categories=options.categories,courtCount=options.courtCount;
@@ -784,20 +778,18 @@
     });
     window._categoryGridRefresh();
   };
-  function applyCategoryStackOrder(order){
+  function applyCategoryStackOrder(orders){
     var state=window._estimatedGameHoursState,days=window._estimatedGameDays?.() || [];
     if(!state || state.locked || !automaticCategoryCourts(state) || !days.length)return;
     var categories=window._getCreateFormCategoryData?.().combinedCategories || [];
-    var counts=days.map(function(day){return categoryPriorityForDay(state,day,categories).length;});
-    var previous=new Map(order.map(function(category){
+    var previous=new Map(categories.map(function(category){
       var day=days.find(function(value){return !!categoryRow(state,category,value);});
       return [category,{day:day,row:day?categoryRow(state,category,day):null}];
     }));
     state.categoryByKey=state.categoryByKey || {};
     state.categoryPriorityByDay=state.categoryPriorityByDay || {};
-    var cursor=0;
-    days.forEach(function(day,index){
-      var assigned=order.slice(cursor,cursor+counts[index]);cursor+=counts[index];
+    days.forEach(function(day){
+      var assigned=orders[day] || [];
       state.categoryPriorityByDay[day]=assigned;
       assigned.forEach(function(category){
         var old=previous.get(category),range=dayRow(state,day);
@@ -813,11 +805,12 @@
     var state=window._estimatedGameHoursState,days=window._estimatedGameDays?.() || [];
     if(!state || state.locked || !automaticCategoryCourts(state))return;
     var categories=window._getCreateFormCategoryData?.().combinedCategories || [];
-    var order=categoryStackOrder(state,days,categories),category=decodeURIComponent(button.dataset.category);
+    var day=button.dataset.day,order=categoryPriorityForDay(state,day,categories),category=decodeURIComponent(button.dataset.category);
     var at=order.indexOf(category),next=at+step;
     if(at<0 || next<0 || next>=order.length)return;
     order[at]=order[next];order[next]=category;
-    applyCategoryStackOrder(order);
+    var orders=Object.fromEntries(days.map(function(value){return [value,value===day?order:categoryPriorityForDay(state,value,categories)];}));
+    applyCategoryStackOrder(orders);
   };
   window._categoryGridPriorityKey=function(event){
     if(event.target!==event.currentTarget || !['ArrowUp','ArrowDown'].includes(event.key))return;
@@ -843,9 +836,25 @@
     var targetCategory=decodeURIComponent(target.dataset.category);
     if(!source?.category || source.category===targetCategory)return;
     var categories=window._getCreateFormCategoryData?.().combinedCategories || [];
-    var order=categoryStackOrder(state,window._estimatedGameDays?.() || [],categories).filter(function(category){return category!==source.category;});
+    var days=window._estimatedGameDays?.() || [],orders=Object.fromEntries(days.map(function(day){
+      return [day,categoryPriorityForDay(state,day,categories).filter(function(category){return category!==source.category;})];
+    }));
+    var order=orders[target.dataset.day];if(!order)return;
     order.splice(order.indexOf(targetCategory),0,source.category);
-    window._categoryGridDragEnd();applyCategoryStackOrder(order);
+    event.stopPropagation?.();window._categoryGridDragEnd();applyCategoryStackOrder(orders);
+  };
+  window._categoryGridPriorityDayDrop=function(event){
+    event.preventDefault();
+    if(event.target.closest?.('.category-grid-priority-item'))return;
+    var state=window._estimatedGameHoursState,source;
+    if(!state || state.locked || !automaticCategoryCourts(state))return;
+    try{source=JSON.parse(event.dataTransfer.getData('text/plain'));}catch(error){return;}
+    var days=window._estimatedGameDays?.() || [],day=event.currentTarget.dataset.day;
+    if(!source?.category || !days.includes(day))return;
+    var categories=window._getCreateFormCategoryData?.().combinedCategories || [];
+    var orders=Object.fromEntries(days.map(function(value){return [value,categoryPriorityForDay(state,value,categories).filter(function(category){return category!==source.category;})];}));
+    orders[day].push(source.category);
+    window._categoryGridDragEnd();applyCategoryStackOrder(orders);
   };
   window._categoryGridPriorityTime=function(input){
     var category=decodeURIComponent(input.dataset.category),day=input.dataset.day;

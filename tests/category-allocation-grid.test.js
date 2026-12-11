@@ -253,7 +253,8 @@ const balancedDocument={documentElement:{lang:'pt-BR'},addEventListener(){},getE
   {value:JSON.stringify(Object.fromEntries(balancedCategories.map((name,index)=>[name,[16,16,32,16,8,16,16][index]])))}:null;}};
 vm.runInNewContext(source,{window:balancedWindow,document:balancedDocument,Date,Set,Array,Object,Number,String,Math,JSON,encodeURIComponent,decodeURIComponent,Intl});
 const balancedHtml=balancedWindow._categoryAllocationGridHtml({categories:balancedCategories,days:['2026-12-19','2026-12-20'],courtCount:6,state:balancedState});
-assert.equal((balancedHtml.match(/class="category-grid-priority"/g)||[]).length,1,'pilha única para todos os dias');
+assert.equal((balancedHtml.match(/class="category-grid-priority"/g)||[]).length,1,'os boxes vêm antes das grades');
+assert.equal((balancedHtml.match(/class="category-grid-day-stack"/g)||[]).length,2,'cada data tem seu box');
 assert.equal((balancedHtml.match(/class="category-grid-priority-item"/g)||[]).length,7);
 assert.doesNotMatch(balancedHtml,/category-grid-priority-item[^>]*>[^<]*<[^>]*>.*?Previsto/);
 assert.equal((balancedHtml.match(/class="category-grid-day"/g)||[]).length,2,'as duas grades ficam abaixo da pilha');

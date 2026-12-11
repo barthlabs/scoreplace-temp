@@ -1,4 +1,4 @@
-// 2.7.173 — A agenda automática usa uma única pilha compacta de categorias, cada card só com nome e toggle Concentrar/Distribuir. A grade dos dois dias fica abaixo; reordenar a pilha ou mover um bloco entre dias atualiza a mesma agenda. A divisão inicial aproxima a carga dos dias conforme o tamanho das categorias.
+// 2.7.173 — A agenda automática usa um box por data com categorias empilhadas, cada card só com nome e toggle Concentrar/Distribuir. As grades dos dias ficam abaixo; mover um card entre os boxes ou um bloco entre grades atualiza a mesma agenda. A divisão inicial aproxima a carga dos dias conforme o tamanho das categorias.
 // 2.7.172 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.172 — Na prévia da agenda automática, os toggles Concentrar da lista prevalecem sobre políticas antigas salvas: quatro grupos da primeira categoria usam quatro quadras, e a seguinte usa as duas restantes. As datas da grade seguem o idioma da página; a renderização também funciona em ambientes de teste sem DOM completo.
 // 2.7.171 — Atualização consolidada de produção com as correções validadas desde a última publicação.

@@ -105,7 +105,9 @@
 .category-grid-allocation select { max-width:230px; padding:6px; }
 .category-grid-automatic .category-grid-days { display:block; overflow-x:visible; }
 .category-grid-automatic .category-grid-day { min-width:0; margin-bottom:22px; }
-.category-grid-automatic .category-grid-priority { display:grid; gap:6px; width:min(100%,520px); margin:0 0 16px; padding:0; overflow:visible; }
+.category-grid-automatic .category-grid-priority { display:grid; gap:12px; width:min(100%,520px); margin:0 0 16px; padding:0; overflow:visible; }
+.category-grid-automatic .category-grid-day-stack { display:grid; gap:6px; min-height:70px; padding:10px; border:1px solid var(--border-color); border-radius:10px; background:var(--bg-card); }
+.category-grid-automatic .category-grid-day-stack h5 { margin:0 0 2px; }
 .category-grid-automatic .category-grid-priority-item { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; min-height:44px; padding:7px 10px; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-dark); cursor:grab; }
 .category-grid-automatic .category-grid-priority-item:active { cursor:grabbing; }
 .category-grid-automatic .category-grid-priority-item:focus-visible { outline:2px solid var(--primary-color); outline-offset:2px; }
