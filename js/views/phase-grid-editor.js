@@ -494,7 +494,7 @@
   function formatCategoryDay(value) {
     var parts=/^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
     if(!parts)return value;
-    var locale=document.documentElement.lang || navigator.language || 'pt-BR';
+    var locale=document.documentElement?.lang || window.navigator?.language || 'pt-BR';
     return new Intl.DateTimeFormat(locale,{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'})
       .format(new Date(Date.UTC(Number(parts[1]),Number(parts[2])-1,Number(parts[3]))));
   }
