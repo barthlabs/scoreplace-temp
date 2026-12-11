@@ -2,14 +2,14 @@
   "schema": 1,
   "entries": {
     "drawRound": {
-      "backendCommit": "70f382ba662fcb7ba275c733e31cb789bd2814f4",
-      "deployedAt": "2026-12-10T23:03:23.818Z",
+      "backendCommit": "44771308c2cac9ff134ec0aa16c204987a9e50dc",
+      "deployedAt": "2026-12-11T00:17:17.788Z",
       "result": "success",
       "mode": "only"
     },
     "updateTournamentConfiguration": {
-      "backendCommit": "70f382ba662fcb7ba275c733e31cb789bd2814f4",
-      "deployedAt": "2026-12-10T23:03:23.818Z",
+      "backendCommit": "44771308c2cac9ff134ec0aa16c204987a9e50dc",
+      "deployedAt": "2026-12-11T00:17:17.788Z",
       "result": "success",
       "mode": "only"
     },
@@ -38,8 +38,8 @@
       "mode": "only"
     },
     "createTournament": {
-      "backendCommit": "70f382ba662fcb7ba275c733e31cb789bd2814f4",
-      "deployedAt": "2026-12-10T23:03:23.818Z",
+      "backendCommit": "44771308c2cac9ff134ec0aa16c204987a9e50dc",
+      "deployedAt": "2026-12-11T00:17:17.788Z",
       "result": "success",
       "mode": "only"
     },
