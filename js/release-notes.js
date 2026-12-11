@@ -1,4 +1,5 @@
 // 2.7.172 — Atualização consolidada de produção com as correções validadas desde a última publicação.
+// 2.7.172 — Na prévia da agenda automática, os toggles Concentrar da lista prevalecem sobre políticas antigas salvas: quatro grupos da primeira categoria usam quatro quadras, e a seguinte usa as duas restantes. As datas da grade seguem o idioma da página; a renderização também funciona em ambientes de teste sem DOM completo.
 // 2.7.171 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // Próximo corte web — Ao editar uma agenda anterior, as categorias passam a aparecer empilhadas por dia e a preencher a grade automaticamente. A lista mostra o horário previsto; o interruptor Concentrar/Distribuir recalcula os jogos, e mover um bloco na grade atualiza a ordem da lista.
 // 2.7.170 — Atualização consolidada de produção com as correções validadas desde a última publicação.
