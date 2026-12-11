@@ -1,3 +1,4 @@
+// 2.7.179 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.178 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.177 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.176 — A ficha de grupos formados mostra categorias com quartetos Rei/Rainha em cards de classificação e inscritos ainda sem grupo, preservando a ordem inicial até gerar jogos. A escolha de sorteio conserva os cards individuais.
