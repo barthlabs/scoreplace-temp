@@ -176,8 +176,8 @@
       "mode": "only"
     },
     "closeRound": {
-      "backendCommit": "0b34a2815f35d8095f520f5d8a2c740945ecd3b1",
-      "deployedAt": "2026-12-08T18:12:16.437Z",
+      "backendCommit": "a93e13e1c9c118ea978ad9915cab6dd079df6a09",
+      "deployedAt": "2026-12-11T14:21:28.615Z",
       "result": "success",
       "mode": "only"
     },
@@ -452,8 +452,8 @@
       "mode": "only"
     },
     "reconcileBracket": {
-      "backendCommit": "6410b40509a3dfa235f67d26a349c1429da8c998",
-      "deployedAt": "2026-11-26T20:33:55.871Z",
+      "backendCommit": "a93e13e1c9c118ea978ad9915cab6dd079df6a09",
+      "deployedAt": "2026-12-11T14:21:28.615Z",
       "result": "success",
       "mode": "only"
     },
