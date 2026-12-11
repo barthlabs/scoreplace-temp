@@ -33,6 +33,29 @@ const automatic=structuredClone(t);
 Object.assign(automatic.scheduleWindow,{mode:'organizer',autoCourtPriority:true,
   categoryPriority:[{day,categories:['Diamante','Ouro','Prata']}],categoryAllocation:[{day,mode:'spread'}]});
 assert.equal(validate(automatic,HttpsError).length,3,'prioridade e repartição automática chegam ao servidor');
+const capped=structuredClone(automatic);
+capped.scheduleWindow.categoryCourtLimits=[{category:'Diamante',maxCourts:1}];
+assert.equal(validate(capped,HttpsError).length,3,'limite por categoria aceita subconjunto');
+const singleCourt=structuredClone(capped);singleCourt.courtCount=1;
+assert.equal(validate(singleCourt,HttpsError).length,3,'teto de simultaneidade aceita uma quadra');
+for(const total of [undefined,0,129,1.5]) {
+  const invalid=structuredClone(capped);invalid.courtCount=total;
+  assert.throws(()=>validate(invalid,HttpsError),/Limite de quadras por categoria inválido/);
+}
+const maxCourt=structuredClone(capped);maxCourt.courtCount=128;
+assert.equal(validate(maxCourt,HttpsError).length,3);
+maxCourt.courtCount=129;
+assert.throws(()=>validate(maxCourt,HttpsError),/Limite de quadras por categoria inválido/);
+for(const row of [{category:'Outra',maxCourts:1},{category:'Diamante',maxCourts:0},
+  {category:'Diamante',maxCourts:3},{category:'Diamante',maxCourts:1.5}]) {
+  const invalid=structuredClone(capped);invalid.scheduleWindow.categoryCourtLimits=[row];
+  assert.throws(()=>validate(invalid,HttpsError),/Limite de quadras por categoria inválido/);
+}
+const noWindows=structuredClone(capped);delete noWindows.scheduleWindow.categoryWindows;
+assert.equal(validate(noWindows,HttpsError).length,0,'limite vale mesmo sem janelas de categoria');
+const participantLimits=structuredClone(capped);participantLimits.scheduleWindow.mode='participants';
+assert.throws(()=>validate(participantLimits,HttpsError),/grade fixa/);
+
 for(const allocation of [[{day,mode:'wrong'}],[{day,mode:'compact'},{day,mode:'spread'}],
   [{day:'2026-11-14',mode:'spread'}]]) {
   const invalid=structuredClone(automatic);invalid.scheduleWindow.categoryAllocation=allocation;

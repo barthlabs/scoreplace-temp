@@ -2048,8 +2048,12 @@ function _bracketStandingTileHtml(t, group, options) {
   var completed = Array.from(rounds.values()).filter(function(items) {
     return items.every(function(match) { return !!(match.winner || match.isBye || match.isSitOut); });
   }).length;
-  var label = /^Grupo\s+/i.test(group.label || '') ? group.label : 'Grupo ' + (group.label || '');
+  var label = initial ? String(group.label || '') : (/^Grupo\s+/i.test(group.label || '') ? group.label : 'Grupo ' + (group.label || ''));
   var metric = {
+    vitorias:['V',function(row){return row.wins;}],
+    pontos:['Pontos',function(row){return row.points != null ? row.points : (row.wins || 0)*3;}],
+    saldo_games:['Saldo games',function(row){return (row.gamesWon || 0)-(row.gamesLost || 0);}],
+    aproveitamento:['%',function(row){return Math.round(100*(Number(row.winRate)||0))+'%';}],
     pontos_avancados:['PA',function(row){return row.points;}],
     saldo_pontos:['Saldo pontos',function(row){return (row.pointsFor || 0)-(row.pointsAgainst || 0);}],
     saldo_sets:['Saldo sets',function(row){return (row.setsWon || 0)-(row.setsLost || 0);}],
@@ -2063,30 +2067,24 @@ function _bracketStandingTileHtml(t, group, options) {
     buchholz:['Buchholz',function(row){return row.buchholz;}],
     sonneborn_berger:['Sonneborn-Berger',function(row){return row.sonnebornBerger;}]
   };
-  var base = new Set(['vitorias','saldo_games','aproveitamento']);
-  var extra = (Array.isArray(t.tiebreakers) ? t.tiebreakers : []).filter(function(key,index,all) {
-    return all.indexOf(key) === index && !base.has(key) && metric[key] && (key !== 'pontos_avancados' || !!t.advancedScoring?.enabled);
-  });
-  if (t.advancedScoring?.enabled && !extra.includes('pontos_avancados')) extra.unshift('pontos_avancados');
+  var primary = t.rankingPrimary === 'games_diff' ? 'saldo_games' : t.rankingPrimary === 'wins' ? 'vitorias' : 'pontos_avancados';
+  if (primary === 'pontos_avancados' && !t.advancedScoring?.enabled) primary='pontos';
+  var configured=Array.isArray(t.tiebreakers) ? t.tiebreakers : ['saldo_games','aproveitamento'];
+  var ordered=[primary].concat(configured).filter(function(key,index,all){return all.indexOf(key)===index;});
+  var numeric=ordered.filter(function(key){return key!=='vitorias' && metric[key] && (key!=='pontos_avancados' || !!t.advancedScoring?.enabled);});
   var nonNumeric = {confronto_direto:'Confronto direto',sorteio:'Sorteio de desempate',antiguidade:'Antiguidade',juventude:'Juventude'};
-  var notes = (Array.isArray(t.tiebreakers) ? t.tiebreakers : []).filter(function(key) { return !base.has(key) && !metric[key]; }).map(function(key) {
-    return nonNumeric[key] || ('Critério não exibido: ' + key);
-  });
+  var notes = ordered.filter(function(key){return !metric[key];}).map(function(key){return nonNumeric[key] || ('Critério não exibido: '+key);});
   return '<article class="sp-operations-standing-tile'+(initial?' sp-formed-group-tile':'')+'" aria-label="'+safe(group.category+' · '+label)+'">'+
     '<div class="sp-operations-standing-tile-head"><strong>'+safe(initial?label:group.category+' · '+label)+'</strong><small>'+
     (initial?'Ordem inicial · jogos pendentes':completed+'/'+rounds.size+' rodadas')+'</small></div>'+
     '<div class="sp-formed-group-table-scroll"><table><thead><tr><th title="'+(initial?'Lugar atribuído no grupo':'Posição na classificação')+'">#</th><th>Atleta</th>'+
-    '<th title="Vitórias">V</th><th title="Derrotas">D</th><th title="Games vencidos menos games perdidos">Saldo</th><th title="Percentual de games vencidos">%</th>'+
-    extra.map(function(key){return '<th title="'+safe(metric[key][0])+'">'+safe(metric[key][0])+'</th>';}).join('')+
+    '<th title="Vitórias">V</th><th title="Derrotas">D</th>'+
+    numeric.map(function(key){return '<th title="'+safe(metric[key][0])+'">'+safe(metric[key][0])+'</th>';}).join('')+
     '</tr></thead><tbody>'+rows.map(function(row,index) {
-      var won=Number(row.gamesWon != null ? row.gamesWon : row.pointsFor) || 0;
-      var lost=Number(row.gamesLost != null ? row.gamesLost : row.pointsAgainst) || 0;
-      var diff=won-lost, rate=won+lost ? Math.round(100*won/(won+lost)) : 0;
       return '<tr><td>'+(index+1)+'º</td><td title="'+safe(row.name||'')+'">'+safe(row.name||'')+'</td>'+
         '<td class="sp-standing-victories">'+(row._empty?'—':Number(row.wins)||0)+'</td>'+
         '<td class="sp-standing-defeats">'+(row._empty?'—':Number(row.losses)||0)+'</td>'+
-        '<td>'+(row._empty?'—':(diff>0?'+':'')+diff)+'</td><td>'+(row._empty?'—':rate+'%')+'</td>'+
-        extra.map(function(key){var value=row._empty ? null : metric[key][1](row);return '<td title="'+safe(metric[key][0])+'">'+safe(value==null?'—':value)+'</td>';}).join('')+'</tr>';
+        numeric.map(function(key){var value=row._empty ? null : metric[key][1](row);return '<td title="'+safe(metric[key][0])+'">'+safe(value==null?'—':value)+'</td>';}).join('')+'</tr>';
     }).join('')+'</tbody></table></div>'+
     (notes.length?'<p class="sp-formed-group-notes">Critérios adicionais: '+notes.map(safe).join(', ')+'</p>':'')+'</article>';
 }
@@ -2118,7 +2116,7 @@ window._renderFormedOpeningGroupsHtml = function(t) {
       return '<section class="sp-formed-category" aria-label="'+safe(category)+'"><h4>'+safe(category)+
         '<span>'+groups.length+' '+(groups.length===1?'grupo':'grupos')+'</span></h4>'+
         (groups.length?'<div class="sp-formed-category-groups">'+groups.map(function(names,index){
-          return _bracketStandingTileHtml(t,{category:category,label:'Grupo '+window._groupLetter(index),players:Array.isArray(names)?names:[],matches:[]},{initial:true});
+          return _bracketStandingTileHtml(t,{category:category,label:t.officialGroupNamesByCategory?.[category]?.[index] || 'Grupo '+window._groupLetter(index),players:Array.isArray(names)?names:[],matches:[]},{initial:true});
         }).join('')+'</div>':'<p>Grupos ainda não definidos nesta categoria.</p>')+
         (ungrouped.length?'<div class="sp-formed-ungrouped"><strong>Sem grupo · '+ungrouped.length+'</strong><ul>'+
           ungrouped.map(function(name){return '<li>'+safe(name)+'</li>';}).join('')+'</ul></div>':'')+'</section>';

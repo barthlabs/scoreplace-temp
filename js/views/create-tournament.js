@@ -603,7 +603,7 @@ window._readEstimatedGameHours = function () {
       (state.saved?.categoryCourtLimits || []).find(function(row){return row.category===category;})?.maxCourts;
     return value===undefined ? [] : [{category:category,maxCourts:Number(value)}];
   }) : [];
-  if(categoryCourtLimits.some(function(row){return !Number.isSafeInteger(row.maxCourts) || row.maxCourts<1 || row.maxCourts>courtCount;}))
+  if(categoryCourtLimits.some(function(row){return !Number.isSafeInteger(row.maxCourts) || row.maxCourts<1 || row.maxCourts>courtCount || !Number.isSafeInteger(courtCount) || courtCount<1 || courtCount>128;}))
     return {error:'Revise o limite de quadras das categorias.'};
   var categoryCourts=cats.flatMap(function(cat){return days.flatMap(function(day){
     var key=cat+'\u0000'+day,selected=Object.prototype.hasOwnProperty.call(state.courtsByKey || {},key) ?

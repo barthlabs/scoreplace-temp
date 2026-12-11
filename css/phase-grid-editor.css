@@ -184,6 +184,8 @@
 .sp-og-pool,.sp-og-group{border:1px solid var(--border-color,#93c5fd);border-radius:12px;padding:12px;background:rgba(255,255,255,.06)}
 .sp-og-pool-list,.sp-og-group{display:flex;flex-direction:column;gap:8px}.sp-og-pool-list{margin-top:12px}
 .sp-og-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-content:start}
+.sp-og-group [data-group-name]{width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid rgba(255,255,255,.4);border-radius:7px;background:rgba(0,0,0,.14);color:inherit;font:inherit;font-weight:700}
+.sp-og-group [data-group-name]:focus-visible{outline:2px solid #ffd166;outline-offset:2px}
 .sp-og-person{width:100%;min-height:40px;padding:8px 10px;text-align:left;border:1px solid rgba(255,255,255,.35);border-radius:8px;color:inherit;background:rgba(255,255,255,.12);cursor:grab;font:inherit}
 .sp-og-person:hover,.sp-og-person.is-selected{outline:2px solid #ffd166}.sp-og-person:active{cursor:grabbing}
 .sp-og-person.is-missing{border-color:#f97373;color:#ffe1e1}.sp-og-person span{opacity:.65}

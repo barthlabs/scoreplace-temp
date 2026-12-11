@@ -22,7 +22,7 @@ const {chromium} = require('@playwright/test');
         fmt2:{eliminatoria:{openingGroupSource:'formed'}},
         participants:[{name:'Nina',category:'Fem A'},{name:'Ana',category:'Fem A'}],
         officialGroupsByCategory:{'Fem A':[['Ana','Bea','Cris','Duda'],['Eva','Fabi','Gabi','<img id="xss">']],
-          'Masc B':[['Ivo','João','Kai']]},tiebreakers:['saldo_games','confronto_direto']};
+          'Masc B':[['Ivo','João','Kai']]},officialGroupNamesByCategory:{'Fem A':['Grupo 1','Chave Azul']},tiebreakers:['saldo_games','confronto_direto']};
       const before = JSON.stringify(t);
       document.getElementById('view').innerHTML = window._renderFormedOpeningGroupsHtml(t);
       const after = JSON.stringify(t);
@@ -34,9 +34,17 @@ const {chromium} = require('@playwright/test');
       const names = [...first.querySelectorAll('tbody tr td:nth-child(2)')].map(el => el.textContent);
       const metrics = [...first.querySelectorAll('tbody tr:first-child td')].map(el => el.textContent);
       const incomplete = sections[1].querySelector('.sp-formed-group-tile');
+      t.rankingPrimary='wins';t.tiebreakers=['aproveitamento','saldo_games'];
+      view.innerHTML=window._renderFormedOpeningGroupsHtml(t);
+      const revisedHeadings=[...view.querySelector('.sp-formed-group-tile').querySelectorAll('th')].map(el=>el.textContent);
+      delete t.officialGroupNamesByCategory;
+      view.innerHTML=window._renderFormedOpeningGroupsHtml(t);
+      const fallbackTitle=view.querySelector('.sp-formed-group-tile strong').textContent;
       const legacy = {camisOfficialGroups:{'Fem A':[['Um','Dois','Três','Quatro']]}};
-      return {before,after,titles,counts,names,metrics,
+      return {before,after,titles,counts,names,metrics,revisedHeadings,fallbackTitle,
         headings:[...first.querySelectorAll('th')].map(el => el.textContent),
+        groupTitle:first.querySelector('strong').textContent,
+        secondGroupTitle:sections[0].querySelectorAll('.sp-formed-group-tile strong')[1].textContent,
         note:first.querySelector('.sp-formed-group-notes')?.textContent,
         ungrouped:sections[0].querySelector('.sp-formed-ungrouped')?.textContent,
         xss:!!view.querySelector('#xss'),
@@ -51,8 +59,12 @@ const {chromium} = require('@playwright/test');
     assert.deepEqual(result.counts,[2,1]);
     assert.match(result.titles[0],/Fem A/);
     assert.deepEqual(result.names,['Ana','Bea','Cris','Duda']);
-    assert.deepEqual(result.headings.slice(0,6),['#','Atleta','V','D','Saldo','%']);
-    assert.deepEqual(result.metrics.slice(2,6),['0','0','0','0%']);
+    assert.deepEqual(result.headings,['#','Atleta','V','D','Pontos','Saldo games']);
+    assert.equal(result.groupTitle,'Grupo 1');
+    assert.equal(result.secondGroupTitle,'Chave Azul');
+    assert.equal(result.fallbackTitle,'Grupo A');
+    assert.deepEqual(result.revisedHeadings,['#','Atleta','V','D','%','Saldo games']);
+    assert.deepEqual(result.metrics.slice(2),['0','0','0','0']);
     assert.match(result.note,/Confronto direto/);
     assert.match(result.ungrouped,/Sem grupo · 1/);
     assert.match(result.ungrouped,/Nina/);

@@ -34,13 +34,29 @@ const invalid = { ...t, rounds:[], matches:[], officialGroupsByCategory:{ ...off
 assert.throws(() => W._generateReiRainhaRoundForPlayers(invalid, 'Categoria A', 1, {ts:1,rnd:() => .5}),
   /officialGroupsByCategory do torneio cult-new-tournament.*divergem das inscrições/,
   'um elenco oficial divergente é bloqueado com a origem do erro');
-const formed={...t,rounds:[],matches:[],fmt2:{eliminatoria:{openingGroupSource:'formed'}}};
+const formed={...t,rounds:[],matches:[],officialGroupNamesByCategory:{'Categoria A':Array.from({length:6},(_,i)=>'Grupo '+(i+1))},fmt2:{eliminatoria:{openingGroupSource:'formed'}}};
 W._generateReiRainhaRoundForPlayers(formed,'Categoria A',1,{ts:1,rnd:() => .5});
+assert.equal(formed.rounds.flatMap(round=>round.monarchGroups || [])[0].name,'R1 Grupo 1');
 assert.deepEqual(formed.rounds.flatMap(round=>round.monarchGroups || []).map(group=>Array.from(group.players || [])),official['Categoria A'],
-  'a escolha grupos formados preserva integrantes e ordem dos confrontos oficiais');
+  'a escolha grupos formados preserva os integrantes oficiais');
+const sequence=seed=>{const next={...formed,rounds:[],matches:[]};W._generateReiRainhaRoundForPlayers(next,'Categoria A',1,{ts:1,rnd:()=>seed});return Array.from(next.rounds.flatMap(round=>round.monarchGroups || [])[0].matches,m=>m.p1);};
+assert.deepEqual(sequence(.1),sequence(.1),'mesma fonte aleatória reproduz a ordem');
+assert.notDeepEqual(sequence(.1),sequence(.9),'fontes distintas podem mudar a ordem sem trocar o quarteto');
 assert.throws(()=>W._generateReiRainhaRoundForPlayers({...formed,rounds:[],matches:[],officialGroupsByCategory:{}},'Categoria A',1,{ts:1,rnd:() => .5}),
   /Cadastre os grupos oficiais da categoria Categoria A/,
   'grupos formados não caem silenciosamente em sorteio quando o elenco falta');
+const quartet=['Ana','Bea','Cris','Duda'];
+const expectedPartners=['Ana / Bea','Ana / Cris','Ana / Duda'];
+const base=W._buildMonarchGroup({roundNum:1,roundIndex:0,gi:0,players:quartet,category:'Categoria A',ts:1});
+assert.deepEqual(Array.from(base.matches,m=>m.p1),expectedPartners,'sem rnd mantém a ordem histórica');
+const shuffled=W._buildMonarchGroup({roundNum:1,roundIndex:0,gi:0,players:quartet,
+  category:'Categoria A',ts:1,groupName:'Grupo 1',rnd:()=>0});
+assert.deepEqual(Array.from(shuffled.players),quartet,'o sorteio não altera integrantes');
+assert.deepEqual(new Set(Array.from(shuffled.matches,m=>m.p1)),new Set(expectedPartners),'cada parceria acontece uma vez');
+assert.notDeepEqual(Array.from(shuffled.matches,m=>m.p1),Array.from(base.matches,m=>m.p1),'ordem dos confrontos muda');
+assert.equal(shuffled.name,'R1 Grupo 1');
+assert.deepEqual(Array.from(shuffled.matches,m=>m.label),[1,2,3].map(n=>'R1 Grupo 1 • Jogo '+n+' (Categoria A)'));
+assert.deepEqual(Array.from(shuffled.matches,m=>m.id.match(/-([0-2])-Categoria_A-/)?.[1]),['0','1','2']);
 const draw={...t,rounds:[],matches:[],fmt2:{eliminatoria:{openingGroupSource:'draw'}}};
 W._generateReiRainhaRoundForPlayers(draw,'Categoria A',1,{ts:1,rnd:() => .5});
 assert.notDeepEqual(draw.rounds.flatMap(round=>round.monarchGroups || []).map(group=>Array.from(group.players || [])),official['Categoria A'],

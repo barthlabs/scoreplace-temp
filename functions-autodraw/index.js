@@ -6322,7 +6322,7 @@ const _CAMPOS_CONFIG_TORNEIO = new Set([
   'politicaDaChave',
   'phase1Name','rankingPrimary','tiebreakers','tiebreakersExcluded','advancedScoring','tvLayout','tvScreens','tvActiveScreen','tvRotation','genderCategories',
   'skillCategories','ageCategories','customCategories','combinedCategories','excludedCategories','rigor','rigorRequire',
-  'fmt2','phases','officialGroupsByCategory'
+  'fmt2','phases','officialGroupsByCategory','officialGroupNamesByCategory'
 ]);
 /* ⛔ `roundBounds` NÃO É ESTRUTURA — É CALENDÁRIO. Relato do dono (12/set/2026, Confra com a
  * Fase 2 rodando): _"não consigo salvar alterações nas datas"_, e a recusa — depois de passar a
@@ -6603,6 +6603,15 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
       if (new Set(names).size!==names.length) throw new HttpsError('invalid-argument','Um inscrito aparece em dois grupos da mesma categoria.');
     });
   }
+  if (Object.hasOwn(patch, 'officialGroupNamesByCategory')) {
+    const names=patch.officialGroupNamesByCategory;
+    if (!names || typeof names!=='object' || Array.isArray(names) || Object.keys(names).length>128 ||
+        Object.entries(names).some(([category,rows])=>
+          !category || category.length>160 || !Array.isArray(rows) || rows.length>128 ||
+          rows.some(name=>typeof name!=='string' || !name.trim() || name.trim().length>48 || /[\x00-\x1f\x7f]/.test(name)) ||
+          new Set(rows.map(name=>name.trim().normalize('NFKC').toLocaleLowerCase('pt-BR'))).size!==rows.length))
+      throw new HttpsError('invalid-argument','Nomes dos grupos inválidos.');
+  }
   if (patch.teamCompetition && Object.hasOwn(patch.teamCompetition, 'rankingDecisionVersion')) {
     const decision = patch.teamCompetition;
     if (decision.rankingDecisionVersion !== 1 || decision.enabled !== true ||
@@ -6859,6 +6868,15 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
     if (hasDraw && Object.hasOwn(patch,'officialGroupsByCategory') &&
         !_configAtiva.igual(t.officialGroupsByCategory || t.camisOfficialGroups || {},patch.officialGroupsByCategory))
       throw new HttpsError('failed-precondition','Os grupos ficam fixados após gerar os jogos.');
+    if (hasDraw && Object.hasOwn(patch,'officialGroupNamesByCategory') &&
+        !_configAtiva.igual(t.officialGroupNamesByCategory || {},patch.officialGroupNamesByCategory))
+      throw new HttpsError('failed-precondition','Os nomes dos grupos ficam fixados após gerar os jogos.');
+    if (Object.hasOwn(patch,'officialGroupNamesByCategory')) {
+      const groups=patch.officialGroupsByCategory || t.officialGroupsByCategory || t.camisOfficialGroups || {};
+      if (Object.entries(patch.officialGroupNamesByCategory).some(([category,names])=>
+          !Array.isArray(groups[category]) || groups[category].length!==names.length))
+        throw new HttpsError('invalid-argument','Os nomes não correspondem aos grupos formados.');
+    }
     if (!hasDraw && Object.hasOwn(patch,'officialGroupsByCategory')) {
       const previous=t.officialGroupsByCategory || t.camisOfficialGroups || {};
       const identity=name=>String(name||'').trim().normalize('NFKC').toLocaleLowerCase('pt-BR');
@@ -6916,6 +6934,7 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
       const existingAutoCourtPriority = t.scheduleWindow?.autoCourtPriority === true;
       const existingCategoryPriority = t.scheduleWindow?.categoryPriority || [];
       const existingCategoryAllocation = t.scheduleWindow?.categoryAllocation || [];
+      const existingCategoryCourtLimits = t.scheduleWindow?.categoryCourtLimits || [];
       const daysChanged = patch.scheduleWindow !== undefined &&
         patch.scheduleWindow.days !== undefined &&
         !_configAtiva.igual((t.scheduleWindow && t.scheduleWindow.days) || [], patch.scheduleWindow.days);
@@ -7033,7 +7052,8 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
         categoryDistribution:existingCategoryDistribution,categoryTimingGroups:existingCategoryTimingGroups,
         categoryTimingOrders:existingCategoryTimingOrders,categoryCourts:existingCategoryCourts,
         categoryOpenings:existingCategoryOpenings,autoCourtPriority:existingAutoCourtPriority,
-        categoryPriority:existingCategoryPriority,categoryAllocation:existingCategoryAllocation };
+        categoryPriority:existingCategoryPriority,categoryAllocation:existingCategoryAllocation,
+        categoryCourtLimits:existingCategoryCourtLimits };
       const newWindowForCompare = { days: (validatedWindow && validatedWindow.days) || [], categoryWindows: (validatedWindow && validatedWindow.categoryWindows) || [],
         categoryDistribution:(validatedWindow && validatedWindow.categoryDistribution) || [],
         categoryTimingGroups:(validatedWindow && validatedWindow.categoryTimingGroups) || [],
@@ -7041,7 +7061,8 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
         categoryCourts:(validatedWindow && validatedWindow.categoryCourts) || [],
         categoryOpenings:(validatedWindow && validatedWindow.categoryOpenings) || [],
         autoCourtPriority:validatedWindow?.autoCourtPriority === true,
-        categoryPriority:validatedWindow?.categoryPriority || [],categoryAllocation:validatedWindow?.categoryAllocation || [] };
+        categoryPriority:validatedWindow?.categoryPriority || [],categoryAllocation:validatedWindow?.categoryAllocation || [],
+        categoryCourtLimits:validatedWindow?.categoryCourtLimits || [] };
       if (hasDraw && patch.scheduleWindow !== undefined && !_configAtiva.igual(oldWindowForCompare, newWindowForCompare)) {
         throw new HttpsError('failed-precondition', 'Horários de jogos já publicados não podem mudar depois do sorteio.');
       }
@@ -7058,7 +7079,7 @@ exports.updateTournamentConfiguration = onCall({ timeoutSeconds:540, memory:'512
         const knownPatch = Object.keys(patch.scheduleWindow).every((key) =>
           key === 'version' || key === 'days' || key === 'categoryWindows' || key === 'categoryDistribution' ||
           key === 'categoryTimingGroups' || key === 'categoryTimingOrders' || key === 'categoryCourts' || key === 'categoryOpenings' ||
-          key === 'autoCourtPriority' || key === 'categoryPriority' || key === 'categoryAllocation');
+          key === 'autoCourtPriority' || key === 'categoryPriority' || key === 'categoryAllocation' || key === 'categoryCourtLimits');
         const sameVersion = patch.scheduleWindow.version === undefined ||
           (existingSchedule && patch.scheduleWindow.version === existingSchedule.version) ||
           (existingSchedule && existingSchedule.version === undefined && patch.scheduleWindow.version === 1);

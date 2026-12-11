@@ -75,10 +75,26 @@ async function run() {
   assert.deepEqual(stored.scheduleWindow.categoryPriority,automatic.categoryPriority);
   assert.deepEqual(stored.scheduleWindow.categoryAllocation,automatic.categoryAllocation);
   assert.deepEqual(stored.scheduleWindow.categoryDistribution,automatic.categoryDistribution);
+  const withLimit={...automatic,categoryCourtLimits:[{category:categories[0],maxCourts:6}],interleavedPlan:assignedAutomatic.plan};
+  await invoke('updateTournamentConfiguration',{tournamentId:id,patch:{scheduleWindow:withLimit}});
+  stored=await fresh();
+  assert.deepEqual(stored.scheduleWindow.categoryCourtLimits,withLimit.categoryCourtLimits);
+  const changedTies=Array.isArray(stored.tiebreakers) ? stored.tiebreakers.slice().reverse() : ['saldo_games'];
+  await invoke('updateTournamentConfiguration',{tournamentId:id,patch:{tiebreakers:changedTies,scheduleWindow:withLimit}});
+  stored=await fresh();
+  assert.deepEqual(stored.tiebreakers,Array.from(new Set(changedTies.concat('sorteio'))),'desempates salvam com limite de quadras já persistido');
+  assert.deepEqual(stored.scheduleWindow.categoryCourtLimits,withLimit.categoryCourtLimits);
+  for(const count of [0,129,1.5]) {
+    const before=JSON.stringify(await fresh());
+    await assert.rejects(invoke('updateTournamentConfiguration',{tournamentId:id,
+      patch:{courtCount:count,scheduleWindow:withLimit}}),{code:'invalid-argument'});
+    assert.equal(JSON.stringify(await fresh()),before,'patch inválido não grava alterações');
+  }
+
   await assert.rejects(invoke('updateTournamentConfiguration',{tournamentId:id,patch:{scheduleWindow:{...automatic,
     categoryAllocation:[{day:D[0].day,mode:'unknown'}],interleavedPlan:assignedAutomatic.plan}}}),{code:'invalid-argument'});
   await invoke('updateTournamentConfiguration',{tournamentId:id,patch:{scheduleWindow:{...window,
-    autoCourtPriority:false,categoryPriority:[],categoryAllocation:[],categoryDistribution:[],categoryWindows:[]}}});
+    autoCourtPriority:false,categoryPriority:[],categoryAllocation:[],categoryDistribution:[],categoryWindows:[],categoryCourtLimits:[]}}});
   stored=await fresh();
   const updatePlan=plan=>invoke('updateTournamentConfiguration',{tournamentId:id,patch:{scheduleWindow:{...window,interleavedPlan:plan}}});
   const outdated=structuredClone(original.plan);delete outdated.groupAssignments;

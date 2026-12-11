@@ -21,7 +21,7 @@
     var slots=Array.from({length:Math.max(official.length,Math.floor(names.length/4))},function(_,i){
       return Array.from({length:4},function(_,j){return official[i]?.[j]||'';});
     });
-    return {category,names,slots,selected:null};
+    return {category,names,slots,groupNames:Array.from({length:slots.length},function(_,i){return t.officialGroupNamesByCategory?.[category]?.[i] || 'Grupo '+(i+1);}),selected:null};
   }
   function selectedBoard(){return state.boards[state.category] || (state.boards[state.category]=board(state.category));}
   function assigned(b){return new Set(b.slots.flat().filter(Boolean).map(norm));}
@@ -46,6 +46,9 @@
   function status(b) {
     var names=new Set(b.names.map(norm)), used=b.slots.flat().filter(Boolean).map(norm), missing=used.filter(function(name){return !names.has(name);});
     var free=b.names.filter(function(name){return used.indexOf(norm(name))<0;});
+    var labels=b.groupNames.map(function(name){return String(name||'').trim();});
+    if(labels.length!==b.slots.length || labels.some(function(name){return !name || name.length>48;}) ||
+       new Set(labels.map(norm)).size!==labels.length) return 'Revise os nomes dos grupos (até 48 caracteres, sem repetição).';
     if(!b.names.length) return 'Ainda não há inscritos carregados nesta categoria.';
     if(missing.length) return missing.length+' nome(s) dos grupos não constam nas inscrições. Confira os placeholders e as inscrições.';
     if(free.length) return free.length+' inscrito(s) sem grupo.';
@@ -61,7 +64,7 @@
       '<header><div><h2>Grupos formados</h2><p>Arraste os inscritos entre os grupos ou selecione um nome e depois um lugar.</p></div><button type="button" class="btn btn-secondary" data-close="1" aria-label="Fechar">×</button></header>'+
       '<nav aria-label="Categorias">'+state.categories.map(function(cat){return '<button type="button" class="btn btn-sm '+(cat===b.category?'btn-primary':'btn-secondary')+'" data-category="'+safe(cat)+'">'+safe(cat)+'</button>';}).join('')+'</nav>'+
       '<div class="sp-og-main"><section class="sp-og-pool" data-kind="pool"><h3>Sem grupo · '+free.length+'</h3><div class="sp-og-pool-list">'+free.map(function(name,i){return '<button type="button" draggable="'+!locked+'" class="sp-og-person" data-kind="pool" data-slot="'+i+'">'+safe(name)+'</button>';}).join('')+'</div></section>'+
-      '<div class="sp-og-groups">'+b.slots.map(function(group,i){return '<section class="sp-og-group"><h3>Grupo '+(i+1)+'</h3>'+group.map(function(name,j){
+      '<div class="sp-og-groups">'+b.slots.map(function(group,i){return '<section class="sp-og-group"><h3><input type="text" data-group-name="'+i+'" maxlength="48" aria-label="Nome do grupo '+(i+1)+'" value="'+safe(b.groupNames[i])+'"'+(locked?' disabled':'')+'></h3>'+group.map(function(name,j){
         var missing=name && !b.names.some(function(item){return norm(item)===norm(name);});
         return '<button type="button" draggable="'+Boolean(name&&!locked)+'" class="sp-og-person'+(missing?' is-missing':'')+'" data-kind="slot" data-group="'+i+'" data-slot="'+j+'">'+(name?safe(name):'<span>Lugar '+(j+1)+'</span>')+'</button>';
       }).join('')+'</section>';}).join('')+'</div></div>'+
@@ -69,6 +72,7 @@
       '<button type="button" class="btn btn-primary" data-save="1"'+(locked||issue?' disabled':'')+'>Salvar grupos desta categoria</button></footer></div>';
     root.querySelector('[data-close]').onclick=close;
     root.querySelectorAll('[data-category]').forEach(function(el){el.onclick=function(){state.category=el.dataset.category;render();};});
+    root.querySelectorAll('[data-group-name]').forEach(function(el){el.oninput=function(){b.groupNames[Number(el.dataset.groupName)]=el.value;var issue=status(b);root.querySelector('[data-save]').disabled=!!issue;root.querySelector('footer [role=status]').textContent=issue||'Todos os inscritos estão em grupos completos.';};});
     root.querySelectorAll('.sp-og-person').forEach(function(el){
       el.onclick=function(){var pos=position(el);if(locked)return;if(b.selected) move(b,b.selected,pos);else if(el.textContent.trim() && !el.querySelector('span')){b.selected=pos;el.classList.add('is-selected');}};
       el.ondragstart=function(event){if(locked || el.querySelector('span')){event.preventDefault();return;} b.selected=position(el);event.dataTransfer.setData('text/plain','official-group-card');};
@@ -86,7 +90,9 @@
     try {
       var next=Object.assign({},state.t.officialGroupsByCategory||state.t.camisOfficialGroups||{});
       next[b.category]=b.slots.map(function(group){return group.slice();});
-      await window.AppStore.addTournament({id:state.t.id,officialGroupsByCategory:next});
+      var nextNames=Object.assign({},state.t.officialGroupNamesByCategory||{});
+      nextNames[b.category]=b.groupNames.map(function(name){return name.trim();});
+      await window.AppStore.addTournament({id:state.t.id,officialGroupsByCategory:next,officialGroupNamesByCategory:nextNames});
       state.t=window.AppStore.tournaments.find(function(item){return String(item.id)===String(state.t.id);})||state.t;
       if(typeof window._f2OfficialGroupsUpdated==='function')window._f2OfficialGroupsUpdated(next);
       if(typeof window.showNotification==='function')window.showNotification('Grupos salvos',b.category,'success');
