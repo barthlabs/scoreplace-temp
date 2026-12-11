@@ -144,6 +144,8 @@
 .category-grid-block:active { cursor:grabbing; }
 .category-grid-block strong { display:block; font-size:.82rem; line-height:1.15; white-space:normal; overflow-wrap:anywhere; }
 .category-grid-block span { display:block; font-size:.68rem; line-height:1.15; white-space:normal; }
+.category-grid-block-courts { display:flex; align-items:center; gap:5px; width:max-content; max-width:100%; font-size:.68rem; cursor:default; }
+.category-grid-block-courts select { min-width:42px; padding:2px 4px; border:1px solid rgba(255,255,255,.7); border-radius:4px; background:var(--bg-dark); color:var(--text-main); font:inherit; cursor:pointer; }
 .category-grid-block-elimination { background:hsl(var(--grid-hue) 51% 42%); border-color:hsl(var(--grid-hue) 87% 82%); }
 .category-grid-block-remove { --cx-size:20px; position:absolute; top:4px; right:4px; }
 .category-grid-phases { display:grid; gap:4px; margin:6px 0; }

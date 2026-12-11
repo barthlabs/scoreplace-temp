@@ -159,6 +159,19 @@ if (require.main===module) {
     tile.category===category && tile.kind==='groups' && tile.startTime==='09:00').length),[4,2],
     'concentrar dá o máximo de quadras à primeira categoria e preenche a sobra com a segunda');
   G.assertPlan(concentrated,concentratedPlan.plan,[directDay],w);
+  const limited=structuredClone(concentrated);
+  limited.scheduleWindow.categoryWindows.find(row=>row.category==='Segunda').startTime='12:00';
+  limited.scheduleWindow.categoryCourtLimits=[{category:'Segunda',maxCourts:2}];
+  const limitedPlan=G.suggestProjected(limited,[directDay],w);
+  assert(!limitedPlan.error,limitedPlan.error);
+  const limitedGroups=limitedPlan.tiles.filter(tile=>tile.category==='Segunda' && tile.kind==='groups');
+  assert.equal(limitedGroups.filter(tile=>tile.startTime==='12:00').length,2,
+    'o início ajustado coloca dois grupos da categoria ao meio-dia');
+  assert.equal(Math.max(...limitedGroups.map(tile=>G.minutes(tile.startTime)+tile.duration)),890,
+    'doze jogos em duas quadras duram 170 minutos e terminam às 14:50');
+  G.assertPlan(limited,limitedPlan.plan,[directDay],w);
+  assert.throws(()=>G.assertPlan(limited,concentratedPlan.plan,[directDay],w),/desatualizada/,
+    'alterar o teto de quadras invalida a proposta anterior');
   const balanced=structuredClone(concentrated);
   balanced.scheduleWindow.categoryAllocation[0].mode='spread';
   const balancedPlan=G.suggestProjected(balanced,[directDay],w);

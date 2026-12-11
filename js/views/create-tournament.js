@@ -530,7 +530,7 @@ window._readEstimatedGameHours = function () {
     // Um documento legado sem modo poderia ainda gerar horários por inferência
     // da duração. Gravar a escolha exibida mesmo sem tocar no toggle.
     return state.isNew || state.touched || !state.saved || !state.saved.mode
-      ? { version:1, mode:'participants', days:[], categoryWindows:[], categoryDistribution:[], categoryTimingGroups:[], categoryTimingOrders:[], categoryCourts:[], categoryOpenings:[], autoCourtPriority:false, categoryPriority:[], categoryAllocation:[] } : null;
+      ? { version:1, mode:'participants', days:[], categoryWindows:[], categoryDistribution:[], categoryCourtLimits:[], categoryTimingGroups:[], categoryTimingOrders:[], categoryCourts:[], categoryOpenings:[], autoCourtPriority:false, categoryPriority:[], categoryAllocation:[] } : null;
   }
   var automatic=Object.prototype.hasOwnProperty.call(state,'autoCourtPriority') ? state.autoCourtPriority===true :
     state.saved?.autoCourtPriority===true || !!state.isNew && !state.saved;
@@ -598,6 +598,13 @@ window._readEstimatedGameHours = function () {
     return mode ? [{category:cat,mode:mode}] : [];
   });
   var courtCount=Number((document.getElementById('tourn-court-count') || {}).value || 0);
+  var categoryCourtLimits=automatic ? cats.flatMap(function(category){
+    var value=state.courtLimitsByCategory?.[category] ??
+      (state.saved?.categoryCourtLimits || []).find(function(row){return row.category===category;})?.maxCourts;
+    return value===undefined ? [] : [{category:category,maxCourts:Number(value)}];
+  }) : [];
+  if(categoryCourtLimits.some(function(row){return !Number.isSafeInteger(row.maxCourts) || row.maxCourts<1 || row.maxCourts>courtCount;}))
+    return {error:'Revise o limite de quadras das categorias.'};
   var categoryCourts=cats.flatMap(function(cat){return days.flatMap(function(day){
     var key=cat+'\u0000'+day,selected=Object.prototype.hasOwnProperty.call(state.courtsByKey || {},key) ?
       state.courtsByKey[key] : oldCourts.find(function(row){return row.category===cat && row.day===day;})?.courts;
@@ -631,7 +638,7 @@ window._readEstimatedGameHours = function () {
     return {error:message && message!==name ? message : 'Revise o dia e as categorias das relações de ordem.'};
   }
   return { version:1, mode:'organizer', days:result, categoryWindows:categoryWindows,
-    autoCourtPriority:automatic,categoryPriority:automatic?categoryPriority:[],categoryAllocation:categoryAllocation,
+    autoCourtPriority:automatic,categoryPriority:automatic?categoryPriority:[],categoryCourtLimits:categoryCourtLimits,categoryAllocation:categoryAllocation,
     categoryDistribution:categoryDistribution,categoryTimingGroups:automatic?[]:categoryTimingGroups,
     categoryTimingOrders:automatic?[]:categoryTimingOrders,categoryCourts:automatic?[]:categoryCourts,
     categoryOpenings:automatic?[]:categoryOpenings };
@@ -644,7 +651,7 @@ window._captureEstimatedGameHoursDraft = function () {
   if(!state || state.locked) return null;
   var draft=JSON.parse(JSON.stringify(state.saved || {}));
   draft.version=1;draft.mode=state.mode || draft.mode || 'participants';
-  if(draft.mode!=='organizer') return Object.assign(draft,{days:[],categoryWindows:[],categoryDistribution:[],categoryTimingGroups:[],categoryTimingOrders:[],categoryCourts:[],categoryOpenings:[],autoCourtPriority:false,categoryPriority:[],categoryAllocation:[]});
+  if(draft.mode!=='organizer') return Object.assign(draft,{days:[],categoryWindows:[],categoryDistribution:[],categoryCourtLimits:[],categoryTimingGroups:[],categoryTimingOrders:[],categoryCourts:[],categoryOpenings:[],autoCourtPriority:false,categoryPriority:[],categoryAllocation:[]});
   var days=typeof window._estimatedGameDays==='function' ? window._estimatedGameDays() : [];
   if(!days.length) days=(draft.days || []).map(function(row){return row.day;});
   draft.days=days.map(function(day){
@@ -662,6 +669,11 @@ window._captureEstimatedGameHoursDraft = function () {
   draft.autoCourtPriority=Object.prototype.hasOwnProperty.call(state,'autoCourtPriority') ? state.autoCourtPriority===true :
     draft.autoCourtPriority===true || !!state.isNew && !state.saved;
   if(draft.autoCourtPriority){
+    draft.categoryCourtLimits=(window._getCreateFormCategoryData?.().combinedCategories || []).flatMap(function(category){
+      var value=state.courtLimitsByCategory?.[category] ??
+        (draft.categoryCourtLimits || []).find(function(row){return row.category===category;})?.maxCourts;
+      return value===undefined ? [] : [{category:category,maxCourts:Number(value)}];
+    });
     draft.categoryPriority=days.map(function(day){
       var rows=draft.categoryWindows.filter(function(row){return row.day===day;});
       var stored=state.categoryPriorityByDay?.[day] || (draft.categoryPriority || []).find(function(row){return row.day===day;})?.categories || [];
@@ -681,7 +693,7 @@ window._captureEstimatedGameHoursDraft = function () {
     draft.categoryTimingGroups=[];draft.categoryTimingOrders=[];delete draft.interleavedPlan;
     return draft;
   }
-  draft.categoryPriority=[];draft.categoryAllocation=[];
+  draft.categoryPriority=[];draft.categoryCourtLimits=[];draft.categoryAllocation=[];
   var courts=new Map((draft.categoryCourts || []).map(function(row){return [row.category+'\u0000'+row.day,row];}));
   Object.keys(state.courtsByKey || {}).forEach(function(key){
     var value=state.courtsByKey[key];

@@ -151,6 +151,15 @@ async function datedReview(browser,scripts) {
     'a edição legada deixa de oferecer paleta e alocação manual');
   assert(await page.locator('.category-grid-block').count()>0,
     'a pilha automática preenche a grade de horários');
+  const initialCourtLimit=page.locator('.category-grid-block-courts select[data-category="Categoria%20B"]').first();
+  assert(await initialCourtLimit.count()>0,'a grade oferece o limite de quadras no bloco da categoria');
+  await initialCourtLimit.selectOption('2');
+  assert.deepEqual(await page.evaluate(()=>[
+    _readEstimatedGameHours().categoryCourtLimits,
+    _captureEstimatedGameHoursDraft().categoryCourtLimits]),
+  [[{category:'Categoria B',maxCourts:2}],[{category:'Categoria B',maxCourts:2}]],
+  'o limite de duas quadras persiste no valor validado e no rascunho');
+  await page.evaluate(()=>{_estimatedGameHoursState.courtLimitsByCategory={};_renderEstimatedGameHours();});
   assert.equal(await page.locator('.category-grid-priority').count(),1,'há uma única pilha antes dos dias');
   assert.equal(await page.locator('.category-grid-day-stack').count(),1,'a pilha tem um box para a data');
   assert.equal(await page.locator('.category-grid-priority-item select, .category-grid-priority-item input[type=time], .category-grid-priority-item button').count(),0,
@@ -322,6 +331,16 @@ async function datedReview(browser,scripts) {
       live.categoryAllocation,draft.categoryAllocation];
   }),[true,[],[],true,'spread','spread',[],[]],
   'ordem e distribuição são persistidas sem alocação manual de quadras');
+  await page.evaluate(()=>{
+    const lane=document.querySelector('.category-grid-lane[data-day="2026-12-02"]');
+    const rect=lane.getBoundingClientRect();
+    const start=ScoreplacePhaseGridPlan.minutes(_readEstimatedGameHours().days.find(row=>row.day==='2026-12-02').startTime);
+    window._categoryGridDrop({preventDefault(){},currentTarget:lane,target:lane,
+      clientX:rect.left+rect.width*.8,clientY:rect.top+(12*60-start)*1.6,
+      dataTransfer:{getData(){return JSON.stringify({category:'Categoria B',day:'2026-12-02'});}}});
+  });
+  assert.equal(await page.evaluate(()=>_readEstimatedGameHours().categoryWindows.find(row=>
+    row.category==='Categoria B').startTime),'12:00','o arrasto posiciona a categoria ao meio-dia');
   assert.equal(await page.getByRole('button',{name:'Gerar proposta de grade'}).count(),1);
   assert.equal(await setDates(''),'participants');
   await page.evaluate(()=>_setEstimatedScheduleMode('participants'));

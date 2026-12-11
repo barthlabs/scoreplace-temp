@@ -18,6 +18,8 @@ Na agenda automática, todas as categorias aparecem em boxes por data, cada um c
 
 A prévia da agenda automática calcula a partir dos controles exibidos, inclusive ao abrir uma agenda antiga sem alterações gravadas. Valores antigos de distribuição não podem prevalecer sobre toggles da ficha. A data no cabeçalho da grade é apresentada no formato da língua da página; o valor interno permanece ISO. No caso de seis quadras, quatro grupos da primeira categoria e ambos os toggles em Concentrar, a abertura ocupa quatro quadras com a primeira categoria e duas com a segunda.
 
+Na grade automática, o primeiro bloco Rei/Rainha de uma categoria oferece o controle **Quadras**. A organização pode reduzir o teto de quadras simultâneas daquela categoria e arrastar seu bloco para antecipar o horário mínimo de início, inclusive enquanto outras categorias jogam. O teto é persistido em `scheduleWindow.categoryCourtLimits` como `{category,maxCourts}`; a data e o horário continuam em `categoryWindows`. O planejador não pode usar mais quadras simultâneas que o teto, mas pode ocupar qualquer quadra livre. Alterar o teto invalida a proposta anterior e exige recalcular a grade. O controle não aparece nos cards compactos das pilhas por data.
+
 | Decisão | Persistência e validação | Consumo e prova | Estado |
 | --- | --- | --- | --- |
 | Dias e horário geral | `scheduleWindow.days` e `mode`, validados em `functions-autodraw/category-window-core.js` | `js/views/create-tournament.js`; `tests/universal-phase-grid-browser.test.js` | Implementado para agenda do organizador. |
