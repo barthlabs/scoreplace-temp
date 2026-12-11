@@ -1427,6 +1427,24 @@ function _prepareOfficialPhasePlan(t, phaseIndex) {
   return true;
 }
 
+function _installFormedOpeningEliminationAtDraw(t) {
+  const opening = t && t.fmt2 && t.fmt2.eliminatoria;
+  if (!opening || opening.openingGroupSource !== 'formed' || opening.openReiRainha !== true ||
+      t.teamCompetition?.enabled || t.teamCompetition?.schedule?.enabled) return false;
+  // Uma combinação válida com outro corte continua usando a transição normal.
+  // A ausência da ordem oficial significa que não há geometria antecipável.
+  if (!_prepareOfficialPhasePlan(t, 1)) return false;
+  t.matches = Array.isArray(t.matches) ? t.matches : [];
+  const ids = new Set(t.matches.filter(Boolean).map(m => String(m.id)));
+  t.phaseBracketPlanV1.matches.forEach(m => {
+    if (!ids.has(String(m.id))) {
+      t.matches.push(JSON.parse(JSON.stringify(m)));
+      ids.add(String(m.id));
+    }
+  });
+  return true;
+}
+
 function _reconcileOfficialPhasePlan(t, before, ctx) {
   if (!t || !Array.isArray(t.phases) || t.phases.length < 2) return;
   const tieConfig = _phaseTieCore.canonicalTieFallbackView(t);
@@ -1531,7 +1549,7 @@ function _activateOfficialPhasePlanOnCall(t, calledMatch, nowIso) {
   const all = drawWindow._collectAllMatches(t) || [];
   const classified = all.filter(m => m && Number(m.phaseIndex || 0) === plan.fromPhaseIndex &&
     !m.isBye && !m.isSitOut && !m.isTieBreak);
-  if (t.scheduleWindow?.interleavedPlan?.schema===2) return false;
+  if (t.scheduleWindow?.interleavedPlan?.schema===2) return [];
   const blocks = t.scheduleWindow && t.scheduleWindow.interleavedPlan && t.scheduleWindow.interleavedPlan.blocks;
   const groupBlocks = Array.isArray(blocks) ? blocks.filter(b => b && b.kind === 'groups') : [];
   const order = groupBlocks.map(b => String(b.category || ''));
@@ -2200,6 +2218,10 @@ exports.drawRound = onCall(async (request) => {
       throw _drawFail('failed-precondition', 'O sorteio não gerou partidas. Confira inscritos e categorias antes de tentar novamente.',
         { tId, format:t.format, participants:(t.participants || []).length, storageCanonico:t.storageCanonico === true });
     }
+    // Os quartetos formados já têm origem estável. Sorteamos os confrontos da
+    // abertura e criamos a chave eliminatória real no mesmo commit, com vagas
+    // pendentes vinculadas aos grupos. A fase 1 ainda não fica operacional.
+    const formedOpening = _installFormedOpeningEliminationAtDraw(t);
     _recordSeededDraw(t, { seed: _manualSeed, operationId: _manualOperationId, at: _agoraIsoTx,
       decisionsHash: createHash('sha256').update(JSON.stringify(decisions || null)).digest('hex') });
     const teamSchedule = t.teamCompetition && t.teamCompetition.schedule;
@@ -2243,6 +2265,8 @@ exports.drawRound = onCall(async (request) => {
     // continuam intocadas pelo núcleo (_schAplicarGrade preserva origem humana).
     const estimatedScheduleApplied = (drawWindow && typeof drawWindow._schAplicarGrade === 'function')
       ? (Number(drawWindow._schAplicarGrade(t)) || 0) : 0;
+    if (formedOpening && t.phaseBracketPlanV1 &&
+        typeof drawWindow._assignGlobalGameNumbers === 'function') drawWindow._assignGlobalGameNumbers(t);
     // Histórico do sorteio: quem GRAVA o sorteio grava a entrada. No cliente ela só
     // persistia carona no delta do _commitInitialDraw (logAction só mexe na memória) —
     // com a gravação aqui, ela se perderia. Mesmo texto do cliente (tournaments-draw.js).

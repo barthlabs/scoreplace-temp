@@ -4123,8 +4123,7 @@ function renderTournaments(container, tournamentId = null) {
                 // quando user havia cancelado antes — sorteava com defaults silenciosos.
                 // User: 'quando coloquei para sortear depois de ter cancelado ele sorteou
                 // direto sem me perguntar novamente a formação dos grupos.'
-                const formedOpening=window._hasFormedOpening(t);
-                const firstAction=formedOpening ? 'Gerar jogos dos grupos' : '🎲 Sortear';
+                const firstAction='🎲 ' + _t('btn.draw');
                 sortearBtn = (t.status === 'closed' && !hasDraw) ? `<button class="btn btn-warning hover-lift${_glowGame}" onclick="event.stopPropagation(); window._drawBtnBusy&&window._drawBtnBusy(this,'${t.id}'); window._handleSortearClick('${t.id}', false)">${firstAction}</button>` : '';
                 sortearAberto = (t.status !== 'closed' && !hasDraw) ? `<button class="btn btn-warning hover-lift${_glowGame}" onclick="${sortearOnClick}">${firstAction}</button>` : '';
             }

@@ -6320,7 +6320,7 @@ function renderBracket(container, tournamentId, isInline) {
       ${hasContent ? `<button class="btn btn-secondary btn-sm hover-lift" onclick="window._exportTournamentCSV('${_tIdSafe}')">📊 CSV</button>` : '<span></span>'}
       ${hasContent ? `<button class="btn btn-secondary btn-sm hover-lift no-print" onclick="window._tvMode('${_tIdSafe}')">📺 Modo TV</button>` : '<span></span>'}
       ${hasContent && isOrg && typeof window._downloadTournamentSumula === 'function' ? `<button class="btn btn-secondary btn-sm hover-lift no-print" onclick="window._downloadTournamentSumula('${_tIdSafe}', 'both')">📋 Súmulas</button>` : ''}
-      ${isOrg && !isTournamentFinished && !hasContent ? `<button class="btn btn-primary btn-sm hover-lift" style="grid-column:span 2;" onclick="if(window._handleSortearClick)window._handleSortearClick('${_tIdSafe}',false);else window.generateDrawFunction('${_tIdSafe}')">${window._hasFormedOpening(t) ? 'Gerar jogos dos grupos' : '🎲 Realizar Sorteio'}</button>` : ''}
+      ${isOrg && !isTournamentFinished && !hasContent ? `<button class="btn btn-primary btn-sm hover-lift" style="grid-column:span 2;" onclick="if(window._handleSortearClick)window._handleSortearClick('${_tIdSafe}',false);else window.generateDrawFunction('${_tIdSafe}')">🎲 ${_t('btn.draw')}</button>` : ''}
     </div>
     <style>
       @media (min-width: 768px) {
@@ -6491,6 +6491,8 @@ function renderBracket(container, tournamentId, isInline) {
   function preparedPhaseHtml() {
     var plan = t && t.phaseBracketPlanVersion === 1 && t.phaseBracketPlanV1;
     if (!plan || !Array.isArray(plan.matches) || (t.currentPhaseIndex || 0) >= plan.phaseIndex) return '';
+    // A fase antecipada já está em t.matches e usa os cards normais logo abaixo.
+    if (plan.matches.some(function (m) { return (t.matches || []).some(function (real) { return real && real.id === m.id; }); })) return '';
     var esc = window._safeHtml || function (value) { return String(value); };
     var categories = Array.from(new Set(plan.matches.map(function (m) { return String(m.category || ''); })));
     var body = categories.filter(function (cat) {
@@ -6649,7 +6651,7 @@ function renderBracket(container, tournamentId, isInline) {
           (t.matches || []).some(function (m) { return m && Number(m.phaseIndex) === 1; });
         if (!hasInterleaved) return _competitionTeamStandingsHtml + preparedPhaseHtml() + phase0;
         return _competitionTeamStandingsHtml + preparedPhaseHtml() + phase0 +
-          '<h2 style="margin:20px 0 12px;color:var(--text-bright);">Eliminatórias em andamento</h2>' +
+          '<h2 style="margin:20px 0 12px;color:var(--text-bright);">Eliminatórias</h2>' +
           window._renderPhaseBracket(t, canEnterResult, '', 1);
       }, _applyMyMatchesFilter);
     return;
@@ -6663,7 +6665,7 @@ function renderBracket(container, tournamentId, isInline) {
         var hasInterleaved =
           (t.matches || []).some(function (m) { return m && Number(m.phaseIndex) === 1; });
         return hasInterleaved && typeof window._renderPhaseBracket === 'function'
-          ? preparedPhaseHtml() + standings + '<h2 style="margin:20px 0 12px;color:var(--text-bright);">Eliminatórias em andamento</h2>' +
+          ? preparedPhaseHtml() + standings + '<h2 style="margin:20px 0 12px;color:var(--text-bright);">Eliminatórias</h2>' +
             window._renderPhaseBracket(t, canEnterResult, '', 1)
           : preparedPhaseHtml() + standings;
       }, _applyMyMatchesFilter);
@@ -6704,8 +6706,8 @@ function renderBracket(container, tournamentId, isInline) {
         <div class="text-center text-muted" style="background:var(--sp-g-255-255-255-002,rgba(255,255,255,0.02));padding:3rem;border-radius:24px;border:1px dashed rgba(255,255,255,0.1);">
           <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:1rem;opacity:0.5;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
           <h3 style="color:var(--text-bright);margin-bottom:.5rem;">Nenhuma chave gerada ainda</h3>
-          <p style="max-width:400px;margin:0 auto 1.5rem;">${window._hasFormedOpening(t) ? 'Os jogos aparecerão após confirmar os grupos formados.' : 'As chaves aparecerão aqui após o organizador realizar o sorteio.'}</p>
-          ${isOrg ? `<button class="btn btn-success hover-lift" onclick="if(window._handleSortearClick)window._handleSortearClick('${String(t.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}',false);else window.generateDrawFunction('${String(t.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">${window._hasFormedOpening(t) ? 'Gerar jogos dos grupos' : '🎲 Realizar Sorteio Agora'}</button>` : ''}
+          <p style="max-width:400px;margin:0 auto 1.5rem;">${window._hasFormedOpening(t) ? _t('bracket.formedOpeningDrawHint') : 'As chaves aparecerão aqui após o organizador realizar o sorteio.'}</p>
+          ${isOrg ? `<button class="btn btn-success hover-lift" onclick="if(window._handleSortearClick)window._handleSortearClick('${String(t.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}',false);else window.generateDrawFunction('${String(t.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">🎲 ${_t('btn.draw')}</button>` : ''}
         </div>
       </div>`;
     return;
@@ -10492,7 +10494,8 @@ window._directBracketSlotSource = function (t, match, slot) {
   }
   if (!source && match[slot + 'GroupSource'] != null &&
       String(match[slot + 'GroupSource']).trim()) {
-    return { match: null, label: 'Vencedor do Grupo ' + String(match[slot + 'GroupSource']).trim() };
+    return { match: null, label: (Number(match[slot + 'GroupSourceMembers']) === 2
+      ? 'Vencedores do Grupo ' : 'Vencedor do Grupo ') + String(match[slot + 'GroupSource']).trim() };
   }
   if (!source) return null;
   var n = Number(source._gameNum || source.matchNumber || source.gameNumber || source.number);

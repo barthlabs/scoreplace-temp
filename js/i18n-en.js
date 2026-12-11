@@ -343,6 +343,7 @@ window._translations['en'] = {
   'bracket.notFound': 'Tournament not found.',
   'bracket.drawDone': 'Draw Complete',
   'bracket.waitingDraw': 'Awaiting Draw',
+  'bracket.formedOpeningDrawHint': 'The draw orders matches within each group and creates elimination games with places for the group winners.',
   'bracket.allMatchesDone': 'All matches completed!',
   'bracket.round': 'Round {n}',
   'bracket.repechage': 'Repechage',

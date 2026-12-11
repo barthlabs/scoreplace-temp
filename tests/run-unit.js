@@ -1054,6 +1054,7 @@ const SUITES = [
   'tests/phase-call-order.test.js',
   'tests/camis-category-advance.test.js',
   'tests/phase-bracket-prepared.test.js',
+  'tests/formed-opening-elimination-at-draw.test.js',
   'tests/rr-format-reuse.test.js',
   'tests/official-groups-editor-browser.test.js',
   'tests/formed-opening-detail-browser.test.js',

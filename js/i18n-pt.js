@@ -343,6 +343,7 @@ window._translations['pt'] = {
   'bracket.notFound': 'Torneio não encontrado.',
   'bracket.drawDone': 'Sorteio Realizado',
   'bracket.waitingDraw': 'Aguardando Sorteio',
+  'bracket.formedOpeningDrawHint': 'O sorteio define os confrontos dentro de cada grupo e já cria os jogos eliminatórios com vagas para os vencedores dos grupos.',
   'bracket.allMatchesDone': 'Todas as partidas concluídas!',
   'bracket.round': 'Rodada {n}',
   'bracket.repechage': 'Repescagem',

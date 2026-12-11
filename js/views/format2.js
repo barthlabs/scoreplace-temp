@@ -1226,6 +1226,28 @@
         delete phase.officialGroupBracketOrder;
       }
     });
+    // Na abertura Rei/Rainha com quartetos já formados, os dois primeiros de
+    // cada grupo viram uma única dupla. A chave pode existir antes dos placares:
+    // a posição pertence ao grupo e seus integrantes serão resolvidos depois.
+    var opening = result.cfg.eliminatoria || {};
+    var phase = result.phases[1];
+    var categories = Array.isArray(opts && opts.categories) ? opts.categories.map(String) : [];
+    var rules = opening.formationQualificationCategoryRules;
+    var eligible = result.cfg.classifAtiva === false && opening.openReiRainha === true &&
+      opening.openingGroupSource === 'formed' && phase && phase.kind === 'elimination' &&
+      phase.elimination && phase.elimination.bracketType === 'single' &&
+      phase.fixedPairs === true && phase.pairingStrategy === 'top' &&
+      !result.cfg.teamCompetition?.enabled && !result.cfg.teamCompetition?.schedule?.enabled &&
+      categories.length > 0 && Array.isArray(rules) && rules.length === categories.length &&
+      categories.every(function (category) {
+        if (!rules.some(function (rule) { return rule.category === category && Number(rule.perGroup) === 2; })) return false;
+        var local = qualificationForCategory(phase, category);
+        var mapping = local && local.source && local.source.mapping || [];
+        return local.source.scope === 'per_group' && mapping.length === 1 &&
+          mapping[0].dest === 'main' && Number(mapping[0].rankFrom) === 1 &&
+          Number(mapping[0].rankTo) === 2;
+      });
+    if (eligible) phase.officialGroupBracketOrder = categories.slice();
     if(result.cfg.eliminatoria.semeadura==='grupos') result.phases[result.phases.length-1].groupCrossSeeding=true;
     return result;
   }

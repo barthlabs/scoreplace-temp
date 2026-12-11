@@ -37,6 +37,9 @@ const slotContext = { window: { _collectAllMatches: x => x.matches } };
 vm.runInNewContext(bracket.slice(start, end), slotContext);
 ok(slotContext.window._directBracketSlotLabel(t, target, 'p2') === 'Vencedor do jogo 186', 'J195 aponta para J186');
 ok(slotContext.window._directBracketSlotLabel({ matches: [] }, target, 'p2') === '', 'resumo sem aresta não inventa origem');
+ok(slotContext.window._directBracketSlotLabel({ matches: [] },
+  { id:'future', p1:'TBD', p1GroupSource:'A', p1GroupSourceMembers:2 }, 'p1') === 'Vencedores do Grupo A',
+  'a vaga futura de dupla mostra os dois vencedores do quarteto');
 ok(dash.includes('window._directBracketSlotLabel(tRef, item.m, side)') &&
   dash.includes("_sf(sourceLabel || 'a definir')") &&
   dash.includes('window._directBracketSlotLinkHtml(tRef, item.m, side)'), 'dashboard consome origem canônica, link e fallback honesto');

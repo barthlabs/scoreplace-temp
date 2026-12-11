@@ -1409,6 +1409,16 @@
     function placeholder(group) {
       var code = groupCode(group);
       if (!code) throw new Error('Grupo sem nome para chave oficial.');
+      var local = categoryQualification(cfg, _groupCategory(group));
+      var mapping = mappingDaTransicao(local);
+      if (mapping.length === 1 && Number(mapping[0].rankFrom) === 1 &&
+          Number(mapping[0].rankTo) === 2) {
+        return [1, 2].map(function (rank) {
+          var label = 'Classificado ' + rank + ' do Grupo ' + code;
+          sources[label] = code;
+          return { name:label, displayName:label };
+        });
+      }
       var label = 'Vencedor do Grupo ' + code;
       sources[label] = code;
       return [{ name:label, displayName:label }];
@@ -1421,11 +1431,28 @@
     var matches = (built.matches || []).map(function (original) {
       var m = Object.assign({}, original, { phaseIndex:phaseIndex });
       ['p1', 'p2'].forEach(function (slot) {
-        var source = sources[String(m[slot] || '')];
-        if (source) m[slot + 'GroupSource'] = source;
-        if (source || !m[slot] || m[slot] === 'TBD') m[slot] = 'TBD';
         var teamKey = slot === 'p1' ? 'team1Obj' : 'team2Obj';
-        if (m[teamKey]) delete m[teamKey];
+        var team = m[teamKey];
+        var source = sources[String(m[slot] || '')];
+        if (!source && team && Array.isArray(team.participants) && team.participants.length) {
+          var origins = team.participants.map(function (member) {
+            return sources[String(member && (member.name || member.displayName) || '')] || '';
+          });
+          if (origins.some(Boolean)) {
+            if (origins.some(function (code) { return !code || code !== origins[0]; }))
+              throw new Error('Dupla provisória cruza origens de grupos diferentes.');
+            source = origins[0];
+          }
+        }
+        if (source) {
+          m[slot + 'GroupSource'] = source;
+          var sourceMapping = mappingDaTransicao(categoryQualification(cfg, _groupCategory(m)));
+          if (sourceMapping.length === 1 && Number(sourceMapping[0].rankFrom) === 1 &&
+              Number(sourceMapping[0].rankTo) === 2)
+            m[slot + 'GroupSourceMembers'] = 2;
+        }
+        if (source || !m[slot] || m[slot] === 'TBD') m[slot] = 'TBD';
+        if (team) delete m[teamKey];
       });
       delete m.p1Uid; delete m.p2Uid; delete m.team1Uids; delete m.team2Uids;
       m.winner = null; delete m.winnerUid; delete m.winnerUids;
@@ -1458,7 +1485,7 @@
     if (Object.keys(tieBook).some(function (key) {
       return key.indexOf(tiePrefix) === 0 && tieBook[key] && tieBook[key].status !== 'complete';
     })) return null;
-    var cfg = projectPhaseCfg(t.phases[phaseIndex], t, phaseIndex);
+    var cfg = categoryQualification(projectPhaseCfg(t.phases[phaseIndex], t, phaseIndex), category);
     var mapping = mappingDaTransicao(cfg);
     var rows = computeStandings(group[0]) || [];
     var overrides = cfg.officialGroupBracketOverrides && cfg.officialGroupBracketOverrides[category] || {};
