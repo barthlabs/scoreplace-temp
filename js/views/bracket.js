@@ -2019,6 +2019,94 @@ function _bracketOperationsStandingsHtml(group, t, slot, courtHtml, categoryLabe
     (courtHtml ? '<div class="sp-operations-standings-footer">' + courtHtml + '</div>' : '') + '</article>';
 }
 
+// O mesmo card serve à classificação em andamento e à apresentação dos
+// quartetos oficiais antes dos jogos. No segundo caso, a posição é o lugar
+// cadastrado no grupo, nunca uma classificação já conquistada.
+function _bracketStandingTileHtml(t, group, options) {
+  options = options || {};
+  var safe = window._safeHtml || function(value) { return String(value); };
+  var initial = !!options.initial;
+  var matches = Array.isArray(group.matches) ? group.matches : [];
+  var computed = typeof window._computeMonarchStandings === 'function'
+    ? window._computeMonarchStandings({ players:group.players || [], playersUids:group.playersUids || [],
+        playersSlotIds:group.playersSlotIds || [], matches:matches, classifCongelada:group.classifCongelada }, t, group.category) || []
+    : [];
+  var rows = computed;
+  if (initial) {
+    var byName = new Map(computed.map(function(row) { return [String(row.name || '').normalize('NFKC').toLocaleLowerCase('pt-BR'), row]; }));
+    rows = Array.from({length:4}, function(_, index) {
+      var name = String((group.players || [])[index] || '').trim();
+      return name ? Object.assign({name:name}, byName.get(name.normalize('NFKC').toLocaleLowerCase('pt-BR')) || {}, {name:name}) : {name:'A definir', _empty:true};
+    });
+  }
+  var rounds = new Map();
+  matches.forEach(function(match) {
+    var round = Number(match.round || 1);
+    if (!rounds.has(round)) rounds.set(round, []);
+    rounds.get(round).push(match);
+  });
+  var completed = Array.from(rounds.values()).filter(function(items) {
+    return items.every(function(match) { return !!(match.winner || match.isBye || match.isSitOut); });
+  }).length;
+  var label = /^Grupo\s+/i.test(group.label || '') ? group.label : 'Grupo ' + (group.label || '');
+  var metric = {
+    pontos_avancados:['PA',function(row){return row.points;}],
+    saldo_pontos:['Saldo pontos',function(row){return (row.pointsFor || 0)-(row.pointsAgainst || 0);}],
+    saldo_sets:['Saldo sets',function(row){return (row.setsWon || 0)-(row.setsLost || 0);}],
+    sets_vencidos:['Sets V',function(row){return row.setsWon;}],
+    games_vencidos:['Games V',function(row){return row.gamesWon;}],
+    tiebreaks_vencidos:['TB V',function(row){return row.tiebreaksWon;}],
+    saldo_tiebreaks:['Saldo TB',function(row){return (row.tiebreaksWon || 0)-(row.tiebreaksLost || 0);}],
+    saldo_pontos_tiebreak:['Saldo pts TB',function(row){return row.tbPointsWon == null && row.tbPointsLost == null ? null : (row.tbPointsWon || 0)-(row.tbPointsLost || 0);}],
+    pontos_a_favor:['Pontos pró',function(row){return row.pointsFor;}],
+    menos_jogos:['Jogos',function(row){return row.played;}],
+    buchholz:['Buchholz',function(row){return row.buchholz;}],
+    sonneborn_berger:['Sonneborn-Berger',function(row){return row.sonnebornBerger;}]
+  };
+  var base = new Set(['vitorias','saldo_games','aproveitamento']);
+  var extra = (Array.isArray(t.tiebreakers) ? t.tiebreakers : []).filter(function(key,index,all) {
+    return all.indexOf(key) === index && !base.has(key) && metric[key] && (key !== 'pontos_avancados' || !!t.advancedScoring?.enabled);
+  });
+  if (t.advancedScoring?.enabled && !extra.includes('pontos_avancados')) extra.unshift('pontos_avancados');
+  var nonNumeric = {confronto_direto:'Confronto direto',sorteio:'Sorteio de desempate',antiguidade:'Antiguidade',juventude:'Juventude'};
+  var notes = (Array.isArray(t.tiebreakers) ? t.tiebreakers : []).filter(function(key) { return !base.has(key) && !metric[key]; }).map(function(key) {
+    return nonNumeric[key] || ('Critério não exibido: ' + key);
+  });
+  return '<article class="sp-operations-standing-tile'+(initial?' sp-formed-group-tile':'')+'" aria-label="'+safe(group.category+' · '+label)+'">'+
+    '<div class="sp-operations-standing-tile-head"><strong>'+safe(initial?label:group.category+' · '+label)+'</strong><small>'+
+    (initial?'Ordem inicial · jogos pendentes':completed+'/'+rounds.size+' rodadas')+'</small></div>'+
+    '<div class="sp-formed-group-table-scroll"><table><thead><tr><th title="'+(initial?'Lugar atribuído no grupo':'Posição na classificação')+'">#</th><th>Atleta</th>'+
+    '<th title="Vitórias">V</th><th title="Derrotas">D</th><th title="Games vencidos menos games perdidos">Saldo</th><th title="Percentual de games vencidos">%</th>'+
+    extra.map(function(key){return '<th title="'+safe(metric[key][0])+'">'+safe(metric[key][0])+'</th>';}).join('')+
+    '</tr></thead><tbody>'+rows.map(function(row,index) {
+      var won=Number(row.gamesWon != null ? row.gamesWon : row.pointsFor) || 0;
+      var lost=Number(row.gamesLost != null ? row.gamesLost : row.pointsAgainst) || 0;
+      var diff=won-lost, rate=won+lost ? Math.round(100*won/(won+lost)) : 0;
+      return '<tr><td>'+(index+1)+'º</td><td title="'+safe(row.name||'')+'">'+safe(row.name||'')+'</td>'+
+        '<td class="sp-standing-victories">'+(row._empty?'—':Number(row.wins)||0)+'</td>'+
+        '<td class="sp-standing-defeats">'+(row._empty?'—':Number(row.losses)||0)+'</td>'+
+        '<td>'+(row._empty?'—':(diff>0?'+':'')+diff)+'</td><td>'+(row._empty?'—':rate+'%')+'</td>'+
+        extra.map(function(key){var value=row._empty ? null : metric[key][1](row);return '<td title="'+safe(metric[key][0])+'">'+safe(value==null?'—':value)+'</td>';}).join('')+'</tr>';
+    }).join('')+'</tbody></table></div>'+
+    (notes.length?'<p class="sp-formed-group-notes">Critérios adicionais: '+notes.map(safe).join(', ')+'</p>':'')+'</article>';
+}
+window._renderFormedOpeningGroupsHtml = function(t) {
+  if (!window._hasFormedOpening(t)) return '';
+  var safe = window._safeHtml || function(value){return String(value);};
+  var official = window._officialOpeningGroups(t) || {};
+  var categories = Array.from(new Set((Array.isArray(t.combinedCategories)?t.combinedCategories:[]).concat(Object.keys(official))));
+  return '<section class="sp-formed-opening" data-formed-opening="1" aria-label="Grupos da rodada preliminar Rei/Rainha">'+
+    '<h3>Grupos da rodada preliminar · Rei/Rainha</h3>'+
+    (categories.length?categories.map(function(category){
+      var groups = Array.isArray(official[category]) ? official[category] : [];
+      return '<section class="sp-formed-category" aria-label="'+safe(category)+'"><h4>'+safe(category)+
+        '<span>'+groups.length+' '+(groups.length===1?'grupo':'grupos')+'</span></h4>'+
+        (groups.length?'<div class="sp-formed-category-groups">'+groups.map(function(names,index){
+          return _bracketStandingTileHtml(t,{category:category,label:'Grupo '+window._groupLetter(index),players:Array.isArray(names)?names:[],matches:[]},{initial:true});
+        }).join('')+'</div>':'<p>Grupos ainda não definidos nesta categoria.</p>')+'</section>';
+    }).join(''):'<p>Os grupos ainda não foram definidos.</p>')+'</section>';
+};
+
 function _bracketOperationsAllStandingsHtml(t, matches) {
   if (typeof window._super8StandingsGroups !== 'function' ||
       typeof window._computeMonarchStandings !== 'function') return '';
@@ -2036,31 +2124,7 @@ function _bracketOperationsAllStandingsHtml(t, matches) {
     '<button type="button" data-standings-scroll="prev" aria-label="Ver grupos anteriores">‹</button>' +
     '<button type="button" data-standings-scroll="next" aria-label="Ver próximos grupos">›</button></div>' +
     '<div class="sp-operations-all-standings-track" tabindex="0">' + groups.map(function (group) {
-      var rows = window._computeMonarchStandings({ players:group.players, playersUids:group.playersUids,
-        playersSlotIds:group.playersSlotIds, matches:group.matches, classifCongelada:group.classifCongelada }, t, group.category) || [];
-      var rounds = new Map();
-      group.matches.forEach(function (match) {
-        var round = Number(match.round || 1);
-        if (!rounds.has(round)) rounds.set(round, []);
-        rounds.get(round).push(match);
-      });
-      var completed = Array.from(rounds.values()).filter(function (roundMatches) {
-        return roundMatches.every(function (match) { return !!(match.winner || match.isBye || match.isSitOut); });
-      }).length;
-      var label = /^Grupo\s+/i.test(group.label) ? group.label : 'Grupo ' + group.label;
-      return '<article class="sp-operations-standing-tile" aria-label="' + safe(group.category + ' · ' + label) + '">' +
-        '<div class="sp-operations-standing-tile-head"><strong>' + safe(group.category + ' · ' + label) + '</strong>' +
-        '<small>' + completed + '/' + rounds.size + ' rodadas</small></div>' +
-        '<table><thead><tr><th>#</th><th>Atleta</th><th>V</th><th>D</th><th>Saldo</th><th>%</th></tr></thead><tbody>' +
-        rows.map(function (row, index) {
-          var gamesWon = Number(row.gamesWon != null ? row.gamesWon : row.pointsFor) || 0;
-          var gamesLost = Number(row.gamesLost != null ? row.gamesLost : row.pointsAgainst) || 0;
-          var diff = gamesWon - gamesLost;
-          var rate = gamesWon + gamesLost ? Math.round(100 * gamesWon / (gamesWon + gamesLost)) : 0;
-          return '<tr><td>' + (index + 1) + 'º</td><td title="' + safe(row.name || '') + '">' + safe(row.name || '') +
-            '</td><td>' + (Number(row.wins) || 0) + '</td><td>' + (Number(row.losses) || 0) +
-            '</td><td>' + (diff > 0 ? '+' : '') + diff + '</td><td>' + rate + '%</td></tr>';
-        }).join('') + '</tbody></table></article>';
+      return _bracketStandingTileHtml(t,group);
     }).join('') + '</div></section>';
 }
 
@@ -6240,7 +6304,7 @@ function renderBracket(container, tournamentId, isInline) {
       ${hasContent ? `<button class="btn btn-secondary btn-sm hover-lift" onclick="window._exportTournamentCSV('${_tIdSafe}')">📊 CSV</button>` : '<span></span>'}
       ${hasContent ? `<button class="btn btn-secondary btn-sm hover-lift no-print" onclick="window._tvMode('${_tIdSafe}')">📺 Modo TV</button>` : '<span></span>'}
       ${hasContent && isOrg && typeof window._downloadTournamentSumula === 'function' ? `<button class="btn btn-secondary btn-sm hover-lift no-print" onclick="window._downloadTournamentSumula('${_tIdSafe}', 'both')">📋 Súmulas</button>` : ''}
-      ${isOrg && !isTournamentFinished && !hasContent ? `<button class="btn btn-primary btn-sm hover-lift" style="grid-column:span 2;" onclick="if(window._handleSortearClick)window._handleSortearClick('${_tIdSafe}',false);else window.generateDrawFunction('${_tIdSafe}')">${t.fmt2?.eliminatoria?.openingGroupSource==='formed' || !t.fmt2?.eliminatoria?.openingGroupSource && (t.officialGroupsByCategory || t.camisOfficialGroups) ? 'Gerar jogos dos grupos' : '🎲 Realizar Sorteio'}</button>` : ''}
+      ${isOrg && !isTournamentFinished && !hasContent ? `<button class="btn btn-primary btn-sm hover-lift" style="grid-column:span 2;" onclick="if(window._handleSortearClick)window._handleSortearClick('${_tIdSafe}',false);else window.generateDrawFunction('${_tIdSafe}')">${window._hasFormedOpening(t) ? 'Gerar jogos dos grupos' : '🎲 Realizar Sorteio'}</button>` : ''}
     </div>
     <style>
       @media (min-width: 768px) {
@@ -6624,8 +6688,8 @@ function renderBracket(container, tournamentId, isInline) {
         <div class="text-center text-muted" style="background:var(--sp-g-255-255-255-002,rgba(255,255,255,0.02));padding:3rem;border-radius:24px;border:1px dashed rgba(255,255,255,0.1);">
           <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:1rem;opacity:0.5;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
           <h3 style="color:var(--text-bright);margin-bottom:.5rem;">Nenhuma chave gerada ainda</h3>
-          <p style="max-width:400px;margin:0 auto 1.5rem;">${t.fmt2?.eliminatoria?.openingGroupSource==='formed' || !t.fmt2?.eliminatoria?.openingGroupSource && (t.officialGroupsByCategory || t.camisOfficialGroups) ? 'Os jogos aparecerão após confirmar os grupos formados.' : 'As chaves aparecerão aqui após o organizador realizar o sorteio.'}</p>
-          ${isOrg ? `<button class="btn btn-success hover-lift" onclick="if(window._handleSortearClick)window._handleSortearClick('${String(t.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}',false);else window.generateDrawFunction('${String(t.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">${t.fmt2?.eliminatoria?.openingGroupSource==='formed' || !t.fmt2?.eliminatoria?.openingGroupSource && (t.officialGroupsByCategory || t.camisOfficialGroups) ? 'Gerar jogos dos grupos' : '🎲 Realizar Sorteio Agora'}</button>` : ''}
+          <p style="max-width:400px;margin:0 auto 1.5rem;">${window._hasFormedOpening(t) ? 'Os jogos aparecerão após confirmar os grupos formados.' : 'As chaves aparecerão aqui após o organizador realizar o sorteio.'}</p>
+          ${isOrg ? `<button class="btn btn-success hover-lift" onclick="if(window._handleSortearClick)window._handleSortearClick('${String(t.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}',false);else window.generateDrawFunction('${String(t.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">${window._hasFormedOpening(t) ? 'Gerar jogos dos grupos' : '🎲 Realizar Sorteio Agora'}</button>` : ''}
         </div>
       </div>`;
     return;

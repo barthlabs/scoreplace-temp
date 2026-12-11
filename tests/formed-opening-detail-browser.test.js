@@ -1,0 +1,65 @@
+'use strict';
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const {chromium} = require('@playwright/test');
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({viewport:{width:1440,height:900}});
+    await page.setContent('<main id="view"></main>');
+    await page.addStyleTag({content:':root{--bg-card:#205e88;--text-main:#f3fbfd;--text-bright:#fff;--text-muted:#dbeafe;--border-color:#93c5fd;--sp-c-22c55e:#22c55e;--sp-c-ef4444:#ff6b65}body{margin:0;padding:24px;background:#14537f;color:#fff;font-family:Arial,sans-serif}'});
+    await page.addStyleTag({path:path.resolve(__dirname,'../css/bracket.css')});
+    await page.addScriptTag({path:path.resolve(__dirname,'../js/views/bracket-logic.js')});
+    await page.addScriptTag({path:path.resolve(__dirname,'../js/views/bracket.js')});
+    const result = await page.evaluate(() => {
+      window._safeHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, c =>
+        ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      window._computeMonarchStandings = group => group.players.map(name =>
+        ({name,wins:0,losses:0,gamesWon:0,gamesLost:0,played:0}));
+      const t = {id:'test-formed',combinedCategories:['Fem A','Masc B'],
+        fmt2:{eliminatoria:{openingGroupSource:'formed'}},
+        officialGroupsByCategory:{'Fem A':[['Ana','Bea','Cris','Duda'],['Eva','Fabi','Gabi','<img id="xss">']],
+          'Masc B':[['Ivo','João','Kai']]},tiebreakers:['saldo_games','confronto_direto']};
+      const before = JSON.stringify(t);
+      document.getElementById('view').innerHTML = window._renderFormedOpeningGroupsHtml(t);
+      const after = JSON.stringify(t);
+      const view = document.getElementById('view');
+      const sections = [...view.querySelectorAll('.sp-formed-category')];
+      const titles = sections.map(section => section.querySelector('h4').textContent.trim());
+      const counts = sections.map(section => section.querySelectorAll('.sp-formed-group-tile').length);
+      const first = sections[0].querySelector('.sp-formed-group-tile');
+      const names = [...first.querySelectorAll('tbody tr td:nth-child(2)')].map(el => el.textContent);
+      const metrics = [...first.querySelectorAll('tbody tr:first-child td')].map(el => el.textContent);
+      const incomplete = sections[1].querySelector('.sp-formed-group-tile');
+      const legacy = {camisOfficialGroups:{'Fem A':[['Um','Dois','Três','Quatro']]}};
+      return {before,after,titles,counts,names,metrics,
+        headings:[...first.querySelectorAll('th')].map(el => el.textContent),
+        note:first.querySelector('.sp-formed-group-notes')?.textContent,
+        xss:!!view.querySelector('#xss'),
+        placeholder:sections[0].textContent.includes('<img id="xss">'),
+        empty:incomplete.querySelectorAll('tbody tr').length,
+        last:incomplete.querySelector('tbody tr:last-child td:nth-child(2)')?.textContent,
+        formed:window._hasFormedOpening(t),legacy:window._hasFormedOpening(legacy),
+        draw:window._hasFormedOpening({...legacy,fmt2:{eliminatoria:{openingGroupSource:'draw'}}}),
+        drawHtml:window._renderFormedOpeningGroupsHtml({...legacy,fmt2:{eliminatoria:{openingGroupSource:'draw'}}})};
+    });
+    assert.equal(result.before,result.after,'renderização não altera o torneio');
+    assert.deepEqual(result.counts,[2,1]);
+    assert.match(result.titles[0],/Fem A/);
+    assert.deepEqual(result.names,['Ana','Bea','Cris','Duda']);
+    assert.deepEqual(result.headings.slice(0,6),['#','Atleta','V','D','Saldo','%']);
+    assert.deepEqual(result.metrics.slice(2,6),['0','0','0','0%']);
+    assert.match(result.note,/Confronto direto/);
+    assert.equal(result.xss,false);
+    assert.equal(result.placeholder,true);
+    assert.equal(result.empty,4);
+    assert.equal(result.last,'A definir');
+    assert.equal(result.formed,true);
+    assert.equal(result.legacy,true);
+    assert.equal(result.draw,false);
+    assert.equal(result.drawHtml,'');
+    if (process.env.SP_PREVIEW_PATH) await page.screenshot({path:process.env.SP_PREVIEW_PATH,fullPage:true});
+    console.log('✓ ficha de grupos formados: categorias, quartetos, critérios e fonte explícita');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode=1; });

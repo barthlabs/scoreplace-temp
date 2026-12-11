@@ -1,6 +1,18 @@
 // ── Bracket Logic & Computation ──
 var _t = window._t || function(k) { return k; };
 
+// A escolha explícita de sorteio prevalece sobre qualquer grupo salvo. Documentos
+// anteriores à escolha conservam a leitura dos quartetos oficiais existentes.
+window._officialOpeningGroups = function(t) {
+  if (!t || t.fmt2?.eliminatoria?.openingGroupSource === 'draw') return null;
+  return t.officialGroupsByCategory || t.camisOfficialGroups || null;
+};
+window._hasFormedOpening = function(t) {
+  if (!t) return false;
+  var source = t.fmt2?.eliminatoria?.openingGroupSource;
+  return source === 'formed' || (!source && !!window._officialOpeningGroups(t));
+};
+
 // ── Nome de grupo por índice (canônico) ──
 // 0→A … 25→Z, 26→A2, 27→B2 … 51→Z2, 52→A3 … Acima de 26 grupos cicla a letra e
 // soma um número (A2, B2…), em vez de estourar pra '[', '\', ']' como fazia o
@@ -6631,7 +6643,7 @@ window._generateReiRainhaRoundForPlayers = function _generateReiRainhaRoundForPl
   // Um elenco oficial informado pela organização vale para qualquer torneio
   // deste formato. O campo antigo continua legível nos torneios já publicados.
   var openingSource=t.fmt2?.eliminatoria?.openingGroupSource;
-  var officialGroupsByCategory = openingSource==='draw' ? null : t.officialGroupsByCategory || t.camisOfficialGroups;
+  var officialGroupsByCategory = window._officialOpeningGroups(t);
   var officialGroups = roundNum === 1 && officialGroupsByCategory && officialGroupsByCategory[category];
   if (roundNum === 1 && openingSource==='formed' && !officialGroups)
     throw new Error('Cadastre os grupos oficiais da categoria '+category+' antes de gerar os jogos.');

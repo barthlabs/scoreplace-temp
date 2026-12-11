@@ -239,6 +239,21 @@ mark[data-bracket-search-highlight] { background:rgba(34,197,94,.25);color:#86ef
 .sp-operations-standing-tile th:first-child,.sp-operations-standing-tile td:first-child { width:25px;text-align:left; }
 .sp-operations-standing-tile th:nth-child(2),.sp-operations-standing-tile td:nth-child(2) { width:auto;text-align:left;overflow:hidden;text-overflow:ellipsis; }
 .sp-operations-standing-tile th:nth-child(n+3),.sp-operations-standing-tile td:nth-child(n+3) { width:30px; }
+.sp-standing-victories { color:var(--sp-c-22c55e,#22c55e);font-weight:800; }
+.sp-standing-defeats { color:var(--sp-c-ef4444,#ef4444);font-weight:800; }
+.sp-formed-opening { margin:24px 0;color:var(--text-main); }
+.sp-formed-opening > h3 { margin:0 0 14px;font-size:1.1rem;color:var(--text-bright); }
+.sp-formed-category { margin:0 0 16px;padding:14px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-card); }
+.sp-formed-category > h4 { display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;font-size:1rem;color:var(--text-bright); }
+.sp-formed-category > h4 span { font-size:.75rem;font-weight:600;color:var(--text-muted); }
+.sp-formed-category-groups { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:10px;align-items:stretch; }
+.sp-formed-group-tile { width:auto;max-width:100%;min-width:0;min-height:0; }
+.sp-formed-group-tile .sp-operations-standing-tile-head { flex-wrap:wrap; }
+.sp-formed-group-table-scroll { max-width:100%;overflow-x:auto; }
+.sp-formed-group-tile table { width:100%;min-width:350px;table-layout:auto;font-size:.75rem; }
+.sp-formed-group-tile th:nth-child(2),.sp-formed-group-tile td:nth-child(2) { min-width:130px; }
+.sp-formed-group-tile th:nth-child(n+3),.sp-formed-group-tile td:nth-child(n+3) { min-width:38px;width:auto; }
+.sp-formed-group-notes { margin:7px 0 0;font-size:.68rem;color:var(--text-muted); }
 @media (max-width:600px) { .sp-operations-all-standings-head span { display:none; } .sp-operations-all-standings-head button:first-of-type { margin-left:auto; } }
 .sp-monarch-standings-box { display:flex;align-items:center;width:100%;height:2.3rem;min-height:2.3rem;overflow:hidden; }
 .sp-monarch-standings-box > .sp-name-fit { display:block;width:100%;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance; }

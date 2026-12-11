@@ -2914,8 +2914,7 @@ function renderTournaments(container, tournamentId = null) {
         opts = opts || {};
         var t = window.AppStore.tournaments.find(function(x) { return String(x.id) === String(tId); });
         if (!t) return;
-        var formedOpening=t.fmt2?.eliminatoria?.openingGroupSource==='formed' ||
-            (!t.fmt2?.eliminatoria?.openingGroupSource && !!(t.officialGroupsByCategory || t.camisOfficialGroups));
+        var formedOpening=window._hasFormedOpening(t);
         if (formedOpening) { if (typeof startDraw === 'function') startDraw(); return; }
         // v2.8.4: Liga/Pontos Corridos NÃO tem chamada/presença — é multi-dia, normalmente
         // auto-draw, ninguém "presente". O sorteio é entre TODOS OS ATIVOS (ligaActive) e
@@ -4124,8 +4123,7 @@ function renderTournaments(container, tournamentId = null) {
                 // quando user havia cancelado antes — sorteava com defaults silenciosos.
                 // User: 'quando coloquei para sortear depois de ter cancelado ele sorteou
                 // direto sem me perguntar novamente a formação dos grupos.'
-                const formedOpening=t.fmt2?.eliminatoria?.openingGroupSource==='formed' ||
-                    (!t.fmt2?.eliminatoria?.openingGroupSource && !!(t.officialGroupsByCategory || t.camisOfficialGroups));
+                const formedOpening=window._hasFormedOpening(t);
                 const firstAction=formedOpening ? 'Gerar jogos dos grupos' : '🎲 Sortear';
                 sortearBtn = (t.status === 'closed' && !hasDraw) ? `<button class="btn btn-warning hover-lift${_glowGame}" onclick="event.stopPropagation(); window._drawBtnBusy&&window._drawBtnBusy(this,'${t.id}'); window._handleSortearClick('${t.id}', false)">${firstAction}</button>` : '';
                 sortearAberto = (t.status !== 'closed' && !hasDraw) ? `<button class="btn btn-warning hover-lift${_glowGame}" onclick="${sortearOnClick}">${firstAction}</button>` : '';
@@ -5474,7 +5472,18 @@ function renderTournaments(container, tournamentId = null) {
             // Pré-sorteio a ficha responde “quem está inscrito?”. Depois do sorteio, a
             // lista tem operações (presença, W.O. e exclusão) e pertence exclusivamente
             // à CHAMADA em #participants/:id. Não duplicar os cards no detalhe.
-            if (!drawDone) {
+            var _formedOpeningBeforeGames = window._hasFormedOpening(t) &&
+              !(Array.isArray(t.matches) && t.matches.length) &&
+              !(Array.isArray(t.rounds) && t.rounds.length) &&
+              !(Array.isArray(t.groups) && t.groups.some(function(group) {
+                return (Array.isArray(group.matches) && group.matches.length) ||
+                  (Array.isArray(group.rounds) && group.rounds.some(function(round) {
+                    return Array.isArray(round.matches) && round.matches.length;
+                  }));
+              }));
+            if (_formedOpeningBeforeGames) {
+              detailParticipantsHtml = window._renderFormedOpeningGroupsHtml(t);
+            } else if (!drawDone) {
             if (typeof window._inscritosBar === 'function') {
               _inscritosFilterBarHtml = window._inscritosBar(t, _detailCompetitorCount > 1, { fullBleed: true });
             }
