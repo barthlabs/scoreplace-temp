@@ -23,6 +23,13 @@ const t = { id:'synthetic-formed-opening', sport:'Beach Tennis', fmt2:cfg,
   })), rulesContractVersion:2, storageCanonico:true, status:'closed', matches:[], rounds:[] };
 assert.equal(draw.compileFromFmt2(t).ok, true);
 assert.deepEqual(t.phases[1].officialGroupBracketOrder, ['A']);
+const phaseWithoutOrder=structuredClone(t);
+delete phaseWithoutOrder.phases[1].officialGroupBracketOrder;
+assert.equal(draw.drawInitial(phaseWithoutOrder,{idStamp:0}).ok,true);
+assert.equal(phaseWithoutOrder.matches.filter(m=>m.phaseIndex===0).length,6,
+  'a rodada preliminar é gerada pela fase 0 sem a ordem oficial da eliminatória');
+assert.equal(phaseWithoutOrder.matches.filter(m=>m.phaseIndex===1).length,0,
+  'a geometria eliminatória antecipada depende da extensão da fase 1');
 assert.equal(draw.drawInitial(t, {idStamp:1}).ok, true);
 const groupMatches = t.matches.length;
 assert.equal(groupMatches, 6);

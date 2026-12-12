@@ -3598,21 +3598,49 @@ function _formedOpeningConfigSummary(t, opts) {
     if (!opts || opts.detail !== true || !t || t._resumo === true || !t.participants ||
         !window.FORMAT2 || typeof window.FORMAT2.normalize !== 'function' ||
         typeof window.FORMAT2.qualificationForCategory !== 'function' ||
+        typeof window.FORMAT2.compileToPhases !== 'function' ||
         typeof window._getTournamentCategoryCounts !== 'function' ||
         typeof window._getTournamentCategories !== 'function' ||
         !Array.isArray(t.phases) || t.phases.length !== 2) return null;
     var phase = t.phases[1];
-    var categories = phase && phase.officialGroupBracketOrder;
-    if (!phase || phase.kind !== 'elimination' || !Array.isArray(categories) || !categories.length ||
+    var openingPhase = t.phases[0];
+    var categories = t.combinedCategories;
+    var currentCategories = window._getTournamentCategories(t);
+    if (!phase || phase.kind !== 'elimination' || !openingPhase ||
+        openingPhase.kind !== 'classification' || !openingPhase.classification ||
+        openingPhase.classification.structure !== 'groups' ||
+        !Array.isArray(categories) || !categories.length ||
+        !Array.isArray(currentCategories) || currentCategories.length !== categories.length ||
+        currentCategories.some(function (category, index) { return category !== categories[index]; }) ||
         !phase.elimination || phase.elimination.bracketType !== 'single' ||
         phase.fixedPairs !== true || phase.pairingStrategy !== 'top') return null;
+    // O sorteio compila com combinedCategories. Uma inscrição em equipe legada
+    // altera o intent antes de compilar; esse caso mantém o resumo genérico.
+    var legacyTeams = t.enrollmentMode === 'teams' && Number(t.teamSize) === 2 &&
+        (t.format === 'Liga' || t.format === 'Fase de Grupos' ||
+            t.format === 'Fase de Grupos + Eliminatórias');
+    if (legacyTeams) return null;
+    var compiledPhase;
+    try {
+        var compiled = window.FORMAT2.compileToPhases(t.fmt2, {
+            sport: t.sport, categories: categories, resultEntry: t.resultEntry,
+            lateEnrollment: t.lateEnrollment
+        });
+        compiledPhase = compiled && compiled.phases && compiled.phases[1];
+    } catch (e) { return null; }
+    var compiledOrder = compiledPhase && compiledPhase.officialGroupBracketOrder;
+    if (!Array.isArray(compiledOrder) || compiledOrder.length !== categories.length ||
+        compiledOrder.some(function (category, index) { return category !== categories[index]; }) ||
+        (phase.officialGroupBracketOrder && (!Array.isArray(phase.officialGroupBracketOrder) ||
+            phase.officialGroupBracketOrder.length !== categories.length ||
+            phase.officialGroupBracketOrder.some(function (category, index) { return category !== categories[index]; })))) return null;
     var cfg = window.FORMAT2.normalize(t.fmt2, t.sport);
     var opening = cfg && cfg.eliminatoria || {};
-    if (!cfg || cfg.classifAtiva !== false || opening.openReiRainha !== true ||
+    if (!cfg || !t.fmt2 || t.fmt2.disputa !== 'dupla' || cfg.disputa !== 'dupla' ||
+        cfg.classifAtiva !== false || opening.openReiRainha !== true ||
         opening.openingGroupSource !== 'formed' ||
         (cfg.teamCompetition && (cfg.teamCompetition.enabled ||
             cfg.teamCompetition.schedule && cfg.teamCompetition.schedule.enabled))) return null;
-    var currentCategories = window._getTournamentCategories(t);
     var formationRules = opening.formationCategoryRules;
     var cutRules = opening.formationQualificationCategoryRules;
     if (!Array.isArray(currentCategories) || !Array.isArray(formationRules) ||
@@ -3640,6 +3668,7 @@ function _formedOpeningConfigSummary(t, opts) {
             mapping[0].dest !== 'main' || Number(mapping[0].rankFrom) !== 1 ||
             Number(mapping[0].rankTo) !== 2) return null;
     }
+    if (groupSize !== 4) return null;
     var labelsVisible = typeof window._showTournamentCategoryLabels === 'function' &&
         window._showTournamentCategoryLabels(t);
     var categoryCounts = labelsVisible ? window._getTournamentCategoryCounts(t) : null;
@@ -3854,16 +3883,25 @@ window._buildTournamentConfigBox = function (t, opts) {
         var _pfU = []; _pf.forEach(function (x) { if (_pfU[_pfU.length - 1] !== x) _pfU.push(x); });
         if (_pfU.length) _titleFmt = _pfU.join(' / ');
     }
-    var summary = formedSummary ? 'Eliminatórias simples' : esc(_titleFmt);
+    var summary = formedSummary ? 'Eliminatória Simples' : esc(_titleFmt);
     // v4.x: RESUMO colapsado com as DEFINIÇÕES do torneio (dá pra entender sem expandir):
     // tipo de jogo, modo de sorteio (se especial), nº de rodadas + periodicidade (Liga) /
     // grupos / suíço, vagas, categorias, e formato de partida (se não for placar simples).
     var _digest = [];
     if (formedSummary) {
-        _digest.push('Precedidas de rodada preliminar Rei/Rainha em grupos de ' +
-            formedSummary.groupSize + ' atletas; os ' + formedSummary.qualified +
-            ' melhores de cada grupo avançam');
-        if (categoryCountLabels) _digest.push(categoryCountLabels);
+        _digest.push('Rodada Preliminar Rei/Rainha');
+        _digest.push('Duplas (2×2)');
+        _digest.push('Classifica ' + formedSummary.qualified + ' por grupo');
+        if (formedSummary.categoryCounts) {
+            var totalInscritos = formedSummary.categoryCounts.sorted.reduce(function (total, category) {
+                return total + formedSummary.categoryCounts.counts[category];
+            }, 0);
+            _digest.push(totalInscritos + ' inscritos');
+            _digest.push(formedSummary.categoryCounts.sorted.map(function (category) {
+                var dn = window._displayCategoryName || function (name) { return name; };
+                return esc(dn(category)) + ' (' + formedSummary.categoryCounts.counts[category] + ')';
+            }).join(', '));
+        }
     } else {
     _digest.push(fmtGameType().replace(' — 2 categorias', ' (2 cat.)'));
     var _dmS = fmtDrawMode();

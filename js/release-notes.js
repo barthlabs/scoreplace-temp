@@ -1,4 +1,4 @@
-// 2.7.181 — Atualização consolidada de produção com as correções validadas desde a última publicação.
+// 2.7.181 — A ficha dos grupos oficiais volta a mostrar os atletas das inscrições canônicas após a atualização do cache. O quadro de configuração descreve a eliminatória simples, a rodada preliminar Rei/Rainha, os dois classificados por grupo e os inscritos de cada categoria, sem os rótulos genéricos “1 grupos”, “classifica 4” e “120 vagas”.
 // Próximo corte web — Grupos oficiais Rei/Rainha podem ter atletas e placeholders substituídos sem refazer o sorteio. O organizador escolhe vitórias como critério principal, saldo de games para desempate e, se ainda houver empate, registra a ordem sorteada presencialmente pelo árbitro. A escolha de simples ou triangular continua configurável para outros torneios. Jogos eliminatórios de grupos formados nascem como cards reais com vagas ainda indefinidas.
 // 2.7.180 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.179 — Atualização consolidada de produção com as correções validadas desde a última publicação.
