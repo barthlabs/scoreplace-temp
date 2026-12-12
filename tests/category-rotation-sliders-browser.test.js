@@ -138,15 +138,9 @@ const {chromium}=require('@playwright/test');
   assert.match(await zero.locator('.sp-capacity-cell').innerText(),/Vagas/);
   assert.equal(await zero.locator('input[data-category="Gamma"]').evaluate(el=>Math.round(el.getBoundingClientRect().height)),74,
     'a caixa de vagas zerada tem a mesma altura das demais');
-  const capacityPositions=await page.evaluate(()=>{
-    const rect=category=>{
-      const label=document.querySelector('[data-rotation-phase="0"] input[data-category="'+category+'"]').closest('label');
-      const input=label.querySelector('input');return {labelX:label.getBoundingClientRect().x,inputW:input.getBoundingClientRect().width};
-    };return {active:rect('Alpha'),zero:rect('Gamma')};
-  });
-  assert(Math.abs(capacityPositions.active.labelX-capacityPositions.zero.labelX)<1 &&
-    Math.abs(capacityPositions.active.inputW-capacityPositions.zero.inputW)<1,
-    'Vagas e a caixa de quantidade alinham com as categorias ativas');
+  assert.equal(await page.locator('#category-capacity-grid input[data-category="Alpha"]').inputValue(),'16',
+    'capacidade ativa continua no grid visível no modo comum');
+  assert(await page.locator('#category-capacity-grid input[data-category="Alpha"]').isVisible());
   assert.equal(await page.locator('input[data-category="Gamma"]').count(),1,'o input zerado não é clonado');
   assert(await zero.evaluate(el=>el.compareDocumentPosition(document.querySelector('[data-rotation-phase="0"] [data-slider-category="1"]')) & Node.DOCUMENT_POSITION_PRECEDING),
     'categoria zerada fica após os fieldsets ativos');
@@ -158,8 +152,8 @@ const {chromium}=require('@playwright/test');
     window._f2RefreshRotationCategories();
   });
   assert.equal(await page.locator('[data-zero-capacity-category="Gamma"]').count(),0,'capacidade positiva reativa a categoria');
-  assert.equal(await page.locator('[data-rotation-phase="0"] [data-slider-category="0"] input[data-category="Gamma"]').inputValue(),'8',
-    'categoria reativada volta ao slot comum de vagas');
+  assert.equal(await page.locator('#category-capacity-grid input[data-category="Gamma"]').inputValue(),'8',
+    'categoria reativada volta ao grid de vagas');
   await page.evaluate(()=>{
     capacityFixture.combinedCategories=['Alpha','Gamma'];capacityFixture.excludedCategories=['Beta'];
     document.querySelector('input[data-category="Beta"]').value='0';
@@ -221,6 +215,28 @@ const {chromium}=require('@playwright/test');
   assert.equal(direct.eliminatoria.formationCategoryRules[0].groupFormation.value,4);
   assert.equal(direct.eliminatoria.formationQualificationCategoryRules[0].perGroup,2,
     'desligar a classificatória anterior preserva o corte da abertura');
+  await page.evaluate(()=>{
+    const counts=[16,16,32,16,8,16,16],cats=counts.map((_,i)=>'Categoria '+(i+1));
+    window._getCreateFormCategoryData=()=>({allCombinedCategories:cats,combinedCategories:cats,excludedCategories:[]});
+    document.getElementById('category-capacity-grid').innerHTML=cats.map((cat,i)=>'<label>'+cat+' <input data-category="'+cat+'" value="'+counts[i]+'"></label>').join('');
+    const c=window.FORMAT2.defaultConfig('Beach Tennis');c.disputa='dupla';c.classifAtiva=false;c.classificados=2;c.eliminatoria.reiRainhaCut=2;
+    Object.assign(c.eliminatoria,{ativa:true,openReiRainha:true,formationSliderMode:'common',
+      formationCategoryRules:cats.map(category=>({category,groupFormation:{mode:'size',value:4},rounds:3,destination:'elimination'})),
+      formationQualificationCategoryRules:cats.map(category=>({category,perGroup:2}))});
+    const t={id:'synthetic-seven-categories',sport:'Beach Tennis',combinedCategories:cats,fmt2:c,matches:[],rounds:[],groups:[],
+      participants:cats.flatMap((category,i)=>Array.from({length:counts[i]},(_,j)=>({uid:'c'+i+'-'+j,displayName:'Pessoa '+j,category})))};
+    window._f2MountInForm(document.querySelector('main'),t.sport,c,t);
+  });
+  assert.match(await page.locator('[data-rotation-phase="1"] [data-slider-common-summary]').innerText(),/120 inscritos em 7 categorias · 30 grupos · 2 classificados por grupo · 60 classificados no total/);
+  assert.doesNotMatch(await page.locator('[data-rotation-phase="1"] fieldset').first().innerText(),/Vagas\s*16/);
+  assert.equal(await page.locator('#category-capacity-grid input[data-category]').count(),7);
+  for(const width of [390,700,800,1050]){
+    await page.setViewportSize({width,height:850});
+    const visible=await page.locator('#category-capacity-grid input[data-category]').evaluateAll(inputs=>inputs.every(input=>{
+      const box=input.getBoundingClientRect();return getComputedStyle(input).display!=='none'&&box.width>0&&box.height>0;
+    }));
+    assert(visible,'as sete capacidades permanecem editáveis no viewport '+width);
+  }
   console.log('✓ Chromium: quatro sliders em duas linhas, modo comum padrão e personalização por categoria/fase, vínculo, erro sem truncamento, persistência, pontuação e simples');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

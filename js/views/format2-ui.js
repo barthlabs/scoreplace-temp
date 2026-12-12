@@ -1130,17 +1130,18 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     var zeroNames=_zeroCapacityCategories();
     var normalize=function(value) { return String(value || '').trim().normalize('NFKC').toLocaleLowerCase('pt-BR'); };
     var section=_capacityField('category-capacity-section');
-    if(section) section.classList.toggle('sp-capacity-integrated',!!S.mountEl.querySelector('[data-rotation-phase="0"] [data-slider-capacity]'));
+    if(section) section.classList.toggle('sp-capacity-integrated',!common && !!S.mountEl.querySelector('[data-rotation-phase="0"] [data-slider-capacity]'));
     grid.querySelectorAll('input[data-category]').forEach(function (input) {
       var category=decodeURIComponent(input.dataset.category), index=names.indexOf(category);
       var zeroCategory=zeroNames.find(function(name) { return normalize(name)===normalize(category); });
       var zeroBox=zeroCategory && Array.from(S.mountEl.querySelectorAll('[data-zero-capacity-category]')).find(function(el) {
         return normalize(decodeURIComponent(el.dataset.zeroCapacityCategory))===normalize(zeroCategory);
       });
+      if(common && !zeroBox) return;
       var slot=zeroBox?.querySelector('[data-slider-capacity]') ||
         (index>=0 ? S.mountEl.querySelector(common?'[data-rotation-phase="0"] [data-slider-category] [data-slider-capacity]':
           '[data-rotation-phase="0"] [data-slider-category="'+index+'"] [data-slider-capacity]') : null);
-      if(!slot && section?.classList.contains('sp-capacity-integrated')) slot=S.mountEl.querySelector('[data-capacity-excluded]');
+      if(!slot && !common && section?.classList.contains('sp-capacity-integrated')) slot=S.mountEl.querySelector('[data-capacity-excluded]');
       if (slot) {
         var label=input.closest('label');if(!label) return;
         var caption=Array.from(label.childNodes).find(node=>node.nodeType===3);
@@ -1301,6 +1302,17 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
         (data.people ? data.people+' pessoas' : 'Quantidade a definir')+'</div>'+
         '<div id="'+_sliderId('preview',phase,index)+'" role="status" style="font-size:.78rem;margin:6px 0">'+_safe(data.preview)+'</div></div>';
     }
+    var commonSummary='';
+    if(mode.common) {
+      var known=rules.map(function(rule){return {rule:rule,data:_sliderData(rule,phase)};});
+      var peopleTotal=known.reduce(function(sum,row){return sum+row.data.people;},0);
+      var groupTotal=known.reduce(function(sum,row){return sum+row.data.num;},0);
+      var qualifiedTotal=known.reduce(function(sum,row){return sum+(_qualificationEnabled(row.rule,phase)?row.data.num*row.rule.perGroup:0);},0);
+      commonSummary='<div data-slider-common-summary style="font-size:.82rem;line-height:1.45">'+
+        '<strong>'+peopleTotal+' inscritos</strong> em '+rules.length+' categorias · '+groupTotal+' grupos · '+
+        (rules[0]?.perGroup ?? 0)+' classificados por grupo · '+qualifiedTotal+' classificados no total'+
+        '<div style="font-size:.74rem;color:var(--text-muted)">As vagas de inscrição são definidas separadamente para cada categoria.</div></div>';
+    }
     rules.forEach(function (rule,index) {
       var data = _sliderData(rule,phase);
       if(mode.common && index) return;
@@ -1316,7 +1328,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       html += '<fieldset style="min-width:0;box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid var(--sp-b-255-255-255-02);border-radius:10px"><legend style="font-size:.85rem;color:var(--text-main)">'+
         _safe(mode.common?'Mesma configuração para todas':rule.category || 'Classificação geral')+'</legend>'+
         '<div data-slider-category="'+index+'" data-slider-layout class="sp-category-controls">'+
-        (!phase ? '<div data-slider-capacity>'+(mode.common?'<span style="font-size:.82rem">Vagas</span>':'')+'</div>' : '<div style="font-size:.82rem">Vagas<br><strong>'+data.people+'</strong></div>')+
+        (!phase ? '<div data-slider-capacity>'+(mode.common?commonSummary:'')+'</div>' : mode.common ? commonSummary : '<div style="font-size:.82rem">Vagas<br><strong>'+data.people+'</strong></div>')+
         slider('groups','Número de grupos',data.num || 1,data.num || 'A definir',1,Math.max(1,data.num,Math.min(128,data.people ? Math.floor(data.people/data.minimum) : 128)))+
         slider('size','Pessoas por grupo',Math.max(data.minimum,data.size),data.sizeText,data.minimum,Math.max(data.minimum,data.size,Math.min(128*data.unit,data.people || 128*data.unit)),data.unit)+
         slider('games','Jogos por jogador',rule.rounds,rule.rounds,1,data.maxGames)+

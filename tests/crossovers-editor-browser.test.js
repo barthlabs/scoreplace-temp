@@ -19,6 +19,44 @@ const {chromium}=require('@playwright/test');
     });
     await page.addScriptTag({path:path.resolve(__dirname,'../js/views/crossovers-editor.js')});
     await page.evaluate(()=>window._openTournamentCrossoversEditor());
+    assert.equal(await page.locator('[data-close]').count(),1);
+    assert.equal(await page.locator('[role="status"]').count(),1);
+    assert.equal(await page.locator('.sp-cross-footer').count(),0);
+    assert.equal(await page.locator('[data-close]').innerText(),'← Voltar');
+    for(const width of [390,700,800,1050]){
+      await page.setViewportSize({width,height:760});
+      const geometry=await page.evaluate(()=>{
+        const dialog=document.querySelector('.sp-cross-dialog'),box=dialog.getBoundingClientRect();
+        const bad=Array.from(dialog.querySelectorAll('button,article,section,.sp-cross-title,.sp-cross-pair,.sp-cross-match-label')).filter(el=>{
+          if(getComputedStyle(el).display==='none')return false;
+          const rect=el.getBoundingClientRect();return rect.width>0&&(rect.left<box.left-1||rect.right>box.right+1);
+        }).map(el=>el.className||el.tagName);
+        return {bad,overflow:document.querySelector('.sp-cross-scroll').scrollWidth>document.querySelector('.sp-cross-scroll').clientWidth};
+      });
+      assert.deepEqual(geometry.bad,[],'sem elementos cortados em '+width+'px');
+      assert.equal(geometry.overflow,false,'sem rolagem horizontal em '+width+'px');
+    }
+    await page.setViewportSize({width:390,height:500});
+    const keepScroll=async(selector)=>{
+      await page.locator('.sp-cross-scroll').evaluate(el=>{el.scrollTop=220;});
+      const before=await page.locator('.sp-cross-scroll').evaluate(el=>el.scrollTop);
+      await page.locator(selector).evaluate(el=>el.click());
+      const after=await page.locator('.sp-cross-scroll').evaluate(el=>el.scrollTop);
+      assert.equal(after,before,'rolagem preservada após '+selector);
+    };
+    await keepScroll('[data-mode="free"]');
+    await keepScroll('[data-mode="structured"]');
+    await keepScroll('[data-category="B"]');
+    await page.locator('[data-category="B"]').focus();
+    await keepScroll('[data-scope="general"]');
+    assert.equal(await page.evaluate(()=>document.activeElement?.hasAttribute('data-close')),true,
+      'quando a aba deixa de existir, o foco volta ao comando Voltar');
+    await keepScroll('[data-scope="category"]');
+    await page.locator('[data-close]').click();
+    assert.equal(await page.locator('.sp-cross-dialog').count(),0,'Voltar cancela sem aplicar');
+    assert.equal(await page.evaluate(()=>window._f2test.saved),undefined);
+    await page.evaluate(()=>window._openTournamentCrossoversEditor());
+    await page.setViewportSize({width:1050,height:850});
     if(process.env.CROSSOVERS_SCREENSHOT)await page.screenshot({path:process.env.CROSSOVERS_SCREENSHOT});
     assert.equal(await page.locator('.sp-cross-game').count(),2);
     assert.deepEqual(await page.locator('.sp-cross-group-name').allTextContents(),['Azul','Verde','Amarelo','Vermelho']);
@@ -46,9 +84,11 @@ const {chromium}=require('@playwright/test');
     await page.evaluate(()=>{window._f2test.t.officialGroupsByCategory.C=Array.from({length:3},()=>[1,2,3,4]);window._openTournamentCrossoversEditor();});
     await page.locator('[data-category="C"]').click();
     assert.equal(await page.locator('[data-apply]').isDisabled(),true);
+    assert.match(await page.locator('[role="status"]').innerText(),/Revise C/);
     await page.evaluate(()=>{delete window._f2test.t.officialGroupsByCategory.C;});
     await page.evaluate(()=>{window._f2test.locked=true;window._openTournamentCrossoversEditor();});
     assert.equal(await page.locator('[data-apply]').isDisabled(),true);
+    assert.match(await page.locator('[role="status"]').innerText(),/Jogos já gerados/);
     await page.setViewportSize({width:390,height:760});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
     const form=await browser.newPage({viewport:{width:1200,height:850}});
