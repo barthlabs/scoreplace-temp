@@ -2,8 +2,8 @@
   "schema": 1,
   "entries": {
     "drawRound": {
-      "backendCommit": "5e57acff501d35806965eaafeadc115a11ee1814",
-      "deployedAt": "2026-12-12T15:58:52.587Z",
+      "backendCommit": "362c4a2bd03bd35370d641a84c29d6c93381573b",
+      "deployedAt": "2026-12-12T17:01:48.982Z",
       "result": "success",
       "mode": "only"
     },

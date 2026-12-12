@@ -1,3 +1,8 @@
+## Próximo corte web — 12/dez/2026 (controles do torneio)
+
+- O organizador encontra o botão de tela cheia ao lado do atalho para os controles do torneio, também em janelas estreitas. O mesmo botão permite sair da tela cheia; navegadores sem suporte mostram o aviso existente.
+- Nos cards operacionais em telas estreitas, o indicador de presença fica centralizado verticalmente ao lado do avatar de cada atleta.
+
 ## 2.7.176 — 11/dez/2026 (quartetos oficiais na ficha)
 
 - Torneios com abertura Rei/Rainha por grupos formados mostram, na ficha antes dos jogos, um box por categoria/gênero com os quartetos oficiais e os inscritos ainda sem grupo. Cada card apresenta a ordem inicial, V, D, saldo de games e aproveitamento; após gerar jogos, a classificação real segue no chaveamento.

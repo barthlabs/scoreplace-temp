@@ -2139,6 +2139,14 @@ assert.equal(visibleDateTime(at, { scheduleWindow: { days: [{ day: '2026-11-13' 
     assert.match(stripeStates[1].background,/234, 179, 8/,'ausente mostra amarelo e cinza');
     assert.match(stripeStates[2].background,/239, 68, 68/,'atleta em quadra prevalece em vermelho e cinza');
     const tournamentSource = fs.readFileSync('js/views/tournaments.js', 'utf8');
+    const headerStart = tournamentSource.indexOf('var _hdrMiddle =');
+    assert(headerStart > 0, 'cabeçalho do torneio encontrado');
+    const fullscreenMarker = tournamentSource.indexOf('data-tournament-control-fullscreen', headerStart);
+    assert(fullscreenMarker > headerStart, 'atalho de tela cheia encontrado no cabeçalho');
+    const fullscreenCondition = tournamentSource.slice(
+      tournamentSource.lastIndexOf('(isOrg', fullscreenMarker), fullscreenMarker);
+    assert.match(fullscreenCondition, /^\(isOrg \? '<button/, 'organizador mantém o comando de tela cheia no cabeçalho');
+    assert.doesNotMatch(fullscreenCondition, /matchMedia|max-width/, 'largura estreita não oculta o comando de tela cheia');
     await controlsPage.setContent('<button data-tournament-control-fullscreen onclick="window._toggleTournamentControlFullscreen()" aria-pressed="false">Tela cheia</button>');
     await controlsPage.addScriptTag({ content:tournamentSource.slice(
       tournamentSource.indexOf('window._syncTournamentControlFullscreen = function'),
