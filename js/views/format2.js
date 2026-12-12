@@ -1276,7 +1276,7 @@
       return 'Cruzamentos inválidos: há uma categoria que não pertence ao torneio.';
     for (var i = 0; i < keys.length; i++) {
       var category = keys[i], order = map[category], actual = counts && counts[category];
-      if (!Array.isArray(order) || [2,4,8].indexOf(order.length) < 0 ||
+      if (!Array.isArray(order) || order.length < 2 ||
           new Set(order).size !== order.length ||
           order.some(function (n) { return !Number.isInteger(n) || n < 1 || n > order.length; }) ||
           (actual != null && Number(actual) !== order.length))

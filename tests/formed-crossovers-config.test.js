@@ -60,7 +60,8 @@ const ineligible=config(4,[1,2,3,4]);
 ineligible.eliminatoria.formationQualificationCategoryRules=[{category,perGroup:4}];
 const other=W.FORMAT2.compileToPhases(ineligible,{sport:'Beach Tennis',categories:[category],officialGroupCounts:{[category]:4}});
 assert.equal(other.phases[1].officialGroupBracketGroupOrder,undefined);
-assert.equal(W.FORMAT2.officialGroupOrderError({[category]:[1,2,3]},[category],{[category]:3}).includes('incompatíveis'),true);
+assert.equal(W.FORMAT2.officialGroupOrderError({[category]:Array.from({length:16},(_,i)=>i+1)},[category],{[category]:16}), '');
+assert.equal(W.FORMAT2.officialGroupOrderError({[category]:[1,2,3]},[category],{[category]:4}).includes('incompatíveis'),true);
 assert.match(W.FORMAT2.openingMatchOrderError([0,0,1]),/inválida/);
 
 const players=['Ana','Bea','Cris','Duda'];
