@@ -46,11 +46,11 @@ const {chromium}=require(root+'/node_modules/@playwright/test');
   },saveBlock);
   let savedCapacity=await page.evaluate(()=>checkActualSaveCapacity({combinedCategories:['Alpha','Beta']},{Alpha:16,Beta:32},48));
   assert.deepEqual(savedCapacity,{maxPartsVal:48,maxByCategoryVal:{Alpha:16,Beta:32},alert:null,readinessIssue:null},'Salvar lê os campos movidos junto aos sliders');
-  await page.locator('[data-slider-capacity] input[data-category="Alpha"]').fill('');
+  await page.locator('#category-capacity-grid input[data-category="Alpha"]').fill('');
   assert.deepEqual(await page.evaluate(()=>checkActualSaveCapacity({combinedCategories:['Alpha','Beta']},{Alpha:16,Beta:32},48)),
     {maxPartsVal:48,maxByCategoryVal:{Alpha:16,Beta:32},alert:null,readinessIssue:'format_incomplete'},
     'campo vazio é guardado como configuração pendente, sem impedir Salvar');
-  await page.locator('[data-slider-capacity] input[data-category="Alpha"]').fill('16');
+  await page.locator('#category-capacity-grid input[data-category="Alpha"]').fill('16');
   assert.match(await page.locator('#phase-estimate-ladder').innerText(),/Super Oito ativado/);
   assert.match(await page.locator('#phase-estimate-ladder').innerText(),/65 jogos/,'60 jogos de grupos e cinco eliminatórios com corte padrão dois');
   const section=page.locator('[data-rotation-phase="0"]');
