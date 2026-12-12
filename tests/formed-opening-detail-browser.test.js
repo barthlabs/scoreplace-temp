@@ -171,6 +171,31 @@ const {chromium} = require('@playwright/test');
     assert.equal(persisted.names.filter(name=>/^Atleta /.test(name)).length,118);
     assert.deepEqual(persisted.placeholders,['Placeholder 01','Placeholder 02']);
     assert.equal(persisted.ungrouped,0,'nenhum atleta definido cai em Sem grupo');
+    const filtered=await page.evaluate(() => {
+      window._inscritosFilterBar=options=>'<div id="fbwrap-'+options.stateKey+'"></div>';
+      window._filterBarState={formedGroups:{sort:'order-asc',gender:'all',skill:'all',search:''}};
+      const t={id:'bar-test',combinedCategories:['Fem A','Masc B'],fmt2:{eliminatoria:{openingGroupSource:'formed'}},
+        participants:[],officialGroupsByCategory:{'Fem A':[['Ana','Bea','Cris','Duda'],['Eva','Fabi','Gabi','Hana']],
+          'Masc B':[['Ivo','João','Kai','Leo']]}};
+      const target=document.getElementById('view');
+      target.innerHTML=window._renderFormedOpeningGroupsHtml(t);
+      const original=[...target.querySelectorAll('.sp-formed-group-tile')].map(tile=>tile.textContent);
+      window._filterBarState.formedGroups.search='Gabi';window._applyFormedOpeningBar();
+      const searchMatches=[...target.querySelectorAll('.sp-formed-group-tile:not([hidden])')].map(tile=>tile.dataset.groupName);
+      window._filterBarState.formedGroups.search='';window._filterBarState.formedGroups.gender='Masc';window._applyFormedOpeningBar();
+      const genderMatches=[...target.querySelectorAll('.sp-formed-category:not([hidden])')].map(section=>section.dataset.category);
+      window._filterBarState.formedGroups.gender='all';window._filterBarState.formedGroups.sort='order-desc';window._applyFormedOpeningBar();
+      const reverse=[...target.querySelectorAll('.sp-formed-category[data-category="Fem A"] .sp-formed-group-tile')].map(tile=>tile.dataset.groupName);
+      return {hasBar:!!target.querySelector('#fbwrap-formedGroups'),searchMatches,genderMatches,reverse,
+        rowsUnchanged:[...target.querySelectorAll('.sp-formed-group-tile')].flatMap(tile=>[...tile.querySelectorAll('tbody tr td:nth-child(2)')].map(cell=>cell.textContent)),
+        originalRows:original.join(' ')};
+    });
+    assert.equal(filtered.hasBar,true);
+    assert.deepEqual(filtered.searchMatches,['Grupo B']);
+    assert.deepEqual(filtered.genderMatches,['Masc B']);
+    assert.deepEqual(filtered.reverse,['Grupo B','Grupo A']);
+    assert.match(filtered.originalRows,/Ana.*Bea.*Cris.*Duda/);
+    assert.equal(filtered.rowsUnchanged.length,12,'filtros não removem atletas nem linhas de classificação');
     if (process.env.SP_PREVIEW_PATH) await page.screenshot({path:process.env.SP_PREVIEW_PATH,fullPage:true});
     console.log('✓ ficha de grupos formados: categorias, quartetos, critérios e fonte explícita');
   } finally { await browser.close(); }

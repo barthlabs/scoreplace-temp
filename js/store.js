@@ -8981,7 +8981,7 @@ window._fbInner = function (key) {
     var azPill = pill(nameActive, IND, 'A-Z' + ar(nameDir), "window._fbSortPill('" + key + "','name')",
         'Ordem alfabética ' + (nameDir === 'desc' ? '(Z→A)' : '(A→Z)') + ' — clique p/ inverter', 'min-width:auto;');
     var clockPill = pill(orderActive, IND, '🕒' + ar(orderDir), "window._fbSortPill('" + key + "','order')",
-        'Ordem de inscrição ' + (orderDir === 'desc' ? '(mais recentes 1º)' : '(mais antigos 1º)') + ' — clique p/ inverter', 'min-width:auto;');
+        (opts.orderTitle || 'Ordem de inscrição') + ' ' + (opts.orderTitle ? (orderDir === 'desc' ? '(inversa)' : '(original)') : (orderDir === 'desc' ? '(mais recentes 1º)' : '(mais antigos 1º)')) + ' — clique p/ inverter', 'min-width:auto;');
     // FILTRO ATIVO/INATIVO (bola verde/vermelha) — só quando a regra permite o participante se
     // desativar (opts.activeSort). Cíclico como o gênero: ⚪ Todos → 🟢 Só ativos → 🔴 Só inativos.
     // FILTRA a lista de verdade (encolhe) — o sort era imperceptível: "ativos em cima" não mudava

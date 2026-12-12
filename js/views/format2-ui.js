@@ -230,7 +230,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       _pill(source==='draw',"window._f2OpeningGroupSource('draw')",'Sortear grupos') +
       _pill(source==='formed',"window._f2OpeningGroupSource('formed')",'Usar grupos formados') + '</div>' +
       '<p style="font-size:.76rem;color:var(--text-muted);margin:8px 0 0">' +
-      (source==='formed' ? 'Os quatro atletas de cada grupo seguem a definição oficial. A ordem dos três confrontos Rei/Rainha é sorteada ao gerar os jogos; os classificados dependem dos resultados.' :
+      (source==='formed' ? 'Os quatro atletas de cada grupo seguem a definição oficial. Os jogos seguem a ordem fixa: J1/J2 × J3/J4; J1/J3 × J2/J4; J1/J4 × J2/J3. Os classificados dependem dos resultados.' :
         'Os grupos serão formados ao gerar os jogos.') + '</p>' +
       (source==='formed' ? '<p style="font-size:.76rem;color:var(--text-muted);margin:5px 0 0">' +
         (Object.keys(official).length ? Object.entries(official).map(function(entry){return _safe(entry[0])+': '+entry[1].length+' grupos';}).join(' · ') :

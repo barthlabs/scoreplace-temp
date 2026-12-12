@@ -4123,7 +4123,8 @@ function renderTournaments(container, tournamentId = null) {
                 // quando user havia cancelado antes — sorteava com defaults silenciosos.
                 // User: 'quando coloquei para sortear depois de ter cancelado ele sorteou
                 // direto sem me perguntar novamente a formação dos grupos.'
-                const firstAction='🎲 ' + _t('btn.draw');
+                const _formedOpening=typeof window._hasFormedOpening==='function' && window._hasFormedOpening(t);
+                const firstAction=_formedOpening ? '🎾 Gerar jogos' : '🎲 ' + _t('btn.draw');
                 sortearBtn = (t.status === 'closed' && !hasDraw) ? `<button class="btn btn-warning hover-lift${_glowGame}" onclick="event.stopPropagation(); window._drawBtnBusy&&window._drawBtnBusy(this,'${t.id}'); window._handleSortearClick('${t.id}', false)">${firstAction}</button>` : '';
                 sortearAberto = (t.status !== 'closed' && !hasDraw) ? `<button class="btn btn-warning hover-lift${_glowGame}" onclick="${sortearOnClick}">${firstAction}</button>` : '';
             }
@@ -4131,7 +4132,8 @@ function renderTournaments(container, tournamentId = null) {
             // mesmo se o detalhe re-renderizar (save async / onSnapshot) ANTES do painel de
             // solução (resto/pow2/sem-dupla) aparecer — não reverte pra "Sortear".
             if (window._drawingTid && String(window._drawingTid) === String(t.id)) {
-                const _busyBtn = `<button class="btn btn-warning" disabled style="filter:grayscale(0.9) brightness(0.82);opacity:0.85;cursor:wait;"><span class="btn-spinner" aria-hidden="true"></span>Sorteando…</button>`;
+                const _busyLabel=typeof window._hasFormedOpening==='function' && window._hasFormedOpening(t) ? 'Gerando jogos…' : 'Sorteando…';
+                const _busyBtn = `<button class="btn btn-warning" disabled style="filter:grayscale(0.9) brightness(0.82);opacity:0.85;cursor:wait;"><span class="btn-spinner" aria-hidden="true"></span>${_busyLabel}</button>`;
                 if (sortearBtn) sortearBtn = _busyBtn;
                 if (sortearAberto) sortearAberto = _busyBtn;
             }
@@ -4695,7 +4697,7 @@ function renderTournaments(container, tournamentId = null) {
                 ${/* create-tournament.js is deferred after this view; the hash fallback is intentional so a direct detail render never loses Editar during that load window. */ !isFinished ? `<button class="btn btn-indigo hover-lift btn-shine" onclick="event.stopPropagation(); if (typeof window._navigateToCreateTournament === 'function') { window._navigateToCreateTournament('${_escAttr(t.id)}'); } else { window.location.hash = '#novo-torneio/${_escAttr(t.id)}'; }">${_t('btn.edit')} ${window._editPencilHtml?.() || '<span class="sp-edit-pencil-fallback" aria-hidden="true">✏️</span>'}</button>` : ''}
                 ${hasDraw ? `<button class="btn btn-primary hover-lift" onclick="window._scrollToBracketSection('${t.id}')">🏆 ${_t('btn.viewBracket')}</button>` : ''}
                 ${hasDraw && typeof window._downloadTournamentSumula === 'function' ? `<button class="btn btn-outline hover-lift" onclick="event.stopPropagation();window._downloadTournamentSumula('${_escAttr(t.id)}', 'both')">📋 Súmulas</button>` : ''}
-                ${isOrg && Array.isArray(t.matches) && t.matches.some(m => m && (m.isMonarch === true || m.monarchGroup != null)) ? `<button class="btn btn-outline hover-lift" onclick="event.stopPropagation(); window._openPublishedInitialDrawResult('${_escAttr(t.id)}')">🖼️ Resultado do sorteio</button>` : ''}
+                ${isOrg && Array.isArray(t.matches) && t.matches.some(m => m && (m.isMonarch === true || m.monarchGroup != null)) ? `<button class="btn btn-outline hover-lift" onclick="event.stopPropagation(); window._openPublishedInitialDrawResult('${_escAttr(t.id)}')">${window._hasFormedOpening(t) ? '🖼️ Jogos gerados' : '🖼️ Resultado do sorteio'}</button>` : ''}
                 <button class="btn btn-purple hover-lift" onclick="event.stopPropagation(); window.location.hash='#comunicados/${t.id}'">📢 Comunicados</button>
                 ${addParticipantBtns}
                 ${isOrg && !hasDraw && t.canonicalRegistrationMigration && t.canonicalRegistrationMigration.fingerprint ? `<button class="btn btn-indigo hover-lift" onclick="event.stopPropagation(); window._openTournamentClaimLink('${_escAttr(t.id)}', ${window._isSandboxTournament && window._isSandboxTournament(t) ? 'true' : 'false'})">🔗 Vincular contas às vagas</button>` : ''}
@@ -5668,6 +5670,7 @@ function renderTournaments(container, tournamentId = null) {
     ${tournamentId ? `<div id="activity-log-section"></div>` : ''}
   `;
     container.innerHTML = html;
+    if (tournamentId && typeof window._applyFormedOpeningBar === 'function') window._applyFormedOpeningBar();
 
     /* O listener pode estar um snapshot atrás exatamente quando o sorteio acabou.
        A organização consulta o marcador canônico uma vez e repinta o painel de

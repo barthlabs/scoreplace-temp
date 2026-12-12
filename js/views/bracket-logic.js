@@ -6773,8 +6773,7 @@ window._generateReiRainhaRoundForPlayers = function _generateReiRainhaRoundForPl
     for (var gi = 0; gi < numGroups; gi++) {
       var gPlayers = playingPlayers.slice(gi * 4, gi * 4 + 4);
       groups.push(_buildMonarchGroup({ roundNum: roundNum, roundIndex: (t.rounds || []).length, gi: gi, players: gPlayers, category: category, ts: ts, nameToUid: _n2uMap,
-        groupName: officialGroups ? t.officialGroupNamesByCategory?.[category]?.[gi] : undefined,
-        rnd: (officialGroups && roundNum===1) ? (typeof det.rnd==='function' ? det.rnd : Math.random) : undefined }));
+        groupName: officialGroups ? t.officialGroupNamesByCategory?.[category]?.[gi] : undefined }));
     }
   }
 
@@ -8386,16 +8385,17 @@ window._openPendingDrawReview = function (tId, markerRetry) {
   var old = document.getElementById('pending-draw-review-overlay'); if (old) old.remove();
   var overlay = document.createElement('div');
   overlay.id = 'pending-draw-review-overlay'; overlay.className = 'modal-overlay';
+  var formedOpening=typeof window._hasFormedOpening==='function' && window._hasFormedOpening(t);
   /* ⛔ Área, não viewport: `.modal-overlay` ocupa o retângulo fixo e `.modal` usa
    * porcentagem por contrato. Não reintroduza vh aqui: sob zoom do body ele escapa da área. */
-  overlay.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="Revisar sorteio" style="width:min(920px,96vw);max-height:88%;display:flex;flex-direction:column;">' +
-    '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px;"><h2 style="margin:0;font-size:1.15rem;">👁️ Chave sorteada em revisão</h2><button class="btn btn-outline" data-close>Voltar</button></div>' +
+  overlay.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="'+(formedOpening?'Revisar jogos gerados':'Revisar sorteio')+'" style="width:min(920px,96vw);max-height:88%;display:flex;flex-direction:column;">' +
+    '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px;"><h2 style="margin:0;font-size:1.15rem;">'+(formedOpening?'👁️ Jogos gerados em revisão':'👁️ Chave sorteada em revisão')+'</h2><button class="btn btn-outline" data-close>Voltar</button></div>' +
     '<div style="color:var(--text-muted);font-size:.86rem;margin-bottom:12px;">Ainda privada: participantes não veem nem recebem notificações.</div>' +
     '<div style="overflow:auto;padding-right:4px;">' + (window._renderPendingDrawPreview ? window._renderPendingDrawPreview(t) : '') + '</div>' +
     '<div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px;">' +
       (marker.kind === 'initial' ? '<button class="btn btn-outline" data-plan' + (!(draft && draft.draft && Array.isArray(draft.draft.matches) && draft.draft.matches.length) ? ' disabled' : '') + '>📍 Planejar quadras e horários</button>' : '') +
       '<button class="btn btn-outline" style="color:var(--sp-c-f87171,#f87171);border-color:rgba(248,113,113,.5);" data-annul>✕ Anular</button>' +
-      '<button class="btn btn-shine" style="background:#10b981;color:#fff;" data-publish>🚀 Publicar sorteio</button>' +
+      '<button class="btn btn-shine" style="background:#10b981;color:#fff;" data-publish>🚀 '+(formedOpening?'Publicar jogos':'Publicar sorteio')+'</button>' +
       '<button class="btn btn-outline" data-close>Voltar</button></div></div>';
   overlay.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = function () { overlay.remove(); }; });
   overlay.querySelectorAll('[data-draw-pdf]').forEach(function (button) {
@@ -8417,11 +8417,12 @@ window._renderPendingDrawBanner = function (t) {
    * olha a ÁRVORE e o nome do MÉTODO, não o receptor. */
   if (!window._souOrganizador(t)) return '';
   var esc = window._safeHtml || function (s) { return String(s == null ? '' : s); };
+  var formedOpening=typeof window._hasFormedOpening==='function' && window._hasFormedOpening(t);
   return '<div style="border:2px solid #f59e0b;background:rgba(245,158,11,0.10);border-radius:14px;padding:14px 16px;margin:0 0 1rem;">' +
-    '<div style="font-size:1rem;font-weight:800;color:var(--sp-c-fbbf24,#fbbf24);margin-bottom:4px;">🔒 Sorteio em revisão</div>' +
-    '<div style="font-size:0.82rem;color:var(--text-main);line-height:1.45;margin-bottom:10px;">Confira os grupos e os confrontos. Você pode ajustar quadras e horários, publicar ou anular este sorteio.</div>' +
+    '<div style="font-size:1rem;font-weight:800;color:var(--sp-c-fbbf24,#fbbf24);margin-bottom:4px;">'+(formedOpening?'🔒 Jogos gerados em revisão':'🔒 Sorteio em revisão')+'</div>' +
+    '<div style="font-size:0.82rem;color:var(--text-main);line-height:1.45;margin-bottom:10px;">'+(formedOpening?'Confira os grupos e os confrontos fixos. Você pode ajustar quadras e horários, publicar ou anular estes jogos.':'Confira os grupos e os confrontos. Você pode ajustar quadras e horários, publicar ou anular este sorteio.')+'</div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-      (marker.kind === 'initial' ? '<button class="btn btn-outline" onclick="event.stopPropagation(); window._openPendingDrawReview(\'' + esc(t.id) + '\')">👁️ Resultado do sorteio</button><button class="btn btn-outline" onclick="event.stopPropagation(); window._openPendingInitialSchedule(\'' + esc(t.id) + '\')">📍 Ajustar torneio</button>' : '<button class="btn btn-outline" onclick="event.stopPropagation(); window._openPendingDrawReview(\'' + esc(t.id) + '\')">👁️ Conferir torneio</button>') +
+      (marker.kind === 'initial' ? '<button class="btn btn-outline" onclick="event.stopPropagation(); window._openPendingDrawReview(\'' + esc(t.id) + '\')">'+(formedOpening?'👁️ Conferir jogos':'👁️ Resultado do sorteio')+'</button><button class="btn btn-outline" onclick="event.stopPropagation(); window._openPendingInitialSchedule(\'' + esc(t.id) + '\')">📍 Ajustar torneio</button>' : '<button class="btn btn-outline" onclick="event.stopPropagation(); window._openPendingDrawReview(\'' + esc(t.id) + '\')">👁️ Conferir torneio</button>') +
       '<button class="btn btn-outline" style="color:var(--sp-c-f87171,#f87171);border-color:rgba(248,113,113,0.5);" onclick="event.stopPropagation(); window._annulPendingDraw(\'' + esc(t.id) + '\')">✕ Anular</button>' +
     '</div>' +
   '</div>';

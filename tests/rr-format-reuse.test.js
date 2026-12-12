@@ -39,9 +39,14 @@ W._generateReiRainhaRoundForPlayers(formed,'Categoria A',1,{ts:1,rnd:() => .5});
 assert.equal(formed.rounds.flatMap(round=>round.monarchGroups || [])[0].name,'R1 Grupo 1');
 assert.deepEqual(formed.rounds.flatMap(round=>round.monarchGroups || []).map(group=>Array.from(group.players || [])),official['Categoria A'],
   'a escolha grupos formados preserva os integrantes oficiais');
-const sequence=seed=>{const next={...formed,rounds:[],matches:[]};W._generateReiRainhaRoundForPlayers(next,'Categoria A',1,{ts:1,rnd:()=>seed});return Array.from(next.rounds.flatMap(round=>round.monarchGroups || [])[0].matches,m=>m.p1);};
-assert.deepEqual(sequence(.1),sequence(.1),'mesma fonte aleatória reproduz a ordem');
-assert.notDeepEqual(sequence(.1),sequence(.9),'fontes distintas podem mudar a ordem sem trocar o quarteto');
+const sequence=seed=>{const next={...formed,rounds:[],matches:[]};W._generateReiRainhaRoundForPlayers(next,'Categoria A',1,{ts:1,rnd:()=>seed});return Array.from(next.rounds.flatMap(round=>round.monarchGroups || [])[0].matches,m=>[m.p1,m.p2]);};
+assert.deepEqual(sequence(.1),sequence(.9),'a fonte aleatória não muda a ordem dos confrontos em grupos formados');
+const firstGroup=official['Categoria A'][0];
+assert.deepEqual(sequence(.1),[
+  [firstGroup[0]+' / '+firstGroup[1],firstGroup[2]+' / '+firstGroup[3]],
+  [firstGroup[0]+' / '+firstGroup[2],firstGroup[1]+' / '+firstGroup[3]],
+  [firstGroup[0]+' / '+firstGroup[3],firstGroup[1]+' / '+firstGroup[2]]
+],'J1/J2 × J3/J4; J1/J3 × J2/J4; J1/J4 × J2/J3');
 assert.throws(()=>W._generateReiRainhaRoundForPlayers({...formed,rounds:[],matches:[],officialGroupsByCategory:{}},'Categoria A',1,{ts:1,rnd:() => .5}),
   /Cadastre os grupos oficiais da categoria Categoria A/,
   'grupos formados não caem silenciosamente em sorteio quando o elenco falta');

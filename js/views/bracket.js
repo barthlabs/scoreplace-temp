@@ -2087,7 +2087,7 @@ function _bracketStandingTileHtml(t, group, options) {
     if (identity?.ambiguous) return safe(label);
     return '<button type="button" class="sp-formed-athlete-edit" data-formed-athlete-edit="1" data-tournament="'+safe(t.id)+'" data-category="'+safe(group.category)+'" data-group="'+Number(options.groupIndex||0)+'" data-slot="'+slot+'" data-name="'+safe(name)+'" data-uid="'+safe(identity?.uid||'')+'" data-manual-id="'+safe(identity?.manualId||'')+'" title="Substituir '+safe(label)+'">'+safe(label)+'</button>';
   };
-  return '<article class="sp-operations-standing-tile'+(initial?' sp-formed-group-tile':'')+'" aria-label="'+safe(group.category+' · '+label)+'">'+
+  return '<article class="sp-operations-standing-tile'+(initial?' sp-formed-group-tile':'')+'"'+(initial?' data-group-order="'+Number(options.groupIndex||0)+'" data-group-name="'+safe(label)+'"':'')+' aria-label="'+safe(group.category+' · '+label)+'">'+
     '<div class="sp-operations-standing-tile-head"><strong>'+safe(initial?label:group.category+' · '+label)+'</strong>'+
     (initial?'':'<small>'+completed+'/'+rounds.size+' rodadas</small>')+'</div>'+
     '<div class="sp-formed-group-table-scroll"><table><thead><tr><th title="'+(initial?'Lugar atribuído no grupo':'Posição na classificação')+'">#</th><th>Atleta</th>'+
@@ -2111,7 +2111,14 @@ window._renderFormedOpeningGroupsHtml = function(t) {
   var normalize = function(value){return String(value||'').trim().normalize('NFKC').toLocaleLowerCase('pt-BR');};
   return '<section class="sp-formed-opening" data-formed-opening="1" aria-label="Grupos da rodada preliminar Rei/Rainha">'+
     '<h3>Grupos da rodada preliminar · Rei/Rainha</h3>'+
-    (categories.length?categories.map(function(category){
+    (categories.length && typeof window._inscritosFilterBar==='function' ? window._inscritosFilterBar({
+      stateKey:'formedGroups',sortId:'formed-groups-sort',genderId:'formed-groups-gender',
+      skillId:'formed-groups-category',searchId:'formed-groups-search',
+      placeholder:'🔎 Buscar atleta ou grupo…',skillCategories:categories,
+      orderTitle:'Ordem oficial dos grupos',sticky:true,onChange:'window._applyFormedOpeningBar()'
+    }) : '')+
+    '<div class="sp-formed-category-list">'+
+    (categories.length?categories.map(function(category,categoryIndex){
       var groups = Array.isArray(official[category]) ? official[category] : [];
       var standingsRoster = typeof window._computeStandings === 'function'
         ? (window._computeStandings(t,category)||[]).map(function(row){return String(row.name||'').trim();}).filter(Boolean)
@@ -2145,7 +2152,7 @@ window._renderFormedOpeningGroupsHtml = function(t) {
       var assigned = new Set(groups.flat().filter(Boolean).map(normalize));
       var ungrouped = Array.from(new Map(roster.filter(function(name){return !assigned.has(normalize(name));})
         .map(function(name){return [normalize(name),name];})).values());
-      return '<section class="sp-formed-category" aria-label="'+safe(category)+'"><h4>'+safe(category)+
+      return '<section class="sp-formed-category" data-category="'+safe(category)+'" data-category-order="'+categoryIndex+'" aria-label="'+safe(category)+'"><h4>'+safe(category)+
         '<span>'+groups.length+' '+(groups.length===1?'grupo':'grupos')+'</span></h4>'+
         (groups.length?'<div class="sp-formed-category-groups">'+groups.map(function(names,index){
           var players=Array.isArray(names)?names:[], label=t.officialGroupNamesByCategory?.[category]?.[index] || 'Grupo '+window._groupLetter(index);
@@ -2165,7 +2172,50 @@ window._renderFormedOpeningGroupsHtml = function(t) {
         }).join('')+'</div>':'<p>Grupos ainda não definidos nesta categoria.</p>')+
         (ungrouped.length?'<div class="sp-formed-ungrouped"><strong>Sem grupo · '+ungrouped.length+'</strong><ul>'+
           ungrouped.map(function(name){return '<li>'+safe(name)+'</li>';}).join('')+'</ul></div>':'')+'</section>';
-    }).join(''):'<p>Os grupos ainda não foram definidos.</p>')+'</section>';
+    }).join(''):'<p>Os grupos ainda não foram definidos.</p>')+
+    '</div><p class="sp-formed-filter-empty" hidden>Nenhum grupo encontrado.</p></section>';
+};
+
+// A barra altera apenas a ordem e a visibilidade dos cards; linhas, vagas e jogos
+// continuam na ordem oficial J1–J4 usada para gerar os confrontos.
+window._applyFormedOpeningBar = function() {
+  var root=document.querySelector('.sp-formed-opening');
+  if(!root)return;
+  var state=window._filterBarState?.formedGroups||{};
+  var norm=function(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();};
+  var query=norm(state.search), sort=state.sort||'order-asc', reverse=sort.endsWith('-desc');
+  var list=root.querySelector('.sp-formed-category-list');
+  if(!list)return;
+  var sections=Array.from(list.querySelectorAll(':scope > .sp-formed-category'));
+  var visible=0;
+  sections.forEach(function(section){
+    var category=section.dataset.category||'';
+    var gender=norm(category).startsWith('fem')?'Fem':norm(category).startsWith('masc')?'Masc':'none';
+    var allowedGender=!state.gender||state.gender==='all'||state.gender===gender;
+    var allowedCategory=!state.skill||state.skill==='all'||state.skill===category;
+    var grid=section.querySelector('.sp-formed-category-groups');
+    var tiles=grid?Array.from(grid.querySelectorAll(':scope > .sp-formed-group-tile')):[];
+    tiles.sort(function(a,b){
+      if(sort.startsWith('name'))return norm(a.dataset.groupName).localeCompare(norm(b.dataset.groupName),'pt-BR')*(reverse?-1:1);
+      return (Number(a.dataset.groupOrder)-Number(b.dataset.groupOrder))*(reverse?-1:1);
+    }).forEach(function(tile){
+      var matches=!query||norm(category).includes(query)||norm(tile.textContent).includes(query);
+      tile.hidden=!(allowedGender&&allowedCategory&&matches);
+      if(!tile.hidden)visible++;
+      grid.appendChild(tile);
+    });
+    var ungrouped=section.querySelector('.sp-formed-ungrouped');
+    var ungroupedMatches=!!ungrouped&&(!query||norm(category).includes(query)||norm(ungrouped.textContent).includes(query));
+    if(ungrouped){ungrouped.hidden=!(allowedGender&&allowedCategory&&ungroupedMatches);if(!ungrouped.hidden)visible++;}
+    section.hidden=!(allowedGender&&allowedCategory&&(
+      tiles.some(function(tile){return !tile.hidden;}) || ungrouped&&!ungrouped.hidden || !tiles.length&&!query
+    ));
+  });
+  sections.sort(function(a,b){
+    if(sort.startsWith('name'))return norm(a.dataset.category).localeCompare(norm(b.dataset.category),'pt-BR')*(reverse?-1:1);
+    return (Number(a.dataset.categoryOrder)-Number(b.dataset.categoryOrder))*(reverse?-1:1);
+  }).forEach(function(section){list.appendChild(section);});
+  var empty=root.querySelector('.sp-formed-filter-empty');if(empty)empty.hidden=visible>0;
 };
 
 if (typeof document!=='undefined' && !window._formedAthleteClickInstalled) {
@@ -6376,7 +6426,7 @@ function renderBracket(container, tournamentId, isInline) {
       ${hasContent ? `<button class="btn btn-secondary btn-sm hover-lift" onclick="window._exportTournamentCSV('${_tIdSafe}')">📊 CSV</button>` : '<span></span>'}
       ${hasContent ? `<button class="btn btn-secondary btn-sm hover-lift no-print" onclick="window._tvMode('${_tIdSafe}')">📺 Modo TV</button>` : '<span></span>'}
       ${hasContent && isOrg && typeof window._downloadTournamentSumula === 'function' ? `<button class="btn btn-secondary btn-sm hover-lift no-print" onclick="window._downloadTournamentSumula('${_tIdSafe}', 'both')">📋 Súmulas</button>` : ''}
-      ${isOrg && !isTournamentFinished && !hasContent ? `<button class="btn btn-primary btn-sm hover-lift" style="grid-column:span 2;" onclick="if(window._handleSortearClick)window._handleSortearClick('${_tIdSafe}',false);else window.generateDrawFunction('${_tIdSafe}')">🎲 ${_t('btn.draw')}</button>` : ''}
+      ${isOrg && !isTournamentFinished && !hasContent ? `<button class="btn btn-primary btn-sm hover-lift" style="grid-column:span 2;" onclick="if(window._handleSortearClick)window._handleSortearClick('${_tIdSafe}',false);else window.generateDrawFunction('${_tIdSafe}')">${window._hasFormedOpening(t) ? '🎾 Gerar jogos' : '🎲 '+_t('btn.draw')}</button>` : ''}
     </div>
     <style>
       @media (min-width: 768px) {
@@ -6763,7 +6813,7 @@ function renderBracket(container, tournamentId, isInline) {
           <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:1rem;opacity:0.5;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
           <h3 style="color:var(--text-bright);margin-bottom:.5rem;">Nenhuma chave gerada ainda</h3>
           <p style="max-width:400px;margin:0 auto 1.5rem;">${window._hasFormedOpening(t) ? _t('bracket.formedOpeningDrawHint') : 'As chaves aparecerão aqui após o organizador realizar o sorteio.'}</p>
-          ${isOrg ? `<button class="btn btn-success hover-lift" onclick="if(window._handleSortearClick)window._handleSortearClick('${String(t.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}',false);else window.generateDrawFunction('${String(t.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">🎲 ${_t('btn.draw')}</button>` : ''}
+          ${isOrg ? `<button class="btn btn-success hover-lift" onclick="if(window._handleSortearClick)window._handleSortearClick('${String(t.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}',false);else window.generateDrawFunction('${String(t.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">${window._hasFormedOpening(t) ? '🎾 Gerar jogos' : '🎲 '+_t('btn.draw')}</button>` : ''}
         </div>
       </div>`;
     return;
