@@ -2,26 +2,26 @@
   "schema": 1,
   "entries": {
     "drawRound": {
-      "backendCommit": "7bfeb9657cb5081c1cdaa754ad8e15b39d82f551",
-      "deployedAt": "2026-12-11T19:35:07.389Z",
+      "backendCommit": "89aadafa07a396a15318c38263846248be2accd6",
+      "deployedAt": "2026-12-12T10:28:05.883Z",
       "result": "success",
       "mode": "only"
     },
     "updateTournamentConfiguration": {
-      "backendCommit": "7bfeb9657cb5081c1cdaa754ad8e15b39d82f551",
-      "deployedAt": "2026-12-11T19:35:07.389Z",
+      "backendCommit": "89aadafa07a396a15318c38263846248be2accd6",
+      "deployedAt": "2026-12-12T10:28:05.883Z",
       "result": "success",
       "mode": "only"
     },
     "resolvePendingDraw": {
-      "backendCommit": "54ca2ea5b359d62fed7800c2f798b1571c7595d0",
-      "deployedAt": "2026-12-10T16:05:02.530Z",
+      "backendCommit": "89aadafa07a396a15318c38263846248be2accd6",
+      "deployedAt": "2026-12-12T10:28:05.883Z",
       "result": "success",
       "mode": "only"
     },
     "setPendingInitialSchedule": {
-      "backendCommit": "54ca2ea5b359d62fed7800c2f798b1571c7595d0",
-      "deployedAt": "2026-12-10T16:05:02.530Z",
+      "backendCommit": "89aadafa07a396a15318c38263846248be2accd6",
+      "deployedAt": "2026-12-12T10:28:05.883Z",
       "result": "success",
       "mode": "only"
     },
@@ -38,14 +38,14 @@
       "mode": "only"
     },
     "createTournament": {
-      "backendCommit": "44771308c2cac9ff134ec0aa16c204987a9e50dc",
-      "deployedAt": "2026-12-11T00:17:17.788Z",
+      "backendCommit": "89aadafa07a396a15318c38263846248be2accd6",
+      "deployedAt": "2026-12-12T10:28:05.883Z",
       "result": "success",
       "mode": "only"
     },
     "autoDraw": {
-      "backendCommit": "54ca2ea5b359d62fed7800c2f798b1571c7595d0",
-      "deployedAt": "2026-12-10T16:05:02.530Z",
+      "backendCommit": "89aadafa07a396a15318c38263846248be2accd6",
+      "deployedAt": "2026-12-12T10:28:05.883Z",
       "result": "success",
       "mode": "only"
     },
@@ -104,8 +104,8 @@
       "mode": "only"
     },
     "advanceTournamentPhase": {
-      "backendCommit": "7bfeb9657cb5081c1cdaa754ad8e15b39d82f551",
-      "deployedAt": "2026-12-11T19:35:07.389Z",
+      "backendCommit": "89aadafa07a396a15318c38263846248be2accd6",
+      "deployedAt": "2026-12-12T10:28:05.883Z",
       "result": "success",
       "mode": "only"
     },
