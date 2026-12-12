@@ -1,3 +1,4 @@
+// 2.7.181 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // Próximo corte web — Grupos oficiais Rei/Rainha podem ter atletas e placeholders substituídos sem refazer o sorteio. O organizador escolhe vitórias como critério principal, saldo de games para desempate e, se ainda houver empate, registra a ordem sorteada presencialmente pelo árbitro. A escolha de simples ou triangular continua configurável para outros torneios. Jogos eliminatórios de grupos formados nascem como cards reais com vagas ainda indefinidas.
 // 2.7.180 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.179 — Atualização consolidada de produção com as correções validadas desde a última publicação.
