@@ -1,9 +1,23 @@
 'use strict';
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const {chromium} = require('@playwright/test');
 
 (async () => {
+  const html = fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
+  const refreshedAssets = [
+    'css/bracket.css','js/firebase-db.js','js/views/tournament-sumula.js',
+    'js/views/tournaments-enrollment-report.js','js/views/format2-ui.js',
+    'js/views/official-groups-editor.js','js/views/bracket-logic.js','js/views/rules.js'
+  ];
+  for (const asset of refreshedAssets) {
+    const match = html.match(new RegExp(asset.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\?v=(\\d+)\\.(\\d+)\\.(\\d+)'));
+    assert.ok(match,`${asset} precisa de URL versionada`);
+    const version=match.slice(1).map(Number);
+    assert.ok(version[0]>2 || version[0]===2 && (version[1]>7 || version[1]===7 && version[2]>=181),
+      `${asset} precisa invalidar o cache anterior à migração dos grupos`);
+  }
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({viewport:{width:1440,height:900}});
@@ -117,6 +131,46 @@ const {chromium} = require('@playwright/test');
     assert.equal(result.legacy,true);
     assert.equal(result.draw,false);
     assert.equal(result.drawHtml,'');
+    const persisted = await page.evaluate(() => {
+      const layout=[['Fem B+ A',4],['Fem B- C+',4],['Fem C- D+',8],['Fem D-',4],
+        ['Masc B+ A',2],['Masc B- C+',4],['Masc C- D+',4]];
+      let next=1;
+      const participants=[];
+      const officialGroupsByCategory={};
+      for(const [category,count] of layout){
+        officialGroupsByCategory[category]=Array.from({length:count},(_,groupIndex)=>({players:
+          Array.from({length:4},(_,slotIndex)=>{
+            if(category==='Fem C- D+' && groupIndex===0 && slotIndex===3)return 'A DEFINIR 1';
+            if(category==='Fem C- D+' && groupIndex===7 && slotIndex===3)return 'A DEFINIR 2';
+            const name='Atleta '+String(next++).padStart(3,'0');
+            participants.push({name,category});
+            return name;
+          })
+        }));
+      }
+      window._computeStandings=()=>[];
+      window._computeMonarchStandings=group=>group.players.map(name=>
+        ({name,wins:0,losses:0,gamesWon:0,gamesLost:0,played:0}));
+      const tournament={id:'persisted-groups',combinedCategories:layout.map(item=>item[0]),
+        fmt2:{eliminatoria:{openingGroupSource:'formed'}},participants,officialGroupsByCategory,
+        rankingPrimary:'wins',tiebreakers:['saldo_games','sorteio']};
+      const target=document.createElement('div');
+      target.innerHTML=window._renderFormedOpeningGroupsHtml(tournament);
+      const names=[...target.querySelectorAll('.sp-formed-group-tile tbody tr td:nth-child(2)')]
+        .map(cell=>cell.textContent.trim());
+      const expected=Object.values(officialGroupsByCategory).flatMap(groups=>groups.flatMap(group=>group.players))
+        .map(name=>name.replace(/^A DEFINIR (\d+)$/,(_,number)=>'Placeholder '+number.padStart(2,'0')));
+      return {groups:target.querySelectorAll('.sp-formed-group-tile').length,
+        categories:target.querySelectorAll('.sp-formed-category').length,
+        names,expected,ungrouped:target.querySelectorAll('.sp-formed-ungrouped').length,
+        placeholders:names.filter(name=>/^Placeholder /.test(name))};
+    });
+    assert.equal(persisted.groups,30);
+    assert.equal(persisted.categories,7);
+    assert.deepEqual(persisted.names,persisted.expected,'as 120 posições persistidas aparecem na ordem oficial');
+    assert.equal(persisted.names.filter(name=>/^Atleta /.test(name)).length,118);
+    assert.deepEqual(persisted.placeholders,['Placeholder 01','Placeholder 02']);
+    assert.equal(persisted.ungrouped,0,'nenhum atleta definido cai em Sem grupo');
     if (process.env.SP_PREVIEW_PATH) await page.screenshot({path:process.env.SP_PREVIEW_PATH,fullPage:true});
     console.log('✓ ficha de grupos formados: categorias, quartetos, critérios e fonte explícita');
   } finally { await browser.close(); }
