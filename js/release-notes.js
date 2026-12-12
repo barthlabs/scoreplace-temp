@@ -1,3 +1,4 @@
+// 2.7.183 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // Próximo corte web — Nos grupos oficiais Rei/Rainha, “Gerar jogos” segue sempre os confrontos fixos J1/J2 × J3/J4, J1/J3 × J2/J4 e J1/J4 × J2/J3. A ficha mostra a barra padrão para buscar e filtrar grupos sem alterar as posições dos atletas.
 // 2.7.182 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // Próximo corte web — O quadro expandido da configuração dos grupos oficiais mostra fase eliminatória e grupos definidos pela classificação do ranking. A pontuação principal e os desempates refletem as regras configuradas, inclusive o sorteio presencial pelo árbitro; W.O. remete ao regulamento do torneio.
