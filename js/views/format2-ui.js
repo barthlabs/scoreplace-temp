@@ -3105,14 +3105,16 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
     if (!S || S.mode !== 'form' || !S.t) return null;
     return {t:S.t, cfg:S.cfg, locked:_hasDrawnGames()};
   };
-  window._f2ApplyCrossovers = function (orders, mode, matchOrder) {
+  window._f2ApplyCrossovers = function (orders, mode, matchOrder, scope) {
     if (!S || S.mode !== 'form' || _hasDrawnGames()) return false;
     var groups=S.t && (S.t.officialGroupsByCategory || S.t.camisOfficialGroups) || {};
     var counts=Object.fromEntries(Object.entries(groups).map(function (entry) { return [entry[0],Array.isArray(entry[1]) ? entry[1].length : 0]; }));
     var categories=Object.keys(groups);
     if (window.FORMAT2.officialGroupOrderError(orders,categories,counts) ||
-        window.FORMAT2.openingMatchOrderError(matchOrder) || !['structured','free'].includes(mode)) return false;
+        window.FORMAT2.openingMatchOrderError(matchOrder) || !['structured','free'].includes(mode) ||
+        !['general','category'].includes(scope)) return false;
     S.cfg.eliminatoria.officialGroupBracketGroupOrder=JSON.parse(JSON.stringify(orders));
+    S.cfg.eliminatoria.officialGroupBracketScope=scope;
     S.cfg.eliminatoria.openingMatchOrderMode=mode;
     S.cfg.eliminatoria.openingMatchOrder=matchOrder.slice();
     _norm();_rerender();

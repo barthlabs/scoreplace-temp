@@ -15,7 +15,7 @@ const {chromium}=require('@playwright/test');
       window._f2test={t:{officialGroupsByCategory:{A:Array.from({length:4},()=>[1,2,3,4]),B:Array.from({length:8},()=>[1,2,3,4])},officialGroupNamesByCategory:{A:['Azul','Verde','Amarelo','Vermelho']}},
         cfg:{eliminatoria:{}},locked:false};
       window._f2CrossoversContext=()=>window._f2test;
-      window._f2ApplyCrossovers=(orders,mode,matchOrder)=>{window._f2test.saved={orders,mode,matchOrder};return true;};
+      window._f2ApplyCrossovers=(orders,mode,matchOrder,scope)=>{window._f2test.saved={orders,mode,matchOrder,scope};return true;};
     });
     await page.addScriptTag({path:path.resolve(__dirname,'../js/views/crossovers-editor.js')});
     await page.evaluate(()=>window._openTournamentCrossoversEditor());
@@ -34,7 +34,15 @@ const {chromium}=require('@playwright/test');
     await page.locator('[data-apply]').click();
     const saved=await page.evaluate(()=>window._f2test.saved);
     assert.deepEqual(saved.orders.A,[1,3,2,4]);assert.deepEqual(saved.orders.B,[1,2,3,4,5,6,7,8]);
-    assert.deepEqual(saved.matchOrder,[2,1,0]);assert.equal(saved.mode,'structured');
+    assert.deepEqual(saved.matchOrder,[2,1,0]);assert.equal(saved.mode,'structured');assert.equal(saved.scope,'category');
+    await page.evaluate(()=>{window._f2test.t.officialGroupsByCategory.C=Array.from({length:4},()=>[1,2,3,4]);window._openTournamentCrossoversEditor();});
+    await page.locator('[data-scope="general"]').click();
+    await page.locator('[data-count="4"]').click();
+    await page.locator('.sp-cross-group').nth(0).click();await page.locator('.sp-cross-group').nth(2).click();
+    await page.locator('[data-apply]').click();
+    const general=await page.evaluate(()=>window._f2test.saved);
+    assert.deepEqual(general.orders.A,[3,2,1,4]);assert.deepEqual(general.orders.C,[3,2,1,4]);
+    assert.deepEqual(general.orders.B,[1,2,3,4,5,6,7,8]);assert.equal(general.scope,'general');
     await page.evaluate(()=>{window._f2test.t.officialGroupsByCategory.C=Array.from({length:3},()=>[1,2,3,4]);window._openTournamentCrossoversEditor();});
     await page.locator('[data-category="C"]').click();
     assert.equal(await page.locator('[data-apply]').isDisabled(),true);
@@ -64,9 +72,9 @@ const {chromium}=require('@playwright/test');
     await form.locator('.sp-cross-group').nth(1).click();await form.locator('.sp-cross-group').nth(2).click();
     await form.locator('.sp-cross-match').nth(2).click();await form.locator('.sp-cross-match').nth(0).click();
     await form.locator('[data-apply]').click();
-    const persisted=await form.evaluate(()=>{const cfg=window._f2GetConfig();return {order:cfg.eliminatoria.officialGroupBracketGroupOrder.A,
+    const persisted=await form.evaluate(()=>{const cfg=window._f2GetConfig();return {order:cfg.eliminatoria.officialGroupBracketGroupOrder.A,scope:cfg.eliminatoria.officialGroupBracketScope,
       matches:cfg.eliminatoria.openingMatchOrder,phase:window.FORMAT2.compileToPhases(cfg,{sport:'Beach Tennis',categories:['A'],officialGroupCounts:{A:4}}).phases[1].officialGroupBracketGroupOrder.A};});
-    assert.deepEqual(persisted,{order:[1,3,2,4],matches:[2,1,0],phase:[1,3,2,4]});
-    console.log('✓ tela Cruzamentos troca grupos/jogos, alterna modo e bloqueia pós-geração');
+    assert.deepEqual(persisted,{order:[1,3,2,4],scope:'category',matches:[2,1,0],phase:[1,3,2,4]});
+    console.log('✓ tela Cruzamentos troca grupos/jogos, aplica geral ou por categoria e bloqueia pós-geração');
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
