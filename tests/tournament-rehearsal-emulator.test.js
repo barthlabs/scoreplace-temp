@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const admin = require('node:module').createRequire(path.join(__dirname, '../functions-autodraw/index.js'))('firebase-admin');
-const { makeService, fingerprint, OWNER_UID } = require('../functions-autodraw/tournament-rehearsal');
+const { makeService, fingerprint, projectedSize, OWNER_UID } = require('../functions-autodraw/tournament-rehearsal');
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Este teste exige Firestore Emulator.');
 process.env.GCLOUD_PROJECT = 'demo-scoreplace';
@@ -240,6 +240,45 @@ const service = makeService({ db, HttpsError });
   const publishedBefore = (await ref.get()).data();
   await assert.rejects(service.restore(request()), error => error.code === 'failed-precondition');
   assert.deepEqual((await ref.get()).data(), publishedBefore, 'reset recusado sem alterar o torneio público');
+  // A baseline of a configured event can exceed the old 512 KiB projected cap
+  // while still fitting safely in a single Firestore document.
+  for (const [suffix, bytes, shouldActivate] of [['medium', 300000, true], ['oversized', 400000, false]]) {
+    const largeId = `tour_${Date.now()}_${suffix.padEnd(32, 'b')}`;
+    const largeRef = db.collection('tournaments').doc(largeId);
+    const largeRoot = {
+      id:largeId, creatorUid:OWNER_UID, isPublic:false, organizerOnly:true, status:'closed',
+      canonicalRegistrationMigration:{ fingerprint:'native:large', registrationCount:1 },
+      participants:[], matches:[], rounds:[], groups:[]
+    };
+    const registration = { registrationId:'r1', participantKind:'manual', participantUid:null,
+      manualParticipantId:'manual-large', manualDisplayName:'Jogador Teste',
+      categoryId:'test', status:'confirmed', enrollSeq:1 };
+    await largeRef.set(largeRoot);
+    await largeRef.collection('registrations').doc('r1').set(registration);
+    await largeRef.collection('history').doc('large').set({ note:'x'.repeat(bytes) });
+    const projected = projectedSize({ root:largeRoot, tree:[
+      {path:'history/large',data:{note:'x'.repeat(bytes)}},
+      {path:'registrations/r1',data:registration}
+    ], summary:null });
+    assert.equal(projected > 512 * 1024, true);
+    assert.equal(projected < 768 * 1024, shouldActivate);
+    const largeRequest = { auth:{uid:OWNER_UID}, data:{tournamentId:largeId} };
+    if (shouldActivate) {
+      assert.equal((await service.activate(largeRequest)).state, 'active');
+      assert.equal((await service.restore(largeRequest)).state, 'restored');
+      assert.deepEqual((await largeRef.get()).data(), largeRoot);
+      assert.equal((await largeRef.collection('history').doc('large').get()).data().note.length, bytes);
+    } else {
+      await assert.rejects(service.activate(largeRequest), error =>
+        error.code === 'failed-precondition' && /Fotografia excede/.test(error.message));
+      assert.equal((await largeRef.get()).data().rehearsal.state, 'capturing');
+      assert.equal((await db.collection('tournamentRehearsalBaselines').doc(largeId).get()).data().step, 'locked');
+      assert.equal((await largeRef.collection('matches').get()).empty, true);
+      await assert.rejects(service.activate(largeRequest), error =>
+        error.code === 'failed-precondition' && /Fotografia excede/.test(error.message),
+      'a captura interrompida pode retomar sem substituir a raiz original');
+    }
+  }
   console.log('ensaio real: 144 inscrições intactas; reset completo e retomada após interrupções na exclusão e na gravação');
   await admin.app().delete();
 })().catch(error => { console.error(error); process.exitCode = 1; });

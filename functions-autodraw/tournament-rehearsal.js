@@ -4,7 +4,7 @@ const { createHash, randomUUID } = require('crypto');
 const { rosterFromRegistrations } = require('./vendor/registration-roster.js');
 
 const OWNER_UID = 'B17n7JCXYOfqahlcLZ0fKxGGyUu1';
-const MAX_BASELINE_BYTES = 512 * 1024;
+const MAX_BASELINE_BYTES = 768 * 1024;
 const MAX_TREE_DOCUMENTS = 5000;
 const presentationField = key => /^(?:tv[A-Z]|logo[A-Z]|cover[A-Z]|brandColor$|titleColor$)/.test(key);
 
@@ -46,7 +46,7 @@ function fingerprint(value) {
 }
 
 function projectedSize(value) {
-  // Factor two plus field overhead keeps this pre-draw cap well under Firestore's
+  // Factor two plus field overhead keeps the estimated baseline below Firestore's
   // 1 MiB document limit. The Admin SDK still performs the final size validation.
   const json = JSON.stringify(canonical(value));
   const fields = (json.match(/"[^"\\]*(?:\\.[^"\\]*)*"\s*:/g) || []).length;
