@@ -189,7 +189,8 @@ async function formRoundTrip(t) {
       await page.addScriptTag({path:require.resolve('../js/views/' + file + '.js')});
     }
     await page.evaluate(t => {
-      window.fixture = {...t, matches:[], rounds:[], groups:[], phases:[], currentPhaseIndex:0};
+      window.fixture = {...t, matches:[], rounds:[], groups:[], phases:[], currentPhaseIndex:0,
+        drawCompleted:false,_canonicalDraw:false,_nJogos:0,_nPartes:{matches:0}};
       delete window.fixture.fmt2.rotationCategoryRules;
       window._f2MountInForm(document.querySelector('main'), t.sport, window.fixture.fmt2, window.fixture);
     }, t);

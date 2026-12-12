@@ -891,6 +891,10 @@
     // e a compilação é a MESMA (_parReiRainhaMaisElim); o que muda é só DE ONDE vem o pool.
     e.openReiRainha = (e.openReiRainha === true) && isDupla;
     if (e.openingGroupSource !== 'formed' && e.openingGroupSource !== 'draw') delete e.openingGroupSource;
+    if (e.openReiRainha && e.openingGroupSource === 'formed') {
+      e.openingMatchOrderMode = e.openingMatchOrderMode === 'free' ? 'free' : 'structured';
+      if (e.openingMatchOrder == null) e.openingMatchOrder = [0,1,2];
+    }
     e.reiRainhaCut = (parseInt(e.reiRainhaCut, 10) === 2) ? 2 : 4;
     // Com uma única dupla classificada por quarteto, ela é sempre 1º + 2º.
     // Equilíbrio (1º + 4º) só existe quando ambos os pares avançam.
@@ -1233,6 +1237,13 @@
     var opening = result.cfg.eliminatoria || {};
     var phase = result.phases[1];
     var categories = Array.isArray(opts && opts.categories) ? opts.categories.map(String) : [];
+    var groupOrder = opening.officialGroupBracketGroupOrder;
+    if (groupOrder != null) {
+      var orderIssue = officialGroupOrderError(groupOrder, categories, opts && opts.officialGroupCounts);
+      if (orderIssue) throw new Error(orderIssue);
+    }
+    var matchOrderIssue = openingMatchOrderError(opening.openingMatchOrder);
+    if (matchOrderIssue) throw new Error(matchOrderIssue);
     var rules = opening.formationQualificationCategoryRules;
     var eligible = result.cfg.classifAtiva === false && opening.openReiRainha === true &&
       opening.openingGroupSource === 'formed' && phase && phase.kind === 'elimination' &&
@@ -1248,9 +1259,36 @@
           mapping[0].dest === 'main' && Number(mapping[0].rankFrom) === 1 &&
           Number(mapping[0].rankTo) === 2;
       });
-    if (eligible) phase.officialGroupBracketOrder = categories.slice();
+    if (eligible) {
+      phase.officialGroupBracketOrder = categories.slice();
+      if (groupOrder != null) phase.officialGroupBracketGroupOrder = JSON.parse(JSON.stringify(groupOrder));
+    } else if (phase) {
+      delete phase.officialGroupBracketGroupOrder;
+    }
     if(result.cfg.eliminatoria.semeadura==='grupos') result.phases[result.phases.length-1].groupCrossSeeding=true;
     return result;
+  }
+  function officialGroupOrderError(map, categories, counts) {
+    if (map == null) return '';
+    if (!map || typeof map !== 'object' || Array.isArray(map)) return 'Cruzamentos inválidos: escolha uma ordem por categoria.';
+    var keys = Object.keys(map);
+    if (keys.some(function (category) { return !Array.isArray(categories) || categories.indexOf(category) < 0; }))
+      return 'Cruzamentos inválidos: há uma categoria que não pertence ao torneio.';
+    for (var i = 0; i < keys.length; i++) {
+      var category = keys[i], order = map[category], actual = counts && counts[category];
+      if (!Array.isArray(order) || [2,4,8].indexOf(order.length) < 0 ||
+          new Set(order).size !== order.length ||
+          order.some(function (n) { return !Number.isInteger(n) || n < 1 || n > order.length; }) ||
+          (actual != null && Number(actual) !== order.length))
+        return 'Cruzamentos incompatíveis com os grupos oficiais de ' + category + '. Revise a ordem na tela Cruzamentos.';
+    }
+    return '';
+  }
+  function openingMatchOrderError(order) {
+    if (order == null) return '';
+    return Array.isArray(order) && order.length === 3 && new Set(order).size === 3 &&
+      order.every(function (n) { return Number.isInteger(n) && n >= 0 && n <= 2; })
+      ? '' : 'Ordem dos três jogos Rei/Rainha inválida.';
   }
   function groupCrossError(cfg) {
     if(cfg?.eliminatoria?.semeadura!=='grupos') return '';
@@ -1824,6 +1862,8 @@
     summary: summary,
     projectLegacyPhases: projectLegacyPhases,
     compileToPhases: compileToPhases,
+    officialGroupOrderError:officialGroupOrderError,
+    openingMatchOrderError:openingMatchOrderError,
     qualificationForCategory:qualificationForCategory,
     qualificationError:qualificationError,
     groupCrossError:groupCrossError,

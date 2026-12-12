@@ -5556,7 +5556,11 @@ function _buildMonarchGroup(opts) {
   var _uidOf = function (nm) { return (_n2u && Object.prototype.hasOwnProperty.call(_n2u, nm)) ? (_n2u[nm] || null) : null; };
   var A = P[0], B = P[1], C = P[2], D = P[3];
   var pairings = [{ t1: [A, B], t2: [C, D] }, { t1: [A, C], t2: [B, D] }, { t1: [A, D], t2: [B, C] }];
-  if (typeof opts.rnd === 'function') {
+  if (opts.matchOrder != null) {
+    if (!window.FORMAT2 || window.FORMAT2.openingMatchOrderError(opts.matchOrder))
+      throw new Error('Ordem dos três jogos Rei/Rainha inválida.');
+    pairings = opts.matchOrder.map(function (index) { return pairings[index]; });
+  } else if (typeof opts.rnd === 'function') {
     for (var pi=pairings.length-1;pi>0;pi--) {
       var pj=Math.floor(opts.rnd()*(pi+1));
       var tmp=pairings[pi];pairings[pi]=pairings[pj];pairings[pj]=tmp;
@@ -6772,8 +6776,12 @@ window._generateReiRainhaRoundForPlayers = function _generateReiRainhaRoundForPl
   } else {
     for (var gi = 0; gi < numGroups; gi++) {
       var gPlayers = playingPlayers.slice(gi * 4, gi * 4 + 4);
+      var formedMatchConfig = roundNum === 1 && openingSource === 'formed' && t.fmt2 && t.fmt2.eliminatoria;
+      var freeMatchOrder = formedMatchConfig && formedMatchConfig.openingMatchOrderMode === 'free';
       groups.push(_buildMonarchGroup({ roundNum: roundNum, roundIndex: (t.rounds || []).length, gi: gi, players: gPlayers, category: category, ts: ts, nameToUid: _n2uMap,
-        groupName: officialGroups ? t.officialGroupNamesByCategory?.[category]?.[gi] : undefined }));
+        groupName: officialGroups ? t.officialGroupNamesByCategory?.[category]?.[gi] : undefined,
+        matchOrder:formedMatchConfig && !freeMatchOrder ? (formedMatchConfig.openingMatchOrder || [0,1,2]) : undefined,
+        rnd:freeMatchOrder ? (det && typeof det.rnd === 'function' ? det.rnd : Math.random) : undefined }));
     }
   }
 

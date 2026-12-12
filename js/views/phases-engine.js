@@ -1362,11 +1362,10 @@
         });
         var groupOrder = phaseCfg.officialGroupBracketGroupOrder && phaseCfg.officialGroupBracketGroupOrder[cat];
         if (groupOrder != null) {
-          if (!Array.isArray(groupOrder) || groupOrder.length !== entrants.length ||
-              new Set(groupOrder).size !== entrants.length ||
-              groupOrder.some(function (number) { return !Number.isInteger(number) || number < 1 || number > entrants.length; })) {
-            throw new Error('Ordem de grupos inválida para a chave oficial: ' + cat);
-          }
+          var validator = typeof window !== 'undefined' && window.FORMAT2 && window.FORMAT2.officialGroupOrderError;
+          if (typeof validator !== 'function') throw new Error('Validador de cruzamentos indisponível.');
+          var orderIssue = validator({[cat]:groupOrder}, [cat], {[cat]:entrants.length});
+          if (orderIssue) throw new Error(orderIssue);
           entrants = groupOrder.map(function (number) { return entrants[number - 1]; });
         }
         cfg._entrantsByDest = { main:entrants };

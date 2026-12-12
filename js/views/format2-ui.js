@@ -106,7 +106,7 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
   }
   function _hasDrawnGames() {
     var t = S && S.t;
-    return !!(t && (Number(t._nJogos || 0) > 0 ||
+    return !!(t && (t.drawCompleted || t._canonicalDraw || Number(t._nJogos || 0) > 0 ||
       Number(t._nPartes && t._nPartes.matches || 0) > 0 ||
       (Array.isArray(t.rounds) && t.rounds.length) ||
       (Array.isArray(t.matches) && t.matches.length) ||
@@ -230,12 +230,15 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
       _pill(source==='draw',"window._f2OpeningGroupSource('draw')",'Sortear grupos') +
       _pill(source==='formed',"window._f2OpeningGroupSource('formed')",'Usar grupos formados') + '</div>' +
       '<p style="font-size:.76rem;color:var(--text-muted);margin:8px 0 0">' +
-      (source==='formed' ? 'Os quatro atletas de cada grupo seguem a definição oficial. Os jogos seguem a ordem fixa: J1/J2 × J3/J4; J1/J3 × J2/J4; J1/J4 × J2/J3. Os classificados dependem dos resultados.' :
+      (source==='formed' ? 'Os quatro atletas de cada grupo seguem a definição oficial. '+
+        (cfg.eliminatoria.openingMatchOrderMode==='free' ? 'A sequência dos três jogos será sorteada ao gerar; os pareamentos possíveis permanecem os mesmos.' :
+          'A sequência dos três jogos segue a ordem configurada em Cruzamentos.')+
+        ' Os classificados dependem dos resultados.' :
         'Os grupos serão formados ao gerar os jogos.') + '</p>' +
       (source==='formed' ? '<p style="font-size:.76rem;color:var(--text-muted);margin:5px 0 0">' +
         (Object.keys(official).length ? Object.entries(official).map(function(entry){return _safe(entry[0])+': '+entry[1].length+' grupos';}).join(' · ') :
           'Ainda não há grupos oficiais cadastrados para este torneio.') + '</p>' +
-        (S.t && S.t.id ? '<button type="button" class="btn btn-secondary btn-sm" onclick="window._openOfficialGroupsEditor()" style="margin-top:9px">Montar e revisar grupos</button>' :
+        (S.t && S.t.id ? '<div class="btn-row" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:9px"><button type="button" class="btn btn-secondary btn-sm" onclick="window._openOfficialGroupsEditor()">Montar e revisar grupos</button><button type="button" class="btn btn-secondary btn-sm" onclick="window._openTournamentCrossoversEditor()">Cruzamentos</button></div>' :
           '<p style="font-size:.76rem;color:var(--text-muted)">Salve o torneio para montar os grupos com os inscritos.</p>') : ''));
     if (!temClassif && S.mode !== 'form') s += _sec('Desempate da rodada Rei/Rainha',
       _pill(cfg.tieResolution === 'draw_order', "window._f2TieResolution('draw_order')", '🎲 Ordem do sorteio original') +
@@ -3098,4 +3101,21 @@ if (typeof window !== 'undefined' && !window._spCor) window._spCor = function (c
   };
   // Config atual (pro save do form). null se não montado em modo form.
   window._f2GetConfig = function () { return (S && S.mode === 'form') ? window.FORMAT2.normalize(S.cfg, S.sport,category=>_sliderPopulation(category,false)) : null; };
+  window._f2CrossoversContext = function () {
+    if (!S || S.mode !== 'form' || !S.t) return null;
+    return {t:S.t, cfg:S.cfg, locked:_hasDrawnGames()};
+  };
+  window._f2ApplyCrossovers = function (orders, mode, matchOrder) {
+    if (!S || S.mode !== 'form' || _hasDrawnGames()) return false;
+    var groups=S.t && (S.t.officialGroupsByCategory || S.t.camisOfficialGroups) || {};
+    var counts=Object.fromEntries(Object.entries(groups).map(function (entry) { return [entry[0],Array.isArray(entry[1]) ? entry[1].length : 0]; }));
+    var categories=Object.keys(groups);
+    if (window.FORMAT2.officialGroupOrderError(orders,categories,counts) ||
+        window.FORMAT2.openingMatchOrderError(matchOrder) || !['structured','free'].includes(mode)) return false;
+    S.cfg.eliminatoria.officialGroupBracketGroupOrder=JSON.parse(JSON.stringify(orders));
+    S.cfg.eliminatoria.openingMatchOrderMode=mode;
+    S.cfg.eliminatoria.openingMatchOrder=matchOrder.slice();
+    _norm();_rerender();
+    return true;
+  };
 })();

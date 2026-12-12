@@ -8183,7 +8183,9 @@ window._saveTournamentClickHandler = async function(event) {
         try {
           var _f2sport = (typeof window._currentSportName === 'function' && window._currentSportName()) || tourData.sport;
           var _f2categories = (window._getCreateFormCategoryData && window._getCreateFormCategoryData().combinedCategories) || tourData.combinedCategories || [];
-          var _f2out = window.FORMAT2.compileToPhases(_f2cfg, { sport: _f2sport, categories: _f2categories, population:category=>window.ScoreplaceGroupAlternation.population(tourData,category), resultEntry: tourData.resultEntry, lateEnrollment: tourData.lateEnrollment, newMatchups: tourData.newMatchups });
+          var _f2officialGroups = tourData.officialGroupsByCategory || window._editingTournament?.officialGroupsByCategory || {};
+          var _f2officialCounts = Object.fromEntries(Object.entries(_f2officialGroups).map(function (entry) { return [entry[0], Array.isArray(entry[1]) ? entry[1].length : 0]; }));
+          var _f2out = window.FORMAT2.compileToPhases(_f2cfg, { sport: _f2sport, categories: _f2categories, officialGroupCounts:_f2officialCounts, population:category=>window.ScoreplaceGroupAlternation.population(tourData,category), resultEntry: tourData.resultEntry, lateEnrollment: tourData.lateEnrollment, newMatchups: tourData.newMatchups });
           /* ⛔ A TRAVA DE "não muda depois do sorteio" MORA NO SERVIDOR, não aqui.
            * Eu a tinha escrito neste ponto, lendo `tourData` — que é o objeto NOVO do formulário, não
            * o torneio gravado. Ela nunca via que já existia chave, e ainda seria contornável: trava de

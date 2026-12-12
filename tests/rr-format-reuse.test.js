@@ -41,6 +41,19 @@ assert.deepEqual(formed.rounds.flatMap(round=>round.monarchGroups || []).map(gro
   'a escolha grupos formados preserva os integrantes oficiais');
 const sequence=seed=>{const next={...formed,rounds:[],matches:[]};W._generateReiRainhaRoundForPlayers(next,'Categoria A',1,{ts:1,rnd:()=>seed});return Array.from(next.rounds.flatMap(round=>round.monarchGroups || [])[0].matches,m=>[m.p1,m.p2]);};
 assert.deepEqual(sequence(.1),sequence(.9),'a fonte aleatória não muda a ordem dos confrontos em grupos formados');
+const structured={...formed,rounds:[],matches:[],fmt2:{eliminatoria:{openingGroupSource:'formed',openingMatchOrderMode:'structured',openingMatchOrder:[2,0,1]}}};
+W._generateReiRainhaRoundForPlayers(structured,'Categoria A',1,{ts:1,rnd:()=>0});
+assert.deepEqual(Array.from(structured.rounds.flatMap(round=>round.monarchGroups||[])[0].matches,m=>m.p1),
+  [official['Categoria A'][0][0]+' / '+official['Categoria A'][0][3],
+    official['Categoria A'][0][0]+' / '+official['Categoria A'][0][1],
+    official['Categoria A'][0][0]+' / '+official['Categoria A'][0][2]],
+  'a ordem estruturada persiste mesmo com fonte aleatória disponível');
+const freeSequence=seed=>{const next={...formed,rounds:[],matches:[],fmt2:{eliminatoria:{openingGroupSource:'formed',openingMatchOrderMode:'free'}}};
+  W._generateReiRainhaRoundForPlayers(next,'Categoria A',1,{ts:1,rnd:()=>seed});
+  return Array.from(next.rounds.flatMap(round=>round.monarchGroups||[])[0].matches,m=>m.p1);};
+assert.notDeepEqual(freeSequence(0),freeSequence(.9),'sorteio livre muda a sequência sem redistribuir os atletas');
+assert.deepEqual(new Set(freeSequence(0)),new Set(sequence(.1).map(pair=>pair[0])),
+  'sorteio livre conserva os três confrontos possíveis');
 const firstGroup=official['Categoria A'][0];
 assert.deepEqual(sequence(.1),[
   [firstGroup[0]+' / '+firstGroup[1],firstGroup[2]+' / '+firstGroup[3]],

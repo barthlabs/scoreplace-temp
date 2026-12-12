@@ -3627,7 +3627,11 @@ function _formedOpeningConfigSummary(t, opts) {
             lateEnrollment: t.lateEnrollment
         });
         compiledPhase = compiled && compiled.phases && compiled.phases[1];
-    } catch (e) { return null; }
+    } catch (e) {
+        if (/^Cruzamentos (inválidos|incompatíveis)/.test(String(e && e.message || '')))
+            return {crossoversError:String(e.message)};
+        return null;
+    }
     var compiledOrder = compiledPhase && compiledPhase.officialGroupBracketOrder;
     if (!Array.isArray(compiledOrder) || compiledOrder.length !== categories.length ||
         compiledOrder.some(function (category, index) { return category !== categories[index]; }) ||
@@ -3685,7 +3689,9 @@ window._buildTournamentConfigBox = function (t, opts) {
     var esc = window._safeHtml || function (s) { return s == null ? '' : String(s); };
     var isLiga = window._isLigaFormat(t);
     var fmt = (window._formatDisplayName ? window._formatDisplayName(t.format) : t.format) || '—';
-    var formedSummary = _formedOpeningConfigSummary(t, opts);
+    var formedProbe = _formedOpeningConfigSummary(t, opts);
+    var crossoversError = formedProbe && formedProbe.crossoversError;
+    var formedSummary = crossoversError ? null : formedProbe;
 
     // ── helpers de formatação ──
     function fmtDrawMode() {
@@ -3797,6 +3803,8 @@ window._buildTournamentConfigBox = function (t, opts) {
         if (value === '' || value == null) return;
         rows.push('<div><strong>' + label + ':</strong> ' + value + '</div>');
     }
+
+    if (crossoversError) add('Cruzamentos', '<span role="alert">' + esc(crossoversError) + '</span>');
 
     if (formedSummary) {
         add('Formato', 'Fase Eliminatória');
