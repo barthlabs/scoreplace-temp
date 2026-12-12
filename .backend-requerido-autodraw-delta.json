@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "backendCommit": "89aadafa07a396a15318c38263846248be2accd6",
+  "backendCommit": "aa7a295bf70b9460f318a5870e27ffbf7279c708",
   "scopeNote": "Cruzamentos das categorias e ordem dos tr\u00eas jogos Rei/Rainha: valida\u00e7\u00e3o e gera\u00e7\u00e3o nas sete Functions declaradas antes do Hosting.",
   "functions": [
     "createTournament",
