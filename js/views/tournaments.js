@@ -4127,6 +4127,17 @@ function renderTournaments(container, tournamentId = null) {
                 const firstAction=_formedOpening ? '🎾 Gerar jogos' : '🎲 ' + _t('btn.draw');
                 sortearBtn = (t.status === 'closed' && !hasDraw) ? `<button class="btn btn-warning hover-lift${_glowGame}" onclick="event.stopPropagation(); window._drawBtnBusy&&window._drawBtnBusy(this,'${t.id}'); window._handleSortearClick('${t.id}', false)">${firstAction}</button>` : '';
                 sortearAberto = (t.status !== 'closed' && !hasDraw) ? `<button class="btn btn-warning hover-lift${_glowGame}" onclick="${sortearOnClick}">${firstAction}</button>` : '';
+                if (!hasDraw && window._autoStructuredOpeningEligible && window._autoStructuredOpeningEligible(t)) {
+                    var _preparation=window._structuredOpeningPreparation && window._structuredOpeningPreparation[String(t.id)];
+                    var _retry=_preparation && _preparation.error;
+                    if (!_preparation) {
+                        try { _retry=!!sessionStorage.getItem('sp_structured_opening_attempt_'+String(t.id)); } catch (_) {}
+                    }
+                    sortearBtn=_retry
+                      ? `<button class="btn btn-warning hover-lift" onclick="event.stopPropagation();window._prepareStructuredOpeningOnce('${_escAttr(t.id)}',true)">Tentar preparar jogos</button>`
+                      : `<button class="btn btn-outline" disabled>Preparando jogos…</button>`;
+                    sortearAberto='';
+                }
             }
             // v4.1.14: Sorteio EM ANDAMENTO deste torneio → o botão fica cinza "Sorteando…"
             // mesmo se o detalhe re-renderizar (save async / onSnapshot) ANTES do painel de
@@ -5890,6 +5901,12 @@ function renderTournaments(container, tournamentId = null) {
     // Build activity log
     if (tournamentId && typeof window._buildActivityLog === 'function') {
         window._buildActivityLog(tournamentId);
+    }
+
+    // Efeito após a pintura: nenhuma escrita nasce do HTML ou de um observador.
+    // A trava de sessão impede chamadas repetidas em snapshots e re-renders.
+    if (tournamentId && typeof window._prepareStructuredOpeningOnce==='function') {
+        setTimeout(function() { window._prepareStructuredOpeningOnce(tournamentId,false); },0);
     }
 
     // Init venue map if lat/lng available

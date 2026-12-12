@@ -1060,6 +1060,7 @@ const SUITES = [
   'tests/phase-bracket-prepared.test.js',
   'tests/formed-crossovers-config.test.js',
   'tests/formed-opening-elimination-at-draw.test.js',
+  'tests/structured-opening-auto.test.js',
   'tests/rr-format-reuse.test.js',
   'tests/official-groups-editor-browser.test.js',
   'tests/crossovers-editor-browser.test.js',

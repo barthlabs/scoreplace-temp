@@ -2062,10 +2062,13 @@ exports.drawRound = onCall(async (request) => {
   const sandbox = request.data && request.data.sandbox === true;
   if (sandbox !== tId.startsWith('sb_')) throw new HttpsError('not-found', 'Torneio não encontrado.');
   const allowRedraw = !!(request.data && request.data.allowRedraw);
+  const autoStructured = request.data && request.data.autoStructured === true;
   // Pacote de decisões do pré-sorteio (o organizador ESCOLHEU nos painéis; aqui a gente
   // APLICA, com as mesmas funções do cliente, sobre o doc fresco). Ver
   // docs/sorteio-ciclo-decisoes.md §5. Sem pacote = nada a aplicar (torneio sem pendência).
   const decisions = (request.data && request.data.decisions) || null;
+  if (autoStructured && (allowRedraw || decisions))
+    throw new HttpsError('invalid-argument', 'A preparação automática não aceita novo sorteio nem decisões de sorteio.');
 
   // Motor indisponível → NUNCA improvisar. Devolve erro e o cliente decide.
   if (typeof drawInitial !== 'function' || !drawWindow) {
@@ -2083,7 +2086,6 @@ exports.drawRound = onCall(async (request) => {
     return snap;
   }) : await ref.get();
   if (!pre.exists) throw _drawFail('not-found', 'Torneio não encontrado.', { tId, uid });
-  if (pre.data().editorDraftV1) throw new HttpsError('failed-precondition', 'Há um rascunho de configuração. Conclua ou descarte as pendências antes de sortear.');
   if (!_isTournamentAdmin(pre.data(), uid)) {
     const _p = pre.data();
     throw _drawFail('permission-denied', 'Só o organizador ou um co-organizador pode sortear.',
@@ -2092,6 +2094,11 @@ exports.drawRound = onCall(async (request) => {
        * organizador. A defesa vazava pela borda do erro. */
       { tId, uid, creatorUid: _p.creatorUid, adminUids: _p.adminUids });
   }
+  if (autoStructured && hasDrawnBracket(pre.data())) return { ok:true, already:true };
+  if (pre.data().editorDraftV1) throw new HttpsError('failed-precondition', 'Há um rascunho de configuração. Conclua ou descarte as pendências antes de sortear.');
+  if (autoStructured && (!drawWindow._autoStructuredOpeningEligible ||
+      !drawWindow._autoStructuredOpeningEligible(pre.data())))
+    throw new HttpsError('failed-precondition', 'Grupos, jogos e cruzamentos ainda não estão estruturados para preparar as partidas.');
   if (allowRedraw || !hasDrawnBracket(pre.data())) _assertDrawParticipantsCategorized(pre.data());
   // A fotografia do ensaio privado pertence ao próprio ato de sortear. Ela é
   // concluída e conferida antes da transação que cria qualquer partida.
@@ -2144,6 +2151,12 @@ exports.drawRound = onCall(async (request) => {
     if (sandbox) await _assertSandboxDrawOwner(tx, await tx.get(ref), uid);
     const t = await _leTorneio(tx, ref, tId);
     if (!t) throw new HttpsError('not-found', 'Torneio não encontrado.');
+    if (autoStructured) {
+      if (!_isTournamentAdmin(t, uid)) throw new HttpsError('permission-denied', 'Só a organização prepara os jogos.');
+      if (hasDrawnBracket(t)) return { ok:true, already:true };
+      if (!drawWindow._autoStructuredOpeningEligible || !drawWindow._autoStructuredOpeningEligible(t))
+        throw new HttpsError('failed-precondition', 'Grupos, jogos e cruzamentos mudaram. Revise a configuração antes de preparar as partidas.');
+    }
     if (t.editorDraftV1) throw new HttpsError('failed-precondition', 'Conclua o rascunho antes de sortear.');
     if (_drawCheckpoint.locked(t)) {
       throw new HttpsError('failed-precondition', 'A fotografia do sorteio anterior ainda está em andamento. Use “Resetar teste” para retomar com segurança.');
@@ -2270,7 +2283,9 @@ exports.drawRound = onCall(async (request) => {
     // Histórico do sorteio: quem GRAVA o sorteio grava a entrada. No cliente ela só
     // persistia carona no delta do _commitInitialDraw (logAction só mexe na memória) —
     // com a gravação aqui, ela se perderia. Mesmo texto do cliente (tournaments-draw.js).
-    const msg = res.native
+    const msg = autoStructured
+      ? `Jogos estruturados preparados — ${res.matchCount} partida(s) preliminar(es) e chave eliminatória futura`
+      : res.native
       ? `Sorteio Realizado — ${t.format}: Rodada 1 gerada com ${res.matchCount} partida(s)` +
         (res.sitOuts ? ` e ${res.sitOuts} folga(s)` : '') + ' [motor canônico]'
       : `Sorteio Realizado — ${t.format} (motor canônico)`;

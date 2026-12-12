@@ -2626,6 +2626,55 @@ window._callDrawRound = function (payload) {
         { unauth: 'Entre na sua conta pra sortear.', falha: 'Falha no sorteio' });
 };
 
+// A configuração completa de uma abertura estruturada já é a ordem dos jogos.
+// Um único efeito por sessão pede ao servidor para materializar os cards reais.
+window._structuredOpeningPreparation = window._structuredOpeningPreparation || {};
+window._prepareStructuredOpeningOnce = function (tId, explicit) {
+    var t = window._findTournamentById && window._findTournamentById(tId);
+    if (!t || !window._souOrganizador || !window._souOrganizador(t) ||
+        !window._autoStructuredOpeningEligible || !window._autoStructuredOpeningEligible(t) ||
+        !window._elencoCarregado || !window._elencoCarregado(t) ||
+        [t.matches,t.rounds,t.groups].some(function(rows) { return Array.isArray(rows) && rows.length; })) return;
+    var key='sp_structured_opening_attempt_'+String(tId);
+    var state=window._structuredOpeningPreparation[String(tId)];
+    if (state && state.pending) return;
+    if (!explicit) {
+        try { if (sessionStorage.getItem(key)) return; } catch (_) { if (state) return; }
+    }
+    var operationId=window.crypto && typeof window.crypto.randomUUID==='function' ? window.crypto.randomUUID() : null;
+    if (!operationId) {
+        window._structuredOpeningPreparation[String(tId)]={error:'Este dispositivo não conseguiu iniciar a preparação dos jogos.'};
+        return;
+    }
+    try { sessionStorage.setItem(key,operationId); } catch (_) {}
+    window._structuredOpeningPreparation[String(tId)]={pending:true};
+    window._callDrawRound({tournamentId:String(tId),sandbox:!!(window.FirestoreDB && window.FirestoreDB._ehSandbox && window.FirestoreDB._ehSandbox(tId)),
+        autoStructured:true,operationId:operationId}).then(function(response) {
+        if (!response || !response.data || response.data.ok !== true) throw new Error('O servidor não confirmou os jogos.');
+        window._structuredOpeningPreparation[String(tId)]={ready:true};
+        if (typeof window._ensureTournamentLoaded==='function') {
+            window._ensureTournamentLoaded(tId,function() {
+                var container=document.getElementById('view-container');
+                if (container && window.location.hash.split('?')[0]==='#tournaments/'+encodeURIComponent(String(tId))) {
+                    var y=window.scrollY;
+                    renderTournaments(container,tId);
+                    window.scrollTo(0,y);
+                }
+            },true);
+        }
+    }).catch(function(error) {
+        var message=String(error && error.message || 'Não foi possível preparar os jogos.');
+        window._structuredOpeningPreparation[String(tId)]={error:message};
+        if (typeof window.showNotification==='function') window.showNotification('Jogos não preparados',message,'error');
+        var container=document.getElementById('view-container');
+        if (container && window.location.hash.split('?')[0]==='#tournaments/'+encodeURIComponent(String(tId))) {
+            var y=window.scrollY;
+            renderTournaments(container,tId);
+            window.scrollTo(0,y);
+        }
+    });
+};
+
 // Espelha _callDrawRound (mesmo transporte callable via fetch direto) pro FECHO de rodada Suíço
 // na CF `closeRound`. Ver project_draw_canonization_cf_phase23_deferred.
 window._callCloseRound = function (payload) {

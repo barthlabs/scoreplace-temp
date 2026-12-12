@@ -18,6 +18,35 @@ window._hasFormedOpening = function(t) {
   var source = t.fmt2?.eliminatoria?.openingGroupSource;
   return source === 'formed' || (!source && !!window._officialOpeningGroups(t));
 };
+// Pré-condição de materialização sem escolha aleatória. O servidor repete esta
+// verificação no documento fresco; a cópia do cliente serve só para agendar a ação.
+window._autoStructuredOpeningEligible = function(t) {
+  if (!t || t.status !== 'closed' || !t.fmt2 || !t.fmt2.eliminatoria || !Array.isArray(t.phases) ||
+      t.editorDraftV1 || t.stagedDraw === true || t.teamCompetition?.enabled ||
+      t.teamCompetition?.schedule?.enabled) return false;
+  var opening=t.fmt2.eliminatoria;
+  if (opening.openReiRainha !== true || opening.openingGroupSource !== 'formed' ||
+      opening.openingMatchOrderMode === 'free' || t.fmt2.classifAtiva !== false ||
+      !t.phases[1] || t.phases[1].kind !== 'elimination') return false;
+  var categories=Array.isArray(t.combinedCategories) ? t.combinedCategories.map(String) : [];
+  var order=t.phases[1].officialGroupBracketOrder;
+  var cuts=opening.formationQualificationCategoryRules;
+  var groups=t.officialGroupsByCategory || t.camisOfficialGroups;
+  if (!categories.length || !Array.isArray(order) || order.length !== categories.length ||
+      !categories.every(function(c) { return order.includes(c); }) ||
+      !Array.isArray(cuts) || !groups) return false;
+  return categories.every(function(category) {
+    var rows=groups[category];
+    return cuts.some(function(rule) { return rule.category === category && Number(rule.perGroup) === 2; }) &&
+      Array.isArray(rows) && rows.length >= 2 && rows.length % 2 === 0 &&
+      rows.every(function(row) {
+        var names=Array.isArray(row) ? row : row && row.players;
+        return Array.isArray(names) && names.length === 4 && names.every(function(name) {
+          return typeof name === 'string' && !!name.trim();
+        }) && new Set(names.map(function(name) { return name.trim().normalize('NFKC').toLowerCase(); })).size === 4;
+      });
+  });
+};
 
 // ── Nome de grupo por índice (canônico) ──
 // 0→A … 25→Z, 26→A2, 27→B2 … 51→Z2, 52→A3 … Acima de 26 grupos cicla a letra e
