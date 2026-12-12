@@ -87,7 +87,7 @@ function structuralGeneration(before, after) {
     || (before && before.status !== 'in_progress' && after && after.status === 'in_progress');
 }
 
-function assertCanDraw(before, after, liveFingerprint, unreviewedProofCount, unsettledPaymentCount, participantCount) {
+function assertCanDraw(before, after, liveFingerprint, unreviewedProofCount, unsettledPaymentCount, participantCount, preDrawRehearsalWaiver = false) {
   const contract = after && after.billingContract || before && before.billingContract;
   if (!contract || contract.schema !== 1 || before && before.isSandbox === true) return;
   if (!structuralGeneration(before, after)) return;
@@ -114,6 +114,14 @@ function assertCanDraw(before, after, liveFingerprint, unreviewedProofCount, uns
   if (!Number.isSafeInteger(participantCount) || participantCount < 0 || !liveFingerprint) {
     throw new Error('A contagem canônica de inscritos não foi verificada nesta transação.');
   }
+  // O ensaio privado do desenvolvedor pode preparar cards antes da quitação da
+  // taxa do torneio. Comprovantes, pagamentos individuais e elenco já foram
+  // conferidos acima; a cobrança normal continua exigida fora desta fotografia.
+  const activePreDraw = tournament => tournament && tournament.testModeEnabled === true &&
+    tournament.isPublic === false && tournament.organizerOnly === true &&
+    tournament.notificationsMuted === true && tournament.rehearsal?.state === 'active' &&
+    tournament.rehearsal?.mode === 'preDraw';
+  if (preDrawRehearsalWaiver === true && activePreDraw(before) && activePreDraw(after)) return;
   const settlement = before && before.billingSettlement;
   if (isFeeExempt(before, participantCount)) {
     if (settlement?.state === 'reversed' || settlement?.amountCents > 0 ||

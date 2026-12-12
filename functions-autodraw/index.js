@@ -1644,7 +1644,7 @@ function _gravaTorneio(tx, ref, tDepois, tAntes, ctx) {
     const snapshot = _billingSnapshots.get(tx)?.get(ref.path);
     _tournamentBilling.assertCanDraw(tAntes, tDepois, snapshot && snapshot.fingerprint,
       snapshot && snapshot.unreviewedProofCount, snapshot && snapshot.unsettledPaymentCount,
-      snapshot && snapshot.participantCount);
+      snapshot && snapshot.participantCount, ctx?.preDrawRehearsalWaiver === true);
   }
   /* ⭐ 2.2 — ESTA PORTA PASSOU A DELEGAR AO PLANEJADOR ÚNICO (`write-plan.js`).
    * Ordem do revisor externo: a checagem de limite e o executor têm de consumir EXATAMENTE
@@ -2123,7 +2123,9 @@ exports.drawRound = onCall(async (request) => {
     _requireExplicitTeamDrawPlan(candidate, tId);
     try { require('./category-window-core').validate(candidate, HttpsError); }
     catch (error) { throw _drawFail('failed-precondition', error.message, { tId }); }
-    await _rehearsal.makeService({ db, HttpsError }).activate(request);
+    await _rehearsal.makeService({ db, HttpsError }).activate(autoStructured
+      ? { ...request, data:{ ...request.data, tournamentId:tId, mode:'preDraw' } }
+      : request);
     rehearsalActivatedHere = true;
   }
   await _preloadDrawNames(pre.data()); // popula drawWindow._profileNameByUid
@@ -2343,7 +2345,10 @@ exports.drawRound = onCall(async (request) => {
         'Há jogos fora dos horários configurados. Ajuste a agenda antes de publicar.', { tId });
     }
     const checkpointEpoch = _drawCheckpoint.prepareDraw(t);
-    const b = _gravaTorneio(tx, ref, t, _tAntes, { agoraIso: _agoraIsoTx }); // clobber-free; divide se o marcador mandar
+    const b = _gravaTorneio(tx, ref, t, _tAntes, {
+      agoraIso: _agoraIsoTx,
+      preDrawRehearsalWaiver: autoStructured && uid === _rehearsal.OWNER_UID && _tAntes.creatorUid === uid
+    }); // clobber-free; divide se o marcador mandar
     // Devolve o doc COM nome (b.clean, não b.persist) — o cliente precisa dele pra notificar
     // (_notifyDrawPersonalized lê os nomes) e pra sincronizar o AppStore sem esperar o listener.
     // Vem FOLDADO (como o doc é no Firestore); o ingest do cliente hidrata, igual ao listener.

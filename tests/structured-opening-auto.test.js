@@ -23,6 +23,8 @@ for(const change of [
   x=>{x.phases[1].officialGroupBracketOrder=[];},
   x=>{x.editorDraftV1={revision:'draft'};},
   x=>{x.stagedDraw=true;},
+  x=>{x.teamCompetition={enabled:true};},
+  x=>{x.teamCompetition={schedule:{enabled:true}};},
   x=>{x.status='open';}
 ]) {const copy=structuredClone(t);change(copy);assert.equal(W._autoStructuredOpeningEligible(copy),false);}
 const drawn=structuredClone(t);
@@ -52,6 +54,14 @@ assert(fresh>=0 && existing>fresh && clear>existing,
   'a segunda aba detecta a chave existente na transação antes de limpar presenças');
 assert(entry.indexOf('if (autoStructured && (allowRedraw || decisions))')>=0,
   'a intenção automática rejeita re-sorteio e decisões');
+assert(entry.includes("mode:'preDraw'"), 'a rota automática ativa fotografia pré-sorteio pelo servidor');
+assert(entry.includes('preDrawRehearsalWaiver: autoStructured && uid === _rehearsal.OWNER_UID && _tAntes.creatorUid === uid'),
+  'dispensa só na transação automática com criador desenvolvedor fresco');
+assert(entry.indexOf('const t = await _leTorneio(tx, ref, tId);') < entry.indexOf('const _tAntes = _antesDoMotor(t);') &&
+  entry.indexOf('const _tAntes = _antesDoMotor(t);') < entry.indexOf('preDrawRehearsalWaiver:'),
+  'mudança de criador entre pré-leitura e transação é avaliada no documento fresco');
+assert(entry.indexOf('preDrawRehearsalWaiver:') > entry.indexOf('const _stageInitial ='),
+  'ramo de rascunho não recebe dispensa');
 
 const source=fs.readFileSync('js/views/tournaments-draw.js','utf8');
 const start=source.indexOf('window._structuredOpeningPreparation =');

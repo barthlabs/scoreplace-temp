@@ -30,6 +30,7 @@ const context = {
   _visibilityFence:{ read:async () => ({ exists:false }) },
   _tSplit:{ montarDoBanco:async t => ({ ...t }), partesDe:() => [] },
   _tournamentBilling:require('../js/domain/tournament-billing-core.js'),
+  _rehearsal:require('../functions-autodraw/tournament-rehearsal.js'),
   _registrationRoster:{ rosterFromRegistrations:items => items.map(item => ({ ...item })) },
   _competitionAssignments:{ overlay:items => items },
   _appendPlaceholderReservations:items => items,
@@ -100,6 +101,18 @@ function tx() {
       key + ' com quitação e snapshot fresco passa');
   }
   assert.doesNotThrow(() => write(writeTx, ref, { ...paidBefore, status:'in_progress' }, paidBefore, ctx));
+  const privateRehearsal = { ...paidBefore, billingSettlement:null, testModeEnabled:true,
+    isPublic:false, organizerOnly:true, notificationsMuted:true,
+    rehearsal:{ state:'active', mode:'preDraw' } };
+  assert.throws(() => write(writeTx, ref, { ...privateRehearsal, matches:[{}] },
+    privateRehearsal, ctx), /Taxa do torneio pendente/,
+    'escrita manual continua cobrada mesmo após ativação pública do ensaio');
+  assert.doesNotThrow(() => write(writeTx, ref, { ...privateRehearsal, matches:[{}] },
+    privateRehearsal, { ...ctx, preDrawRehearsalWaiver:true }),
+    'flag da rota automática atravessa o gravador e libera somente a taxa');
+  assert.throws(() => write(writeTx, ref, { ...privateRehearsal, matches:[{}], testModeEnabled:false },
+    privateRehearsal, { ...ctx, preDrawRehearsalWaiver:true }), /Taxa do torneio pendente/,
+    'mudança de modo na transação invalida a dispensa');
   assert.throws(() => write(writeTx, ref, { ...paidBefore, matches:[{}] },
     { ...paidBefore, status:'open' }, ctx), /Feche as inscrições/,
     'reabrir inscrições depois de pagar não autoriza sorteio');

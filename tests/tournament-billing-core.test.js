@@ -91,6 +91,33 @@ assert.throws(() => core.assertCanDraw(paid, changed, fingerprint, 0), /situaç�
 assert.throws(() => core.assertCanDraw(paid, changed, fingerprint, 0, 1, 4), /Resolva as inscrições/);
 assert.throws(() => core.assertCanDraw(paid, changed, 'stale', 0, 0, 4), /Taxa do torneio pendente/);
 assert.throws(() => core.assertCanDraw(paid, changed, null, 0, 0, 4), /contagem canônica/);
+const rehearsal = { ...freeBefore, testModeEnabled:true, isPublic:false,
+  organizerOnly:true, notificationsMuted:true,
+  rehearsal:{ state:'active', mode:'preDraw' } };
+const rehearsalDrawn = { ...rehearsal, matches:[{ id:'test-card' }] };
+assert.doesNotThrow(() => core.assertCanDraw(rehearsal, rehearsalDrawn, fingerprint, 0, 0, 17, true),
+  'fotografia privada ativa dispensa somente a taxa do torneio');
+assert.throws(() => core.assertCanDraw(rehearsal, rehearsalDrawn, fingerprint, 0, 0, 17),
+  /Taxa do torneio pendente/, 'sem flag da rota automática não há dispensa');
+for (const [field, value] of [['testModeEnabled',false], ['isPublic',true],
+  ['organizerOnly',false], ['notificationsMuted',false],
+  ['rehearsal',{state:'active'}], ['rehearsal',{state:'active',mode:'postDraw'}],
+  ['rehearsal',{state:'restored',mode:'preDraw'}]]) {
+  for (const side of ['before','after']) {
+    const before = side === 'before' ? {...rehearsal,[field]:value} : rehearsal;
+    const after = side === 'after' ? {...rehearsalDrawn,[field]:value} : rehearsalDrawn;
+    assert.throws(() => core.assertCanDraw(before, after, fingerprint, 0, 0, 17, true),
+      /Taxa do torneio pendente/, `${field} inválido em ${side} recusa dispensa`);
+  }
+}
+assert.throws(() => core.assertCanDraw(rehearsal, rehearsalDrawn, fingerprint, 1, 0, 17, true),
+  /Confira os comprovantes/);
+assert.throws(() => core.assertCanDraw(rehearsal, rehearsalDrawn, fingerprint, 0, 1, 17, true),
+  /Resolva as inscrições/);
+assert.throws(() => core.assertCanDraw(rehearsal, rehearsalDrawn, null, 0, 0, 17, true),
+  /contagem canônica/);
+assert.throws(() => core.assertCanPublishPendingDraw('publish', rehearsal, fingerprint, 0, 0, 17),
+  /quitação da taxa/, 'publicar depois do ensaio continua exigindo quitação');
 assert.doesNotThrow(() => core.assertCanDraw({}, { matches:[{ id:'m1' }] }, null), 'torneio legado continua livre');
 assert.doesNotThrow(() => core.assertCanDraw({ ...paid, isSandbox:true }, changed, null), 'sandbox não cobra');
 assert.doesNotThrow(() => core.assertCanDraw(paid, { ...paid, matches:[] }, null), 'placar não exige nova cobrança');

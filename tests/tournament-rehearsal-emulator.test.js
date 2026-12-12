@@ -46,6 +46,9 @@ const service = makeService({ db, HttpsError });
   await ref.collection('history').doc('preexisting').set({ action: 'configured' });
   const request = (uid = OWNER_UID) => ({ auth: { uid }, data: { tournamentId: id } });
   await assert.rejects(service.activate(request('stranger')), error => error.code === 'permission-denied');
+  await assert.rejects(service.activate({ auth:{ uid:'stranger' },
+    data:{ tournamentId:id, mode:'preDraw' } }), error => error.code === 'permission-denied',
+    'modo pré-sorteio público não dá acesso a outro organizador');
   await ref.collection('registrations').doc('r2').update({ manualParticipantId: 'manual-1' });
   await assert.rejects(service.activate(request()), error => error.code === 'failed-precondition',
     'identidade manual duplicada é recusada antes da fotografia');
