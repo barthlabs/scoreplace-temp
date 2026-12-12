@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "backendCommit": "54ca2ea5b359d62fed7800c2f798b1571c7595d0",
-  "scopeNote": "Grade das categorias: proposta, valida\u00e7\u00e3o e materializa\u00e7\u00e3o em cria\u00e7\u00e3o, configura\u00e7\u00e3o e sorteio. Exige recibos dessas sete Functions antes do Hosting.",
+  "backendCommit": "89aadafa07a396a15318c38263846248be2accd6",
+  "scopeNote": "Cruzamentos das categorias e ordem dos tr\u00eas jogos Rei/Rainha: valida\u00e7\u00e3o e gera\u00e7\u00e3o nas sete Functions declaradas antes do Hosting.",
   "functions": [
     "createTournament",
     "updateTournamentConfiguration",
