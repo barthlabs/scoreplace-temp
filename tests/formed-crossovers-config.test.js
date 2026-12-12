@@ -43,6 +43,19 @@ for(const count of [2,4,8]) {
   }
   assert.throws(()=>W.FORMAT2.compileToPhases(cfg,{sport:'Beach Tennis',categories:[category],officialGroupCounts:{[category]:count+2}}),/Cruzamentos incompatíveis/);
 }
+for(const motor of [W,require('../functions-autodraw/draw-core')._window]) {
+  const cfg=config(4,[2,1,4,3]);
+  cfg.eliminatoria.openingMatchOrder=[2,0,1];
+  const phases=motor.FORMAT2.compileToPhases(cfg,{sport:'Beach Tennis',categories:[category],officialGroupCounts:{[category]:4}}).phases;
+  const groups=Array.from({length:4},(_,i)=>group(i));
+  const t={id:'crossed-vendor-parity',sport:'Beach Tennis',phases,combinedCategories:[category],currentPhaseIndex:0,groups,matches:groups.flatMap(g=>g.matches)};
+  const plan=motor._phasesEngine.prepareOfficialGroupBracket(t,1,'crossed-vendor-parity');
+  assert.deepEqual(JSON.parse(JSON.stringify(plan.matches.filter(m=>m.round===1&&!m.isBye).map(m=>[m.p1GroupSource,m.p2GroupSource]))),[['2','1'],['4','3']]);
+  const opening=motor._buildMonarchGroup({roundNum:1,roundIndex:0,gi:0,players:['Ana','Bea','Cris','Duda'],category,ts:1,matchOrder:[2,0,1]});
+  assert.deepEqual(JSON.parse(JSON.stringify(Array.from(opening.matches,m=>[m.team1,m.team2]))),[
+    [['Ana','Duda'],['Bea','Cris']],[['Ana','Bea'],['Cris','Duda']],[['Ana','Cris'],['Bea','Duda']]
+  ]);
+}
 const ineligible=config(4,[1,2,3,4]);
 ineligible.eliminatoria.formationQualificationCategoryRules=[{category,perGroup:4}];
 const other=W.FORMAT2.compileToPhases(ineligible,{sport:'Beach Tennis',categories:[category],officialGroupCounts:{[category]:4}});

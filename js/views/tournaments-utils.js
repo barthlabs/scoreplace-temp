@@ -3628,7 +3628,7 @@ function _formedOpeningConfigSummary(t, opts) {
         });
         compiledPhase = compiled && compiled.phases && compiled.phases[1];
     } catch (e) {
-        if (/^Cruzamentos (inválidos|incompatíveis)/.test(String(e && e.message || '')))
+        if (/^(Cruzamentos (inválidos|incompatíveis)|Ordem dos três jogos Rei\/Rainha inválida)/.test(String(e && e.message || '')))
             return {crossoversError:String(e.message)};
         return null;
     }

@@ -5557,7 +5557,9 @@ function _buildMonarchGroup(opts) {
   var A = P[0], B = P[1], C = P[2], D = P[3];
   var pairings = [{ t1: [A, B], t2: [C, D] }, { t1: [A, C], t2: [B, D] }, { t1: [A, D], t2: [B, C] }];
   if (opts.matchOrder != null) {
-    if (!window.FORMAT2 || window.FORMAT2.openingMatchOrderError(opts.matchOrder))
+    if (!window.FORMAT2 || typeof window.FORMAT2.openingMatchOrderError !== 'function')
+      throw new Error('Validador de cruzamentos indisponível.');
+    if (window.FORMAT2.openingMatchOrderError(opts.matchOrder))
       throw new Error('Ordem dos três jogos Rei/Rainha inválida.');
     pairings = opts.matchOrder.map(function (index) { return pairings[index]; });
   } else if (typeof opts.rnd === 'function') {
