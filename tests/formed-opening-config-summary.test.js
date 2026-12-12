@@ -45,15 +45,47 @@ sevenConfig.eliminatoria.formationQualificationCategoryRules=sevenCategories.map
 const sevenCompiled=W.FORMAT2.compileToPhases(sevenConfig,{sport:'Beach Tennis',categories:sevenCategories});
 const sevenTournament={...makeTournament(),fmt2:sevenConfig,phases:structuredClone(sevenCompiled.phases),
   combinedCategories:sevenCategories,skillCategories:['B+ A','B- C+','C- D+','D-'],
+  rankingPrimary:'wins',tiebreakers:['saldo_games','sorteio'],isPublic:false,
   participants:sevenCategories.flatMap((category,catIndex)=>Array.from({length:sevenCounts[catIndex]},(_,index)=>({
     uid:'synthetic-'+catIndex+'-'+index,category,categories:[category]
   })))};
+sevenTournament.fmt2.tieResolution='referee_draw';
 delete sevenTournament.phases[1].officialGroupBracketOrder;
 const sevenHtml=box(sevenTournament);
 assert.match(sevenHtml,/Eliminatória Simples/);
 assert.match(sevenHtml,/Rodada Preliminar Rei\/Rainha · Duplas \(2×2\) · Classifica 2 por grupo · 120 inscritos/);
+assert.match(sevenHtml,/Formato:<\/strong> Fase Eliminatória/);
+assert.match(sevenHtml,/Formação dos grupos:<\/strong> Classificação do ranking/);
+assert.doesNotMatch(sevenHtml,/Modo de sorteio:<\/strong> Sorteio aleatório|Tipo de jogo:<\/strong>/);
+assert.match(sevenHtml,/Visibilidade:<\/strong> Privado/);
+assert.match(sevenHtml,/W\.O\.:<\/strong> Aplicação conforme o regulamento do torneio/);
+assert.match(sevenHtml,/Pontuação e desempate:<\/strong> Vitórias › Saldo de games › Sorteio presencial pelo árbitro na presença dos jogadores/);
+assert.equal((sevenHtml.match(/Sorteio presencial pelo árbitro/g)||[]).length,1);
+assert.doesNotMatch(sevenHtml,/Critérios de desempate:<\/strong>/);
 sevenCategories.forEach((category,index)=>assert.match(sevenHtml,new RegExp(category.replace(/[+]/g,'\\+')+' \\('+sevenCounts[index]+'\\)')));
 assert.doesNotMatch(sevenHtml,/1 grupos|classifica 4|120 vagas/);
+const gamesFirst=structuredClone(sevenTournament);
+gamesFirst.rankingPrimary='games_diff';
+assert.match(box(gamesFirst),/Pontuação e desempate:<\/strong> Saldo de games › Sorteio presencial pelo árbitro/);
+const noRules=structuredClone(sevenTournament);
+delete noRules.rankingPrimary;
+delete noRules.tiebreakers;
+delete noRules.fmt2.tieResolution;
+assert.doesNotMatch(box(noRules),/Pontuação e desempate:<\/strong>/);
+const advanced=structuredClone(noRules);
+advanced.advancedScoring={enabled:true};
+assert.match(box(advanced),/Pontuação e desempate:<\/strong> Pontos avançados/);
+const singles=structuredClone(sevenTournament);
+singles.fmt2.tieResolution='singles_then_draw';
+assert.match(box(singles),/Pontuação e desempate:<\/strong> Vitórias/);
+assert.doesNotMatch(box(singles),/Pontuação e desempate:<\/strong> Vitórias ›|Sorteio presencial pelo árbitro/);
+const drawTwo=structuredClone(sevenTournament);
+drawTwo.fmt2.tieResolution='singles_draw_two';
+assert.match(box(drawTwo),/Pontuação e desempate:<\/strong> Vitórias › Saldo de games/);
+assert.doesNotMatch(box(drawTwo),/Pontuação e desempate:<\/strong>[^<]*Sorteio|Sorteio presencial pelo árbitro/);
+const refereeWithoutList=structuredClone(sevenTournament);
+delete refereeWithoutList.tiebreakers;
+assert.match(box(refereeWithoutList),/Pontuação e desempate:<\/strong> Vitórias › Sorteio presencial pelo árbitro/);
 const mismatchedDefinitions=structuredClone(sevenTournament);
 mismatchedDefinitions.canonicalRegistrationMigration={fingerprint:'synthetic'};
 mismatchedDefinitions.categoryDefinitions=sevenCategories.map((category,index)=>({label:index===0?'Outra categoria':category,enabled:true}));
@@ -67,12 +99,17 @@ assert.doesNotMatch(box(missingCut),/Rodada Preliminar Rei\/Rainha/);
 const wrongGroupSize=structuredClone(sevenTournament);
 wrongGroupSize.fmt2.eliminatoria.formationCategoryRules.forEach(rule=>{rule.groupFormation.value=3;});
 assert.doesNotMatch(box(wrongGroupSize),/Duplas \(2×2\)/);
+assert.match(box(wrongGroupSize),/Modo de sorteio:<\/strong> Sorteio aleatório/);
 const wrongCompetition=structuredClone(sevenTournament);
 wrongCompetition.fmt2.disputa='simples';
 assert.doesNotMatch(box(wrongCompetition),/Duplas \(2×2\)/);
 const wrongOpening=structuredClone(sevenTournament);
 wrongOpening.fmt2.eliminatoria.openingGroupSource='drawn';
 assert.doesNotMatch(box(wrongOpening),/Rodada Preliminar Rei\/Rainha/);
+assert.match(box(wrongOpening),/Tipo de jogo:<\/strong>/);
+const noPrelim=structuredClone(sevenTournament);
+noPrelim.fmt2.eliminatoria.openReiRainha=false;
+assert.match(box(noPrelim),/Modo de sorteio:<\/strong> Sorteio aleatório/);
 const wrongPhase=structuredClone(sevenTournament);
 wrongPhase.phases[0].classification.structure='league';
 assert.doesNotMatch(box(wrongPhase),/Rodada Preliminar Rei\/Rainha/);

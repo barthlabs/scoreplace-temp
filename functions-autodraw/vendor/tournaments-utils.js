@@ -3675,7 +3675,8 @@ function _formedOpeningConfigSummary(t, opts) {
     if (labelsVisible && (!categoryCounts || categoryCounts.sorted.some(function (category) {
         return !Number.isInteger(categoryCounts.counts[category]) || categoryCounts.counts[category] < 1;
     }))) return null;
-    return { groupSize: groupSize, qualified: 2, categoryCounts: categoryCounts };
+    return { groupSize: groupSize, qualified: 2, categoryCounts: categoryCounts,
+        openReiRainha: true, openingGroupSource: 'formed' };
 }
 
 window._buildTournamentConfigBox = function (t, opts) {
@@ -3750,8 +3751,9 @@ window._buildTournamentConfigBox = function (t, opts) {
         var out = arr.map(function (k) { return L[k] || k; });
         return out.length ? out.join(' + ') : 'Organizador';
     }
-    function fmtTiebreakers() {
-        if (!Array.isArray(t.tiebreakers) || !t.tiebreakers.length) return '';
+    function fmtTiebreakers(list) {
+        var selected = arguments.length ? list : t.tiebreakers;
+        if (!Array.isArray(selected) || !selected.length) return '';
         var TB = {
             pontos_avancados: 'Pontos avançados', confronto_direto: 'Confronto direto',
             saldo_pontos: 'Saldo de pontos', saldo_sets: 'Saldo de sets', saldo_games: 'Saldo de games',
@@ -3760,7 +3762,7 @@ window._buildTournamentConfigBox = function (t, opts) {
             vitorias: 'Vitórias', buchholz: 'Buchholz', sonneborn_berger: 'Sonneborn-Berger',
             antiguidade: 'Antiguidade', juventude: 'Juventude', sorteio: 'Sorteio'
         };
-        return t.tiebreakers.map(function (k) { return TB[k] || k; }).join(' › ');
+        return selected.map(function (k) { return TB[k] || k; }).join(' › ');
     }
     function fmtCategories() {
         if (typeof window._showTournamentCategoryLabels === 'function' &&
@@ -3796,9 +3798,14 @@ window._buildTournamentConfigBox = function (t, opts) {
         rows.push('<div><strong>' + label + ':</strong> ' + value + '</div>');
     }
 
-    add('Formato', esc(fmt));
-    add('Modo de sorteio', fmtDrawMode());
-    add('Tipo de jogo', fmtGameType());
+    if (formedSummary) {
+        add('Formato', 'Fase Eliminatória');
+        add('Formação dos grupos', 'Classificação do ranking');
+    } else {
+        add('Formato', esc(fmt));
+        add('Modo de sorteio', fmtDrawMode());
+        add('Tipo de jogo', fmtGameType());
+    }
     add('Modo de inscrição', fmtEnroll());
     add('Visibilidade', t.isPublic !== false ? 'Público' : 'Privado');
     var maxp = parseInt(t.maxParticipants) || 0;
@@ -3843,7 +3850,8 @@ window._buildTournamentConfigBox = function (t, opts) {
 
     add('Formato da partida', fmtScoring());
     add('Lançamento dos resultados', fmtResultEntry());
-    add('W.O.', 'A organização escolhe no jogo: individual com suplente elegível ou dupla inteira sem suplente.');
+    add('W.O.', formedSummary ? 'Aplicação conforme o regulamento do torneio' :
+        'A organização escolhe no jogo: individual com suplente elegível ou dupla inteira sem suplente.');
     // Inscrições após início / novos confrontos (formatos de chave; Liga já tratou acima)
     if (!isLiga) {
         var le = (window._effectiveLateEnrollment ? window._effectiveLateEnrollment(t) : t.lateEnrollment) || 'closed';
@@ -3860,7 +3868,29 @@ window._buildTournamentConfigBox = function (t, opts) {
             return esc(dn(category)) + ' (' + count + ' ' + (count === 1 ? 'inscrito' : 'inscritos') + ')';
         }).join(', ');
     add('Categorias', formedSummary ? categoryCountLabels : fmtCategories());
-    add('Critérios de desempate', fmtTiebreakers());
+    if (formedSummary) {
+        var tieMode = t.fmt2 && t.fmt2.tieResolution;
+        var primary = t.rankingPrimary === 'wins' ? 'Vitórias' :
+            t.rankingPrimary === 'games_diff' ? 'Saldo de games' :
+                t.advancedScoring && t.advancedScoring.enabled ? 'Pontos avançados' : '';
+        var criteria = Array.isArray(t.tiebreakers) ? t.tiebreakers.slice() : [];
+        if (tieMode === 'singles_then_draw') criteria = [];
+        else if (tieMode === 'singles_draw_two' || tieMode === 'referee_draw') {
+            criteria = criteria.filter(function (key) { return key !== 'sorteio'; });
+        }
+        if (t.rankingPrimary === 'games_diff' || t.rankingPrimary === 'wins') {
+            var primaryKey = t.rankingPrimary === 'games_diff' ? 'saldo_games' : 'vitorias';
+            criteria = criteria.filter(function (key) { return key !== primaryKey; });
+        }
+        var ruleParts = [];
+        if (primary) ruleParts.push(primary);
+        var filteredNames = fmtTiebreakers(criteria);
+        if (filteredNames) ruleParts.push(filteredNames);
+        if (tieMode === 'referee_draw') ruleParts.push('Sorteio presencial pelo árbitro na presença dos jogadores');
+        add('Pontuação e desempate', ruleParts.join(' › '));
+    } else {
+        add('Critérios de desempate', fmtTiebreakers());
+    }
 
     // v2.6.43: read box (opts.bg) theme-aware — texto/borda acompanham o tema
     // (escuro→box claro/texto escuro; claro→box escuro/texto claro).
