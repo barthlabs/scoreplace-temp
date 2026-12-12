@@ -1,3 +1,4 @@
+// 2.7.185 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.184 — Atualização consolidada de produção com as correções validadas desde a última publicação.
 // 2.7.183 — Grupos oficiais Rei/Rainha ganham a barra padrão de busca e filtros. “Gerar jogos” preserva os três confrontos possíveis por quarteto. Na edição, a tela Cruzamentos mostra os pares de grupos 1×2, 3×4, 5×6 e 7×8 e permite trocá-los em configuração geral por tamanho de chave ou personalizada por categoria; os três jogos iniciais podem ter ordem estruturada pelo organizador ou sequência sorteada, sem alterar os atletas dos grupos. Os arquivos da nova tela e do motor recebem versões de cache atualizadas e testes de paridade entre navegador e servidor. O validador preserva chaves existentes de 16 grupos, e o modal respeita o zoom da página.
 // 2.7.182 — Atualização consolidada de produção com as correções validadas desde a última publicação.
